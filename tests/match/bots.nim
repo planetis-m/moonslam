@@ -3,7 +3,7 @@
 import ../[checks, field]
 import ../../core/[points, pools, ticks]
 import ../../game/[arena, defs, moon, motion, spawn, state, step, turn]
-import ../../bots/[bot, foresee, team, think, tools]
+import ../../bots/[bot, foresee, nav, team, think, tools]
 
 const East: int8 = 1
 
@@ -126,6 +126,30 @@ proc testHauling() =
   check abs(f.w.units[CrabPlace].p.x - x) > 1
   check within(f.w.units[0].p, f.w.units[CrabPlace].p, HaulReach + 4)
 
+proc walkBeside(a, b: Point): float32 =
+  ## Starts at an enemy's wall from `a` to `b` and wants to get behind it.
+  ## How far away it is in the end.
+  var w = newWorld(5)
+  w.enter 3, Halley, point(-20, 5)
+  w.enter 0, Moss, point(16.4, 9.1)
+  w.wall Wall(owner: 3, a: a, b: b, half: 0.7, until: 10000)
+  w.run 2
+  let goal = point(5.1, 15.5)
+  var feet = Feet()
+  for i in 0..<400:
+    let way = feet.toward(w, w.units[0].p, goal, 0, 1)
+    if way != Point(): w.units[0].p = offset(w.units[0].p, way, 0.09)
+    w.pushOut 0
+    w.step
+  check feet.toward(w, w.units[0].p, goal, 0, 1) == Point(), "it still walks"
+  result = distance(w.units[0].p, goal)
+
+proc testBesideWall() =
+  ## Whoever touches an enemy's wall finds the way around it, or waits if there
+  ## is none.
+  check walkBeside(point(14.5, 1.6), point(14.8, 17.4)) < 1.5
+  check walkBeside(point(14.2, -40), point(15.2, 40)) > 8
+
 proc testAimError() =
   ## Smaller with skill: at most 2.445 times 0.138 at 0.3, 0.075 at 1, and 0.018.
   proc spread(skill, most: float32): float32 =
@@ -164,5 +188,6 @@ proc testBots*() =
   testDodging()
   testHarmlessTrail()
   testHauling()
+  testBesideWall()
   testAimError()
   testAimFollows()

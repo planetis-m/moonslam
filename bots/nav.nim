@@ -22,6 +22,7 @@ const
   WayFor = ticks(1.2)
   GoalMoves: float32 = 1.5    ## then the path is made anew too
   Slim: float32 = 0.75        ## half as wide as what walks a straight line
+  Beside: float32 = 0.95      ## how close to a wall one can walk
 
 type
   Way* = List[WayKept, Point]
@@ -116,7 +117,7 @@ proc priceCells(): array[Cells, float32] =
   result = default(array[Cells, float32])
   for i in 0..<Cells:
     let room = openness(cellPoint(i))
-    result[i] = if room < 0.95: 0'f32 elif room < 1.6: BesideWall else: 1'f32
+    result[i] = if room < Beside: 0'f32 elif room < 1.6: BesideWall else: 1'f32
 
 let Prices: array[Cells, float32] = priceCells() ## 0 is blocked
 
@@ -167,7 +168,7 @@ func guess(a, goal: int): float32 =
   result = max(dx, dz) + 0.4142'f32 * min(dx, dz)
 
 func close(s: var Search; bar: Solid; start: int; reach: float32) =
-  ## Shuts the cells within `reach` of it. The moon may be where one starts.
+  ## Shuts the cells within `reach` of it, but for the one where one starts.
   let half = distance(bar.a, bar.b) / 2 + reach
   let middle = lerp(bar.a, bar.b, 0.5)
   let low = cellAt(middle - point(half, half))
@@ -185,7 +186,7 @@ func closeBarred(s: var Search; w: World; start, goal: int; team: int8) =
   for i in 0..<w.walls.top:
     if w.stands(i) and w.walls.items[i].stops(team):
       let wall = w.walls.items[i]
-      s.close Solid(a: wall.a, b: wall.b), -1, wall.half + 1.2
+      s.close Solid(a: wall.a, b: wall.b), start, wall.half + Beside
   s.isClosed[goal] = false
 
 func widen(s: var Search; cell, goal: int) =
@@ -223,7 +224,6 @@ func findWay(w: World; a, b: Point; team: int8): Way =
   var s = Search()
   # From the goal, so that the way can be read off forward.
   s.closeBarred w, start, goal, team
-  if s.isClosed[start]: return
   s.heap.add Open(cost: guess(goal, start), cell: int32(goal))
   s.sums[goal] = 0.0001
   while s.heap.len > 0 and not s.isClosed[start]:
@@ -241,7 +241,7 @@ func findWay(w: World; a, b: Point; team: int8): Way =
 func isStraight(w: World; p, q: Point; team: int8; slack, r: float32): bool =
   let far = distance(p, q)
   result = openAhead(p, direction(p, q), far, r) >= far - slack and
-    not w.isBarred(p, q, team, 0.95)
+    not w.isBarred(p, q, team, Beside)
 
 func shortCut(way: var Way; w: World; p: Point; team: int8) =
   ## Drops the points that needn't be walked through.
@@ -258,7 +258,8 @@ func shortCut(way: var Way; w: World; p: Point; team: int8) =
 func forget*(feet: var Feet) = feet.way.len = 0
 
 func toward*(feet: var Feet; w: World; p, goal: Point; team: int8; near: float32): Point =
-  ## The direction to walk in now; zero within `near` of the goal.
+  ## The direction to walk in now; zero within `near` of the goal, or at a wall
+  ## that leaves no way.
   result = Point()
   if within(p, goal, near): feet.forget
   else:
@@ -273,3 +274,4 @@ func toward*(feet: var Feet; w: World; p, goal: Point; team: int8; near: float32
       if feet.way.len > 0:
         feet.way.shortCut w, p, team
         result = direction(p, feet.way.items[0], result)
+      elif w.meetsWall(p, offset(p, result, 0.5), team, Beside): result = Point()
