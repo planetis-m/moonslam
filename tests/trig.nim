@@ -167,6 +167,23 @@ proc stand(hero: HeroKind): Actor =
   if hero == Khep:
     result.partner = Partner(there: true, id: 4, at: vec3(0, 0, 1.7), r: 1, own: true)
 
+proc feetStayUp(hero: HeroKind; model: Model) =
+  ## No foot sinks into the ground in hero select, nor through all that a hero
+  ## does while it waits.
+  for posing in [InPlay, Front]:
+    var c = initCharacter(hero, model, 1)
+    var bones = newSeq[Mat4](c.bones)
+    var e = stand(hero)
+    e.dt = 0.05
+    e.posing = posing
+    e.rests = PoseStill
+    e.camera = vec3(0, 1.7, 6)
+    for i in 0..<640:
+      check c.update(e, bones)
+      for leg in 0..<model.body.legs.len:
+        let toe = model.body.legs[leg].first + 3
+        check c.performer.rig.at(toe).y > 0, $hero & "'s foot is below the ground"
+
 proc acts(hero: HeroKind; model: Model) =
   ## A move starts from the pose it finds and ends where standing has got to.
   for act in [Attack, Q, Space, R]:
@@ -378,6 +395,7 @@ proc main() {.raises.} =
     handsMatch hero, model
     restIsIdentity model
     if model.body.legs.len > 0: walks hero, model
+    feetStayUp hero, model
     chainsSettle hero, model
     standsCalm hero, model
     acts hero, model
