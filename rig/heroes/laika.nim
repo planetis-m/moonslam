@@ -11,11 +11,12 @@ export LaikaShape, LaikaTemper
 type
   LaikaParts* = object
     idle, calm, fetched, hopped, hp, up: float32
+    phase, rate: float32         ## of its gallop, which ends a little after the run
     here, fetching: bool
     wag: float32
     thrown, gaze: Vec3
     thrownAt: float32
-    four, long, glad, stiff, sad, fights, lamp, sits, level, gunUp: Ease
+    four, long, glad, stiff, sad, fights, lamp, sits, level, gunUp, carries, walks: Ease
     shake, looks, ball, howls, fog, paceX, paceZ: Ease
     clear: array[2, array[3, Ease]]
     lags: array[3, Swing]        ## how far the gun trails its hand
@@ -43,11 +44,14 @@ const
   TailTip = Vec3(x: 0, y: 0.172, z: -0.12)
   Paw: float32 = 0.15
   WristBends: float32 = 0.9    ## radians
+  CarriedUp: float32 = 34      ## degrees more while there is nothing to aim at
+  FreeSwing: float32 = 14      ## degrees
   RaisedBends: float32 = 0.4   ## as much more with the gun held up
+  GallopBends: float32 = 0.3   ## and while the hand runs along
   # the gun held up, all as the chest has it, so that it goes with every breath
-  RaisedHand = Vec3(x: -0.44, y: 0.045, z: -0.09) ## from the shoulder
-  RaisedElbow = Vec3(x: -1.02, y: -0.87, z: -0.43)
-  RaisedLong = Vec3(x: -0.44, y: 0.83, z: 0.34)
+  RaisedHand = Vec3(x: -0.36, y: -0.05, z: 0.2) ## from the shoulder
+  RaisedElbow = Vec3(x: -0.8, y: -0.9, z: -0.3)
+  RaisedLong = Vec3(x: -0.3, y: 0.9, z: -0.15)
   RaisedThumb = Vec3(x: 0.575, y: 0.097, z: -0.86)
   GunLags: float32 = 0.06      ## radians for each m/s of the hand
   MostLag: float32 = 0.1
@@ -137,12 +141,12 @@ proc reach(p: var Performer; arm: int; goal: Vec3; hasBend: bool; bend: Vec3; sh
     p.rig.stretch fore, vec3(1, stretch, 1)
     p.rig.put hand, Place(axes: p.rig.place(hand).axes, at: tip)
 
-proc gallop(p: var Performer; phase, much: float32; v: Vec3) =
+proc gallop(p: var Performer; phase, pace, much: float32; v: Vec3) =
   ## The hands run along on the ground.
   let size = p.big
   let speed = length(v)
   let fast = max(1.6'f32, speed)
-  let rate = max(0.8'f32, p.puppet.feet.rate)
+  let rate = max(0.8'f32, pace)
   let hips = heading(p.puppet.hipYaw)
   let straight = smooth((dot(hips, v) - 0.75 * speed) / (0.2 * speed + 0.001)) *
     smooth((speed - 1.6) / 2)
@@ -288,7 +292,9 @@ proc levelsGun(p: var Performer; d: var LaikaParts; shows: Move; four, fights: f
     let kick = if p.doing == Attack and since > 0: 46 * bell(since - 0.09, 0.1) else: 0'f32
     let still = d.gunUp.eased(p.doing == PoseStill, e.dt, 0.3)
     let yaw = p.puppet.hipYaw - 0.22 * (1 - four) * (1 - fights)
-    let pitch = (mix(8, 6, four) + kick) * Degree
+    let carries = d.carries.eased(p.doing in {None, Toss, Catch} and four < 0.5, e.dt,
+      (if p.doing != Attack: 0.25'f32 else: 0.05))
+    let pitch = (mix(8, 14, four) + CarriedUp * carries + kick) * Degree
     let roll = mix(1.1, 1.3, four)
     var long = heading(yaw) * cos(pitch) + vec3(0, sin(pitch), 0)
     let side = vec3(-cos(yaw), 0, sin(yaw))
@@ -303,7 +309,7 @@ proc levelsGun(p: var Performer; d: var LaikaParts; shows: Move; four, fights: f
     thumb = unit(thumb.across(long))
     let hand = p.rig.at(HandR)
     let bent = long.toward(unit(hand - p.rig.at(ForeR)),
-      WristBends + RaisedBends * still)
+      WristBends + RaisedBends * still + GallopBends * four)
     long = bent * long
     thumb = bent * thumb
     let rest = p.puppet.model.body.arms[1].rest
@@ -369,16 +375,26 @@ proc laikaParts*(p: var Performer; d: var LaikaParts) =
   # on all fours when it runs
   let runs = ground and act == None and speed > 2 and not p.puppet.helpless
   let four = d.four.eased(runs, e.dt, (if runs: 0.2'f32 else: 0.13))
+  if runs: d.rate = p.puppet.feet.rate
+  d.phase = fraction(d.phase + d.rate * e.dt)
+  if runs:
+    let share = if four < 0.05: 1'f32 else: 1 - exp(-20 * e.dt)
+    d.phase = fraction(d.phase + nearFraction(p.puppet.feet.cycle - d.phase) * share)
   let v = vec3(d.paceX.eased(p.now.v.x, e.dt, 0.16), 0, d.paceZ.eased(p.now.v.z, e.dt, 0.16))
+  # on two legs the free arm swings a little
+  let walks = d.walks.eased(ground and act == None and not runs and speed > 0.4 and
+    not p.puppet.helpless, e.dt, 0.2)
+  if walks > 0.001:
+    p.rig.turn UpperL, -FreeSwing * walks * sin(Tau * p.puppet.feet.cycle), 0, 0
   if four > 0.001:
-    let phase = p.puppet.feet.cycle
+    let phase = d.phase
     let rise = (0.13 + 0.07 * bell(phase - 0.36, 0.3) -
       0.04 * (bell(phase - 0.9, 0.25) + bell(phase + 0.1, 0.25))) * four
     p.rig.move Waist, vec3(0, 0.4 * rise, 0)
     p.rig.move Chest, vec3(0, 0.6 * rise, 0)
     p.rig.move ShoulderL, vec3(0, 0, 0.1 * four)
     p.rig.move ShoulderR, vec3(0, 0, 0.1 * four)
-    p.gallop phase, four, v
+    p.gallop phase, d.rate, four, v
   let long = d.long.eased((if act == Bow and time < 1.4: 0.12'f32
     elif act == Space and time > 0.08 and time < hit: 0.14 else: 0), e.dt, 0.18)
   if long > 0.001:
