@@ -48,8 +48,8 @@ const
     "SoundBits, SoundFxwizard, Soundholder, SoundMorph, Soundopolis, Soundrangers, Studio " &
     "23, Systematic-Sound, Tatak Audio, The Chris Alan, The Sound Pack Tree, Timothy McHugh, " &
     "Tovusound, Wakerone."
-  Original* = "Moonslam began as a port of the browser game MOONSLAM by Matthew Berman " &
-    "(youtube.com/@matthew_berman)."
+  Original* = "Moonslam is made by Antonis Geralis. The idea, names and models come from " &
+    "Matthew Berman's browser game MOONSLAM (youtube.com/@matthew_berman)."
   BuiltWith* = [
     ["Nimony", "Andreas Rumpf and contributors", "MIT"],
     ["kit", "Antonis Geralis", "MIT-0"],

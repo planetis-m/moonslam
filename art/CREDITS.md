@@ -1,9 +1,9 @@
 # Credits
 
-The game began as a port of the browser game MOONSLAM by
-[Matthew Berman](https://www.youtube.com/@matthew_berman). Its music, sounds and font
-came with it, credited here as there. The sounds and music were converted to WAV and Ogg
-Vorbis for this port.
+Moonslam is made by Antonis Geralis. The idea, names and models come from
+[Matthew Berman](https://www.youtube.com/@matthew_berman)'s browser game MOONSLAM. The
+music, sounds and font came from there too, credited here as there. The sounds and music
+were converted to WAV and Ogg Vorbis.
 
 ## Music
 

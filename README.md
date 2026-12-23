@@ -91,8 +91,7 @@ programs in `tools/` and `tests/` explain themselves at their top.
 
 ## Credits and licences
 
-It began as a port of the browser game MOONSLAM by
-[Matthew Berman](https://www.youtube.com/@matthew_berman) and was then rebuilt. The
-names and models are the original's; music, sounds and font are credited in
-[`art/CREDITS.md`](art/CREDITS.md), and free sounds will replace these later. The
-code is MIT-0 (`LICENSE`).
+Moonslam is made by Antonis Geralis. The idea, names and models come from
+[Matthew Berman](https://www.youtube.com/@matthew_berman)'s browser game MOONSLAM.
+Music, sounds and font are credited in [`art/CREDITS.md`](art/CREDITS.md), and free
+sounds will replace these later. The code is MIT (`LICENSE`).
