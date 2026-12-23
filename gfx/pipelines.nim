@@ -7,7 +7,7 @@
 ##
 ## The workers see only `Shared`: plain memory at one address, without strings.
 
-import std/[atomics, cpuinfo, paths, tables]
+import std/[atomics, cpuinfo, paths, rawthreads, tables]
 import kit/sdl
 import kit/ffi/sdl_runtime
 import failing
@@ -36,6 +36,8 @@ type
     count: int                 ## jobs that workers may look at
     active: int                ## workers at work
     stop: int
+    workers: array[MostThreads, RawThread]  ## here because a thread keeps its address
+    started: int
     jobs: array[MaxPipelines, Job]
 
   Pipelines* = object
@@ -43,7 +45,6 @@ type
     shared: nil ptr Shared
     known: Table[string, int]
     shaders: Table[string, nil ptr SDL_GPUShader]
-    workers: seq[nil ptr SDL_Thread]
     threads*: int              ## how many workers; 0 for none
     late*: int                 ## how many a frame had to wait for
 
@@ -75,14 +76,13 @@ proc claimNext(s: ptr Shared): int =
     if atomicLoad(s.jobs[i].state) == ord(Waiting) and claim(s.jobs[i]):
       return i
 
-proc workOn(data: pointer): cint {.cdecl.} =
-  let s = cast[ptr Shared](data)
+proc workOn(arg: pointer) {.nimcall.} =
+  let s = cast[ptr Shared](arg)
   while atomicLoad(s.stop) == 0:
     let i = claimNext(s)
     if i == 0: break
     open(s.device, s.jobs[i])
   discard atomicFetchSub(s.active, 1)
-  result = 0
 
 proc keyOf(look: PipelineLook): string =
   result = look.vertex.file & " " & look.fragment.file
@@ -131,9 +131,9 @@ func count*(p: Pipelines): int =
   let s = p.shared
   result = if s == nil: 0 else: s.count - 1
 
-proc join(p: var Pipelines) =
-  for t in p.workers: SDL_WaitThread(t, nil)
-  p.workers.shrink 0
+proc join(s: ptr Shared) =
+  for i in 0..<s.started: join(s.workers[i])
+  s.started = 0
 
 proc work*(p: var Pipelines) =
   ## Sees to it that what was asked for gets opened. Call it now and then.
@@ -143,13 +143,15 @@ proc work*(p: var Pipelines) =
     let i = claimNext(s)
     if i > 0: open(s.device, s.jobs[i])
   elif atomicLoad(s.active) == 0 and p.left > 0:
-    p.join
-    for n in 0..<p.threads:
-      discard atomicFetchAdd(s.active, 1)
-      let t = SDL_CreateThread(workOn, "pipelines", s)
-      if t == nil: discard atomicFetchSub(s.active, 1)
-      else: p.workers.add t
-    if p.workers.len == 0: p.threads = 0   # then without them
+    s.join
+    try:
+      for n in 0..<p.threads:
+        discard atomicFetchAdd(s.active, 1)
+        create(s.workers[n], workOn, s)
+        inc s.started
+    except:
+      discard atomicFetchSub(s.active, 1)
+      if s.started == 0: p.threads = 0   # then without them
 
 proc need*(p: var Pipelines; id: PipelineId) {.raises.} =
   ## Returns when it is open.
@@ -177,7 +179,7 @@ proc close*(p: var Pipelines) =
   let s = p.shared
   if s == nil: return
   atomicStore(s.stop, 1)
-  p.join
+  s.join
   for i in 1..<s.count:
     if s.jobs[i].raw != nil:
       SDL_ReleaseGPUGraphicsPipeline(s.device, s.jobs[i].raw)
