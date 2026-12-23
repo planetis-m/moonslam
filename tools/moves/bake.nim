@@ -11,6 +11,7 @@ const
   Fine = 240                   # steps a second when it looks for a stride
   Paces: array[GaitKind, float32] = [0'f32, 0, 0, -3, 1.5, 3, 4.5, 6, 7.5, 10]
   Strides = 32                 # frames of a stride, but for the last
+  Meets = 30                   # frames in which the end of standing meets its beginning
   MostWrist: float32 = 1.2     # radians
   Grows: float32 = 0.05        # seconds before a blow in which its hand grows
   Shrinks: float32 = 0.1       # and after it
@@ -65,6 +66,12 @@ proc record(p: Puppet; at: Vec3): Motion =
 # -----------------------------------------------------------------------------
 # Gaits
 
+proc between(a, b: Motion; share: float32; body: Body): Motion =
+  result = default(Motion)
+  for k in 0..<body.turnsOf: result.turns[k] = nlerp(a.turns[k], b.turns[k], share)
+  for k in 0..<body.legs.len: result.legs[k] = mix(a.legs[k], b.legs[k], share)
+  result.extra = mix(a.extra, b.extra, share)
+
 proc standing(m: MoveSet; g: GaitKind): Clip =
   ## Standing, idling or hanging in the air.
   result = Clip(repeats: -1)
@@ -73,17 +80,16 @@ proc standing(m: MoveSet; g: GaitKind): Clip =
   if g == Air: s.at.y = 4
   let frames = if g == Idle: 240 else: 30
   let before = if g == Idle: 90 else: 30
+  var all: seq[Motion] = @[]
   for i in 0..before + frames:
     s.time += Dt
     p.update s
-    if i >= before: result.add p.record(s.at), m.body
+    all.add p.record(s.at)
+  for i in before..before + frames:
+    # its end goes over into what came before its beginning
+    let share = smooth(float32(i - before - frames + Meets) / float32(Meets))
+    result.add all[i].between(all[max(0, i - frames)], share, m.body), m.body
   result.length = float32(frames) / FrameRate
-
-proc between(a, b: Motion; share: float32; body: Body): Motion =
-  result = default(Motion)
-  for k in 0..<body.turnsOf: result.turns[k] = nlerp(a.turns[k], b.turns[k], share)
-  for k in 0..<body.legs.len: result.legs[k] = mix(a.legs[k], b.legs[k], share)
-  result.extra = mix(a.extra, b.extra, share)
 
 proc running(m: MoveSet; hero: HeroKind; speed: float32; off: var float32): Clip =
   ## One stride. They differ a little: takes the one that ends most as it
