@@ -1,0 +1,12 @@
+# Hidden files and folders, except this one
+.*
+!.gitignore
+
+nimcache/
+
+# Programs
+/moonslam
+/moonslam.exe
+
+# The recordings that tools/bake_sounds makes sounds.pack from
+art/sounds/

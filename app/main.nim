@@ -1,0 +1,147 @@
+## The program: opens everything, then goes through one loop, a picture a turn.
+## A test can turn it too.
+
+import std/[monotimes, opt, paths, syncio, times]
+import kit/sdl
+import ../core/[pools, screens]
+import ../gfx/renderer
+import ../ui/[scene, screen]
+import corewatch, desk, ear, flow, home, options, pace, picture, play, profile, timing
+
+const
+  LongestFrame: float32 = 0.25
+  HiddenRest: float32 = 1'f32 / 60 ## between two turns while the window is minimized
+  LoadingRest: float32 = 0.004 ## while other threads open pipelines
+
+type
+  Program* = object
+    options: Options
+    art: Path
+    desk*: Desk
+    r*: Renderer
+    ui*: Interface
+    game*: Game
+    picture*: Picture
+    ear: nil Ear
+    pace: Pace
+    times: Timing
+    played: float32           ## seconds since everything was loaded
+
+func isLoading*(p: Program): bool = p.game.flow.screen == Loading
+
+proc openProgram*(options: Options; home: Path): Program {.raises.} =
+  ## With the game's files from the folder `home`.
+  if not SDL_Init(SDL_INIT_VIDEO or SDL_INIT_AUDIO) and not SDL_Init(SDL_INIT_VIDEO):
+    raise Failure
+  result = Program(options: options, art: home / path(Art),
+    picture: newPicture(home / path(Art)), times: openTiming(options.timing),
+    desk: openDesk("Moonslam", 1280, 720))
+  result.r = openRenderer(result.desk.window, home / path(Shaders))
+  if options.timing: result.r.vsync false
+  result.ui = openInterface(result.r, result.art, home / path(Drawings))
+  var file = none[Path]()
+  if not options.bots:
+    # Nobody plays then, so nothing is kept.
+    try: file = some(profileFile())
+    except: discard
+  result.game = openGame(options, file,
+    options.seed.get(uint32(getMonoTime().ticks and 0xFFFFFF)))
+  result.pace = openPace(result.desk)
+
+proc draw(p: var Program) {.raises.} =
+  var corner = Corner()
+  p.r.begin
+  if not p.isLoading:
+    p.picture.draw p.r
+    if p.game.scene.corner.w > 0:
+      corner = Corner(eye: p.game.inset.eye, box: p.game.scene.corner)
+  p.times.lap Drawing
+  p.ui.draw p.r, p.game.scene, p.game.input, p.game.answer
+  p.times.lap Interface
+  p.r.finish p.picture.fx.eye, float64(p.picture.fx.dt), corner
+  if p.options.timing: p.r.wait
+  p.times.lap Waiting
+  p.times.shows
+
+proc openNext(p: var Program) {.raises.} =
+  p.picture.openNext p.r, p.art
+  if p.picture.isOpen:
+    p.ear = openEar(p.art)
+    p.game.start p.picture, p.ear, p.desk
+    p.times.loads p.r.pipelines.late
+
+proc turn*(p: var Program; dt: float32) {.raises.} =
+  ## Reads what happened in the window, moves everything on by `dt` seconds and
+  ## draws it.
+  let isLoading = p.isLoading
+  let plays = p.game.flow.isPlaying and not p.game.answer.isTyping
+  p.desk.measure
+  p.desk.read p.game.input, p.game.controls, plays, plays and not p.game.answer.hasMouse,
+    p.game.now, p.game.settings
+  p.game.readKeys
+  if p.desk.lostKeys: p.game.loseKeys
+  p.game.obey p.picture, p.ear, p.desk
+  p.pace.settle p.r, p.desk, p.game.settings.fineness
+  p.game.now += dt
+  p.game.flow.age += dt
+  p.times.begin
+  if isLoading: p.game.showProgram p.desk, dt, p.picture.progress(p.r)
+  else:
+    p.game.simulate p.picture, p.ear, p.desk, dt
+    p.times.lap Simulating
+    p.game.showProgram p.desk, dt, 1
+    p.game.show p.picture, p.r, dt, p.pace.quality
+    p.times.lap Posing
+  if not p.desk.isHidden: p.draw
+  p.game.scene.events.len = 0
+  let ear = p.ear
+  if ear != nil and not isLoading:
+    ear.apply p.game.settings
+    ear.update p.picture.views, p.picture.fx[], p.picture.follow.eclipse, p.game.flow.isPaused,
+      p.game.answer,
+      p.picture.bodies.treads.items.toOpenArray(0, p.picture.bodies.treads.len - 1), dt
+    p.times.lap Hearing
+  p.game.answer.sounds.len = 0
+  # After the drawing: the window shows at once how far it is.
+  if isLoading: p.openNext
+  else:
+    p.times.finish
+    p.played += dt
+    if p.options.seconds > 0 and p.played >= p.options.seconds: p.desk.isClosed = true
+
+proc close*(p: var Program) =
+  let ear = p.ear
+  if ear != nil: ear.close
+  p.ui.close
+  p.r.close
+  p.desk.close
+  SDL_Quit()
+
+proc run(options: Options; home: Path) {.raises.} =
+  var p = openProgram(options, home)
+  var waited: float32 = 0
+  var last = getMonoTime()
+  while not p.desk.isClosed:
+    let start = getMonoTime()
+    let took = seconds(start - last)
+    last = start
+    let isLoading = p.isLoading
+    p.turn min(took, LongestFrame)
+    if isLoading: last = getMonoTime()
+    else: p.pace.judge p.r, p.desk, took - waited, seconds(getMonoTime() - start)
+    waited = if p.desk.isHidden: HiddenRest
+      elif isLoading: LoadingRest
+      elif options.timing: 0'f32
+      else: float32(p.pace.every - 1) * p.desk.refresh
+    if waited > 0: SDL_DelayNS(uint64(waited * 1e9))
+  if options.timing: p.times.report p.r.pipelines.late
+  p.close
+
+proc main*() =
+  let options = readOptions()
+  let home = homeFolder()
+  try: run options, home
+  except ErrorCode as e:
+    let why = fromCString(SDL_GetError())
+    quit "Moonslam can't run: " & $e & (if why.len > 0: ". " & why else: "") &
+      "\nIts files are looked for in " & $home

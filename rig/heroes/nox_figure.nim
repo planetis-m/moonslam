@@ -1,0 +1,47 @@
+## Nox's measures and temper.
+
+import ../[figure, maths]
+
+let NoxShape* = FigureShape(
+    hips: slot(0.62, -0.02), waist: slot(0.8), chest: slot(0.96, 0.02),
+    neck: slot(1.14, 0.03), head: slot(1.24, 0.04), top: 2.5, lie: 0.36, hover: 0.62,
+    halfWide: 0.44, halfDeep: 0.38,
+    arms: @[ArmShape(root: 0.14, wide: 0.33, y: 0.99, z: 0.1, upper: 0.36, fore: 0.35, palm: 0.1,
+      hand: 0.11, away: 42),
+    ArmShape(root: 0.14, wide: 0.33, y: 0.99, z: 0.1, upper: 0.36, fore: 0.35, palm: 0.1,
+      hand: 0.11, away: 42)],
+    leg: LegShape(thigh: 0.2, shin: 0.2, ankle: 0.1, heel: 0.1, ball: 0.1, toe: 0.2, wide: 0.1),
+    chains: @[ChainShape(first: EarL0, on: Head, at: vec3(0.33, 1.84, 0.12),
+      dir: vec3(0.66, 1, -0.1), links: 2, length: 0.8, root: 6, tip: 7,
+      damp: 0.4, weight: 0.1, air: 0.3, flutter: 0.2),
+    ChainShape(first: EarR0, on: Head, at: vec3(-0.33, 1.84, 0.12),
+      dir: vec3(-0.66, 1, -0.1), links: 2, length: 0.8, root: 6, tip: 7,
+      damp: 0.4, weight: 0.1, air: 0.3, flutter: 0.2),
+    ChainShape(first: TrailA0, on: Hips, at: vec3(0.252177, 0.38, 0.516398),
+      dir: vec3(0.416322, -0.26, 0.230288), links: 3, length: 0.542178, root: 2.4, tip: 3,
+      damp: 0.6, weight: 0.15, air: 1.6, flutter: 0.7),
+    ChainShape(first: TrailB0, on: Hips, at: vec3(0.574854, 0.38, 0.182256),
+      dir: vec3(0.578791, -0.26, -0.111003), links: 3, length: 0.644144, root: 2.4, tip: 3,
+      damp: 0.6, weight: 0.15, air: 1.6, flutter: 0.7),
+    ChainShape(first: TrailC0, on: Hips, at: vec3(0.574854, 0.38, -0.282256),
+      dir: vec3(0.46532, -0.26, -0.580417), links: 3, length: 0.78804, root: 2.4, tip: 3,
+      damp: 0.6, weight: 0.15, air: 1.6, flutter: 0.7),
+    ChainShape(first: TrailD0, on: Hips, at: vec3(0.252177, 0.38, -0.616398),
+      dir: vec3(-0.035067, -0.26, -0.97842), links: 3, length: 1.012983, root: 2.4, tip: 3,
+      damp: 0.6, weight: 0.15, air: 1.6, flutter: 0.7),
+    ChainShape(first: TrailE0, on: Hips, at: vec3(-0.212052, 0.38, -0.632609),
+      dir: vec3(-0.845961, -0.26, -0.873621), links: 3, length: 1.243569, root: 2.4, tip: 3,
+      damp: 0.6, weight: 0.15, air: 1.6, flutter: 0.7),
+    ChainShape(first: TrailF0, on: Hips, at: vec3(-0.566398, 0.38, -0.302177),
+      dir: vec3(-0.839782, -0.26, 0.054551), links: 3, length: 0.880801, root: 2.4, tip: 3,
+      damp: 0.6, weight: 0.15, air: 1.6, flutter: 0.7),
+    ChainShape(first: TrailG0, on: Hips, at: vec3(-0.582609, 0.38, 0.162052),
+      dir: vec3(-0.388211, -0.26, 0.49329), links: 3, length: 0.679443, root: 2.4, tip: 3,
+      damp: 0.6, weight: 0.15, air: 1.6, flutter: 0.7),
+    ChainShape(first: TrailH0, on: Hips, at: vec3(-0.262023, 0.38, 0.511911),
+      dir: vec3(0.100896, -0.26, 0.455408), links: 3, length: 0.534019, root: 2.4, tip: 3,
+      damp: 0.6, weight: 0.15, air: 1.6, flutter: 0.7)],
+    lumps: @[LumpShape(bone: Pendant, on: Chest, at: vec3(0, 1.02, 0.42), thick: 0.03, hz: 2.4,
+      damp: 0.15, give: vec3(0.1, 0.05, 0.14))])
+
+let NoxTemper* = Temper(gives: 1.1, narrow: 0.5, blink: 4.6, shows: 0.8)

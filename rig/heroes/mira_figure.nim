@@ -1,0 +1,42 @@
+## Mira's measures and temper.
+
+import ../[figure, maths]
+
+let MiraShape* = FigureShape(big: 1.05,
+    hips: slot(1.13), waist: slot(1.255), chest: slot(1.36), neck: slot(1.575, -0.01),
+    head: slot(1.71), top: 2.52, lie: 0.14,
+    halfWide: 0.18, halfDeep: 0.15,
+    skullAt: slot(1.948, -0.013), skullHalf: vec3(0.19, 0.26, 0.24),
+    arms: @[ArmShape(root: 0.06, wide: 0.18, y: 1.5, z: -0.005, upper: 0.3, fore: 0.27, palm: 0.085,
+      hand: 0.075, away: 50),
+    ArmShape(root: 0.06, wide: 0.18, y: 1.5, z: -0.005, upper: 0.3, fore: 0.27, palm: 0.085,
+      hand: 0.075, away: 50)],
+    legs: @[LegPair(wide: 0.085, front: 0, phase: 0)],
+    leg: LegShape(thigh: 0.46, shin: 0.43, ankle: 0.21, heel: 0.03, ball: 0.02, toe: 0.045,
+      wide: 0.035),
+    chains: @[ChainShape(first: SilkL0, on: ForeL, at: vec3(0.61, 1.135, -0.03),
+      dir: vec3(0.48, -0.26, -0.84), links: 6, length: 2.05, root: 0, tip: 0,
+      damp: 0.3, curl: 7, weight: 0.35, air: 1, flutter: 1),
+    ChainShape(first: SashL0, on: Waist, at: vec3(0.05, 1.275, -0.1),
+      dir: vec3(0.3, -0.8, -0.5), links: 4, length: 1, root: 0, tip: 0,
+      damp: 0.3, curl: 12, weight: 0.4, air: 1, flutter: 0.9),
+    ChainShape(first: SilkR0, on: ForeR, at: vec3(-0.61, 1.135, -0.03),
+      dir: vec3(-0.48, -0.26, -0.84), links: 6, length: 2.05, root: 0, tip: 0,
+      damp: 0.3, curl: 7, weight: 0.35, air: 1, flutter: 1),
+    ChainShape(first: SashR0, on: Waist, at: vec3(-0.05, 1.275, -0.1),
+      dir: vec3(-0.3, -0.8, -0.5), links: 4, length: 1, root: 0, tip: 0,
+      damp: 0.3, curl: 12, weight: 0.4, air: 1, flutter: 0.9)],
+    lumps: @[LumpShape(bone: Fan, on: Chest, at: vec3(0, 1.49, -0.18), thick: 0.05, hz: 4.2,
+      damp: 0.42, give: vec3(0.05, 0.05, 0.03)),
+    LumpShape(bone: Knot, on: Head, at: vec3(0, 2.2116, -0.2178), thick: 0.08, hz: 5, damp: 0.4,
+      give: vec3(0.02, 0.02, 0.01))],
+    own: @[Extra(bone: Fan0, on: Fan, at: vec3(0, 1.49, -0.18)),
+    Extra(bone: Fan1, on: Fan, at: vec3(0, 1.49, -0.18)),
+    Extra(bone: Fan2, on: Fan, at: vec3(0, 1.49, -0.18)),
+    Extra(bone: Fan3, on: Fan, at: vec3(0, 1.49, -0.18)),
+    Extra(bone: Fan4, on: Fan, at: vec3(0, 1.49, -0.18)),
+    Extra(bone: Fan5, on: Fan, at: vec3(0, 1.49, -0.18)),
+    Extra(bone: Fan6, on: Fan, at: vec3(0, 1.49, -0.18)),
+    Extra(bone: Mask, on: Head, at: vec3(0, 1.9344, 0.132))])
+
+let MiraTemper* = Temper(gives: 1.35, narrow: 0.25, blink: 5.2, eyes: 0.9, shows: 0.8)

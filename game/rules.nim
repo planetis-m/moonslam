@@ -1,0 +1,309 @@
+## Every `case` from a kind to the proc that knows what it does. The systems in
+## `field`, `turn`, `day` and `step` call these at the moments their names say;
+## what the kinds have in common has happened by then.
+##
+## Pools are given by place: `i` is an index into `w.shots`, `w.zones`, ...
+
+import heroes/[digby, halley, khep, laika, mira, moss, newt, nox, thump]
+import defs, items, spawn, state
+
+# Heroes
+
+proc enters*(w: var World; h: UnitId) =
+  ## A hero joins.
+  if w.heroes[h].kind == Digby: w.enterDigby h
+
+proc cancel*(w: var World; h: UnitId; cut: Cut) =
+  ## Cleans up after what the hero was doing. When `Held`, the throw, shove, vent or
+  ## hole has already begun: only end a motion that is still the hero's own `Carried`.
+  case w.heroes[h].kind
+  of Halley: w.cancelHalley(h, cut)
+  of Thump: w.cancelThump(h, cut)
+  of Moss: w.cancelMoss h
+  of Digby: w.cancelDigby(h, cut)
+  of Khep: w.cancelKhep(h, cut)
+  of Laika: w.cancelLaika(h, cut)
+  of Nox: w.cancelNox(h, cut)
+  of Mira: w.cancelMira(h, cut)
+  of Newt: w.cancelNewt(h, cut)
+
+proc cancelStopped(w: var World; h: UnitId) =
+  ## If `interrupt` has stopped the hero.
+  if h in w.stopped:
+    w.stopped.excl h
+    w.cancel h, Held
+
+proc ticks*(w: var World; h: UnitId) =
+  ## At the start of the hero's turn, also in the sky.
+  w.cancelStopped h # before a new cast begins
+  case w.heroes[h].kind
+  of Halley: w.tickHalley h
+  of Thump: w.tickThump h
+  of Moss: w.tickMoss h
+  of Digby: w.tickDigby h
+  of Khep: w.tickKhep h
+  of Laika: w.tickLaika h
+  of Nox: w.tickNox h
+  of Mira: w.tickMira h
+  of Newt: w.tickNewt h
+  w.itemsTick h
+
+func canUse*(w: World; h: UnitId; slot: Slot; aim: Point): bool =
+  ## What an ability needs besides being ready.
+  result = true
+  if w.heroes[h].kind == Digby:
+    case slot
+    of Q: result = w.canDrill h
+    of R: result = w.canGrab(h, aim)
+    of Basic, Space: discard
+
+proc windsUp*(w: var World; h: UnitId; slot: Slot; aim: Point; origin: Origin) =
+  case w.heroes[h].kind
+  of Thump:
+    if slot == R: w.startTour(h, origin)
+  of Moss:
+    if slot == R: w.startHedge(h, aim)
+  of Digby:
+    if slot == R: w.startGrab(h, aim, origin)
+  of Khep:
+    if slot == Q: w.startKick(h, aim)
+  of Halley, Laika, Nox, Mira, Newt: discard
+
+proc strikes*(w: var World; h, target: UnitId; at: Point; origin: Origin) =
+  ## A basic attack, at `at` or at a target.
+  case w.heroes[h].kind
+  of Halley: w.strikeHalley(h, target, at, origin)
+  of Thump: w.strikeThump(h, target, at, origin)
+  of Mira: w.strikeMira(h, target, at, origin)
+  of Newt: w.strikeNewt(h, target, at, origin)
+  of Moss, Digby, Khep, Laika, Nox: w.swing(h, target, at, origin)
+
+proc uses*(w: var World; h: UnitId; slot: Slot; aim: Point; origin: Origin) =
+  ## An ability after its windup, or an item's copy of one.
+  case w.heroes[h].kind
+  of Halley:
+    case slot
+    of Q: w.castComet(h, aim, origin)
+    of Space: w.catchRide(h, aim)
+    of R: w.startShower h
+    of Basic: discard
+  of Thump:
+    case slot
+    of Q: w.castBass(h, aim, origin)
+    of Space: w.castFlop(h, aim, origin)
+    of R: w.castTour h
+    of Basic: discard
+  of Moss:
+    case slot
+    of Q: w.castSeed(h, aim, origin)
+    of Space: w.castSpin(h, aim, origin)
+    of R: w.castHedge h
+    of Basic: discard
+  of Digby:
+    case slot
+    of Q: w.castDrill(h, aim, origin)
+    of Space: w.castDig h
+    of R: w.castGrab(h, aim, origin)
+    of Basic: discard
+  of Khep:
+    case slot
+    of Q: w.kickBall(h, aim, origin)
+    of Space: w.hopOn h
+    of R: w.ignite(h, origin)
+    of Basic: discard
+  of Laika:
+    case slot
+    of Q: w.castSputnik(h, aim, origin)
+    of Space: w.castJet(h, aim, origin)
+    of R: w.castHome(h, aim, origin)
+    of Basic: discard
+  of Nox:
+    case slot
+    of Q: w.castCrescent(h, aim, origin)
+    of Space: w.castPounce(h, aim, origin)
+    of R: w.castEclipse h
+    of Basic: discard
+  of Mira:
+    case slot
+    of Q: w.castShards(h, aim, origin)
+    of Space: w.castTrade(h, aim, origin)
+    of R: w.castFlip(h, origin)
+    of Basic: discard
+  of Newt:
+    case slot
+    of Q: w.rollApple(h, aim, origin)
+    of Space: w.startFloat h
+    of R: w.letGoOfAll(h, aim, origin)
+    of Basic: discard
+
+proc usesAgain*(w: var World; h: UnitId; again: Again; aim: Point) =
+  ## The second press of a key.
+  case again
+  of Nothing: discard
+  of HalleyBend: w.bendComets(h, aim)
+  of HalleyJumpOff: w.leaveRide h
+  of DigbyRise: w.rise h
+  of KhepCallBack: w.callBack h
+  of KhepHopOff: w.hopOff(h, aim)
+  of MiraTradeBack: w.tradeBack h
+  of NewtLight: w.lightApples h
+
+proc lands*(w: var World; u: UnitId; landing: Landing; origin: Origin) =
+  ## A flight has come to its end. `FromSky` belongs to `turn`.
+  case landing
+  of Nothing, FromSky: discard
+  of IntoHole: w.popOut u
+  of ThumpFlop: w.flopLands(u, origin)
+  of DigbyTrip: w.tripLands(u, origin)
+  of NoxPounce: w.pounceLands u
+
+# Shots
+
+proc shotStarts*(w: var World; i: int) =
+  ## In the tick after it was shot, before it flies.
+  w.itemsOnShot i
+
+proc shotFlies*(w: var World; i: int) =
+  ## Each tick before it moves.
+  case w.shots.items[i].kind
+  of ThumpRipple, DigbyBit: w.letHop i
+  of KhepBall: w.ballFlies i
+  of LaikaRay: w.rayFlies i
+  of NewtPellet: w.pelletFlies i
+  of NewtApple: w.appleFlies i
+  of HalleyBolt, HalleyComet, MossAcorn, MossSeed, NoxCrescent, MiraBolt, MiraShard: discard
+
+proc shotHits*(w: var World; i: int; u: UnitId) =
+  ## After its damage has landed, with the slow or hold it carries. It then ends
+  ## unless it `pierces`.
+  case w.shots.items[i].kind
+  of MossSeed: w.seedHits(i, u)
+  of DigbyBit: w.drillHits(i, u)
+  of KhepBall: w.ballHits(i, u)
+  of NoxCrescent: w.crescentHits(i, u)
+  of MiraShard: w.shardHits(i, u)
+  of HalleyBolt, HalleyComet, ThumpRipple, MossAcorn, LaikaRay, MiraBolt, NewtPellet,
+      NewtApple: discard
+
+func meetsFriends*(kind: ShotKind): bool = kind == MossSeed
+
+proc shotMeets*(w: var World; i: int; friend: UnitId) =
+  if w.shots.items[i].kind == MossSeed: w.seedMeets(i, friend)
+
+proc shotBounces*(w: var World; i: int) =
+  case w.shots.items[i].kind
+  of KhepBall: w.ballBounces i
+  of NewtApple: w.appleBounces i
+  of HalleyBolt, HalleyComet, ThumpRipple, MossAcorn, MossSeed, DigbyBit, LaikaRay,
+      NoxCrescent, MiraBolt, MiraShard, NewtPellet: discard
+  w.itemsOnBounce i
+
+proc shotEnds*(w: var World; i: int; fate: ShotFate) =
+  case w.shots.items[i].kind
+  of HalleyComet: w.cometEnds i
+  of KhepBall: w.ballEnds(i, fate)
+  of NewtApple: w.appleEnds i
+  of HalleyBolt, ThumpRipple, MossAcorn, MossSeed, DigbyBit, LaikaRay, NoxCrescent,
+      MiraBolt, MiraShard, NewtPellet: discard
+
+# Waves
+
+proc waveRuns*(w: var World; i: int) =
+  ## Each tick after its front has moved.
+  if w.waves.items[i].kind == ThumpBass: w.bassRuns i
+
+proc waveHits*(w: var World; i: int; u: UnitId) =
+  case w.waves.items[i].kind
+  of ThumpBass: w.bassHits(i, u)
+  of ThumpRing: w.ringHits(i, u)
+  of ThumpFlop: w.flopHits(i, u)
+  of ThumpTour: w.tourHits(i, u)
+
+# Zones and tracks
+
+proc zoneArms*(w: var World; i: int; inside: Bits) =
+  case w.zones.items[i].kind
+  of LaikaCrash: w.crashes(i, inside)
+  of NoxPounce: w.pounceArms(i, inside)
+  of MiraFlip: w.flipArms i
+  of NewtBoom: w.fuseArms(i, inside)
+  of NewtLetGo: w.liftArms(i, inside)
+  of NewtFall: w.fallArms(i, inside)
+  of ItemPiano: w.pianoArms(i, inside)
+  of CoreLanding, CoreShadow, CoreHole, ThumpFlop, MossFlower, DigbyUp, DigbyGrab,
+      KhepSun, ItemParachuteSpot: discard
+
+proc zoneTicks*(w: var World; i: int; inside: Bits) =
+  case w.zones.items[i].kind
+  of CoreHole: w.holeTicks(i, inside)
+  of MossFlower: w.flowerTicks(i, inside)
+  of KhepSun: w.sunTicks(i, inside)
+  of LaikaCrash: w.crashes(i, inside)
+  of NewtLetGo: w.liftTicks(i, inside)
+  of CoreLanding, CoreShadow, ThumpFlop, DigbyUp, DigbyGrab, NoxPounce, MiraFlip, NewtBoom,
+      NewtFall, ItemPiano, ItemParachuteSpot: discard
+
+proc trackTicks*(w: var World; i: int; on: Bits) =
+  case w.tracks.items[i].kind
+  of HalleyTrail: w.trailTicks(i, on)
+  of LaikaScorch: w.scorchTicks(i, on)
+  of ItemHotTrail: w.hotTrailTicks(i, on)
+  of DigbyRidge: discard
+
+# Props
+
+proc propTicks*(w: var World; i: int) =
+  case w.props.items[i].kind
+  of DigbyBeam: w.lampTicks i
+  of KhepBall: w.ballRolls i
+  of KhepStar: w.starRolls i
+  of LaikaSputnik, LaikaEcho: w.satelliteTicks i
+  of MiraSelf: w.imageTicks i
+  of ItemCardboard: w.copyTicks i
+
+proc propHurt(w: var World; i: int; hit: Hit) =
+  case w.props.items[i].kind
+  of MiraSelf: w.imageHurt(i, hit)
+  of ItemCardboard: w.copyHurt(i, hit)
+  of DigbyBeam, KhepBall, KhepStar, LaikaSputnik, LaikaEcho: discard
+
+proc propEnds*(w: var World; i: int; isTorn: bool) =
+  ## Its time is up or, `isTorn`, somebody has destroyed it.
+  if w.props.items[i].kind == ItemCardboard: w.copyEnds(i, isTorn)
+
+# What hits cause
+
+proc takesDown(w: var World; h: UnitId) =
+  if w.heroes[h].kind == Nox: w.rearm h
+
+proc afterHit(w: var World; hit: Hit) =
+  let u = hit.target
+  case w.units[u].kind
+  of HeroUnit:
+    if hit.felled:
+      w.cancel(u, Felled)
+      let killer = w.knockOuts[u].killer
+      let helpers = w.knockOuts[u].helpers
+      if killer != Nobody: w.takesDown killer
+      for h in helpers: w.takesDown h
+  of PropUnit:
+    let i = u - FirstProp
+    w.propHurt(i, hit)
+    if hit.felled: w.propEnds(i, true)
+  of MoonUnit, LighthouseUnit, CoreUnit, CrabUnit: discard
+  let by = hit.origin.unit
+  if by >= 0 and by < MaxHeroes and not hit.secondary:
+    case w.heroes[by].kind
+    of Digby: w.countJab(by, hit)
+    of Nox: w.spendAmbush(by, hit)
+    of Halley, Thump, Moss, Khep, Laika, Mira, Newt: discard
+  w.itemsAfterHit hit
+
+proc settle*(w: var World) =
+  ## What interruptions cause, then what hits do, in the order they landed. The
+  ## hits this adds have their turn too; `World.hits` being full ends any chain.
+  for h in 0..<MaxHeroes: w.cancelStopped h
+  while w.settled < w.hits.len:
+    let hit = w.hits.items[w.settled]
+    inc w.settled
+    w.afterHit hit

@@ -1,0 +1,153 @@
+# The comic on "How it works": three frames on a page of 2560 by 1440. The
+# language is explained in comic.nim. The interface writes the captions.
+#
+#   comic tools/comic.txt art/comic
+
+# By day: Thump and Digby beat the crab, and the moon hangs from its rope.
+
+scene crab 1960 2300
+pen 2
+hide effects
+eye -6 3.6 15  5 4.2 0  56 -8
+crab 1 7.6  -0.6 1  2 1 0.4
+hero Digby 0 2.75 7.0 3.85  -0.8 0.6 Idle 1
+point UpperR ForeR -0.2 0.5 1
+point ForeR HandR 0.1 0.4 1
+hand 0 0.75 1 -0.6  0.6 0 -0.8  0 1 0
+turn Neck -20 0 0
+turn Head -25 0 0
+foot 1 -0.25 0.2 -0.4  0 -0.7 -0.7  0 -0.7 0.7  0 0 1
+foot 0 0.3 0.7 0.4  0 -0.5 1  0 1 0.5  0 1 1
+tilt 100 0 0
+face 0 1 0.8 0.6 0 0 1 0
+moon Up 5 5 -5 80 0 0
+layer fighters crab 0 crab
+layer driller crab 0
+
+# From farther away, so that the nearer hand isn't larger than the other.
+scene puncher 1400 1400
+pen 2
+hide stage buildings effects crab moon
+eye -11.5 5.1 29  -2.75 2.7 6.8  12.6 -8
+hero Thump 0 -2.75 6.8 1.6  1 0.35 Idle 1
+turn Hips 14 0 6
+turn Chest 4 -38 0
+point UpperL ForeL -0.1 -0.2 1
+point ForeL HandL -0.45 0.25 1
+point UpperR ForeR -0.7 -0.5 -0.6
+point ForeR HandR -0.35 -0.6 0.6
+foot 0 0.45 0.35 0.55  0 -0.3 1  0 1 0.3  0 0.5 1
+foot 1 -0.45 0.2 -0.6  0 -0.7 0.7  0 0.7 0.7  0 0 1
+face 0.2 0.9 0.6 0.4 0.2 0 0.9 0
+
+scene alone 1960 2300
+pen 2
+eye -6 3.6 15  5 4.2 0  56 -8
+crab 1 7.6  -0.6 1  2 1 0.4
+moon Up 5 5 -5 80 0 0
+layer rope alone effects
+
+scene moon 960 960
+pen 2
+hide stage buildings effects
+eye 0 0.4 14  0 2.8 0  25 -10
+moon Play 5 0 0 0 0 0
+
+# By night: Halley's fist drives the moon into their core.
+
+scene slam 4400 1840
+pen 2
+night 1
+hide effects
+eye 32 3.5 10.5  40 3.9 0  50 8
+moon Slam 0.06 39 0.6 0 20 -5
+layer struck slam moon buildings
+
+scene striker 2200 1400
+pen 2
+night 1
+hide stage buildings effects crab moon
+eye 25.8 2.6 23  34.7 3.9 5.1  10 8
+hero Halley 0 34.7 5.1 2.5  1 0.75 Idle 1
+turn Hips 40 0 0
+turn Chest 6 -62 0
+turn Neck -18 30 0
+turn Head -16 12 0
+point UpperL ForeL 0.45 -0.25 0.9
+point ForeL HandL 0.05 0.5 1
+point UpperR ForeR -0.65 0.1 -0.85
+point ForeR HandR -0.15 -0.75 0.7
+foot 1 -0.25 0.6 0.4  0 -0.7 0.7  0 0.7 0.7  0 0.6 1
+foot 0 0.2 0.15 -0.9  0 -0.6 -0.9  0 -0.9 0.6  0 -1 0.3
+turn Scarf0 4 0 0
+curl Scarf0 12 -2 1 0
+tilt -22 0 0
+face 0.2 0.9 0.8 0.7 0.3 0 0.8 0
+
+# In the morning: Halley lunges for one card of three.
+
+scene pick 3440 1200
+pen 2
+eye 0 1.235 14  0 1.235 3  13.53 0
+hero Halley 0 -1.96 3 0  0.6 0.8 Idle 1
+turn Hips 10 0 -14
+shift Hips 0.1 -0.1 0.1
+turn Chest 4 10 -14
+turn Neck -8 8 0
+turn Head -12 6 -6
+turn Neck -5 -4 8
+hand 0 0.88 1 0.5  1 0.6 0  0 0 -1
+point UpperR ForeR -0.55 -0.5 -0.65
+point ForeR HandR -0.75 -0.55 -0.1
+foot 0 0.42 0.17 0.4  0.5 0 1  0 1 0  0.4 0 1
+foot 1 -0.55 0.3 -0.45  -0.1 -0.6 0.8  0 0.8 0.6  -0.3 0 1
+face 0 0.2 0.5 1 0.7 0.2 0 0
+layer picker pick 0
+
+frame crab -60 80 960 1240
+clip 48 205 868 165 742 1285 48 1300
+picture crab -85 158
+cut rope -85 158
+dots FFFBF0AA 868 165 520 520 24
+cut fighters -85 158
+star 2A0F3B 470 905 78 150 11 6 1
+star FFFBF0 470 905 65 128 11 6 1
+star F6BD2E 470 905 40 82 11 6 1
+unclip
+line FFFBF0 8 48 205 868 165 742 1285 48 1300
+star 2A0F3B 602 922 34 105 9 4 1
+star FFFBF0 602 922 26 88 9 4 1
+star F6BD2E 602 922 16 52 9 4 1
+cut driller -85 158
+cut puncher -185 640
+cut moon 230 85
+word BONK! 66 740 84 -12 1.06 F6BD2E 2A0F3B 18 14
+
+frame slam 700 0 1860 950
+clip 930 40 2512 40 2512 842 836 905
+picture slam 480 10
+rays FFFBF0CC 1880 560 560 1700 34 46 3 100 330
+star 2A0F3B 1890 560 300 520 13 9 1
+star FF6A5C 1890 560 280 490 13 9 1
+star FFFBF0 1890 560 210 380 13 9 1
+cut struck 480 10
+unclip
+line FFFBF0 8 930 40 2512 40 2512 842 836 905
+star 2A0F3B 1650 425 62 165 10 5 1
+star FFFBF0 1650 425 50 140 10 5 1
+star F6BD2E 1650 425 34 88 10 5 1
+cut striker 850 50
+word SLAM 880 800 150 -6 1.13 FFFBF0 2A0F3B 26 24
+
+frame cards 760 790 1800 650
+clip 829 965 2512 902 2512 1400 781 1400
+picture pick 790 800
+rays FFFBF088 1700 1080 170 1400 40 36 5 0 360
+unclip
+line FFFBF0 8 829 965 2512 902 2512 1400 781 1400
+card BigLunch 2290 1100 205 10
+card Superball 2020 1080 205 3
+card Moonboots 1597 1085 270 8
+clip 829 0 2560 0 2560 1396 781 1396
+cut picker 790 800
+unclip

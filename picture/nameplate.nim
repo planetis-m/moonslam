@@ -1,0 +1,153 @@
+## The name over both scoreboards. The stands' model spells it in square
+## capitals; this puts the title's MOONSLAM there, its second O the moon.
+
+import std/math
+import kit/types
+import ../gfx/[drawing, modelling, shapes]
+
+type
+  Spot = object
+    ## A corner of a letter, in the title's units: y down, capitals 100 high.
+    x, y: float32
+
+  Letter = object
+    ## A flat figure of triangles, three corners each. Neighbours share their
+    ## corners, so an edge that only one triangle has is on the outside.
+    corners: seq[Spot]
+    triangles: seq[int]
+
+const
+  Brass = 22                   # among the stands' inks
+  Dusk = 14
+  OldName = 114                # the piece that the model's own capitals are
+  Unit = 0.0142'f32            # metres
+  Height = 9.37'f32            # of the letters' middle
+  Back = -40.39'f32
+  Front = -40.09'f32
+  FaceFront = -40.05'f32
+  TopM = [[0'f32, 100, 22, 100], [0, 0, 22, 40], [25, 0, 22, 40], [56, 57, 48.5, 88],
+    [56, 57, 63.5, 88], [87, 0, 90, 40], [112, 0, 90, 40], [112, 100, 90, 100]]
+  TopN = [[0'f32, 100, 22, 100], [0, 0, 22, 35], [24, 0, 22, 35], [68, 65, 66, 100],
+    [68, 65, 90, 100], [68, 0, 90, 0]]
+  TopL = [[0'f32, 0, 22, 0], [0, 100, 22, 80], [66, 100, 66, 80]]
+  TopA = [[0'f32, 100, 24, 100], [8.58, 78, 32, 78], [15.99, 59, 39.5, 59],
+    [39, 0, 52, 25], [65, 0, 52, 25], [88.01, 59, 64.5, 59], [95.42, 78, 72, 78],
+    [104, 100, 80, 100]]
+
+func corner(l: var Letter; x, y: float32): int =
+  ## The corner there, a new one if it has none.
+  result = -1
+  for i in 0..<l.corners.len:
+    if abs(l.corners[i].x - x) < 0.01 and abs(l.corners[i].y - y) < 0.01:
+      return i
+  result = l.corners.len
+  l.corners.add Spot(x: x, y: y)
+
+func triangle(l: var Letter; a, b, c: int) =
+  ## Leaves out those without a surface; the others all turn the same way.
+  let (p, q, r) = (l.corners[a], l.corners[b], l.corners[c])
+  let area = (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x)
+  if abs(area) > 0.01:
+    let (second, third) = if area < 0: (b, c) else: (c, b)
+    l.triangles.add a
+    l.triangles.add second
+    l.triangles.add third
+
+func strip(l: var Letter; rungs: openArray[array[4, float32]]; left: float32) =
+  ## A band between pairs of corners.
+  for i in 1..<rungs.len:
+    let (p, q) = (rungs[i - 1], rungs[i])
+    let a = l.corner(p[0] + left, p[1])
+    let b = l.corner(p[2] + left, p[3])
+    let c = l.corner(q[2] + left, q[3])
+    let d = l.corner(q[0] + left, q[1])
+    l.triangle a, b, c
+    l.triangle a, c, d
+
+func stroke(l: var Letter; line: openArray[float64]; half, left, top: float32) =
+  ## A line `2 * half` thick with butt ends.
+  var rungs: seq[array[4, float32]] = @[]
+  let last = line.len div 2 - 1
+  for i in 0..last:
+    let (a, b) = (max(i - 1, 0), min(i + 1, last))
+    let (dx, dy) = (float32(line[b * 2] - line[a * 2]),
+      float32(line[b * 2 + 1] - line[a * 2 + 1]))
+    let k = half / sqrt(dx * dx + dy * dy)
+    let (x, y) = (float32(line[i * 2]), float32(line[i * 2 + 1]) + top)
+    rungs.add [x - dy * k, y + dx * k, x + dy * k, y - dx * k]
+  l.strip rungs, left
+
+func round(l: var Letter; x, y, inner, outer: float32) =
+  const Sides = 32
+  var rungs: seq[array[4, float32]] = @[]
+  for i in 0..Sides:
+    let a = float32(i) / float32(Sides) * float32(2 * PI)
+    rungs.add [x + sin(a) * outer, y + cos(a) * outer, x + sin(a) * inner,
+      y + cos(a) * inner]
+  l.strip rungs, 0
+
+proc stand(m: var Modeller; l: Letter; back, front, turn: float32) =
+  ## Stands the letter up between `back` and `front`; a `turn` of -1 faces it
+  ## the other way.
+  proc placed(s: Spot; z, turn: float32): Vec3 =
+    vec3((s.x - float32(LogoWidth) / 2) * Unit * turn, Height + (50 - s.y) * Unit, z * turn)
+  let first = uint32(m.shape.vertices.len)
+  for spot in l.corners:
+    let p = placed(spot, front, turn)
+    m.add SurfacePoint(p: p, n: vec3(0, 0, turn), h: p.y, seam: 0.3, u: p.x, v: p.y)
+  for i in l.triangles: m.shape.triangles.add first + uint32(i)
+  let count = l.triangles.len
+  for i in 0..<count:
+    let (a, b) = (l.triangles[i], l.triangles[if i mod 3 == 2: i - 2 else: i + 1])
+    var outside = true
+    for j in 0..<count:
+      if l.triangles[j] == b and
+          l.triangles[if j mod 3 == 2: j - 2 else: j + 1] == a:
+        outside = false
+    if outside:
+      let (p, q) = (l.corners[a], l.corners[b])
+      let length = sqrt((q.x - p.x) * (q.x - p.x) + (q.y - p.y) * (q.y - p.y))
+      let n = vec3((p.y - q.y) / length * turn, (p.x - q.x) / length, 0)
+      let side = uint32(m.shape.vertices.len)
+      for (spot, z) in [(p, front), (p, back), (q, back), (q, front)]:
+        let at = placed(spot, z, turn)
+        m.add SurfacePoint(p: at, n: n, h: at.y, seam: 0.3, u: at.x, v: at.y)
+      m.quad side, side + 1, side + 2, side + 3
+
+func isOld(s: Shape; first: uint32): bool =
+  let part = s.vertices[int(first)].part
+  result = int(part[0]) == Brass and int(part[1]) == OldName
+
+func without(s: Shape; triangles: seq[uint32]): seq[uint32] =
+  ## The triangles that aren't the model's own capitals.
+  result = newSeqOfCap[uint32](triangles.len)
+  for t in 0..<triangles.len div 3:
+    if not s.isOld(triangles[t * 3]):
+      for k in 0..2: result.add triangles[t * 3 + k]
+
+proc renamed*(stands: Shape): Shape =
+  ## The stands with the title's lettering over both scoreboards.
+  var word = Letter()
+  word.strip TopM, 0
+  word.round 174, 50, 32, 53
+  word.round 291, 50, 0, 56
+  word.strip TopN, 357
+  word.stroke LogoS, 10.5, 456, 0
+  word.strip TopL, 551
+  word.strip TopA, 621
+  word.strip [[32'f32, 78, 39.5, 59], [72, 78, 64.5, 59]], 621
+  word.strip TopM, 733
+  var face = Letter()
+  for (line, half) in LogoFace: face.stroke line, float32(half), 291, 50
+
+  var m = Modeller(piece: OldName, shape: stands)
+  m.shape.triangles = without(stands, stands.triangles)
+  let kept = m.shape.triangles.len
+  for turn in [1'f32, -1'f32]:
+    m.ink = Brass
+    m.stand word, Back, Front, turn
+    m.ink = Dusk
+    m.stand face, Front, FaceFront, turn
+  m.shape.hull = without(stands, stands.hull)
+  for i in kept..<m.shape.triangles.len: m.shape.hull.add m.shape.triangles[i]
+  result = m.shape
