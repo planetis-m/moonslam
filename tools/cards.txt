@@ -201,7 +201,7 @@ scene eater 1024 1000
 pen 3
 hide stage buildings effects crab moon
 eye 0 1.35 11.4  0 1.3 0  24 0
-hero Thump 0 0 -0.6 0  0 1 Win 0.7
+hero Thump 0 0 -0.6 0  0 1 Win 0.35
 
 scene burger 1024 1000
 pen 3
