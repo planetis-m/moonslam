@@ -16,7 +16,7 @@ type
     wag: float32
     thrown, gaze: Vec3
     thrownAt: float32
-    four, long, glad, stiff, sad, fights, lamp, sits, level, gunUp, carries, walks: Ease
+    four, long, glad, stiff, sad, fights, lamp, sits, level, gunUp, walks: Ease
     shake, looks, ball, howls, fog, paceX, paceZ: Ease
     clear: array[2, array[3, Ease]]
     lags: array[3, Swing]        ## how far the gun trails its hand
@@ -44,14 +44,12 @@ const
   TailTip = Vec3(x: 0, y: 0.172, z: -0.12)
   Paw: float32 = 0.15
   WristBends: float32 = 0.9    ## radians
-  CarriedUp: float32 = 34      ## degrees more while there is nothing to aim at
   FreeSwing: float32 = 14      ## degrees
   RaisedBends: float32 = 0.4   ## as much more with the gun held up
-  GallopBends: float32 = 0.3   ## and while the hand runs along
   # the gun held up, all as the chest has it, so that it goes with every breath
-  RaisedHand = Vec3(x: -0.36, y: -0.05, z: 0.2) ## from the shoulder
-  RaisedElbow = Vec3(x: -0.8, y: -0.9, z: -0.3)
-  RaisedLong = Vec3(x: -0.3, y: 0.9, z: -0.15)
+  RaisedHand = Vec3(x: -0.38, y: -0.02, z: 0.08) ## from the shoulder
+  RaisedElbow = Vec3(x: -0.78, y: -0.97, z: -0.4)
+  RaisedLong = Vec3(x: -0.28, y: 0.83, z: 0.48)
   RaisedThumb = Vec3(x: 0.575, y: 0.097, z: -0.86)
   GunLags: float32 = 0.06      ## radians for each m/s of the hand
   MostLag: float32 = 0.1
@@ -59,7 +57,7 @@ const
   HandPhases = [0.6'f32, 0.48]
   Habits = [Habit(at: 6, act: Toss, long: 4.1), Habit(at: 15, act: Bow, long: 2.3),
     Habit(at: 22, act: Scratch, long: 3), Habit(at: 31, act: Doze, long: 1e9)]
-  LooseGun = {Win, Lose, Fall, Flat, Getup, Tumble, Dizzy, Scratch}
+  LooseGun = {Win, Lose, Flat, Getup, Tumble, Dizzy, Scratch}
   Throws = [Throw(begins: 1.05, ends: 1.84, high: 0.9), Throw(begins: 2.15, ends: 3.14, high: 1.5)]
   RightBumps = [Bump(bone: Gun, at: Vec3(x: -0.155, y: -0.35, z: 0.224), r: 0.19),
     Bump(bone: Gun, at: Vec3(x: 0.2, y: 0.42, z: 0.29), r: 0.08),
@@ -286,15 +284,16 @@ proc levelsGun(p: var Performer; d: var LaikaParts; shows: Move; four, fights: f
   ## wrist bends; at rest it is held up and goes with the chest and the arm. The
   ## hand turns with it, so that its handle stays in the fist.
   let e = p.actor
+  let since = p.now.t - p.now.hit
+  # in the menus it goes up as soon as she has shaken herself
+  let raised = p.doing == PoseStill or
+    (p.doing == Fall and e.posing != InPlay and since > 1.05)
   let level = d.level.eased(shows notin LooseGun, e.dt, 0.14)
+  let still = d.gunUp.eased(raised, e.dt, 0.3)
   if level > 0.001:
-    let since = p.now.t - p.now.hit
     let kick = if p.doing == Attack and since > 0: 46 * bell(since - 0.09, 0.1) else: 0'f32
-    let still = d.gunUp.eased(p.doing == PoseStill, e.dt, 0.3)
     let yaw = p.puppet.hipYaw - 0.22 * (1 - four) * (1 - fights)
-    let carries = d.carries.eased(p.doing in {None, Toss, Catch} and four < 0.5, e.dt,
-      (if p.doing != Attack: 0.25'f32 else: 0.05))
-    let pitch = (mix(8, 14, four) + CarriedUp * carries + kick) * Degree
+    let pitch = (mix(8, 6, four) + kick) * Degree
     let roll = mix(1.1, 1.3, four)
     var long = heading(yaw) * cos(pitch) + vec3(0, sin(pitch), 0)
     let side = vec3(-cos(yaw), 0, sin(yaw))
@@ -309,7 +308,7 @@ proc levelsGun(p: var Performer; d: var LaikaParts; shows: Move; four, fights: f
     thumb = unit(thumb.across(long))
     let hand = p.rig.at(HandR)
     let bent = long.toward(unit(hand - p.rig.at(ForeR)),
-      WristBends + RaisedBends * still + GallopBends * four)
+      WristBends + RaisedBends * still)
     long = bent * long
     thumb = bent * thumb
     let rest = p.puppet.model.body.arms[1].rest

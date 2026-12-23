@@ -5,7 +5,7 @@ import ../[bearing, movetext]
 
 let LaikaBearing* = Bearing(quick: 1.12, loose: 1.2, drag: 0.9, cadence: 0.78, ground: 0.95, lift: 1.1,
     reach: 1.1, heels: 0.9, lands: -0.6, lean: 0.4, low: 0.03, wide: 1.3,
-    stagger: 1.6, toesOut: 0.16, breath: 1.6, restless: 1.5, chin: 12, stand: "it 0 | hips lean 14 back .2 | chest lean 30 | head nod -24 | hand out .55 up .05 fwd .5 elbow 20 palm 20 wrist -30 grip 1 | off out .35 down .4 fwd -.1 elbow 60 wrist 50 grip .9 | face lids -.1 mouth .5 corners .8",
+    stagger: 1.6, toesOut: 0.16, breath: 1.6, restless: 1.5, chin: 12, stand: "it 0 | hips lean 14 back .2 | chest lean 30 | head nod -24 | hand out .36 down .3 fwd .5 elbow 40 palm 20 wrist -30 grip 1 | off out .35 down .4 fwd -.1 elbow 60 wrist 50 grip .9 | face lids -.1 mouth .5 corners .8",
     run: """
       a .0   | hips back .74 down .22 lean 52 | chest lean 84 | head nod -58 | hands out .1 down .8 fwd .1 | body squash .04
       b .16  | hips back .84 down .2 lean 58 | chest lean 74 | head nod -50 | hands out .1 down .7 fwd .3 | body squash 0
@@ -39,7 +39,7 @@ let LaikaMoves* = [
       crouch hit*.5   snap  | hips back .3 down .12 lean 24 | chest lean 56 turn -14 | head nod -44 | hand mid .34 fwd .35 up .1 elbow 50 grip 1 | off mid .34 fwd .8 down .75 grip .5 | body squash .12 | face lids .4 brows .6 effort .7
       woof   hit      slam  | hips fwd .34 lean 2 | chest lean 12 turn 12 | head nod -14 | hand mid .16 fwd 1.5 up .1 palm 0 wrist 0 big .25 grip 1 | off back .5 down .35 out .3 | body stretch .13 | face brows .5 mouth 1 corners .3 effort 1
       kick   hit+.08  loose | hips back .12 up .1 lean -14 | chest lean -26 turn -8 | head nod 2 | hand mid .3 fwd 1 up .72 | off out .4 up .15 fwd .5 | body stretch .1
-      down   hit+.27  firm  | hips back .16 down .12 lean 14 | chest lean 36 turn 0 | head nod -28 | hand mid .5 fwd .9 down .14 elbow 40 | off out .4 down .1 fwd .6 elbow 25 wrist 35 grip .8 | body squash .06 | face lids .1 brows .3 mouth .5 corners .8 effort 0
+      down   hit+.27  firm  | hips back .16 down .12 lean 14 | chest lean 36 turn 0 | head nod -28 | hand mid .36 fwd .95 down .14 elbow 40 | off out .4 down .1 fwd .6 elbow 25 wrist 35 grip .8 | body squash .06 | face lids .1 brows .3 mouth .5 corners .8 effort 0
       home   end      loose"""),
     says(Q, """
       length 1.1  hit .18
@@ -67,10 +67,10 @@ let LaikaMoves* = [
       home   end      loose | legs home"""),
     says(Ready, """
       repeat from b  length 1
-      a      .2       firm  | hips lean 12 back .1 down .04 | chest lean 28 | head nod -25 | hand mid .5 fwd .9 down .14 elbow 40 grip 1 | off out .4 down .1 fwd .6 elbow 25 wrist 35 grip .8 | face lids .1 brows .3 mouth .5 corners .6
-      b      .8       float | chest lean 26 tilt 2
-      c      1.4      float | chest lean 30 tilt -2
-      d      2        float | chest lean 26 tilt 2"""),
+      a      .2       firm  | hips lean 12 back .1 down .04 | chest lean 28 | head nod -25 | hand mid .36 fwd .95 down .14 elbow 40 grip 1 | off out .4 down .1 fwd .6 elbow 25 wrist 35 grip .8 | face lids .1 brows .3 mouth .5 corners .6
+      b      .8       float | chest lean 26 tilt 2 | hand up -.1
+      c      1.4      float | chest lean 30 tilt -2 | hand up -.18
+      d      2        float | chest lean 26 tilt 2 | hand up -.1"""),
     says(Hop, """
       length .8  lands .5
       dip    .04      snap  | hips down .1 back .3 lean 30 | chest lean 56 | head nod -40 | hands out .2 down .8 fwd .6 | body squash .14
@@ -91,13 +91,13 @@ let LaikaMoves* = [
       home   end      loose"""),
     says(Fall, """
       length 3  lands 1.2
-      out    .12      firm | hips lean 74 | chest lean 88 | head nod -52 look 0 | hand out .35 fwd 1 up .4 grip 0 | off out .7 back .3 down .4 grip 0 | leg up .5 back .35 out .4 toe 40 | offleg up .3 back 1 out .5 toe 65 | body stretch .05 | face happy
+      out    .12      firm | hips lean 74 | chest lean 88 | head nod -52 look 0 | hand out .35 fwd 1 up .4 grip 1 | off out .7 back .3 down .4 grip 0 | leg up .5 back .35 out .4 toe 40 | offleg up .3 back 1 out .5 toe 65 | body stretch .05 | face happy
       paddle hit*.36  float | chest tilt 12 turn 14 | hand out .4 fwd .5 down .6 | off out .4 fwd .9 up .4 | leg back .3 up .5 | offleg back 1.1 up .3
       padd2  hit*.6   float | chest tilt -12 turn -14 | hand out .35 fwd 1 up .4 | off out .6 back .2 down .6 | leg back 1.1 up .3 | offleg back .3 up .5
       brace  hit-.05  float | hips lean 40 | chest lean 70 tilt 0 turn 0 | head nod -44 | hands out .4 down .9 fwd .8 | legs up .3 back 0 fwd .3 out .5 toe 0 | face surprised
       slam   hit+.05  slam  | hips down .44 back .6 lean 40 | chest lean 96 | head nod -66 | hands bite out .5 down 1.2 fwd .9 | legs out .7 up 0 fwd .2 | body squash .28 | face lids .7 brows .4 mouth .6 corners .3
       stay   hit+.3   soft  | hips down .4 | body squash .12
-      up     hit+.55  firm  | hips down .02 back .15 lean 14 | chest lean 40 | head nod -10 look 0 | hands out .5 down .6 fwd .5 grip .4 | legs out .3 fwd 0 | body squash 0 | face asleep
+      up     hit+.55  firm  | hips down .02 back .15 lean 14 | chest lean 40 | head nod -10 look 0 | hands out .5 down .6 fwd .5 | off grip .4 | legs out .3 fwd 0 | body squash 0 | face asleep
       shaken hit+1.1  soft  | chest lean 40 | face lids .9
       here   hit+1.32 snap  | hips up .1 lean -6 back 0 | chest lean -14 | head nod -20 look 1 | hands mid .36 up .15 fwd .95 wrist 66 | body stretch .13 | face happy
       home   end      loose | legs home"""),
@@ -144,7 +144,7 @@ let LaikaMoves* = [
       still  .9       float | head nod 14 tilt 20 | hands wrist 80"""),
     says(Getup, """
       length 1.25
-      curl   end*.12  firm  | hips lean -4 | chest lean 40 | head nod 26 | hands out .3 fwd .8 down .1 grip .6 | legs up .65 fwd .6 toe 10 | body squash .1 | face straining
+      curl   end*.12  firm  | hips lean -4 | chest lean 40 | head nod 26 | hands out .3 fwd .8 down .1 | off grip .6 | legs up .65 fwd .6 toe 10 | body squash .1 | face straining
       roll   end*.32  snap  | body flip 10 drop .02 | hips down .3 back .4 lean 30 | chest lean 76 | head nod -46 | hands mid .4 fwd .9 down 1 | legs home
       up     end*.5   snap  | body flip 0 drop 0 stretch .06 squash 0 | hips down 0 back .15 lean 14 | chest lean 38 | head nod -10 look 0 | hands out .4 down .7 fwd .5 | face asleep
       shaken end*.88  soft  | chest lean 34 | face lids .8
@@ -170,7 +170,7 @@ let LaikaMoves* = [
       home   end      loose"""),
     says(Scratch, """
       length 3
-      lift   .35      firm  | hips side .06 tilt 4 | chest tilt 14 lean 22 turn 8 | head tilt 24 nod -14 look 0 | off ear out .42 fwd .3 up .2 elbow 40 wrist 30 grip .3 | hand out .3 down .6 fwd .4 | face lids .9 corners .3 mouth .3
+      lift   .35      firm  | hips side .06 tilt 4 | chest tilt 14 lean 22 turn 8 | head tilt 24 nod -14 look 0 | off ear out .42 fwd .3 up .2 elbow 40 wrist 30 grip .3 | face lids .9 corners .3 mouth .3
       rub    1.35     soft  | chest tilt 16 | face lids 1
       what   1.65     firm  | hips side 0 tilt 0 | chest tilt 0 lean 28 turn 0 | head tilt -10 nod 6 | off mid .3 fwd 1.05 up .1 palm -40 wrist 20 grip .1 | face surprised
       hm     2.3      soft  | head tilt 22 | face calm brows -.4
@@ -196,6 +196,6 @@ let LaikaMoves* = [
       d      7.2      float | chest lean -11 | head nod -24 turn -16 tilt -10"""),
     says(Land, """
       length .65  hit .03
-      fours  hit+.05  snap  | hips down .24 back .3 lean 34 | chest lean 72 | head nod -52 | hands bite out .28 down 1.05 fwd .9 grip .3 | legs out .2 fwd .25 | body squash .16
+      fours  hit+.05  snap  | hips down .24 back .3 lean 34 | chest lean 72 | head nod -52 | hands bite out .28 down 1.05 fwd .9 | off grip .3 | legs out .2 fwd .25 | body squash .16
       shake  hit+.28  soft  | hips up .04 back .15 lean 14 | chest lean 34 tilt 10 | head nod -24 tilt -14 | hands out .3 down .6 fwd .5 | body stretch .05 | face happy
       home   end      loose | legs home""")]
