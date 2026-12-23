@@ -2,7 +2,7 @@
 
 import std/math
 import ../../core/kinds
-import ../[actor, figure, limbs, maths, model, moves, performer, rigging, sockets, springs]
+import ../[actor, bones, figure, limbs, maths, model, moves, performer, rigging, sockets, springs]
 import halley_figure
 
 export HalleyShape, HalleyTemper
@@ -18,12 +18,16 @@ const
   ChestTurn: float32 = 0.07      ## and how far round the chest is
   BoardSwing: float32 = 1.8      ## how wide it goes round the shoulder on its way
   PatEvery: float32 = 7.3        ## seconds between two pats on the board
+  Draws: float32 = 0.13          ## seconds in which she draws the front hand back, flying off
+  Thrusts: float32 = 0.08        ## and in which it shoots ahead
 
 type
   HalleyParts* = object
     holds, rides: Ease
     limbs: Limbs
     held: float32                ## for so long the board stands beside it
+    punches: Ease
+    flown: float32               ## for so long she has been flying
     rope*, wide*: array[ScarfBones, Vec3]  ## the scarf's middle line and which way it is wide
 
 proc boardRest(): Place =
@@ -41,6 +45,9 @@ let
     ## its far edge, for a hand that comes from behind; the fingers go round it
   BoardDeck = socket(Board, BoardRest, vec3(0, 0, -0.04), vec3(0, 1, 0), vec3(0, 0, -1))
     ## between the feet
+  LeftHip = socket(Hips, place(Zero), vec3(0.345, 0.04, 0.03), vec3(-0.3, -0.3, 0.9),
+    vec3(1, 0, 0.2))
+    ## where the free hand rests
 
 proc initHalley*(): HalleyParts =
   result = default(HalleyParts)
@@ -72,7 +79,7 @@ func pats(time: float32): float32 =
 
 proc byHand(p: var Performer; d: var HalleyParts; much: float32) =
   ## Halley hugs the board, which stands beside the shoulder: the arm goes
-  ## round it from behind.
+  ## round it from behind. The other hand rests on the hip.
   let e = p.actor
   let side = vec3(-e.face.z, 0, e.face.x)
   let tail = e.at + (side * (BoardAside + BoardSwing * (1 - much)) + e.face * BoardFront) * e.size
@@ -87,7 +94,35 @@ proc byHand(p: var Performer; d: var HalleyParts; much: float32) =
   p.rig.seat BoardTail, Place(axes: Axes(x: cross(up, ahead), y: up, z: ahead), at: tail), much
   let holds = smooth((much - 0.4) / 0.6)
   p.hold d.limbs, 1, BoardEdge, holds, elbow = side * 0.3 - Upright.y - e.face * 0.6
+  p.hold d.limbs, 0, LeftHip, holds, elbow = -side - Upright.y * 0.5 - e.face * 0.7
   p.rig.turn MittR, 0, 0, -12 * pats(d.held) * holds
+
+func flies(p: Performer): bool =
+  ## Whether she has the front arm free to point where she flies.
+  let e = p.actor
+  result = case p.doing
+    of Ride, Jump: true
+    of Space: e.at.y > 0.02
+    of None: e.at.y > 0.4 and p.puppet.airborne and not p.puppet.helpless
+    else: false
+
+func thrust(time: float32): float32 =
+  ## How far the front arm reaches: it is drawn back, shoots out a little too
+  ## far and stays there.
+  let since = time - Draws - Thrusts
+  result = if since < 0: mix(0.45, 0.985, smooth(1 + since / Thrusts))
+    else: 0.95 + 0.035 * exp(-14 * since)
+
+proc punch(p: var Performer; d: var HalleyParts; reach, much: float32) =
+  ## The front hand leads the way, the elbow below and the wrist straight.
+  let arm = p.puppet.model.body.arms[0]
+  let way = unit(flat(p.actor.face) + Upright.y * 0.2)
+  let up = unit(Upright.y.across(way))
+  let bent = sqrt(1 - reach * reach)
+  let fingers = way * reach + up * bent
+  let back = up * reach - way * bent
+  let palm = way * ((arm.upper + arm.fore) * reach) + fingers * arm.palm - back * (arm.hand * 0.55)
+  p.grip d.limbs, 0, p.rig.at(UpperL) + palm * p.actor.size, fingers, back, much, 1, elbow = -up
 
 proc underFeet(p: var Performer; much: float32) =
   let e = p.actor
@@ -110,6 +145,11 @@ proc halleyParts*(p: var Performer; d: var HalleyParts) =
     (e.act == Space and e.values[0] == 0 and e.actT < 0.3 and e.at.y > 0.02))
   let rides = d.rides.eased(on, e.dt, (if on: 0.13'f32 else: 0.32))
   if rides > 0.001: p.underFeet rides
+  let flies = p.flies
+  let punches = d.punches.eased(flies, e.dt, (if flies: 0.1'f32 else: 0.16))
+  if punches > 0.001: p.punch d, thrust(d.flown), punches
+  # a blow on the way doesn't begin the flight anew
+  d.flown = if punches > 0.001 or p.doing == RideAttack: d.flown + e.dt else: 0'f32
   for i in 0..<ScarfBones:
     let link = p.rig.joints[Scarf0 + i]
     d.rope[i] = link.at

@@ -112,7 +112,7 @@ let HalleyMoves* = [
       home   end      loose"""),
     says(PoseStill, """
       repeat from b  length 5
-      a      .6       soft  | hips side .08 tilt 9 turn 12 | chest lean -11 tilt -10 turn -4 | head nod -4 tilt 9 turn 10 | hand out .8 down .12 fwd .2 elbow 6 palm 40 grip .75 | off hip elbow 48 grip 1 | leg fwd .2 out .05 toe 0 | face proud corners .8
+      a      .6       soft  | hips side .08 tilt 9 turn 12 | chest lean -11 tilt -10 turn -4 | head nod -4 tilt 9 turn 10 | hand out .8 down .12 fwd .2 elbow 6 palm 40 grip .75 | off hip elbow 48 grip .3 | leg fwd .2 out .05 toe 0 | face proud corners .8
       b      2.5      float | hips side .09 up .02 | chest lean -15 | head nod -7 tilt 10 turn 16
       c      4.6      float | hips side .07 up 0 tilt 7 | chest lean -10 | head nod -3 tilt 6 turn 2"""),
     says(Win, """
