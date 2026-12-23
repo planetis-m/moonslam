@@ -3,7 +3,7 @@
 
 import std/math
 import ../../core/kinds
-import ../[actor, bones, face, figure, limbs, maths, model, moves, performer, pose, rigging, springs]
+import ../[actor, bones, face, figure, maths, model, moves, performer, pose, rigging, springs]
 import moss_figure
 
 export MossShape, MossTemper
@@ -31,14 +31,13 @@ type
   MossParts* = object
     id: int
     tree: Tree
-    limbs: Limbs
     pull, stretch, speed, brake, turns: Ease
     spun, hid: bool            ## `hid`: went in because it was thrown, not to spin
     spinAt, inAt, hurtAt, kindAt: Seconds
     phase, hp, rest: float32
     kind: Spinning
     angle, rate, goal: float32
-    front, hind, headSoon, head, shellSoon, shell, walks, admires, hears, sleeps, digs: Ease
+    front, hind, headSoon, head, shellSoon, shell, walks, admires, hears, sleeps: Ease
     wobbles: Ease
     seedShown*: bool           ## it holds a seed: the shape `heroes_moss.seed`
     seedAt*, seedTurn*: Vec3
@@ -55,7 +54,6 @@ const
 proc initMoss*(seed: int): MossParts =
   result = default(MossParts)
   result.id = seed
-  result.limbs = initLimbs()
   result.hp = 1e9
   result.tree.last = LongAgo
   result.tree.thrown = LongAgo
@@ -314,14 +312,6 @@ proc spinsShell(p: var Performer; d: var MossParts; much: float32) =
       p.rig.aim flag, p.rig.at(flag) + unit(hips * (out1 + vec3(0, 0.12, 0))) * 5,
         unit(out1 - vec3(0, 0.5, 0)), 0.9 * fast
 
-proc paws(p: var Performer; d: var MossParts; time, share: float32) =
-  ## Reaches ahead with a front foot and drags it back over the ground.
-  let foot = p.rig.place(FootR)
-  let ahead = heading(p.puppet.hipYaw)
-  let to = ahead * (0.12 + 0.12 * sin(time)) + Upright.y * (0.08 + 0.08 * cos(time))
-  p.step d.limbs, 1, foot.at + to * p.actor.size, unit(foot.axes.z), unit(foot.axes.y),
-    ahead, share
-
 proc mossParts*(p: var Performer; d: var MossParts) =
   let e = p.actor
   let dt = e.dt
@@ -366,13 +356,10 @@ proc mossParts*(p: var Performer; d: var MossParts) =
   let now = wrap(d.rest + 5 * float32(abs(d.id) mod 5), 31)
   let bored = d.rest >= 2.5
   let naps = bored and now > 21 and now < 26.5
-  let scrapes = bored and now > 11 and now < 13.1
   let admires = d.admires.eased(bored and now > 6 and now < 9.4, dt, 1)
   let hears = d.hears.eased((bored and now > 14 and now < 16.6) or p.since(p.called) < 1.7, dt,
     0.55)
   let sleeps = d.sleeps.eased(naps, dt, (if naps: 3.2'f32 else: 0.22))
-  let digs = d.digs.eased(scrapes, dt, (if scrapes: 0.4'f32 else: 0.13))
-  p.paws d, (now - 11) * 9, digs
   if e.posing == Portrait: p.feels Surprised, 0.4, 9
   if bored and now > 6.8 and now < 6.8 + dt: p.feels Proud, 1, 2.2
   if bored and now > 22.4 and now < 22.4 + dt: p.feels Asleep, 1, 4
@@ -396,7 +383,7 @@ proc mossParts*(p: var Performer; d: var MossParts) =
   p.rig.turn Waist, 14 * sleeps, 40 * admires, 0
   p.rig.turn Chest, 10 * sleeps, 34 * admires, 0
   p.rig.turn Neck, 8 * sleeps - 6 * hears, 26 * admires, -9 * hears
-  p.rig.turn Head, 10 * sleeps + 6 * admires + 9 * digs, 30 * admires - 26 * hears, -16 * hears
+  p.rig.turn Head, 10 * sleeps + 6 * admires, 30 * admires - 26 * hears, -16 * hears
   p.rig.scale Horn, 1 + 0.4 * hears
   if head > 1e-4:
     p.rig.scale Waist, mix(1, 0.32, head)

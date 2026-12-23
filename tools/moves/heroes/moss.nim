@@ -98,7 +98,7 @@ let MossMoves* = [
       in     4.4      float | hips down .19 | chest lean 18 | head nod 12 tilt 2"""),
     says(PoseStill, """
       repeat from b  length 5
-      a      .7       soft  | hips lean -9 tilt 4 turn -6 up .03 | chest lean -34 turn -10 | head nod 2 tilt -4 turn 6 | leg1 up .6 fwd .5 toe 8 | body stretch .05 | face proud
+      a      .7       soft  | hips lean -9 tilt 4 turn -6 up .03 | chest lean -34 turn -10 | head nod 2 tilt -4 turn 6 | body stretch .05 | face proud
       b      2.7      float | hips lean -10 up .045 | chest lean -38 | head nod 0 tilt -5
       c      4.7      float | hips lean -8 up .02 | chest lean -33 | head nod 3 tilt -2"""),
     says(Dizzy, """
