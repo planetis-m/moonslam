@@ -37,7 +37,8 @@ type
 
 proc newMoving(now: float32): Moving =
   # GAP: this takes 600 KB of stack, because Nimony builds an array of objects there
-  # before it copies it to the heap (not filed yet).
+  # before it copies it to the heap;
+  # https://github.com/planetis-m/nimony-bugs-llms/issues/1148
   # On its own, so that nothing else is called meanwhile.
   result = Moving(now: now)
   result[].reserve
