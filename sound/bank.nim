@@ -115,14 +115,20 @@ proc decodeSome(arg: pointer) {.nimcall.} =
     if got != s.values: discard atomicFetchAdd(d.failed, 1)
     i = atomicFetchAdd(d.next, 1)
 
-proc decode(samples: var seq[int16]; streams: seq[Stream]; data: seq[uint8]): bool {.raises.} =
+proc decode(samples: var seq[int16]; streams: seq[Stream]; data: seq[uint8]): bool =
   ## The longest streams come first in the file, so the threads end together.
   var d = Decoding(streams: cast[ptr UncheckedArray[Stream]](addr streams[0]),
     data: cast[ptr UncheckedArray[uint8]](addr data[0]),
     samples: cast[ptr UncheckedArray[int16]](addr samples[0]), count: streams.len)
   var threads = default(array[Decoders, RawThread])
-  for i in 0 ..< Decoders: create(threads[i], decodeSome, addr d)
-  for i in 0 ..< Decoders: join(threads[i])
+  var started = 0
+  try:
+    for i in 0 ..< Decoders:
+      create(threads[i], decodeSome, addr d)
+      inc started
+  except:
+    if started == 0: decodeSome addr d   # then without them
+  for i in 0 ..< started: join(threads[i])
   result = d.failed == 0
 
 type
