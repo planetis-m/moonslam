@@ -5,7 +5,7 @@ import ../[bearing, movetext]
 
 let HalleyBearing* = Bearing(quick: 1.08, loose: 1.2, cadence: 0.98, lift: 1.2, reach: 1.1, heels: 1.35, lands: 0.6,
     bounce: 1.3, twist: 1.15, lean: 1.25, stagger: 1.3, toesOut: 0.26,
-    restless: 1.5, chin: 14, stand: "it 0 | hips side .045 tilt 5 lean -2 turn 8 | chest lean -4 tilt -6 turn -12 | head nod -3 tilt 5 turn 6 | hand hip elbow 34 grip .9 | off out .34 down .74 fwd .32 elbow 20 palm 20 grip .3 | face corners .4",
+    restless: 1.5, chin: 14, stand: "it 0 | hips side .03 tilt 3 lean -2 turn 8 | chest lean -4 turn -8 | head nod -3 tilt 5 turn 4 | hands out .28 down .88 fwd .1 elbow 20 grip .4 | face corners .4",
     run: """
       land .0   | hips turn -12 tilt -4 down .03 lean 10  | chest turn 12 lean 20 tilt 12 | head nod -17 tilt -7 | hand out .3 up .02 fwd .72 elbow 18 grip .4 palm 20 | off out .55 down .4 back .62 elbow 14 grip .4 | body squash .02
       low  .12  | hips turn -9 tilt -9 down .12 lean 13   | chest turn 10 lean 27 tilt 17 | head nod -22 tilt -9 | hand out .34 up .16 fwd .76 | off out .6 down .28 back .72 | body squash .07
@@ -14,18 +14,18 @@ let HalleyBearing* = Bearing(quick: 1.08, loose: 1.2, cadence: 0.98, lift: 1.2, 
     idle: @["""
       length 3.6
       a 0    | hips down 0
-      b .3   | hips down .055 | chest lean 2 | hand hip | off out .4 down .66 fwd .3
-      c .55  | hips up .06 | chest lean -7 | head nod -6 | off out .46 down .52 fwd .34
-      d .82  | hips down .06 | chest lean 3 | head nod 0 | off out .4 down .68 fwd .3
-      e 1.08 | hips up .06 | chest lean -7 | head nod -6 | off out .46 down .52 fwd .34
-      f 1.4  | hips down .02 | chest lean -4 | head nod -3 | off out .34 down .74 fwd .32
+      b .3   | hips down .055 | chest lean 2 | hands out .32 down .86 fwd .12
+      c .55  | hips up .06 | chest lean -7 | head nod -6 | hands out .38 down .82 fwd .16
+      d .82  | hips down .06 | chest lean 3 | head nod 0 | hands out .32 down .86 fwd .12
+      e 1.08 | hips up .06 | chest lean -7 | head nod -6 | hands out .38 down .82 fwd .16
+      f 1.4  | hips down .02 | chest lean -4 | head nod -3 | hands out .28 down .88 fwd .1
       g 2.6  | hips down 0""",
     """
       length 9.7
       a 0    | chest turn -12 | head turn 6
       b 5.4  | chest turn -12 | head turn 6
-      c 6.1  | chest turn 8 tilt 4 | head turn 26 nod -6
-      d 7.3  | chest turn 9 tilt 4 | head turn 30 nod -4
+      c 6.1  | chest turn 8 | head turn 26 nod -6
+      d 7.3  | chest turn 9 | head turn 30 nod -4
       e 8.1  | chest turn -14 | head turn -4"""])
 
 let HalleyMoves* = [
@@ -33,21 +33,21 @@ let HalleyMoves* = [
       turns  length .52  hit .13
       coil   hit*.5   snap  | hips turn -26 back .08 down .05 tilt -4 | chest turn -60 lean -8 tilt -8 | head nod 2 | hand ear back .5 up .2 elbow 40 grip 1 | off mid .12 fwd .92 up .16 palm 20 grip .1 | leg back .2 out .06 | offleg fwd .24 out .05 | body stretch .06 | face lids .6 brows .5 effort .8
       hit    hit      slam  | hips turn 26 fwd .27 down .1 tilt 4 | chest turn 46 lean 28 tilt 10 | head nod -12 | hand mid .08 fwd 1.55 up .16 wrist 20 big .22 grip 0 | off hip back .4 elbow 44 grip 1 | body stretch .08 | face furious
-      past   hit+.08  loose | hips turn 34 fwd .16 | chest turn 68 lean 30 tilt 4 | hand mid -.42 fwd .95 down .5 wrist 30
-      back   hit+.24  firm  | hips turn 12 fwd .05 down .05 | chest turn 26 lean 12 tilt 0 | hand mid -.2 fwd .7 down .3 wrist 0 grip .7 | off out .3 back .2 up .1 grip .8 | body stretch 0 | face calm
+      past   hit+.08  loose | hips turn 34 fwd .16 | chest turn 68 lean 30 tilt 4 | hand mid -.1 fwd .95 down .5 wrist 30
+      back   hit+.24  firm  | hips turn 12 fwd .05 down .05 | chest turn 26 lean 12 tilt 0 | hand out .3 fwd .5 down .6 wrist 0 grip .7 | off out .3 back .1 down .6 grip .8 | body stretch 0 | face calm
       home   end      loose | legs home"""),
     says(Frenzy, """
       like attack
       coil | hips turn -26 up .04 back .1 | chest turn -54 lean -14 | hand high out .2 back .25 grip .4 | off mid .1 fwd 1 up .4 | leg up .22 back .2 toe 40 | body stretch .1
       hit  | hips turn 32 fwd .28 down .14 | chest turn 60 lean 34 | hand mid .08 fwd 1.5 up .1 | body stretch .12 | leg fwd .4
-      past | chest turn 78 lean 42 | hand mid -.45 fwd .85 down .7
+      past | chest turn 78 lean 42 | hand mid -.1 fwd .85 down .7
       back | hips turn 14 down .08 | chest turn 32 lean 18 | leg home | face lids .8 brows .7 effort .5"""),
     says(Q, """
       length .8  hit .16
       wind   hit*.58  snap  | hips turn -38 back .16 up .03 lean -8 | chest turn -78 lean -26 tilt 12 | head nod 10 | hand overhead back .55 elbow 20 grip .3 | off mid .1 fwd 1 up .45 grip .1 | offleg up .44 fwd .36 toe -10 | body stretch .15 | face straining
       hurl   hit      slam  | hips turn 26 fwd .36 down .12 lean 10 | chest turn 48 lean 42 tilt -8 | head nod -22 | hand mid .16 fwd 1.5 up .1 wrist -16 big .25 grip 0 | off hip back .5 elbow 40 grip 1 | offleg fwd .6 | body stretch .13 | face furious
-      past   hit+.1   loose | hips turn 42 fwd .3 down .2 | chest turn 84 lean 54 | hand mid -.5 fwd .7 down .9 wrist 30 | leg up .5 back .5 toe 60 | body squash .08
-      look   hit+.3   soft  | hips turn 14 fwd .08 down .06 lean 0 | chest turn 24 lean 15 tilt 0 | head nod -5 | hand mid .14 fwd .55 down .5 wrist 0 grip .4 | off guard grip .6 | leg home | body squash 0 | face corners .9 lids .8
+      past   hit+.1   loose | hips turn 42 fwd .3 down .2 | chest turn 84 lean 54 | hand mid -.1 fwd .7 down .9 wrist 30 | leg up .5 back .5 toe 60 | body squash .08
+      look   hit+.3   soft  | hips turn 14 fwd .08 down .06 lean 0 | chest turn 24 lean 15 tilt 0 | head nod -5 | hand out .3 fwd .5 down .6 wrist 0 grip .4 | off out .3 fwd .3 down .7 grip .6 | leg home | body squash 0 | face corners .9 lids .8
       home   end      loose | legs home"""),
     says(Space, """
       length .7  lands .24
@@ -70,7 +70,7 @@ let HalleyMoves* = [
       length .52  hit .13
       coil   hit*.5   snap  | hips turn -84 down .14 | chest turn -86 lean -6 | head nod -4 | hand high back .4 elbow 30 grip 1 | off wide fwd .5 up .2 | legs up .18 out .3 toe 0 | body stretch .06 | face lids .6 brows .5 effort .8
       hit    hit      slam  | hips turn -66 down .2 | chest turn 14 lean 22 | head nod -12 | hand mid .08 fwd 1.5 up .1 big .24 grip 0 | off wide back .4 up .2 grip 1 | face furious
-      past   hit+.09  loose | chest turn 30 lean 28 | hand mid -.4 fwd .9 down .5
+      past   hit+.09  loose | chest turn 30 lean 28 | hand mid -.1 fwd .9 down .5
       home   end      loose"""),
     says(Barrel, """
       repeat from two  length .44
@@ -112,9 +112,9 @@ let HalleyMoves* = [
       home   end      loose"""),
     says(PoseStill, """
       repeat from b  length 5
-      a      .6       soft  | hips side .08 tilt 9 turn 12 | chest lean -11 tilt -10 turn -4 | head nod -4 tilt 9 turn 10 | hand out .8 down .12 fwd .2 elbow 6 palm 40 grip .75 | off hip elbow 48 grip .3 | leg fwd .2 out .05 toe 0 | face proud corners .8
-      b      2.5      float | hips side .09 up .02 | chest lean -15 | head nod -7 tilt 10 turn 16
-      c      4.6      float | hips side .07 up 0 tilt 7 | chest lean -10 | head nod -3 tilt 6 turn 2"""),
+      a      .6       soft  | hips side .05 tilt 3 turn 12 | chest lean -11 turn -4 | head nod -4 tilt 9 turn 10 | hand out .8 down .12 fwd .2 elbow 6 palm 40 grip .75 | off out .28 down .88 fwd .1 elbow 20 grip .4 | leg fwd .2 out .05 toe 0 | face proud corners .8
+      b      2.5      float | hips side .055 up .02 | chest lean -15 | head nod -7 tilt 10 turn 16
+      c      4.6      float | hips side .04 up 0 tilt 2 | chest lean -10 | head nod -3 tilt 6 turn 2"""),
     says(Win, """
       repeat from down  length 1.5
       low    .2       firm  | hips down .24 | chest lean 26 | head nod 4 | hands out .3 down .6 back .5 grip 1 | body squash .16 | face happy

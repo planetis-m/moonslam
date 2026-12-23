@@ -2,7 +2,7 @@
 
 import std/math
 import ../../core/kinds
-import ../[actor, bones, figure, limbs, maths, model, moves, performer, rigging, sockets, springs]
+import ../[actor, figure, limbs, maths, model, moves, performer, rigging, sockets, springs]
 import halley_figure
 
 export HalleyShape, HalleyTemper
@@ -45,9 +45,6 @@ let
     ## its far edge, for a hand that comes from behind; the fingers go round it
   BoardDeck = socket(Board, BoardRest, vec3(0, 0, -0.04), vec3(0, 1, 0), vec3(0, 0, -1))
     ## between the feet
-  LeftHip = socket(Hips, place(Zero), vec3(0.345, 0.04, 0.03), vec3(-0.3, -0.3, 0.9),
-    vec3(1, 0, 0.2))
-    ## where the free hand rests
 
 proc initHalley*(): HalleyParts =
   result = default(HalleyParts)
@@ -79,7 +76,7 @@ func pats(time: float32): float32 =
 
 proc byHand(p: var Performer; d: var HalleyParts; much: float32) =
   ## Halley hugs the board, which stands beside the shoulder: the arm goes
-  ## round it from behind. The other hand rests on the hip.
+  ## round it from behind.
   let e = p.actor
   let side = vec3(-e.face.z, 0, e.face.x)
   let tail = e.at + (side * (BoardAside + BoardSwing * (1 - much)) + e.face * BoardFront) * e.size
@@ -94,7 +91,6 @@ proc byHand(p: var Performer; d: var HalleyParts; much: float32) =
   p.rig.seat BoardTail, Place(axes: Axes(x: cross(up, ahead), y: up, z: ahead), at: tail), much
   let holds = smooth((much - 0.4) / 0.6)
   p.hold d.limbs, 1, BoardEdge, holds, elbow = side * 0.3 - Upright.y - e.face * 0.6
-  p.hold d.limbs, 0, LeftHip, holds, elbow = -side - Upright.y * 0.5 - e.face * 0.7
   p.rig.turn MittR, 0, 0, -12 * pats(d.held) * holds
 
 func flies(p: Performer): bool =
