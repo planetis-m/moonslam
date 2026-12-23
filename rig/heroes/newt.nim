@@ -3,7 +3,7 @@
 
 import std/math
 import ../../core/kinds
-import ../[actor, face, figure, maths, moves, performer, pose, rigging, springs]
+import ../[actor, face, figure, limbs, maths, moves, performer, pose, rigging, springs]
 import newt_figure
 
 export NewtShape, NewtTemper
@@ -23,7 +23,9 @@ type
     peek: Ease                   ## the head's height, a little late
     fruit, under: Vec3
     light, over, sits, kick, hangs, grabs, ripe, loose, dizzy, out1, high, goes: Ease
-    tea, sips, serves, float1, world, push, tips: Ease
+    tea, sips, serves, float1, world, level: Ease
+    reaches, near, nods, slid: Ease   ## the free hand at the glasses
+    limbs: Limbs
     pellet*: Pellet
 
 const
@@ -39,12 +41,26 @@ const
   High = [0.46'f32, 0.34, 0.5]
   Sizes = [2'f32, 1.9, 1.8]
   Tilt: float32 = 0.13
+  TeaAfter: float32 = 9
+  TeaLong: float32 = 5.2
+  Round: float32 = 26
+  IdleLong: float32 = 8        # the idle clip
+  PushAt: float32 = 0.5       # seconds into the idle clip
+  Thumb = Vec3(x: 0.45, y: -0.65, z: 0.61)     # along the left one, on its bone
+  Rim = Vec3(x: 0.5, y: -0.055, z: -0.03)     # of the left lens, from the glasses' joint
+  Pushing = Vec3(x: -0.325, y: 0.866, z: 0.379)   # where the fingers point then
 
 proc initNewt*(seed: int): NewtParts =
   result = default(NewtParts)
   result.up = LongAgo
+  result.limbs = initLimbs()
   result.born = true
   result.orbit = wrap(float32(seed) * 2.4, Tau)
+
+func idles(p: Performer; d: NewtParts): float32 =
+  ## Seconds into the round of what he does while nothing happens. It begins
+  ## with the tea, but the first time he waits for that.
+  wrap(p.since(d.busy) - TeaAfter, Round)
 
 proc newtRule*(p: var Performer; d: var NewtParts): (bool, Move) =
   let e = p.actor
@@ -65,13 +81,13 @@ proc newtRule*(p: var Performer; d: var NewtParts): (bool, Move) =
   if e.act == Space or (not acts and e.posing == InPlay and since < 0.5):
     return (true, if since < 0.7: Down else: None)
   if not acts and p.since(R) > 2.85 and p.since(R) < 3.6: return (true, Bring)
-  let idle = p.since(d.busy) - 9
-  if idle > 0 and wrap(idle, 26) < 5.2 and e.posing == InPlay: return (true, Tea)
+  if p.since(d.busy) > TeaAfter and p.idles(d) < TeaLong and e.posing == InPlay: return (true, Tea)
   result = (false, None)
 
-proc palm(p: Performer): Vec3 =
+proc palm(p: Performer; far: float32 = 0.6): Vec3 =
+  ## A point of the right hand; its middle is at 1.6.
   let hand = p.rig.at(HandR)
-  result = hand + (p.rig.at(MittR) - hand) * 0.6
+  result = hand + (p.rig.at(MittR) - hand) * far
 
 proc bonk(p: var Performer; d: var NewtParts) =
   ## Lost: an apple falls on their head and rolls away.
@@ -178,24 +194,53 @@ proc orbit(p: var Performer; d: var NewtParts; lit: bool) =
       aboutAxis(Upright.x, -0.75 * sips), at: p.palm + vec3(0, 0.1 * e.size, 0)), tea
 
 proc holdsWorld(p: var Performer; d: var NewtParts) =
-  ## The pellet over the open palm.
+  ## The pellet floats over the open hand, which lies level under its middle.
   let e = p.actor
   let act = p.doing
-  let open = -p.rig.place(MittR).axes.z.y
+  let arm = p.puppet.model.body.arms[1]
+  let palm = vec3(arm.rest.y * arm.side, -arm.rest.x, 0)    # which way it faces, on its bone
+  let open = (p.rig.place(HandR).axes * palm).y
   let still = act == PoseStill
   let holds = e.posing != Portrait and e.flags * {Stun, Hero1} == {} and e.where == Ground and
-    act notin {Q, R, Tea, Lose, DropBlow} and open > 0.12 and
-    not (act == Attack and p.now.t >= p.now.hit)
-  let size = d.world.eased((if not holds: 0'f32 elif still: 0.85 else: 0.42), e.dt,
+    act notin {Q, R, Tea, Lose, DropBlow} and
+    (if act == Attack: p.now.t < p.now.hit else: open > 0.4)
+  let level = d.level.eased(holds and not (act == Attack and p.now.t > 0.6 * p.now.hit), e.dt, 0.25)
+  p.rig.aim HandR, p.rig.at(HandR) + Upright.y, palm, level
+  let size = d.world.eased((if not holds: 0'f32 elif still: 0.7 else: 0.42), e.dt,
     (if holds: 0.4'f32 else: 0.07))
   d.pellet.shown = size > 0.01
   if d.pellet.shown:
-    let push = d.push.eased(act == Attack and p.now.t < p.now.hit, e.dt, 0.1)
-    let tips = d.tips.eased((if still: 0.46'f32 else: 0), e.dt, 0.5)
-    let off = vec3(-e.face.z, 0, e.face.x) * tips + e.face * (0.3 * push) +
-      vec3(0, (0.12 + 0.42 * size + 0.03 * wave(p.t, 2.1)) * (1 - push), 0)
-    d.pellet = Pellet(shown: true, at: p.palm + off * e.size,
+    let gap = (0.12 + 0.42 * size + 0.03 * wave(p.t, 2.1)) * e.size
+    d.pellet = Pellet(shown: true, at: p.palm(1.6) + p.rig.place(HandR).axes * palm * gap,
       turn: vec3(0.5, float32(p.t * 1.6), 0.35), size: size * e.size)
+
+proc pushesGlasses(p: var Performer; d: var NewtParts) =
+  ## Now and then the free hand comes up and pushes the glasses back in place.
+  # Not one of the idle habits: those swing about their mean, so the arm would
+  # hang elsewhere for the rest of the time.
+  let e = p.actor
+  # once in each round of the idle clip, where the head holds still for it
+  let still = p.since(d.busy)
+  let first = fraction(float32(p.puppet.seedling) * 0.618) * IdleLong   # as in `pose`
+  var now = wrap(still + first - PushAt, IdleLong)
+  let begins = p.idles(d) - now
+  if p.doing != None or e.posing != InPlay or now > still - 0.6 or begins < TeaLong + 0.3 or
+      begins > Round - 1.8: now = IdleLong
+  let reaches = d.reaches.eased(now < 1.05, e.dt, 0.6)
+  let near = d.near.eased(now > 0.35 and now < 0.95, e.dt, 0.35)
+  let nods = d.nods.eased((if now < 0.5: 1'f32 elif now < 1.05: -1 else: 0), e.dt, 0.4)
+  p.rig.turn Head, 7 * nods, 16 * reaches, 0      # and it turns to the hand
+  let slid = d.slid.eased(now > 0.6 and now < 1.6, e.dt, (if now < 1.6: 0.2'f32 else: 3))
+  p.rig.move Glasses, p.rig.place(Head).axes.y * (0.03 * slid * e.size)
+  let axes = p.rig.place(Glasses).axes
+  # the hand comes from below and the side, past the jaw and the gills
+  let fingers = unit(mix(vec3(0.6, 0.3, 0.75), Pushing, near))
+  let palm = Rim - Pushing * 0.3 + vec3(0.1, -0.26, 0.1) * (1 - near)
+  p.grip d.limbs, 0, p.rig.at(Glasses, palm), axes * fingers,
+    axes * unit(vec3(0.9, 0, 0.45).across(fingers)), reaches
+  # fingers straight, the thumb beside them
+  p.rig.put MittL, Place(axes: p.rig.place(HandL).axes, at: p.rig.at(MittL)), reaches
+  p.rig.aim ThumbL, p.rig.at(ThumbL) + p.rig.place(HandL).axes * vec3(0.7, -0.7, 0), Thumb, reaches
 
 proc newtParts*(p: var Performer; d: var NewtParts) =
   let e = p.actor
@@ -229,5 +274,6 @@ proc newtParts*(p: var Performer; d: var NewtParts) =
   let lift = min(0.2'f32, drop * drop * 1.7 / (drop + 0.05)) +
     d.float1.eased((if above: 0.15'f32 elif light > 0.5: 0.12 else: 0), e.dt, 0.4)
   p.rig.move Glasses, vec3(0, lift + 0.008 * wave(p.t, 1.7), 0.25 * lift)
+  p.pushesGlasses d
   p.holdsWorld d
   if over > 5e-4: p.rig.whole p.tip(180 * over, 0, 1.1 - (p.shift.y - e.at.y))
