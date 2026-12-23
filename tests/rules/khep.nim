@@ -145,12 +145,12 @@ proc testKickMoon() =
   check w.heroes[0].score.kicks == 1
   check w.shots.items[i].spent
 
-  # The largest ball kicks like an ultimate.
+  # The largest ball kicks nearly like an ultimate.
   w = newField(Away, size = 3)
   w.rollIn point(-9, 5)
   discard w.kick(point(0, 5))
   while w.units[MoonPlace].v == Point() and w.tick < 200: w.step
-  check near(w.units[MoonPlace].v.length, KickUltimate, 0.3)
+  check near(w.units[MoonPlace].v.length, 10, 0.3)
 
   # On its way home, half as hard.
   w = newField(Away, point(0, 5))

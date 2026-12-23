@@ -13,6 +13,7 @@ const
   BallSmall: float32 = 0.1    ## a new one
   Largest: int32 = 3
   GrowEvery: float32 = 40     ## meters rolled
+  KickLargest: float32 = 10   ## at the moon, however often it has bounced
 
   # Around him. Shares are of the way that is left, each tick.
   RadiusShare: float32 = 0.1393
@@ -308,7 +309,7 @@ proc fitBall(w: var World; i: int) =
   let size = w.shots.items[i].size
   w.shots.items[i].r = BallSizes[size]
   if w.shots.items[i].spent: w.shots.items[i].push = 0
-  elif size == Largest: w.shots.items[i].push = KickUltimate
+  elif size == Largest: w.shots.items[i].push = KickLargest
 
 proc growShot(w: var World; i: int) =
   inc w.shots.items[i].size
@@ -453,7 +454,7 @@ proc ballHits*(w: var World; i: int; u: UnitId) =
   let ball = w.shots.items[i]
   if u == MoonPlace:
     if ball.under and not ball.spent:
-      let push = if ball.size == Largest: KickUltimate else: KickAbility * (1 + ball.ahead)
+      let push = if ball.size == Largest: KickLargest else: KickAbility * (1 + ball.ahead)
       w.hurt Hit(origin: ball.origin, target: u, comesFrom: ball.p, shot: w.shots.handle(i),
         push: push / 2)
     w.shots.items[i].spent = true
