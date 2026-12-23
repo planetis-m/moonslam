@@ -627,6 +627,24 @@ proc testDay() =
   check w.runTo(Up, 300) == MoonBackFor
   check w.units[CrabPlace].alive and not w.isNight
 
+proc testMorningForgets() =
+  ## Each night goes by its own crab, and each morning by the new one.
+  var w = newWorld(3)
+  for h in 0..<MaxHeroes: w.addHero h, Laika, (if h < 3: 0'i8 else: 1'i8)
+  for x in [19'f32, -19'f32]:
+    w.units[CrabPlace].p = point(x, 0)
+    while w.moon.phase != Drop and w.tick < 20000:
+      w.step
+      if w.units[CrabPlace].alive and not w.moon.warned: w.units[CrabPlace].p = point(x, 0)
+    check near(w.moonAt, point(x, 0)), "over the crab"
+    discard w.runTo(Slam, 20000)
+    discard w.runTo(Up, 1000)
+    check near(w.units[CrabPlace].p, Point())
+    while w.heroes[0].where == Sky and w.tick < 20000: w.step
+    for h in 0..<MaxHeroes:
+      check within(w.heroes[h].land, Point(), 7), "around the crab"
+      for i in 0..<h: check not within(w.heroes[h].land, w.heroes[i].land, 1), "apart"
+
 proc testLastWindow() =
   var w = newField()
   w.windows[1] = 1
@@ -668,4 +686,5 @@ proc testGround*() =
   testCrab()
   testSight()
   testDay()
+  testMorningForgets()
   testLastWindow()

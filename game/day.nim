@@ -20,12 +20,6 @@ func isDay*(w: World): bool =
   of Slam: w.dawnAt >= w.moon.since
   of Back: true
 
-func mark*(w: World): Point =
-  ## Where the moon will fall: over the crab, or the place it has chosen.
-  if w.hasMoonAt: w.moonAt
-  elif w.units[CrabPlace].alive: point(w.units[CrabPlace].p.x, 0)
-  else: Point()
-
 proc enterPhase(w: var World; phase: MoonPhase; time: int32) =
   w.moon.phase = phase
   w.moon.since = w.tick
@@ -188,6 +182,7 @@ proc clearAway(w: var World) =
 proc startDawn(w: var World) =
   ## Everybody goes back up, healed, with everything ready.
   w.dawnAt = w.tick
+  w.hasMoonAt = false
   w.tell Event(kind: DawnBroke, count: int16(w.night))
   w.tell Event(kind: CrabsTurned, marks: {Awake})
   for h in 0..<MaxHeroes:

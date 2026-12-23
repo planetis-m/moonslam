@@ -573,3 +573,9 @@ proc rollMoon*(w: var World): int8 =
     if w.stands(i): w.bounce asSolid(w.walls.items[i]), before
   w.credit Nobody, w.units[MoonPlace].p.x + w.units[MoonPlace].v.x * MoonGlide - w.moon.rollsTo
   w.lookAhead
+
+func mark*(w: World): Point =
+  ## Where the moon will fall: over the crab, or the place it has chosen.
+  if w.hasMoonAt: w.moonAt
+  elif w.units[CrabPlace].alive: point(w.units[CrabPlace].p.x, 0)
+  else: Point()

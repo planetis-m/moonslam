@@ -3,7 +3,7 @@
 
 import std/math
 import ../core/[points, pools, ticks]
-import ../game/[arena, day, defs, moon, motion, state]
+import ../game/[arena, defs, moon, motion, state]
 import nav
 
 const

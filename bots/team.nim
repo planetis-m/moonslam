@@ -2,7 +2,7 @@
 ## learn comes through `World.sight`.
 
 import ../core/[points, ticks]
-import ../game/[combat, day, defs, motion, sight, state]
+import ../game/[combat, day, defs, moon, motion, sight, state]
 
 const
   BrokenAfter = ticks(0.5)    ## out of sight, an enemy has to be noticed again

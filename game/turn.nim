@@ -370,10 +370,9 @@ func usualLanding(w: World; h: UnitId): Point =
   ## from friends.
   let team = w.units[h].team
   let isDay = w.moon.phase == Back or (w.moon.phase == Up and not w.moon.warned)
-  var ball = w.units[MoonPlace].p
-  if w.moon.phase == Play:
-    ball = w.moonIn(max(0, w.heroes[h].skyUntil - w.tick) + LandingFor)
-  elif w.hasMoonAt: ball = w.moonAt
+  let ball =
+    if w.moon.phase == Play: w.moonIn(max(0, w.heroes[h].skyUntil - w.tick) + LandingFor)
+    else: w.mark
   let back = if isDay: direction(ball, Cores[team]) else: -towardCore(ball, other(team))
   let r = w.units[h].r
   result = w.landingSpot(team, offset(ball, back, LandNear), r)

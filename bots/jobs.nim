@@ -4,7 +4,7 @@
 
 import std/math
 import ../core/[chance, points, pools, ticks]
-import ../game/[arena, day, defs, motion, state, turn]
+import ../game/[arena, day, defs, moon, motion, state, turn]
 import bot, foresee, nav, team
 
 const
