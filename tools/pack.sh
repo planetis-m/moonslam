@@ -23,7 +23,7 @@ mkdir -p "$fresh/art" "$fresh/ui"
 cp "$game/ui/drawings.txt" "$fresh/ui"
 mkdir -p "$fresh/gfx/shaders/spv"
 cp "$game/gfx/shaders/spv"/*.spv "$fresh/gfx/shaders/spv"
-for part in clips comic cards; do
+for part in clips comic cards pointers; do
   if [ -d "$game/art/$part" ]; then cp -r "$game/art/$part" "$fresh/art"; fi
 done
 for part in models cuts sounds.pack music fonts faces; do

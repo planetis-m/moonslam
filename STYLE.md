@@ -72,6 +72,8 @@ limits, so check small windows too.
   On small things it turns to grey; fade those instead.
 - Discs are for abilities, items, the moon and faces in play. Only keycaps have
   rounded corners.
+- **The pointer** is a Paper arrowhead in ink, with a small moon in its notch. Where
+  a click attacks it is a ring, so that it hides nobody. No third one.
 - **A set of things has one plain shape.** Variety comes from the pictures, from
   colour and from a small tilt.
 
@@ -134,6 +136,7 @@ a rectangle with narrow shapes along its sides.
   `Drawing`. Solid, in one colour, clear when small.
 - **Card**: a scene and a frame in `tools/cards.txt`, named as in `ItemKind`.
 - **Comic**: `tools/comic.txt`.
+- **Pointer**: `tools/bake_pointers`.
 
 `tools/comic` draws cards and comic with the game's own figures; its head explains
 the language. Change the script, never the picture. Judge a pose by its

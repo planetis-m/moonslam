@@ -12,7 +12,7 @@ import ../../game/[defs, state]
 import ../../picture/figures
 import ../../match/match
 import ../../ui/[canvas, scene, screen]
-import ../../app/[controls, desk, flow, main, options, play, profile]
+import ../../app/[controls, desk, flow, main, options, play, pointer, profile]
 
 const
   FrameTime: float32 = 1'f32 / 60
@@ -97,6 +97,7 @@ proc options(): Options =
 
 proc open(o: Options): Program {.raises.} =
   result = openProgram(o)
+  for kind in PointerKind: check result.pointer.cursors[kind] != nil
   check SDL_SetWindowSize(result.desk.window, 960, 600)
   result.turn FrameTime
   check result.ui.canvas.commands.len > 0 # the first picture shows something
@@ -210,6 +211,8 @@ proc playKeys(p: var Program) {.raises.} =
   p.turns 2
   check p.game.match.inputs[0].walk == Stand
   sendMouse vec2(700, 300)
+  p.turns 2
+  check p.pointer.kind == PointerKind.Ring
   for key in [Key.Q, Key.Space, Key.E]:
     p.tap key
     p.turns 50
@@ -228,6 +231,7 @@ proc playKeys(p: var Program) {.raises.} =
   sendWindow SDL_EVENT_WINDOW_FOCUS_LOST
   p.turns 3
   check p.atPage(Pause) and p.game.controls.held == {}
+  check p.pointer.kind == PointerKind.Arrow
   sendKey Key.D, false
   p.tap Key.Escape
   check p.game.flow.pages.len == 0

@@ -6,7 +6,7 @@ import kit/sdl
 import ../core/[pools, screens]
 import ../gfx/renderer
 import ../ui/[scene, screen]
-import corewatch, desk, ear, flow, options, pace, picture, play, profile, timing
+import corewatch, desk, ear, flow, options, pace, picture, play, pointer, profile, timing
 
 const
   LongestFrame: float32 = 0.25
@@ -17,6 +17,7 @@ type
   Program* = object
     options: Options
     desk*: Desk
+    pointer*: Pointer
     r*: Renderer
     ui*: Interface
     game*: Game
@@ -33,6 +34,7 @@ proc openProgram*(options: Options): Program {.raises.} =
     raise Failure
   result = Program(options: options, picture: newPicture(path"art"),
     times: openTiming(options.timing), desk: openDesk("Moonslam", 1280, 720))
+  result.pointer = openPointer()
   result.r = openRenderer(result.desk.window, path"gfx/shaders/spv")
   if options.timing: result.r.vsync false
   result.ui = openInterface(result.r, path"art", path"ui/drawings.txt")
@@ -90,6 +92,9 @@ proc turn*(p: var Program; dt: float32) {.raises.} =
     p.game.show p.picture, p.r, dt, p.pace.quality
     p.times.lap Posing
   if not p.desk.isHidden: p.draw
+  # The ring says that a click attacks.
+  let aims = p.game.flow.isPlaying and not p.game.answer.hasMouse and not p.options.bots
+  p.pointer.show(if aims: PointerKind.Ring else: PointerKind.Arrow)
   p.game.scene.events.len = 0
   let ear = p.ear
   if ear != nil and not isLoading:
