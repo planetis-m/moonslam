@@ -109,7 +109,7 @@ const
     Mira: HeroText(name: "Mira", motto: "In two places at once",
       title: "In two places at once", passiveName: "Other Side",
       passive: "On the other side your reflection does what you do.",
-      ball: "She flips it. E drops the moon through the floor to the other side.",
+      ball: "She flips it. E drops the moon through the floor, back to midfield.",
       abilities: [AbilityText(name: ""),
         AbilityText(name: "Twin Shard", tip: "Throw a glass shard",
           text: "Your reflection throws one too, and whoever gets hit by both is stunned."),

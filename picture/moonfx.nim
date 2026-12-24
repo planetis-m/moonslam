@@ -374,7 +374,12 @@ proc moonHears*(fx: var Effects; e: Event) =
   of MoonThudded: fx.thudded e
   of MoonFlipped:
     fx.lands e.at, 0.1
-    fx.lands e.at + e.dir, 0.1
+    let p = e.at + e.dir
+    fx.lands p, 0.1
+    # It comes up short of her disc over there, so the floor opens here too.
+    if not within(p, -e.at, 8):
+      fx.start Moment(kind: MiraTurn, team: fx.teamOf(e.unit), voice: fixedVoice(1), p: p,
+        r: MoonRadius + 0.8), 2
   of MoonFedUp: fx.isFedUp e.at
   of PostRung: fx.burst fixedVoice(1.5), Burst(kind: Hoop, at: e.at.at(3), r: 4.4, color: Amber,
     core: Shine, dur: 0.4)
