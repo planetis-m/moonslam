@@ -140,11 +140,14 @@ let NoxMoves* = [
       out    6.6      float | hips down .27 | head tilt 19 | body squash .33 | legs out .72 | face lids .72
       in2    9.6      float | hips down .25 | head tilt 15 | body squash .27 | legs out .6 | face lids .8"""),
     says(PoseStill, """
+      # a to f takes 9.4 seconds, in which breath and hovering come round too: else it jumps
       repeat from b  length 6
-      a      .7       soft  | hips turn -24 side .06 tilt 5 | chest turn -14 lean -4 tilt -7 | head turn 18 tilt 12 nod -8 | hand mid .1 fwd .95 up .03 wrist 80 palm 90 grip .3 | off in .2 down .5 back .1 wrist 60 grip .8 | legs out .15 | face proud
-      b      3        float | hips side .07 | chest lean -7 | head tilt 17 turn 23 | hand mid .1 fwd .95 up .07 wrist 86 palm 80 grip .08 | legs out .2
-      c      5.6      float | hips side .05 | chest lean -3 | head tilt 10 turn 15 | hand mid .1 fwd .95 up .01 wrist 76 palm 96 grip .42 | legs out .1
-      d      8.2      float | hips side .07 | chest lean -7 | head tilt 17 turn 23 | hand mid .1 fwd .95 up .07 wrist 86 palm 80 grip .08 | legs out .2"""),
+      a      .7       soft  | hips turn -24 side .06 tilt 5 | chest turn -14 lean -4 tilt -7 | head turn 18 tilt 12 nod -8 | hand out .76 up .13 fwd .42 elbow -60 wrist 40 palm -12 grip .3 | off in .2 down .5 back .1 wrist 60 grip .8 | legs out .15 | face proud
+      b      2.6      float | hips side .07 | chest lean -7 | head tilt 17 turn 23 | hand out .77 up .15 fwd .42 elbow -60 wrist 28 palm -12 grip .18 | legs out .2
+      c      4.5      float | hips side .05 | chest lean -3 | head tilt 10 turn 15 | hand out .75 up .12 fwd .44 elbow -60 wrist 48 palm -12 grip .45 | legs out .1
+      d      6.3      float | hips side .07 | chest lean -7 | head tilt 17 turn 23 | hand out .77 up .15 fwd .42 elbow -60 wrist 28 palm -12 grip .18 | legs out .2
+      e      8.2      float | hips side .05 | chest lean -3 | head tilt 10 turn 15 | hand out .75 up .12 fwd .44 elbow -60 wrist 48 palm -12 grip .45 | legs out .1
+      f      10.1     float | hips side .06 | chest lean -4 | head tilt 12 turn 18 | hand out .76 up .13 fwd .42 elbow -60 wrist 40 palm -12 grip .3 | legs out .15"""),
     says(Land, """
       length .7  hit .03
       pool   hit+.06  snap  | hips down .16 | chest lean 46 | head nod -34 | hand out .2 down .7 fwd .5 grip .2 | off out .5 up .1 back .6 grip .3 | legs out .9 up 0 | body squash .3
