@@ -105,8 +105,7 @@ proc drawPodium*(ui: var Ui; s: Scene) =
   if not s.hasWon: ui.canvas.text(s.missing, x, 36.5 * u, Normal * u, Shade)
   if ui.mainButton(Again, "Again", "Enter", rect(x - 4 * u, 43 * u, 80 * u, 14.5 * u)):
     ui.ask Again
-  if ui.row(Roster, "Heroes", x, 68 * u): ui.open Roster
-  if ui.row(Wid.Table, "Table", x, 77.5 * u, s.keys[Control.Table], isOn = s.showsTable):
+  if ui.row(Wid.Table, "Table", x, 68 * u, s.keys[Control.Table], isOn = s.showsTable):
     ui.ask ToggleTable
-  if ui.row(Leave, "Leave", x, 87 * u): ui.ask Leave
+  if ui.row(Leave, "Leave", x, 77.5 * u): ui.ask Leave
   ui.canvas.x = 0
