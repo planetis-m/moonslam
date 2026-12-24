@@ -99,6 +99,7 @@ type
   MoonKept* = object
     ## All but the places, the side and the metres are 0 to 1 and eased.
     at*: Point                ## where it will land
+    foot*: Vec3               ## its lowest point, as drawn
     shade*, dark*, whose*, lines*: float32
       ## its shadow, that shadow once the moon is announced, whose half it is
       ## over, and the lines that the crab is hauled to

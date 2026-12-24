@@ -352,6 +352,7 @@ proc update*(m: var MoonBody; list: var Posed; fx: var Effects; bones: var openA
   if popped < 1:
     let left = 1 - popped
     foot.y += -5.8 * left * left * left + 3.2 * popped * left * (1 - 0.4 * popped)
+  fx.moon.foot = foot
   let isPlay = phase == Play
   let isInAir = isPlay and ball.h > 0.35
   let rolling = if struck >= 0: Vec3() else: ball.v.at

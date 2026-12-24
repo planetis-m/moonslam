@@ -420,12 +420,12 @@ proc rolls(fx: var Effects) =
 
 proc crumbles(fx: var Effects) =
   ## On its way back up.
-  let h = fx.seen.units[MoonPlace].h
-  if fx.seen.moon.age > 0.4 and h < 30:
+  let foot = fx.moon.foot
+  if fx.seen.moon.age > 0.4 and foot.y < 30:
     fx.moon.crumbs += fx.dt * 16
     while fx.moon.crumbs > 1:
       fx.moon.crumbs -= 1
-      fx.spray fixedVoice(1), Spray(kind: Dust, at: fx.moonAt.at(h + 0.3), radius: 1.6, count: 1,
+      fx.spray fixedVoice(1), Spray(kind: Dust, at: foot, radius: 1.6, count: 1,
         color: Pale, second: Lilac, speed: 0.8, up: -4, size: 0.5, life: 0.8)
 
 proc moonSelf*(fx: var Effects) =
