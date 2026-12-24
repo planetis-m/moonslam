@@ -8,9 +8,9 @@
 ## The workers see only `Shared`: plain memory at one address, without strings.
 
 import std/[atomics, cpuinfo, paths, rawthreads, tables]
-import kit/[errors, sdl]
+import kit/[errors, gpu, sdl]
 import kit/ffi/sdl_runtime
-import gpu
+import device
 
 const
   MaxPipelines = 512

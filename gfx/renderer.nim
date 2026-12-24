@@ -6,9 +6,9 @@
 ## look are drawn together; what a view can't see is left out of its list.
 
 import std/[colors, math, paths, tables]
-import kit/[ddcore, errors, sdl, types]
+import kit/[ddcore, errors, gpu, sdl, types]
 import ../core/points
-import camera, families, gpu, lighting, palette, pipelines, placing, shapes
+import camera, device, families, lighting, palette, pipelines, placing, shapes
 
 const Dry* = Vec4(x: 0, y: 99, z: 0, w: 0)  ## `Figure.wet` of what is painted
 
@@ -440,7 +440,7 @@ proc updatePicture*(r: var Renderer; id: PictureId; x, y, width, height: int;
   let pass = SDL_BeginGPUCopyPass(commands)
   var source = SDL_GPUTextureTransferInfo(transfer_buffer: staging,
     pixels_per_row: uint32(rowPixels), rows_per_layer: uint32(height))
-  var region = SDL_GPUTextureRegion(texture: r.pictures[int(id)].handle,
+  var region = SDL_GPUTextureRegion(texture: r.pictures[int(id)],
     x: uint32(x), y: uint32(y), w: uint32(width), h: uint32(height), d: 1)
   SDL_UploadToGPUTexture(pass, addr source, addr region, false)
   SDL_EndGPUCopyPass(pass)
@@ -598,12 +598,52 @@ proc vsync*(r: Renderer; on: bool) =
       if on: SDL_GPU_PRESENTMODE_VSYNC else: SDL_GPU_PRESENTMODE_IMMEDIATE)
     discard SDL_ClearError() # or a later failure would show this one's message
 
+proc close(device: GpuDevice; target: var Target) =
+  close(device, target.color)
+  close(device, target.resolved)
+  close(device, target.depth)
+
+proc close(device: GpuDevice; figures: var Figures) =
+  close(device, figures.who)
+  close(device, figures.depth)
+  close(device, figures.tiles)
+  close(device, figures.spread)
+
+proc close(device: GpuDevice; shape: var GpuShape) =
+  close(device, shape.vertices)
+  close(device, shape.skinning)
+  close(device, shape.triangles)
+  close(device, shape.hull)
+  close(device, shape.points)
+  close(device, shape.strokes)
+  close(device, shape.hullStrokes)
+
 proc close*(r: var Renderer) =
   ## Releases everything. The renderer can't be used afterwards.
   let (device, window) = (r.device, r.window)
   if device != nil:
     discard SDL_WaitForGPUIdle(device)
     r.pipelines.close
+    close(device, r.frame)
+    close(device, r.target)
+    close(device, r.inset)
+    close(device, r.figures)
+    close(device, r.sunMap)
+    close(device, r.lampMap)
+    close(device, r.sampler)
+    close(device, r.corners)
+    close(device, r.strokeQuads)
+    for i in 0..<r.shapes.len: close(device, r.shapes[i])
+    for i in 0..<r.pictures.len: close(device, r.pictures[i])
+    close(r.instanceStream)
+    close(r.rowStream)
+    close(r.paintStream)
+    close(r.visibleStream)
+    close(r.hudStream)
+    close(r.edgeStream)
+    close(r.openStream)
+    close(r.outlineStream)
+    for layer in EffectLayer: close(r.effectLists[layer].stream)
     r = Renderer(device: nil)
     if window != nil: SDL_ReleaseWindowFromGPUDevice(device, window)
     SDL_DestroyGPUDevice(device)
@@ -614,7 +654,7 @@ proc close*(r: var Renderer) =
 proc upload[T](r: Renderer; usage: SDL_GPUBufferUsageFlags; items: seq[T]):
     GpuBuffer {.raises.} =
   if items.len > 0: result = uploadBuffer(r.device, usage, items)
-  else: result = default(GpuBuffer)
+  else: result = nil
 
 proc openShape*(r: var Renderer; s: Shape; lines = true;
     ball = Vec4(x: 0, y: 0, z: 0, w: 0)): ShapeId {.raises.} =
@@ -667,6 +707,7 @@ proc openShape*(r: var Renderer; s: Shape; lines = true;
       quads.add v + 2
       quads.add v + 1
       quads.add v + 3
+    close(r.device, r.strokeQuads)
     r.strokeQuads = uploadBuffer(r.device, SDL_GPU_BUFFERUSAGE_INDEX, quads)
 
 proc paintFor(r: var Renderer; look: int; team: Color): int =
@@ -1180,12 +1221,12 @@ proc useLook(r: var Renderer; pass: RenderPass; look: int; kind: PipeKind;
 proc drawBody(r: var Renderer; pass: RenderPass; shape: int; hull: bool;
     first, count: int) =
   let s = addr r.shapes[shape]
-  var streams = [SDL_GPUBufferBinding(buffer: s.vertices.handle),
-    SDL_GPUBufferBinding(buffer: s.skinning.handle)]
+  var streams = [SDL_GPUBufferBinding(buffer: s.vertices),
+    SDL_GPUBufferBinding(buffer: s.skinning)]
   let streamCount: uint32 = if s.skinned: 2 else: 1
   SDL_BindGPUVertexBuffers(pass, 0, addr streams[0], streamCount)
   var indices = SDL_GPUBufferBinding(
-    buffer: if hull: s.hull.handle else: s.triangles.handle)
+    buffer: if hull: s.hull else: s.triangles)
   SDL_BindGPUIndexBuffer(pass, addr indices,
     SDL_GPU_INDEXELEMENTSIZE_32BIT)
   let triangles = if hull: s.hullCount else: s.triangleCount
@@ -1197,10 +1238,10 @@ proc drawBody(r: var Renderer; pass: RenderPass; shape: int; hull: bool;
 proc drawStrokes(r: var Renderer; pass: RenderPass; shape: int; hull: bool;
     first, count: int) =
   let s = addr r.shapes[shape]
-  var buffers: array[2, SDL_GPUBufferPtr] = [s.points.handle,
-    if hull: s.hullStrokes.handle else: s.strokes.handle]
+  var buffers: array[2, SDL_GPUBufferPtr] = [s.points,
+    if hull: s.hullStrokes else: s.strokes]
   SDL_BindGPUVertexStorageBuffers(pass, 4, addr buffers[0], 2)
-  var indices = SDL_GPUBufferBinding(buffer: r.strokeQuads.handle)
+  var indices = SDL_GPUBufferBinding(buffer: r.strokeQuads)
   SDL_BindGPUIndexBuffer(pass, addr indices,
     SDL_GPU_INDEXELEMENTSIZE_32BIT)
   let strokes = if hull: s.hullStrokeCount else: s.strokeCount
@@ -1211,11 +1252,11 @@ proc drawStrokes(r: var Renderer; pass: RenderPass; shape: int; hull: bool;
 
 proc bindBuffers(r: Renderer; pass: RenderPass) =
   ## The buffers every shape shader reads.
-  var vertex: array[4, SDL_GPUBufferPtr] = [r.instanceStream.handle,
-    r.rowStream.handle, r.paintStream.handle, r.visibleStream.handle]
+  var vertex: array[4, SDL_GPUBufferPtr] = [r.instanceStream.buffer,
+    r.rowStream.buffer, r.paintStream.buffer, r.visibleStream.buffer]
   SDL_BindGPUVertexStorageBuffers(pass, 0, addr vertex[0], 4)
 
-proc lap(r: var Renderer; commands: var Commands; stretch: Stretch)
+proc lap(r: var Renderer; commands: var GpuCommands; stretch: Stretch)
     {.raises.} =
   ## Ends a stretch. SDL has no clock on the card: when timing, wait for it.
   if not r.timed: return
@@ -1233,9 +1274,9 @@ proc lap(r: var Renderer; commands: var Commands; stretch: Stretch)
   pushVertexUniform(commands, 0, r.lighting.sheet)
   pushFragmentUniform(commands, 0, r.lighting.sheet)
 
-proc drawShadows(r: var Renderer; commands: Commands; view: View;
+proc drawShadows(r: var Renderer; commands: GpuCommands; view: View;
     matrix: Mat4; x, y, size: int; clear: bool) {.raises.} =
-  let map = if view == Sun: r.sunMap.handle else: r.lampMap.handle
+  let map = if view == Sun: r.sunMap.texture else: r.lampMap.texture
   var depth = SDL_GPUDepthStencilTargetInfo(texture: map,
     clear_depth: 1,
     load_op: if clear: SDL_GPU_LOADOP_CLEAR else: SDL_GPU_LOADOP_LOAD,
@@ -1278,7 +1319,7 @@ proc setPort(pass: RenderPass; width, height: int; far: float32) =
 
 proc drawEffects(r: var Renderer; pass: RenderPass; layer: EffectLayer) =
   if r.effectLists[layer].runs.len == 0: return
-  var indices = SDL_GPUBufferBinding(buffer: r.corners.handle)
+  var indices = SDL_GPUBufferBinding(buffer: r.corners)
   SDL_BindGPUIndexBuffer(pass, addr indices, SDL_GPU_INDEXELEMENTSIZE_32BIT)
   # On the ground they spare the figures.
   SDL_SetGPUStencilReference(pass, if layer == Ground: 0'u8 else: 255)
@@ -1286,13 +1327,13 @@ proc drawEffects(r: var Renderer; pass: RenderPass; layer: EffectLayer) =
     SDL_BindGPUGraphicsPipeline(pass,
       r.pipelines.handle(r.effects[run.effect].pipe))
     var rows = SDL_GPUBufferBinding(
-      buffer: r.effectLists[layer].stream.handle, offset: uint32(run.first * 16))
+      buffer: r.effectLists[layer].stream.buffer, offset: uint32(run.first * 16))
     SDL_BindGPUVertexBuffers(pass, 0, addr rows, 1)
     SDL_DrawGPUIndexedPrimitives(pass, 6, uint32(run.count), 0, 0, 0)
     inc r.counts.drawCalls
 
 proc sampled(r: Renderer; canvas: Canvas): SDL_GPUTextureSamplerBinding =
-  SDL_GPUTextureSamplerBinding(texture: canvas.handle, sampler: r.sampler.handle)
+  sampled(canvas.texture, r.sampler)
 
 proc bindMaps(r: Renderer; pass: RenderPass) =
   ## The shadow maps and buffers that surface shaders read.
@@ -1301,8 +1342,8 @@ proc bindMaps(r: Renderer; pass: RenderPass) =
     sampled(r, r.lampMap)]
   SDL_BindGPUFragmentSamplers(pass, 0, addr maps[0], 2)
   SDL_BindGPUVertexSamplers(pass, 0, addr maps[0], 1)
-  var buffers: array[3, SDL_GPUBufferPtr] = [r.instanceStream.handle,
-    r.rowStream.handle, r.paintStream.handle]
+  var buffers: array[3, SDL_GPUBufferPtr] = [r.instanceStream.buffer,
+    r.rowStream.buffer, r.paintStream.buffer]
   SDL_BindGPUFragmentStorageBuffers(pass, 0, addr buffers[0], 3)
 
 proc drawSingles(r: var Renderer; pass: RenderPass; kind: PipeKind;
@@ -1342,7 +1383,7 @@ proc drawOpenFloor(r: var Renderer; pass: RenderPass; view: View) =
   proc mark(r: Renderer; pass: RenderPass; reference: uint8) =
     SDL_BindGPUGraphicsPipeline(pass, r.pipelines.handle(r.openPipe))
     SDL_SetGPUStencilReference(pass, reference)
-    var rows = SDL_GPUBufferBinding(buffer: r.openStream.handle)
+    var rows = SDL_GPUBufferBinding(buffer: r.openStream.buffer)
     SDL_BindGPUVertexBuffers(pass, 0, addr rows, 1)
     SDL_DrawGPUPrimitives(pass, 3, uint32(r.openings.len div OpenRows), 0, 0)
   r.mark(pass, OpenMark)
@@ -1355,9 +1396,9 @@ proc drawOpenFloor(r: var Renderer; pass: RenderPass; view: View) =
       r.drawBody(pass, shape, false, run.first, run.count)
   r.mark(pass, 0)
 
-proc drawTiles(r: Renderer; commands: Commands; pipe: PipelineId;
+proc drawTiles(r: Renderer; commands: GpuCommands; pipe: PipelineId;
     source, target: Canvas) {.raises.} =
-  var tiles = SDL_GPUColorTargetInfo(texture: target.handle,
+  var tiles = SDL_GPUColorTargetInfo(texture: target.texture,
     load_op: SDL_GPU_LOADOP_DONT_CARE, store_op: SDL_GPU_STOREOP_STORE,
     cycle: true)
   let pass = SDL_BeginGPURenderPass(commands, addr tiles, 1, nil)
@@ -1368,16 +1409,16 @@ proc drawTiles(r: Renderer; commands: Commands; pipe: PipelineId;
   SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0)
   SDL_EndGPURenderPass(pass)
 
-proc drawWho(r: var Renderer; commands: Commands; view: View;
+proc drawWho(r: var Renderer; commands: GpuCommands; view: View;
     width, height: int) {.raises.} =
   ## Which outlined figure is where.
   let rims = r.outlines[view == Eye]
   let reach = max(rims[Rims.Seen].reach, rims[Front].reach)
   if reach == 0 and r.hole.w <= 0.01: return
-  var who = SDL_GPUColorTargetInfo(texture: r.figures.who.handle,
+  var who = SDL_GPUColorTargetInfo(texture: r.figures.who.texture,
     load_op: SDL_GPU_LOADOP_CLEAR, store_op: SDL_GPU_STOREOP_STORE,
     cycle: true)
-  var depth = SDL_GPUDepthStencilTargetInfo(texture: r.figures.depth.handle,
+  var depth = SDL_GPUDepthStencilTargetInfo(texture: r.figures.depth.texture,
     clear_depth: 1, load_op: SDL_GPU_LOADOP_CLEAR,
     store_op: SDL_GPU_STOREOP_STORE,
     stencil_load_op: SDL_GPU_LOADOP_DONT_CARE,
@@ -1385,8 +1426,8 @@ proc drawWho(r: var Renderer; commands: Commands; view: View;
   let pass = SDL_BeginGPURenderPass(commands, addr who, 1, addr depth)
   if pass == nil: raise Failure
   r.bindBuffers(pass)
-  var buffers: array[3, SDL_GPUBufferPtr] = [r.instanceStream.handle,
-    r.rowStream.handle, r.paintStream.handle]
+  var buffers: array[3, SDL_GPUBufferPtr] = [r.instanceStream.buffer,
+    r.rowStream.buffer, r.paintStream.buffer]
   SDL_BindGPUFragmentStorageBuffers(pass, 0, addr buffers[0], 3)
   setPort(pass, width, height, 1)
   if view == Eye:
@@ -1424,16 +1465,16 @@ proc drawRims(r: var Renderer; pass: RenderPass; view: View; kind: Rims) =
     sampled(r, r.figures.who),
     sampled(r, r.figures.spread)]
   SDL_BindGPUFragmentSamplers(pass, 0, addr maps[0], 3)
-  var rows = SDL_GPUBufferBinding(buffer: r.outlineStream.handle)
+  var rows = SDL_GPUBufferBinding(buffer: r.outlineStream.buffer)
   SDL_BindGPUVertexBuffers(pass, 0, addr rows, 1)
-  var indices = SDL_GPUBufferBinding(buffer: r.corners.handle)
+  var indices = SDL_GPUBufferBinding(buffer: r.corners)
   SDL_BindGPUIndexBuffer(pass, addr indices, SDL_GPU_INDEXELEMENTSIZE_32BIT)
   # The eye's three come first.
   let first = ord(kind) + (if view == Eye: 0 else: OutlineKinds)
   SDL_DrawGPUIndexedPrimitives(pass, 6, 1, 0, 0, uint32(first))
   inc r.counts.drawCalls
 
-proc drawBehind(r: var Renderer; commands: Commands; pass: RenderPass;
+proc drawBehind(r: var Renderer; commands: GpuCommands; pass: RenderPass;
     width, height: int) =
   ## Figures seen through walls: silhouettes, but yours in full.
   if r.hole.w > 0.01:
@@ -1443,7 +1484,7 @@ proc drawBehind(r: var Renderer; commands: Commands; pass: RenderPass;
     SDL_BindGPUGraphicsPipeline(pass, r.pipelines.handle(r.windowPipe))
     var who = sampled(r, r.figures.who)
     SDL_BindGPUFragmentSamplers(pass, 0, addr who, 1)
-    var indices = SDL_GPUBufferBinding(buffer: r.corners.handle)
+    var indices = SDL_GPUBufferBinding(buffer: r.corners)
     SDL_BindGPUIndexBuffer(pass, addr indices, SDL_GPU_INDEXELEMENTSIZE_32BIT)
     SDL_DrawGPUIndexedPrimitives(pass, 6, 1, 0, 0, 0)
   r.drawRims(pass, Eye, Behind)
@@ -1457,15 +1498,15 @@ proc drawBehind(r: var Renderer; commands: Commands; pass: RenderPass;
     setPort(pass, width, height, 1)
     r.drawRims(pass, Eye, Front)
 
-proc drawScene(r: var Renderer; commands: Commands; view: View;
+proc drawScene(r: var Renderer; commands: GpuCommands; view: View;
     width, height: int) {.raises.} =
   let night = r.lighting.sheet.sweep.z < -900 and
     r.lighting.sheet.sweep.w == 0
   let corner = view == Inset
-  let colors = if corner: r.inset.color.handle else: r.target.color.handle
-  let resolved = if corner: r.inset.resolved.handle
-    else: r.target.resolved.handle
-  let depths = if corner: r.inset.depth.handle else: r.target.depth.handle
+  let colors = if corner: r.inset.color.texture else: r.target.color.texture
+  let resolved = if corner: r.inset.resolved.texture
+    else: r.target.resolved.texture
+  let depths = if corner: r.inset.depth.texture else: r.target.depth.texture
   var color = SDL_GPUColorTargetInfo(texture: colors,
     clear_color: if night: SDL_FColor(r: 0.078, g: 0.063, b: 0.2, a: 1)
       else: SDL_FColor(r: 1, g: 0.984, b: 0.941, a: 1),
@@ -1527,7 +1568,7 @@ proc openTarget(r: Renderer; w, h: int): Target {.raises.} =
     depth: openCanvas(r.device, w, h, r.depthFormat,
       SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET, Samples))
 
-proc drawCorner(r: var Renderer; commands: Commands; corner: Corner)
+proc drawCorner(r: var Renderer; commands: GpuCommands; corner: Corner)
     {.raises.} =
   ## The scene again, into a part of the picture.
   let k = r.pixelsPerPoint * r.sharpness
@@ -1540,23 +1581,24 @@ proc drawCorner(r: var Renderer; commands: Commands; corner: Corner)
   let y1 = min(y + h, r.target.resolved.height)
   if x1 <= x0 or y1 <= y0: return
   if r.inset.color.width < w or r.inset.color.height < h:
-    r.inset = r.openTarget(max(w, r.inset.color.width),
-      max(h, r.inset.color.height))
+    let (wide, high) = (max(w, r.inset.color.width), max(h, r.inset.color.height))
+    close(r.device, r.inset)
+    r.inset = r.openTarget(wide, high)
   r.lighting.aimSheet(corner.eye, w, h, float64(k), float64(r.sharpness))
   pushVertexUniform(commands, 0, r.lighting.sheet)
   pushFragmentUniform(commands, 0, r.lighting.sheet)
   r.findSmall(corner.eye, h)
   r.drawScene(commands, Inset, w, h)
   let copy = SDL_BeginGPUCopyPass(commands)
-  var here = SDL_GPUTextureLocation(texture: r.inset.resolved.handle,
+  var here = SDL_GPUTextureLocation(texture: r.inset.resolved.texture,
     x: uint32(x0 - x), y: uint32(y0 - y))
-  var there = SDL_GPUTextureLocation(texture: r.target.resolved.handle,
+  var there = SDL_GPUTextureLocation(texture: r.target.resolved.texture,
     x: uint32(x0), y: uint32(y0))
   SDL_CopyGPUTextureToTexture(copy, addr here, addr there, uint32(x1 - x0),
     uint32(y1 - y0), 1, false)
   SDL_EndGPUCopyPass(copy)
 
-proc drawFrame(r: var Renderer; commands: Commands; texture: RawTexture;
+proc drawFrame(r: var Renderer; commands: GpuCommands; texture: GpuTexture;
     width, height: int) {.raises.} =
   ## Fits the scene to the window and lays the HUD over it.
   let fit =
@@ -1584,11 +1626,11 @@ proc drawFrame(r: var Renderer; commands: Commands; texture: RawTexture;
     pushVertexUniform(commands, 0, screen)
     pushFragmentUniform(commands, 0, screen)
     SDL_BindGPUGraphicsPipeline(pass, r.pipelines.handle(r.hudPipe))
-    var rows = SDL_GPUBufferBinding(buffer: r.hudStream.handle)
+    var rows = SDL_GPUBufferBinding(buffer: r.hudStream.buffer)
     SDL_BindGPUVertexBuffers(pass, 0, addr rows, 1)
-    var edges: array[1, SDL_GPUBufferPtr] = [r.edgeStream.handle]
+    var edges: array[1, SDL_GPUBufferPtr] = [r.edgeStream.buffer]
     SDL_BindGPUFragmentStorageBuffers(pass, 0, addr edges[0], 1)
-    var indices = SDL_GPUBufferBinding(buffer: r.corners.handle)
+    var indices = SDL_GPUBufferBinding(buffer: r.corners)
     SDL_BindGPUIndexBuffer(pass, addr indices, SDL_GPU_INDEXELEMENTSIZE_32BIT)
     for run in r.hudRuns:
       var clip = SDL_Rect(x: 0, y: 0, w: cint(width), h: cint(height))
@@ -1612,8 +1654,10 @@ proc sizeTargets(r: var Renderer; width, height: int) {.raises.} =
   let w = max(1, int(float32(width) * r.sharpness + 0.5))
   let h = max(1, int(float32(height) * r.sharpness + 0.5))
   if r.target.color.width != w or r.target.color.height != h:
+    close(r.device, r.target)
     r.target = r.openTarget(w, h)
     # Corners are parts of the window, so they fit too.
+    close(r.device, r.figures)
     r.figures = Figures(
       who: openCanvas(r.device, w, h, SceneFormat, Painted),
       tiles: openCanvas(r.device, w div TileSize + 1, h div TileSize + 1,
@@ -1622,6 +1666,8 @@ proc sizeTargets(r: var Renderer; width, height: int) {.raises.} =
         SceneFormat, Painted),
       depth: openCanvas(r.device, w, h, ShadowFormat, ShadowUse))
   if r.sunMap.width != r.shadowSize:
+    close(r.device, r.sunMap)
+    close(r.device, r.lampMap)
     r.sunMap = openCanvas(r.device, r.shadowSize, r.shadowSize, ShadowFormat, ShadowUse)
     r.lampMap = openCanvas(r.device, r.shadowSize, r.shadowSize, ShadowFormat, ShadowUse)
 
@@ -1655,8 +1701,8 @@ proc needPipes(r: var Renderer) {.raises.} =
   if r.openings.len > 0: r.pipelines.need r.openPipe
   if r.hole.w > 0.01: r.pipelines.need r.windowPipe
 
-proc render(r: var Renderer; commands: var Commands; eye: Eye; dt: float64;
-    corner: Corner; texture: RawTexture; width, height: int) {.raises.} =
+proc render(r: var Renderer; commands: var GpuCommands; eye: Eye; dt: float64;
+    corner: Corner; texture: GpuTexture; width, height: int) {.raises.} =
   r.counts = Counts(figures: r.instances.len)
   r.sizeTargets(width, height)
   r.lighting.aimSheet(eye, r.target.color.width, r.target.color.height,
@@ -1733,7 +1779,7 @@ proc finish*(r: var Renderer; eye: Eye; dt: float64; corner = Corner())
   ## is a second view over it, under the HUD.
   var commands = openCommands(r.device)
   if r.window == nil:
-    r.render(commands, eye, dt, corner, r.frame.handle, r.frame.width,
+    r.render(commands, eye, dt, corner, r.frame.texture, r.frame.width,
       r.frame.height)
   else:
     var texture: SDL_GPUTexturePtr = nil
@@ -1752,7 +1798,7 @@ proc finishAndRead*(r: var Renderer; eye: Eye; dt: float64;
   ## Like `finish` for a renderer without a window, and returns the picture:
   ## RGBA bytes, rows from the top.
   var commands = openCommands(r.device)
-  r.render(commands, eye, dt, corner, r.frame.handle, r.frame.width,
+  r.render(commands, eye, dt, corner, r.frame.texture, r.frame.width,
       r.frame.height)
   result = readCanvas(r.device, commands, r.frame)
 
