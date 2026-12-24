@@ -11,8 +11,7 @@
 ## together; `SDL_GetError()` has the reason.
 
 import std/[base64, json, math, opt, paths, strutils, syncio, tables]
-import kit/[ddcore, types]
-import failing
+import kit/[ddcore, errors, types]
 
 type
   Vertex* = object

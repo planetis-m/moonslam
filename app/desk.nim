@@ -7,21 +7,7 @@ import ../core/pools
 import ../ui/scene
 import controls
 
-const
-  SdlHeader = "<SDL3/SDL.h>"
-  AltKeys = 0x0300'u32        # SDL_KMOD_ALT
-
-# Not in kit's bindings yet.
-proc SDL_StartTextInput(window: nil ptr SDL_Window): bool
-  {.importc, header: SdlHeader, cdecl.}
-proc SDL_StopTextInput(window: nil ptr SDL_Window): bool
-  {.importc, header: SdlHeader, cdecl.}
-proc SDL_GetWindowPixelDensity(window: nil ptr SDL_Window): float32
-  {.importc, header: SdlHeader, cdecl.}
-proc SDL_GetDisplayForWindow(window: nil ptr SDL_Window): SDL_DisplayID
-  {.importc, header: SdlHeader, cdecl.}
-proc SDL_GetCurrentDisplayMode(display: SDL_DisplayID): nil ptr SDL_DisplayMode
-  {.importc, header: SdlHeader, cdecl.}
+const AltKeys = 0x0300'u32    # SDL_KMOD_ALT
 
 type
   Desk* = object

@@ -8,9 +8,8 @@
 ## The workers see only `Shared`: plain memory at one address, without strings.
 
 import std/[atomics, cpuinfo, paths, rawthreads, tables]
-import kit/sdl
+import kit/[errors, sdl]
 import kit/ffi/sdl_runtime
-import failing
 import gpu
 
 const

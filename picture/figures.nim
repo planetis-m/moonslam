@@ -13,12 +13,11 @@
 
 import std/[colors, paths]
 from kit/ddcore import Mat4Identity, `*`
-import kit/types
+import kit/[errors, types]
 import ../core/points
 import ../game/defs
 import ../rig/[character, clothes, maths]
 import ../gfx/[extras, looks, renderer, shapes, worn]
-import ../gfx/failing
 import boards, creases
 
 export Clear, Fade, Figure, Mat4, ItemParts

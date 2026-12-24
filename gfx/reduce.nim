@@ -12,8 +12,7 @@
 ## where the ink stays as it was.
 
 import std/[cmdline, dirs, heapqueue, math, paths, sets, strutils, syncio, tables]
-import kit/[ddcore, sdl, types]
-import failing
+import kit/[ddcore, errors, sdl, types]
 import shapes
 
 type

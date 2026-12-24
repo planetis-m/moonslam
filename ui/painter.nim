@@ -4,7 +4,6 @@ import std/[math, paths, syncio]
 import kit/[image, types]
 import ../game/defs
 import ../gfx/[hud, renderer]
-import ../gfx/decoding
 import canvas
 
 const

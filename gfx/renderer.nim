@@ -6,9 +6,8 @@
 ## look are drawn together; what a view can't see is left out of its list.
 
 import std/[colors, math, paths, tables]
-import kit/[ddcore, sdl, types]
+import kit/[ddcore, errors, sdl, types]
 import ../core/points
-import failing
 import camera, families, gpu, lighting, palette, pipelines, placing, shapes
 
 const Dry* = Vec4(x: 0, y: 99, z: 0, w: 0)  ## `Figure.wet` of what is painted

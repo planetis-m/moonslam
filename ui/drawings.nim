@@ -2,9 +2,8 @@
 ## are SVG paths, and kept as loops of points that the renderer fills.
 
 import std/[math, paths, syncio]
-import kit/types
+import kit/[errors, types]
 import ../game/defs
-import ../gfx/failing
 
 type
   Drawing* {.pure.} = enum

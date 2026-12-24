@@ -4,9 +4,9 @@
 ## A failed SDL call raises `Failure`, with SDL's reason in `SDL_GetError()`.
 
 import std/[paths, syncio]
-import kit/sdl
-import bindings, device, failing
-export bindings, device
+import kit/[errors, sdl]
+import device
+export device
 
 type
   Commands* = nil ptr SDL_GPUCommandBuffer

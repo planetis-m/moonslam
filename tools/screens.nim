@@ -5,11 +5,10 @@
 ## Run it with SDL_VIDEO_DRIVER=offscreen from the game's folder. See `samples`.
 
 import std/[cmdline, colors, parseutils, paths, syncio]
-import kit/[sdl, types]
+import kit/[image, sdl, types]
 import ../game/[defs, state]
 import ../gfx/hud
 import ../gfx
-import ../gfx/decoding
 import ../ui/[scene, screen]
 import samples, staging
 

@@ -4,7 +4,6 @@
 import std/[paths, tables, unicode]
 import kit/[font, sdl, types]
 import kit/ffi/ttf
-import bindings
 
 type
   Face* = distinct int
