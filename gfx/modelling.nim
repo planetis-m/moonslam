@@ -2,8 +2,7 @@
 ## data that the shaders read.
 
 import std/math
-from kit/ddcore import cross, safeNormalize
-import kit/types
+import kit/geometry
 import shapes
 
 type

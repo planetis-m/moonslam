@@ -3,7 +3,7 @@
 ## a `Props` and says where Khep holds his ball.
 
 import std/[colors, math]
-from kit/ddcore import Mat4
+import kit/geometry
 import ../game/state
 import ../rig/[maths, springs]
 import ../rig/heroes/[khep_ball, laika_sputnik]

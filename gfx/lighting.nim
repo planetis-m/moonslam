@@ -2,7 +2,7 @@
 ## and the points of view of the shadow maps.
 
 import std/[colors, math]
-import kit/[ddcore, types]
+import kit/geometry
 import ../core/points
 import camera, palette
 

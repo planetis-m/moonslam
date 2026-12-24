@@ -1,7 +1,7 @@
 ## The crab, its rope to the moon, and the ring round the moon that the rope is
 ## fast to. `poses` keeps a `Haul` and updates it after the moon.
 
-from kit/ddcore import Mat4
+import kit/geometry
 import ../game/state
 import ../rig/[crab, maths, springs]
 import brushes, figures, moonbody

@@ -3,7 +3,7 @@
 ## lists keep their room from frame to frame.
 
 import std/[colors, math, paths]
-import kit/types
+import kit/geometry
 import ../game/defs
 import ../gfx/faces
 import drawings, style
@@ -95,14 +95,6 @@ func placed*(c: Canvas; box: Rect): Rect =
   ## Where `box` ends up in the window.
   Rect(x: c.x + box.x * c.zoom, y: c.y + box.y * c.zoom, w: box.w * c.zoom, h: box.h * c.zoom)
 
-proc turned*(p, axis: Vec2; lean: float32): Vec2 =
-  ## `p` after a turn about `axis`, in radians clockwise.
-  result = p
-  if lean != 0:
-    let way = p - axis
-    result = axis + vec2(way.x * cos(lean) - way.y * sin(lean), way.x * sin(lean) +
-      way.y * cos(lean))
-
 func overlap*(a, b: Rect): Rect =
   ## What two clips leave; an empty one means all.
   if a.w <= 0: result = b
@@ -175,7 +167,7 @@ proc start*(c: var Canvas) =
   c.firstEnd = c.ends.len
 
 proc point*(c: var Canvas; x, y: float32) =
-  c.points.add vec2(c.x + x * c.zoom, c.y + y * c.zoom).turned(c.axis, c.lean)
+  c.points.add rotate(vec2(c.x + x * c.zoom, c.y + y * c.zoom), c.axis, c.lean)
 
 proc closeLoop(c: var Canvas) = c.ends.add c.points.len - c.first
 

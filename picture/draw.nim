@@ -16,7 +16,7 @@
 ## ```
 
 import std/[math, paths]
-import kit/[ddcore, types]
+import kit/geometry
 import ../core/points
 import ../game/[arena, defs, state]
 import ../gfx/[lighting, looks, modelling, renderer, shapes]
@@ -431,14 +431,10 @@ proc placeOf(lump: Lump; age, left: float32): Mat4 =
   let t = if j == 3: 0'f32 else: age - leg.since
   let angle = if j == 3: 0'f32 else: leg.turn + leg.spin * t - lump.legs[3].turn
   let size = lump.size * min(1'f32, 0.4 + age * 14) * smooth(left / 0.3)
-  let c = cos(angle)
-  let s = sin(angle)
-  proc turned(v, axis: Vec3; c, s: float32): Vec3 {.nimcall.} =
-    let along = (v.x * axis.x + v.y * axis.y + v.z * axis.z) * (1 - c)
-    result = v * c + cross(axis, v) * s + axis * along
-  let x = turned(vec3(cos(lump.rest), 0, -sin(lump.rest)), lump.axis, c, s) * size
-  let y = turned(vec3(0, 1, 0), lump.axis, c, s) * (size * 0.78)
-  let z = turned(vec3(sin(lump.rest), 0, cos(lump.rest)), lump.axis, c, s) * (size * 0.86)
+  let turn = rotation(lump.axis, angle)
+  let x = turn * vec3(cos(lump.rest), 0, -sin(lump.rest)) * size
+  let y = turn * vec3(0, 1, 0) * (size * 0.78)
+  let z = turn * vec3(sin(lump.rest), 0, cos(lump.rest)) * (size * 0.86)
   let p = leg.p + leg.v * t
   result = Mat4(m: [[x.x, x.y, x.z, 0], [y.x, y.y, y.z, 0], [z.x, z.y, z.z, 0],
     [p.x, p.y - 3.5 * t * t, p.z, 1]])

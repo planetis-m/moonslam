@@ -26,7 +26,7 @@
 ## clips from another folder.
 
 import std/[cmdline, math, parseutils, paths, strutils, syncio]
-import kit/ddcore
+import kit/geometry
 import kit/ffi/stb
 import ../rig/[character, clips, figure, maths, rigging]
 import ../gfx/shapes
@@ -243,10 +243,7 @@ proc skinned(shape: Shape; i: int; bones: seq[Mat4]): Vec3 =
   for k in 0..<4:
     let weight = float32(shape.skinning[i].weights[k]) / 255
     if weight > 0:
-      template m: untyped = bones[int(shape.skinning[i].joints[k])].m
-      result += vec3(m[0][0] * p.x + m[1][0] * p.y + m[2][0] * p.z + m[3][0],
-        m[0][1] * p.x + m[1][1] * p.y + m[2][1] * p.z + m[3][1],
-        m[0][2] * p.x + m[1][2] * p.y + m[2][2] * p.z + m[3][2]) * weight
+      result += transformPoint(bones[int(shape.skinning[i].joints[k])], p) * weight
 
 proc lineGround(s: var Sheet; column: int; middle: Vec3; zoom: float32) =
   ## Lines half a metre apart, which show whether a foot stands. `middle` is

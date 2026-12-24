@@ -2,7 +2,7 @@
 ## on the way. The model is `heroes_khep.ball`; place it at the origin.
 
 import std/math
-from kit/ddcore import Mat4
+import kit/geometry
 import ../../core/chance
 import ../maths
 
@@ -77,9 +77,7 @@ proc spots(): array[Things - 2, Vec3] =
 proc off(c: var Chance): float32 = c.roll - 0.5
 
 proc anyTurn(c: var Chance): Quat =
-  Quat(x: c.off, y: c.off, z: c.off, w: c.off).normalized
-
-proc turned(q: Quat; v: Vec3): Vec3 {.inline.} = axesOf(q) * v
+  normalize(Quat(x: c.off, y: c.off, z: c.off, w: c.off))
 
 proc initBall*(seed: int): Ball =
   result = default(Ball)
@@ -114,15 +112,15 @@ proc initBall*(seed: int): Ball =
     if sticks:
       spot = free[taken]
       inc taken
-    spot = all.turned(unit(spot + vec3(c.off, c.off, c.off) * 0.24))
-    result.stuck[i] = Stuck(spot: spot, turn: fromTo(Up, spot) * turning(Up, c.roll * Tau),
+    spot = all * unit(spot + vec3(c.off, c.off, c.off) * 0.24)
+    result.stuck[i] = Stuck(spot: spot, turn: rotationBetween(Up, spot) * rotation(Up, c.roll * Tau),
       since: if sticks: From[i] + 0.075 * float32(nth) else: 99'f32)
 
 proc roll*(b: var Ball; by: Vec3; r: float32) =
   ## Rolls it along the ground.
   let far = length(flat(by))
   if far > 1e-5 and far < 3:
-    b.turn = (turning(vec3(by.z, 0, -by.x) * (1 / far), far / max(r, 0.05)) * b.turn).normalized
+    b.turn = normalize(rotation(vec3(by.z, 0, -by.x) * (1 / far), far / max(r, 0.05)) * b.turn)
 
 func pops(t: float32): float32 =
   ## Shoots out, a little too far.
@@ -152,7 +150,7 @@ proc flung(at: var Vec3; turn: var Quat; way: Vec3; i: int; burst: float32) =
   let far = burst * (1.5 + 1.2 * fraction(n * 0.618))
   at += way * far
   at.y = max(at.y + far * 0.9 - 2.6 * burst * burst, min(at.y, 0.12))
-  turn = turning(unit(vec3(sin(n * 2.4), 0.3, cos(n * 2.4))), burst * (4 + float32(i mod 5))) * turn
+  turn = rotation(unit(vec3(sin(n * 2.4), 0.3, cos(n * 2.4))), burst * (4 + float32(i mod 5))) * turn
 
 proc pose*(b: var Ball; look: BallLook; now: Seconds; bones: var openArray[Mat4]) =
   ## Writes `BallBones` matrices.
@@ -166,22 +164,22 @@ proc pose*(b: var Ball; look: BallLook; now: Seconds; bones: var openArray[Mat4]
   bones[HeartBone] = compose(look.at, b.turn, max(0.001'f32, r * (1 - smooth(burst / 0.45)))).matrix
   for i in 0..<Clods:
     let out1 = 0.11 * look.swell + burn * (0.03 + 0.022 * wave(now, 3.1, float32(i) * 2.4))
-    let way = b.turn.turned(b.clods[i])
+    let way = b.turn * b.clods[i]
     var turn = b.turn
     var at = look.at + way * (r * (1 + out1))
     var size = r * (1 - 0.07 * burn - 0.16 * young)
     if burst > 0:
       flung at, turn, way, ClodBone + i, burst
       size *= whole
-    bones[ClodBone + i] = compose(at - turn.turned(b.clods[i]) * size, turn, size).matrix
+    bones[ClodBone + i] = compose(at - turn * b.clods[i] * size, turn, size).matrix
   for i in 0..<Things:
     let s = b.stuck[i]
-    let way = b.turn.turned(s.spot)
+    let way = b.turn * s.spot
     let shows = pops((r - s.since) / 0.3)
     let deep = atLeastSoft(High[i] * grown * shows - room(way, -0.03, r, look), 0.07)
     var turn = b.turn * s.turn
     var at = look.at + way * (r * (1.035 + 0.1 * look.swell) - deep)
-    if i == Calf: turn = turn * turning(Up, 0.16 * wave(now, 7))
+    if i == Calf: turn = turn * rotation(Up, 0.16 * wave(now, 7))
     var size = shows * grown
     if burst > 0:
       flung at, turn, way, ThingBone + i, burst

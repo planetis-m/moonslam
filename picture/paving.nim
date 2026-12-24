@@ -2,7 +2,7 @@
 ## outer edge, which stays where it is. `heroes/digby` says how far.
 
 import std/[colors, math]
-import kit/[ddcore, types]
+import kit/geometry
 import ../core/points
 import ../gfx/[looks, renderer, shapes]
 import heroes/digby

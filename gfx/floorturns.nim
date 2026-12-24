@@ -1,7 +1,7 @@
 ## Mira turns a disc of the floor over.
 
 import std/[assertions, colors, math]
-import kit/[ddcore, types]
+import kit/geometry
 import ../core/points
 import ../core/stadium
 import looks, renderer, shapes
@@ -71,20 +71,6 @@ func reachOf(p, way: Point; radius: float32): float32 =
     if a < -1e-6:
       result = min(result, max(0.01'f32, (p.dot(e.normal) + e.d) / -a - 0.02))
 
-func shifted(x, y, z: float32): Mat4 =
-  result = Mat4Identity
-  result.m[3] = [x, y, z, 1'f32]
-
-func turnedAbout(x, z, angle: float32): Mat4 =
-  ## About a level axis of length 1.
-  let (c, s) = (cos(angle), sin(angle))
-  let k = 1 - c
-  Mat4(m: [
-    [k * x * x + c, s * z, k * x * z, 0'f32],
-    [-s * z, c, s * x, 0'f32],
-    [k * x * z, -s * x, k * z * z + c, 0'f32],
-    [0'f32, 0'f32, 0'f32, 1'f32]])
-
 proc draw*(r: var Renderer; pieces: FloorPieces; turns: openArray[FloorTurn];
     floorNumbers: openArray[Vec4]) {.raises.} =
   ## The first four, in this frame. `floorNumbers` are those the floor is drawn
@@ -122,8 +108,9 @@ proc draw*(r: var Renderer; pieces: FloorPieces; turns: openArray[FloorTurn];
     else:
       let axis = if t.p.length > 0.01: t.p.normalized else: point(1, 0)
       proc turned(p, axis: Point; angle: float32): Mat4 =
-        shifted(p.x, -Thick / 2, p.z) * turnedAbout(axis.x, axis.z, angle) *
-          shifted(-p.x, Thick / 2, -p.z)
+        translation(vec3(p.x, -Thick / 2, p.z)) *
+          mat4(rotation(vec3(axis.x, 0, axis.z), angle)) *
+          translation(vec3(-p.x, Thick / 2, -p.z))
       let place = turned(t.p, axis, t.angle)
       r.draw(Figure(shape: pieces.disc, look: pieces.floor, place: place), [],
         numbers)

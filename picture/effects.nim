@@ -13,8 +13,7 @@
 ## from a `Voice`: ask for one and hand it on.
 
 import std/[colors, math]
-from kit/ddcore import cross, dot
-import kit/types
+import kit/geometry
 import ../core/[chance, points, pools]
 import ../gfx/[camera, palette]
 import kept, seen, things

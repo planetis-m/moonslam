@@ -2,12 +2,10 @@
 ## the moon, without a match. The same frame number gives the same picture.
 
 import std/[colors, paths]
-from kit/ddcore import Mat4, Mat4Identity
-import kit/types
+import kit/geometry
 import ../core/[points, pools]
 from ../game/arena import TheArena, Cores, Lighthouses
 from ../game/spawn import newWorld
-from ../rig/maths import NoTurn
 import ../rig/moon
 from ../gfx/crowd import Someone, Watched, MoonIs, Happening, react
 from ../gfx/greenery import Walker
@@ -174,7 +172,7 @@ proc put*(s: Set; r: var Renderer; scene: Scene; frame: int) {.raises.} =
   s.buildings.draw s.stage, r, s.fx
 
   let e = s.eye
-  s.face.update(MoonView(dt: float32(Step), at: vec3(4, 2.8, 0), turn: NoTurn,
+  s.face.update(MoonView(dt: float32(Step), at: vec3(4, 2.8, 0), turn: QuatIdentity,
     look: e.at, eye: e.at, right: e.right), s.moon.bones)
   r.draw(Figure(shape: s.moon.shape, look: s.moon.look, clear: Moon,
     outline: true, team: Golden), s.moon.bones, moonNumbers(s.face))

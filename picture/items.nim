@@ -2,8 +2,7 @@
 ## effect that starts at an item takes the usual place of it on the body.
 
 import std/math
-from kit/ddcore import Mat4, `*`
-import kit/types
+import kit/geometry
 import ../core/points
 import ../game/[defs, state]
 import brushes

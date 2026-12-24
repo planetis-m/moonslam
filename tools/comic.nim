@@ -47,7 +47,7 @@
 
 import std/[cmdline, math, parseutils, paths, strutils, syncio]
 import kit/ffi/stb
-import kit/[sdl, types]
+import kit/[geometry, sdl]
 import ../core/[points, pools]
 import ../game/[arena, defs, state]
 from ../rig/character import initCharacter
@@ -491,10 +491,6 @@ proc pointsOf(words: seq[string]; first: int): seq[Vec2] =
     result.add vec2(words.number(i), words.number(i + 1))
     i += 2
 
-proc turned(p, about: Vec2; angle: float32): Vec2 =
-  let q = p - about
-  result = about + vec2(q.x * cos(angle) - q.y * sin(angle), q.x * sin(angle) + q.y * cos(angle))
-
 proc moved(o: Loops; by: Vec2): Loops =
   result = o
   for i in 0..<result.points.len: result.points[i] = result.points[i] + by
@@ -514,8 +510,8 @@ proc print(s: var Paper; words: seq[string]) =
         for part in letter.path.split('|'):
           var loop = pointsOf(part.split(' '), 0)
           for n in 0..<loop.len:
-            let p = turned(loop[n], vec2(letter.wide / 2, 50), tilt)
-            loop[n] = turned(at + vec2(x + p.x * k, (p.y - 50) * k), at, turn)
+            let p = rotate(loop[n], vec2(letter.wide / 2, 50), tilt)
+            loop[n] = rotate(at + vec2(x + p.x * k, (p.y - 50) * k), at, turn)
           shape.loop loop
         x += (letter.wide + 9) * k
     high *= words.number(6)
@@ -547,7 +543,7 @@ proc printCard(s: var Paper; words: seq[string]) {.raises.} =
   for bar in [rect(136, 468, 240, 34), rect(96, 530, 320, 16), rect(126, 562, 260, 16)]:
     var corners = @[vec2(bar.x, bar.y), vec2(bar.x + bar.w, bar.y),
       vec2(bar.x + bar.w, bar.y + bar.h), vec2(bar.x, bar.y + bar.h)]
-    for i in 0..<4: corners[i] = turned(at + (corners[i] - Middle) * k, at, turn)
+    for i in 0..<4: corners[i] = rotate(at + (corners[i] - Middle) * k, at, turn)
     s.fill corners, dyeOf(Pen)
 
 proc linesOf(file: string): seq[string] {.raises.} =

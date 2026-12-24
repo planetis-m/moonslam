@@ -1,8 +1,7 @@
 ## What Newt's abilities look like: his apples, and the floor that he lifts.
 
 import std/math
-from kit/ddcore import Mat4, cross, dot
-import kit/types
+import kit/geometry
 import ../../core/points
 import ../../game/[arena, defs, state]
 import ../brushes

@@ -1,7 +1,7 @@
 ## Matrices that put things in the arena, and what a point of view can see.
 
 import std/math
-import kit/[ddcore, types]
+import kit/geometry
 import camera
 
 type
@@ -14,9 +14,7 @@ func ramp*(a, b, x: float64): float64 =
   let t = clamp((x - a) / (b - a), 0.0, 1.0)
   result = t * t * (3 - 2 * t)
 
-proc at*(x, y, z: float64): Mat4 =
-  result = Mat4Identity
-  result.m[3] = [float32(x), float32(y), float32(z), 1'f32]
+proc at*(x, y, z: float64): Mat4 = translation(vec3(float32(x), float32(y), float32(z)))
 
 proc turnX*(a: float64): Mat4 =
   let (c, s) = (float32(cos(a)), float32(sin(a)))
@@ -32,8 +30,7 @@ proc turnZ*(a: float64): Mat4 =
   Mat4(m: [[c, s, 0, 0], [-s, c, 0, 0], [0'f32, 0, 1, 0], [0'f32, 0, 0, 1]])
 
 proc sized*(x, y, z: float64): Mat4 =
-  Mat4(m: [[float32(x), 0, 0, 0], [0'f32, float32(y), 0, 0],
-    [0'f32, 0, float32(z), 0], [0'f32, 0, 0, 1]])
+  scaling(vec3(float32(x), float32(y), float32(z)))
 
 proc standing*(x, y, z, yaw: float64; size: float64 = 1): Mat4 =
   ## Turned about the upright axis and scaled, then moved.

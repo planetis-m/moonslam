@@ -12,7 +12,7 @@
 ## as the player's team looks at the stadium.
 
 import std/math
-import kit/[ddcore, types]
+import kit/geometry
 import ../core/[points, pools]
 import ../game/[arena, defs, state]
 import ../rig/springs
@@ -140,13 +140,6 @@ func hump(t: float32): float32 =
   if t <= 0 or t >= 1: 0'f32 else: 16 * t * t * (1 - t) * (1 - t)
 
 func column(m: Mat4; i: int): Vec3 = Vec3(x: m.m[i][0], y: m.m[i][1], z: m.m[i][2])
-
-proc applied(m: Mat4; p: Vec3): Vec3 =
-  let there = m.moved(p.x, p.y, p.z)
-  result = there.column(3)
-
-proc turnedBy(m: Mat4; v: Vec3): Vec3 =
-  upright(m.column(0) * v.x + m.column(1) * v.y + m.column(2) * v.z)
 
 proc about(p, axis: Vec3; angle: float32): Mat4 =
   ## A turn around `p`.
@@ -303,8 +296,8 @@ func numbers(f: Face; now, light, broken, fire: float32): array[3, Vec4] =
 
 proc comeOff(part: var Loose; place: Mat4; middle, normal: Vec3; way: Point; up, now: float32) =
   ## From `place` to the ground. `middle` and `normal` are the part's own.
-  let p = place.applied(middle)
-  let n = place.turnedBy(normal)
+  let p = transformPoint(place, middle)
+  let n = upright(transformVector(place, normal))
   var axis = cross(n, Skyward)
   if dot(axis, axis) < 0.01: axis = (perpendicular(normalized(way))).at
   part = Loose(isOff: true, start: place.moved(middle.x, middle.y, middle.z), p: p,
@@ -331,7 +324,7 @@ proc placeOf(part: var Loose; now: float32): Mat4 =
     let done = arrived(t / (part.lands * 1.33))
     let turn = spun(part.axis, part.angle * done)
     # Its edge is farther from its middle than its flat side.
-    let flat = abs(turn.turnedBy(part.normal).y)
+    let flat = abs(upright(transformVector(turn, part.normal)).y)
     let low = 0.17 * flat + 0.9 * sqrt(max(0'f32, 1 - flat * flat))
     var from0 = part.start
     from0.m[3] = [0'f32, 0, 0, 1]

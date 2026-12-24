@@ -15,7 +15,7 @@
 ## `treads` how everybody walks, for the sound of their steps.
 
 import std/[colors, math]
-from kit/ddcore import Mat4
+import kit/geometry
 import ../core/ticks
 import ../game/[arena, state]
 import ../rig/[bones, character, clothes, face, maths, model, rigging]

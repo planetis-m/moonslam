@@ -1,7 +1,7 @@
 ## Shows a `Canvas` with the renderer's flat layer, and holds the portraits.
 
 import std/[math, paths, syncio]
-import kit/[image, types]
+import kit/[geometry, image]
 import ../game/defs
 import ../gfx/[hud, renderer]
 import canvas
@@ -88,7 +88,7 @@ proc close*(p: var Painter) = close(p.hud)
 proc showText(p: var Painter; r: var Renderer; c: Canvas; one: Command) {.raises.} =
   # Text that grows is baked at its real size and scaled about its left end.
   let size = one.box.h / one.zoom
-  let at = vec2(one.box.x, one.box.y + one.box.h * Middle).turned(one.about, one.lean)
+  let at = rotate(vec2(one.box.x, one.box.y + one.box.h * Middle), one.about, one.lean)
   if one.zoom != 1 or one.lean != 0:
     p.hud.pose = Pose(about: at, turn: one.lean, zoom: one.zoom)
   let face = c.weights[one.weight]

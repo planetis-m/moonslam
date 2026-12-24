@@ -365,7 +365,7 @@ proc facing(way: Vec3): Quat =
 proc turnBy(q: var Quat; v: Vec3) =
   ## Turns it about `v` by as many radians as that is long.
   let angle = length(v)
-  if angle > 1e-8: q = (turning(v * (1 / angle), angle) * q).normalized
+  if angle > 1e-8: q = normalize(rotation(v * (1 / angle), angle) * q)
 
 proc bestTwist(ahead, toEye, rolls: Vec3; now: float32): float32 =
   ## How fast to turn about the upright axis, so that the face looks at the

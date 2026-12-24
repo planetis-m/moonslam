@@ -3,7 +3,7 @@
 ## glow are in `moonfx`.
 
 import std/[colors, math]
-from kit/ddcore import Mat4
+import kit/geometry
 import ../core/ticks
 import ../game/[arena, state]
 import ../rig/[maths, moon, moon_mind, springs]
@@ -436,11 +436,11 @@ proc update*(m: var MoonBody; list: var Posed; fx: var Effects; bones: var openA
     else: 0
   m.tilt.follow tilt, (if warned != 0: 16'f32 else: 8), dt
   var turn = m.roll.q
-  if abs(m.tilt.x) > 1e-4: turn = turning(toEye, m.tilt.x) * turn
+  if abs(m.tilt.x) > 1e-4: turn = rotation(toEye, m.tilt.x) * turn
   if phase == Up:
     let x = m.leanX.follow(-0.055 * m.hangX.v, 5, 0.4, dt)
     let z = m.leanZ.follow(0.055 * m.hangZ.v, 5, 0.4, dt)
-    turn = turning(Upright.z, x) * (turning(Upright.x, z) * turn)
+    turn = rotation(Upright.z, x) * (rotation(Upright.x, z) * turn)
   if phase == Drop: m.moon.dent.hold Upright.y, -0.1, 0
   if phase == Up or m.mind.mood == Asleep:
     m.moon.dent.hold Upright.y, 0.03 * wave(m.t, 1.9), one(phase != Up)

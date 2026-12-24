@@ -3,8 +3,7 @@
 ## her up with `heroAt` only.
 
 import std/math
-from kit/ddcore import cross, `*`, `-`, `+`
-import kit/types
+import kit/geometry
 import ../../core/points
 import ../../game/[defs, state]
 import ../brushes

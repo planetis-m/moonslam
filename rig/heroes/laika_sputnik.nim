@@ -2,7 +2,7 @@
 ## when it falls. The model is `heroes_laika.sputnik`.
 
 import std/math
-from kit/ddcore import Mat4
+import kit/geometry
 import ../[maths, springs]
 
 const
@@ -93,15 +93,15 @@ proc pose*(s: var Sputnik; look: SputnikLook; now: Seconds; bones: var openArray
   let roll = s.roll.follow(clamp(-s.rate * 0.105, -0.6, 0.6), 11, 0.55, dt)
   let open = s.wings.follow(look.open, 15, 0.42, dt)
   let flap = s.flap.follow(clamp(-s.rise * 0.022, -0.35, 0.35), 13, 0.3, dt)
-  var turn = turning(Up, s.yaw) * turning(Right, look.pitch + 0.02 * wave(now, 2.3, s.seed)) *
-    turning(Ahead, roll)
+  var turn = rotation(Up, s.yaw) * rotation(Right, look.pitch + 0.02 * wave(now, 2.3, s.seed)) *
+    rotation(Ahead, roll)
   if look.falling: s.down = look.fall
   if falls > 0:
     let screws = wrap(float32((if stuck: now - look.stuck else: now) * 2.6) + s.seed, Tau)
-    turn = slerp(turn, fromTo(Ahead, unit(s.down)) * turning(Ahead, screws), falls)
+    turn = slerp(turn, rotationBetween(Ahead, unit(s.down)) * rotation(Ahead, screws), falls)
   if shakes > 0:
-    turn = turn * turning(Right, shakes * wave(now, 61)) * turning(Up, shakes * wave(now, 53, 1)) *
-      turning(Ahead, shakes * wave(now, 47, 2))
+    turn = turn * rotation(Right, shakes * wave(now, 61)) * rotation(Up, shakes * wave(now, 53, 1)) *
+      rotation(Ahead, shakes * wave(now, 47, 2))
   let body = Place(axes: axesOf(turn).scaled(vec3(size, size, size)),
     at: look.at + vec3(0, 0.05 * wave(now, 2.9, s.seed * 1.7) * (1 - falls), 0))
   bones[BallBone] = body.matrix

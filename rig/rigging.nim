@@ -76,8 +76,8 @@ proc aim*(r: var Rig; bone: Bone; at: Vec3; axis = Vec3(x: 0, y: 0, z: 1); share
   let now = r.place(bone)
   let to = at - now.at
   if share > 0 and dot(to, to) >= 1e-8:
-    let turn = fromTo(unit(now.axes * axis), unit(to))
-    let part = if share < 1: slerp(NoTurn, turn, share) else: turn
+    let turn = rotationBetween(unit(now.axes * axis), unit(to))
+    let part = if share < 1: slerp(QuatIdentity, turn, share) else: turn
     r.put bone, Place(axes: axesOf(part) * now.axes, at: now.at)
 
 proc scale*(r: var Rig; bone: Bone; size: float32) =

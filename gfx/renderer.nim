@@ -6,7 +6,7 @@
 ## look are drawn together; what a view can't see is left out of its list.
 
 import std/[colors, math, paths, tables]
-import kit/[ddcore, errors, gpu, sdl, types]
+import kit/[errors, geometry, gpu, sdl]
 import ../core/points
 import camera, device, families, lighting, palette, pipelines, placing, shapes
 

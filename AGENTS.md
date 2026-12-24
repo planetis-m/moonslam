@@ -25,6 +25,8 @@ how to add some, `STYLE.md` how the interface looks.
 - The rules in `game/` know nothing of pictures or sound. The picture sees only
   what the player may see. The same seed plays the same match.
 - `float32`; time in ticks. Nothing allocates during play.
+- What most games would want belongs in kit, not here, even if only we use it
+  today: look there first, and add it there.
 - One type for one thing. No module-qualified names: rename what clashes. Short
   imports and exports. For the rest, kit's `docs/STYLE.md`.
 - Speed: measure first. Small gains stay if the code stays plain.

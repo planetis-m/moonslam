@@ -137,7 +137,7 @@ proc running(m: MoveSet; hero: HeroKind; speed: float32; off: var float32): Clip
     var now = between(all[low], all[low + 1], at - float32(low), b)
     # what the end is off is spread over all of it
     for k in 0..<b.turnsOf:
-      now.turns[k] = nlerp(NoTurn, all[first].turns[k] * all[last].turns[k].inverse, late) *
+      now.turns[k] = nlerp(QuatIdentity, all[first].turns[k] * all[last].turns[k].inverse, late) *
         now.turns[k]
     for k in 0..<b.legs.len:
       template leg: untyped = now.legs[k]
@@ -145,8 +145,8 @@ proc running(m: MoveSet; hero: HeroKind; speed: float32; off: var float32): Clip
       template z: untyped = all[last].legs[k]
       leg.ball += (a.ball - z.ball) * late
       leg.knee += (a.knee - z.knee) * late
-      leg.foot = nlerp(NoTurn, a.foot * z.foot.inverse, late) * leg.foot
-      leg.toe = nlerp(NoTurn, a.toe * z.toe.inverse, late) * leg.toe
+      leg.foot = nlerp(QuatIdentity, a.foot * z.foot.inverse, late) * leg.foot
+      leg.toe = nlerp(QuatIdentity, a.toe * z.toe.inverse, late) * leg.toe
     now.extra.hips += (all[first].extra.hips - all[last].extra.hips) * late
     result.add now, b
   result.length = float32(last - first) / float32(Fine)

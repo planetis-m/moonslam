@@ -4,7 +4,7 @@
 ## the leaves' places on the GPU.
 
 import std/math
-import kit/[ddcore, types]
+import kit/geometry
 import ../core/points
 import ../core/stadium
 import camera, looks, modelling, placing, plan, renderer, shapes

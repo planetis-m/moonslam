@@ -2,7 +2,7 @@
 ## and the models that effects show.
 
 import std/colors
-import kit/[ddcore, types]
+import kit/geometry
 
 type
   Print* {.pure.} = enum

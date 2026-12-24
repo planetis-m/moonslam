@@ -17,7 +17,7 @@
 ## - `tilt X Y Z`: in the end, all of it about the hips, in degrees
 
 import std/[parseutils, strutils, syncio]
-from kit/ddcore import Mat4
+import kit/geometry
 import ../core/points
 import ../rig/[bones, character, limbs, maths, rigging]
 

@@ -2,7 +2,7 @@
 ## the cursor, zooms, shakes and finds the ground under the mouse.
 
 import std/math
-import kit/[ddcore, types]
+import kit/geometry
 import ../core/points
 
 type
@@ -98,10 +98,9 @@ proc viewMatrix*(e: Eye): Mat4 =
 
 proc projection*(e: Eye): Mat4 =
   ## Perspective with depths 0 to 1.
-  let f = 1 / tan(e.fov * float32(PI) / 360)
-  let depth = e.far / (e.near - e.far)
-  result = Mat4(m: [[f / e.aspect, 0, 0, 0], [0, f, 0, 0],
-    [-e.shiftX, -e.shiftY, depth, -1], [0, 0, depth * e.near, 0]])
+  result = gpuPerspective(e.fov, e.aspect, e.near, e.far)
+  result.m[2][0] = -e.shiftX
+  result.m[2][1] = -e.shiftY
 
 proc unprojection*(e: Eye): Mat4 =
   ## The inverse of `projection * viewMatrix`.

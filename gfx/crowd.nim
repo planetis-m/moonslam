@@ -2,7 +2,7 @@
 ## tray sellers, paper thrown at goals and the owls on the wall.
 
 import std/math
-import kit/[ddcore, types]
+import kit/geometry
 import ../core/points
 import camera, looks, modelling, placing, reduce, renderer, shapes, stands
 

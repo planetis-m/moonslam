@@ -6,8 +6,7 @@
 ## look draws it as ever.
 
 import std/math
-from kit/ddcore import Mat4
-import kit/types
+import kit/geometry
 import ../core/kinds
 import ../rig/[actor, character, maths]
 import ../gfx/[modelling, shapes]
@@ -69,23 +68,6 @@ proc blend(s: Skinning; bones: seq[Mat4]): Mat4 =
       let b = bones[int(s.joints[k])]
       for i in 0..<4:
         for j in 0..<3: result.m[i][j] += b.m[i][j] * w
-
-func placed(m: Mat4; p: Vec3): Vec3 =
-  Vec3(x: m.m[0][0] * p.x + m.m[1][0] * p.y + m.m[2][0] * p.z + m.m[3][0],
-    y: m.m[0][1] * p.x + m.m[1][1] * p.y + m.m[2][1] * p.z + m.m[3][1],
-    z: m.m[0][2] * p.x + m.m[1][2] * p.y + m.m[2][2] * p.z + m.m[3][2])
-
-func turned(m: Mat4; n: Vec3): Vec3 =
-  Vec3(x: m.m[0][0] * n.x + m.m[1][0] * n.y + m.m[2][0] * n.z,
-    y: m.m[0][1] * n.x + m.m[1][1] * n.y + m.m[2][1] * n.z,
-    z: m.m[0][2] * n.x + m.m[1][2] * n.y + m.m[2][2] * n.z)
-
-func turnedBack(m: Mat4; n: Vec3): Vec3 =
-  ## Which normal the bones turn into `n`: a pose only turns and scales, so its
-  ## transpose does.
-  Vec3(x: m.m[0][0] * n.x + m.m[0][1] * n.y + m.m[0][2] * n.z,
-    y: m.m[1][0] * n.x + m.m[1][1] * n.y + m.m[1][2] * n.z,
-    z: m.m[2][0] * n.x + m.m[2][1] * n.y + m.m[2][2] * n.z)
 
 func normalOf(v: Vertex): Vec3 =
   Vec3(x: float32(v.normal[0]) / 32767, y: float32(v.normal[1]) / 32767,
@@ -211,10 +193,11 @@ proc print(body: Shape; at: seq[Vec3]; bend: seq[Mat4]; g: Grid; hole: Hole; fol
         let i = int(body.triangles[t * 3 + k])
         if known[i] < 0:
           known[i] = result.vertices.len
-          let n = turned(bend[i], body.vertices[i].normalOf).unit
+          let n = transformVector(bend[i], body.vertices[i].normalOf).unit
           let flat = Vec3(x: n.x * Flat, y: n.y * Flat, z: n.z).unit
           proc back(m: Mat4; n: Vec3): Vec3 {.nimcall.} =
-            turnedBack(m, Vec3(x: n.x, y: n.y, z: n.z / Flat)).unit
+            # The bones only turn and scale, so their transpose turns back.
+            transformVector(transpose(m), Vec3(x: n.x, y: n.y, z: n.z / Flat)).unit
           var v = body.vertices[i]
           v.normal = back(bend[i], Vec3(x: flat.x * 0.3 + upright.x,
             y: flat.y * 0.3 + upright.y, z: flat.z * 0.3 + upright.z).unit).packed
@@ -389,7 +372,7 @@ proc cutBoard*(hero: HeroKind; model: Model; body: Shape; torn: bool): Board =
   var at = newSeqOfCap[Vec3](body.vertices.len)
   for i in 0..<body.vertices.len:
     bend.add blend(body.skinning[i], bones)
-    at.add placed(bend[i], body.vertices[i].position)
+    at.add transformPoint(bend[i], body.vertices[i].position)
   # Laika's bubble would hide the face, and follows the eye.
   let hidden = if hero == Laika: @[9, 10, 36] else: @[-1]
   var shown = newSeqOfCap[uint32](body.triangles.len)

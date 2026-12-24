@@ -1,12 +1,10 @@
 ## Scalar shaping, angles, turns and places.
 
 import std/math
-from kit/ddcore import Mat4, cross, dot, length
-import kit/types
+import kit/geometry
 import ../core/points
 
-export types, Pi, fraction, mix, smooth, smoother
-export ddcore.Mat4, ddcore.cross, ddcore.dot, ddcore.length
+export geometry, Pi, fraction, mix, smooth, smoother
 
 type
   Seconds* = float64
@@ -115,8 +113,6 @@ proc across*(v, way: Vec3): Vec3 {.inline.} =
   ## What of `v` is square to the unit vector `way`.
   v - way * dot(v, way)
 
-proc mix*(a, b: Vec3; share: float32): Vec3 {.inline.} = a + (b - a) * share
-
 proc heading*(yaw: float32): Vec3 {.inline.} = vec3(sin(yaw), 0, cos(yaw))
 
 proc yawOf*(v: Vec3): float32 {.inline.} = arctan2(v.x, v.z)
@@ -213,44 +209,7 @@ proc matrix*(p: Place): Mat4 =
     [p.axes.z.x, p.axes.z.y, p.axes.z.z, 0], [p.at.x, p.at.y, p.at.z, 1]])
 
 # -----------------------------------------------------------------------------
-# Quaternions: turns that mix
-
-const NoTurn* = Quat(x: 0, y: 0, z: 0, w: 1)
-
-proc dot*(a, b: Quat): float32 {.inline.} = a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w
-
-proc `-`*(q: Quat): Quat = Quat(x: -q.x, y: -q.y, z: -q.z, w: -q.w)
-  ## The same turn, come to the other way round.
-
-proc inverse*(q: Quat): Quat = Quat(x: -q.x, y: -q.y, z: -q.z, w: q.w)
-
-proc normalized*(q: Quat): Quat =
-  let size = sqrt(dot(q, q))
-  result = if size == 0: NoTurn
-    else: Quat(x: q.x / size, y: q.y / size, z: q.z / size, w: q.w / size)
-
-proc `*`*(a, b: Quat): Quat =
-  ## `b` first, then `a`.
-  Quat(x: a.x * b.w + a.w * b.x + a.y * b.z - a.z * b.y,
-    y: a.y * b.w + a.w * b.y + a.z * b.x - a.x * b.z,
-    z: a.z * b.w + a.w * b.z + a.x * b.y - a.y * b.x,
-    w: a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z)
-
-proc turning*(axis: Vec3; angle: float32): Quat =
-  ## A turn about a unit axis.
-  let s = sin(angle / 2)
-  result = Quat(x: axis.x * s, y: axis.y * s, z: axis.z * s, w: cos(angle / 2))
-
-proc fromTo*(a, b: Vec3): Quat =
-  ## The shortest turn that takes one unit vector to another.
-  let w = dot(a, b) + 1
-  if w < 1e-6:
-    result = if abs(a.x) > abs(a.z): Quat(x: -a.y, y: a.x, z: 0, w: 0)
-      else: Quat(x: 0, y: -a.z, z: a.y, w: 0)
-  else:
-    let c = cross(a, b)
-    result = Quat(x: c.x, y: c.y, z: c.z, w: w)
-  result = result.normalized
+# Quaternions and axes
 
 proc quatOf*(a: Axes): Quat =
   ## Of a turn that doesn't stretch.
@@ -278,27 +237,11 @@ proc axesOf*(q: Quat): Axes =
     y: vec3(q.x * y - q.w * z, 1 - q.x * x - q.z * z, q.y * z + q.w * x),
     z: vec3(q.x * z + q.w * y, q.y * z - q.w * x, 1 - q.x * x - q.y * y))
 
-proc slerp*(a, b: Quat; share: float32): Quat =
-  ## Part of the way from one turn to another, the shorter way round.
-  var to = b
-  var along = dot(a, b)
-  if along < 0:
-    to = -b
-    along = -along
-  var (keep, take) = (1 - share, share)
-  if along < 0.9995:
-    let angle = arccos(along)
-    let s = sin(angle)
-    keep = sin(keep * angle) / s
-    take = sin(take * angle) / s
-  result = Quat(x: a.x * keep + to.x * take, y: a.y * keep + to.y * take,
-    z: a.z * keep + to.z * take, w: a.w * keep + to.w * take).normalized
-
 proc shortened*(q: Quat; share: float32): Quat =
   ## A share of a turn.
   let s = sqrt(max(0'f32, 1 - q.w * q.w))
-  result = if s < 1e-5: NoTurn
-    else: turning(vec3(q.x, q.y, q.z) * (1 / s), 2 * arctan2(s, q.w) * share)
+  result = if s < 1e-5: QuatIdentity
+    else: rotation(vec3(q.x, q.y, q.z) * (1 / s), 2 * arctan2(s, q.w) * share)
 
 proc toward*(a, b: Place; share: float32): Place =
   ## Part of the way from `a` to `b`, neither of them stretched.

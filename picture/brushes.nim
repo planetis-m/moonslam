@@ -15,7 +15,7 @@
 ## its tail is left: `isOn` is false, and `spin` does nothing.
 
 import std/math
-import kit/[ddcore, types]
+import kit/geometry
 import ../core/[points, pools]
 import ../game/[arena, defs, state]
 import effects
@@ -112,19 +112,8 @@ func isAt*(fx: Effects; age, t: float32): bool = age >= t and age - fx.dt < t
 func hasJustEnded*(fx: Effects; gone: float32): bool = gone > 0 and gone * EndFor <= fx.dt * 1.01
   ## True in the first frame of a thing's end, for what it leaves behind.
 
-proc spun*(axis: Vec3; angle: float32): Mat4 =
+proc spun*(axis: Vec3; angle: float32): Mat4 = mat4(rotation(axis, angle))
   ## A turn about an axis of length 1.
-  let c = cos(angle)
-  let s = sin(angle)
-  let k = 1 - c
-  result = Mat4(m: [
-    [axis.x * axis.x * k + c, axis.y * axis.x * k + axis.z * s,
-      axis.z * axis.x * k - axis.y * s, 0],
-    [axis.x * axis.y * k - axis.z * s, axis.y * axis.y * k + c,
-      axis.z * axis.y * k + axis.x * s, 0],
-    [axis.x * axis.z * k + axis.y * s, axis.y * axis.z * k - axis.x * s,
-      axis.z * axis.z * k + c, 0],
-    [0, 0, 0, 1]])
 
 proc turned*(m: Mat4; x, y, z: float32): Mat4 =
   ## Turns a model within its place: about its y, then x, then z axis.

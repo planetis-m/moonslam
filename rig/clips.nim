@@ -66,12 +66,6 @@ proc add*(c: var Clip; m: Motion; b: Body) =
   c.extras.add m.extra
   inc c.frames
 
-proc nlerp*(a, b: Quat; share: float32): Quat {.inline.} =
-  let to = if dot(a, b) < 0: -share else: share
-  let keep = 1 - share
-  result = Quat(x: a.x * keep + b.x * to, y: a.y * keep + b.y * to, z: a.z * keep + b.z * to,
-    w: a.w * keep + b.w * to).normalized
-
 proc mix*(a, b: LegPose; share: float32): LegPose =
   LegPose(ball: mix(a.ball, b.ball, share), knee: mix(a.knee, b.knee, share),
     foot: nlerp(a.foot, b.foot, share), toe: nlerp(a.toe, b.toe, share),

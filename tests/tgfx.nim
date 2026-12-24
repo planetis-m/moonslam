@@ -2,7 +2,7 @@
 
 import std/[colors, math, paths, syncio]
 import checks
-import kit/[ddcore, sdl, types]
+import kit/[geometry, sdl]
 from ../core/kinds import ItemKind
 import ../core/points
 from ../game/arena import TheArena
@@ -69,9 +69,7 @@ proc floorTestShape(): Shape =
     vec3(30, 0, -30)], @[up, up, up, up],
     @[0'u32, 1'u32, 2'u32, 0'u32, 2'u32, 3'u32])
 
-proc moved(x, y, z: float32): Mat4 =
-  result = Mat4Identity
-  result.m[3] = [x, y, z, 1'f32]
+proc moved(x, y, z: float32): Mat4 = translation(vec3(x, y, z))
 
 proc checkCamera() =
   var c = openCamera(1.5)

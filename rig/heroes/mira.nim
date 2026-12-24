@@ -202,7 +202,7 @@ proc holdsOne(p: var Performer; d: var MiraParts) =
   if d.held > 0.001:
     let way = if throws: unit(e.face + vec3(0, 0.1, 0)) else: unit(e.face * 0.12 + vec3(0, 1, 0))
     let blade = -2 * BladeStep * Degree
-    var turn = axesOf(fromTo(vec3(sin(blade), 0, -cos(blade)), way))
+    var turn = axesOf(rotationBetween(vec3(sin(blade), 0, -cos(blade)), way))
     if not throws: turn = aboutAxis(way, wrap(float32(p.t * 0.5), Tau)) * turn
     p.rig.put Fan1, Place(axes: turn, at: p.rig.at(MittR, 0, -0.02, 0.03) - way * 0.3), d.held
   if there < 0.999: p.rig.scale Fan1, max(0.001'f32, there)

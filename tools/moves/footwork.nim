@@ -52,7 +52,7 @@ proc hipsOf(c: Clip; b: Body; leg: int): seq[Vec3] =
 proc reaches(b: Body; leg: int; hip, ball: Vec3; heel: float32): bool =
   ## Whether the leg gets a foot there without stretching much.
   let first = b.legs[leg].first
-  let ankle = ball - axesOf(turning(Upright.x, heel)) * b.joint(first + 3, first + 2)
+  let ankle = ball - axesOf(rotation(Upright.x, heel)) * b.joint(first + 3, first + 2)
   result = length(ankle - hip) < MostStretch * b.legLength
 
 proc stride*(c: var Clip; b: Body; lift: float32) =
@@ -108,10 +108,10 @@ proc stride*(c: var Clip; b: Body; lift: float32) =
       else:
         k = keys.along(float32(i - stands) / swing, step * swing / long)
       if forward < 0: k.heel = max(0'f32, k.heel * 0.6)
-      let foot = turning(Upright.y, yaw) * turning(Upright.x, k.heel)
+      let foot = rotation(Upright.y, yaw) * rotation(Upright.x, k.heel)
       let flat = if down: max(0'f32, k.heel) else: 0.35 * max(0'f32, k.heel)
       now(first + i) = LegPose(
         ball: vec3(x, low + k.y * long, home + forward * k.z * long),
         knee: unit(vec3(sideOf(leg) * 0.12, 0, 1)), foot: foot,
-        toe: turning(Upright.x, -flat), down: (if down and i < stands: 1'f32 else: 0))
+        toe: rotation(Upright.x, -flat), down: (if down and i < stands: 1'f32 else: 0))
     c.legs[frames * legs + leg] = c.legs[leg]

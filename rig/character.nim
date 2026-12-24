@@ -9,12 +9,12 @@
 ## ```
 
 import std/[paths, strutils, syncio]
-import kit/ddcore
+import kit/geometry
 import ../core/kinds
 import heroes/[digby, halley, khep, laika, mira, moss, newt, nox, thump]
 import actor, clips, figure, maths, model, moves, performer, pose, rigging
 
-export kinds, moves, actor, performer, ddcore, model
+export kinds, moves, actor, performer, geometry, model
 export khep_star
 
 type

@@ -270,7 +270,7 @@ proc mixture(p: var Puppet; e: Snapshot; dt: float32; sets: bool): Motion =
       let chest = act.turns[0] * act.turns[1] * act.turns[2]
       result.turns[0] = nlerp(result.turns[0], act.turns[0], low)
       for i in 3..<p.model.body.turnsOf: result.turns[i] = act.turns[i]
-      result.turns[1] = NoTurn
+      result.turns[1] = QuatIdentity
       result.turns[2] = result.turns[0].inverse * chest
       for i in 0..<p.feet.n: result.legs[i] = mix(result.legs[i], act.legs[i], low)
       let hips = result.extra.hips
@@ -288,7 +288,7 @@ proc logOf(q: Quat): Vec3 =
 
 proc quatFrom(v: Vec3): Quat =
   let size = length(v)
-  result = if size < 1e-6: NoTurn else: turning(v * (1 / size), size)
+  result = if size < 1e-6: QuatIdentity else: rotation(v * (1 / size), size)
 
 proc fades(x, v: var Vec3; pace, dt: float32) {.inline.} =
   let speed = v + x * pace
@@ -540,8 +540,8 @@ proc intoWorld(p: Puppet; e: Snapshot; m: var Motion) =
   let turn = quatOf(over.axes * faces)
   let chest = m.turns[0] * m.turns[1] * m.turns[2]
   m.turns[0] = turn * m.turns[0]
-  m.turns[1] = NoTurn
-  m.turns[2] = quatOf(over.axes) * turning(Upright.y, p.chest.x) * chest
+  m.turns[1] = QuatIdentity
+  m.turns[2] = quatOf(over.axes) * rotation(Upright.y, p.chest.x) * chest
   m.extra.hips = over * (faces * m.extra.hips)
   for i in 0..<p.feet.n:
     m.legs[i].ball = e.at + over * (faces * m.legs[i].ball)

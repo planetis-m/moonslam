@@ -12,8 +12,7 @@
 ## A figure whose shape isn't open yet is left out.
 
 import std/[colors, paths]
-from kit/ddcore import Mat4Identity, `*`
-import kit/[errors, types]
+import kit/[errors, geometry]
 import ../core/points
 import ../game/defs
 import ../rig/[character, clothes, maths]

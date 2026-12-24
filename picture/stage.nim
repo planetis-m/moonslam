@@ -8,7 +8,7 @@
 ## ```
 
 import std/[colors, math, paths]
-import kit/[ddcore, types]
+import kit/geometry
 import ../core/[points, pools]
 import ../game/[arena, defs, state]
 import ../rig/[maths, springs]

@@ -19,8 +19,8 @@ const
 proc initLimbs*(): Limbs =
   result = default(Limbs)
   for i in 0..<24:
-    result.grips[i] = Grip(last: LongAgo, since: LongAgo, from1: LongAgo, way: NoTurn,
-      all: NoTurn, lack: NoTurn)
+    result.grips[i] = Grip(last: LongAgo, since: LongAgo, from1: LongAgo, way: QuatIdentity,
+      all: QuatIdentity, lack: QuatIdentity)
 
 func fades(t: float32): float32 = (1 + 26 * t) * exp(-26 * t)
 

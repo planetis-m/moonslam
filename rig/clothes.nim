@@ -611,7 +611,7 @@ proc glove(e: var WornThing; hero: HeroKind; p: Performer) =
   let across = unit(cross(Upright.y, ahead))
   let goal = quatOf(Axes(x: across, y: cross(ahead, across), z: ahead))
   let now = quatOf(Axes(x: unit(hand.x), y: unit(hand.y), z: unit(hand.z)))
-  let turn = anglesOf(slerp(NoTurn, inverse(now) * goal, 0.88))
+  let turn = anglesOf(slerp(QuatIdentity, inverse(now) * goal, 0.88))
   e.turn 0, turn.x, side * turn.y, side * turn.z
   e.grow 0, min(1'f32, sqrt(1.15 / length(rel.x))) * (if hero == Moss: 0.8'f32 else: 1)
 
@@ -913,7 +913,7 @@ proc dangled(d: var Dangle; at: Place; often, dt: float32): Place =
   let out1 = unit(at.axes.z)
   let into = dot(hangs, out1)
   if into < 0: hangs -= out1 * into
-  result = Place(axes: axesOf(fromTo(down, unit(hangs))) * at.axes, at: at.at)
+  result = Place(axes: axesOf(rotationBetween(down, unit(hangs))) * at.axes, at: at.at)
 
 proc hang*(w: var WornSet; i, seat: int; body: Performer; bones: var openArray[Mat4]): int =
   ## Writes one matrix for each part of the thing's shape, from the shape to
