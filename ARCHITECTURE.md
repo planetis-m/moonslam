@@ -92,6 +92,7 @@ without the new kind is an error.
   `sound/specs`, its moment in `picture/cues`; run `tools/bake_sounds`.
 - **A move**: `Move` in `rig/moves`, a script in `tools/moves/heroes/<hero>`; run
   `tools/bake_moves`, then `tools/check_moves`, which knows a T-pose when it sees one.
+  `tools/turnaround` shows it from all sides.
 - **A screen**: `Screen` in `core/screens`, its picture in `ui/screen`, the way there
   through `flow.enter`. A page over a screen is a `Page` in `ui/scene`.
 
