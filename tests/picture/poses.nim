@@ -27,7 +27,7 @@ type
   Tally = object
     steps, paper, boards: int
 
-proc give(w: var World; h: UnitId; item: ItemKind) =
+proc give(w: var World; h: HeroId; item: ItemKind) =
   w.heroes[h].items.add item
   w.heroes[h].has.incl item
 
@@ -85,7 +85,7 @@ proc look(f: Fight; t: var Tally) =
   for i in 0..<f.bodies.treads.len:
     for foot in 0..<min(4, f.bodies.treads.items[i].feet):
       if f.bodies.treads.items[i].landed[foot]: inc t.steps
-  for i in FirstProp..<MaxUnits:
+  for i in FirstProp..MaxUnits - 1:
     if f.fx.seen.units[i].isSeen and f.fx.seen.units[i].isPaper: inc t.paper
   check f.bodies.kept < 40, "something is left over"
 
@@ -95,7 +95,7 @@ proc copies(figures: Figures; me: UnitId) =
   let f = figures.start(0)
   f.w = newWorld(5)
   f.w.isSandbox = true
-  for h in [UnitId(0), 4]: f.w.enter h, Thump, point((if h < 3: -4'f32 else: 4'f32), 8)
+  for h in [HeroId(0), 4]: f.w.enter h, Thump, point((if h < 3: -4'f32 else: 4'f32), 8)
   f.w.give 4, Cardboard
   var t = Tally()
   var isGone = false
@@ -122,7 +122,7 @@ proc copies(figures: Figures; me: UnitId) =
     if f.bodies.posed.figures[i].body == Board: inc left
   check left == 0, "a board stays"
 
-proc fight(figures: Figures; round: int) =
+proc fight(figures: Figures; round: HeroId) =
   let f = figures.start(round)
   var t = Tally()
   var memory: int64 = 0

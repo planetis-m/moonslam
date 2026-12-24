@@ -303,7 +303,7 @@ proc hear*(fx: var Effects; v: Views) =
   for i in 0..<v.was.walls.len:
     if find(v.now.walls, v.was.walls.items[i].handle) < 0:
       fx.goneWalls.add Gone[WallSeen](it: v.was.walls.items[i], since: fx.now), ends
-  for u in FirstProp..<MaxUnits:
+  for u in FirstProp..MaxUnits - 1:
     if v.was.units[u].isSeen and (not v.now.units[u].isSeen or
         v.now.units[u].handle != v.was.units[u].handle):
       fx.goneProps.add Gone[UnitSeen](it: v.was.units[u], since: fx.now), ends
@@ -312,7 +312,7 @@ proc hear*(fx: var Effects; v: Views) =
     case e.kind
     of FxShown: fx.show e
     of HasCast: fx.showCast e
-    of CastStopped: fx.dropCharge UnitId(e.unit)
+    of CastStopped: fx.dropCharge e.unit
     of ShotBounced: fx.bounced e
     of ShotEnded: fx.ended e
     of MoonSoon, MoonTurned, MoonHit, MoonFlipped, MoonThudded, MoonFedUp, GoalSaved,
@@ -368,7 +368,7 @@ proc draw*(fx: var Effects) =
   for i in 0..<fx.seen.walls.len:
     let wall = fx.seen.walls.items[i]
     fx.draw wall, 0
-  for u in FirstProp..<MaxUnits:
+  for u in FirstProp..MaxUnits - 1:
     if fx.seen.units[u].isSeen and not fx.seen.units[u].isPaper:
       let prop = fx.seen.units[u]
       fx.drawProp prop, 0

@@ -1,6 +1,8 @@
 ## Colours as they are printed: every colour has a lit tone, a violet
 ## shade derived from it, and teams have a third, deep tone.
 
+{.feature: "staticContracts".}
+
 import std/[colors, math]
 import kit/types
 

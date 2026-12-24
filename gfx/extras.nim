@@ -1,5 +1,7 @@
 ## Halley's scarf, which no model has.
 
+{.feature: "staticContracts".}
+
 import std/math
 import kit/types
 import modelling, shapes

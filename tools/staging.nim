@@ -21,7 +21,7 @@ proc numberOf*(s: string): float32 =
   if parseFloat(s, x) == 0: quit "not a number: " & s
   result = float32(x)
 
-proc enter*(w: var World; u: UnitId; hero: HeroKind; team: int8; p: Point) =
+proc enter*(w: var World; u: HeroId; hero: HeroKind; team: int8; p: Point) =
   ## Without the fall from the sky.
   w.addHero u, hero, team
   w.units[u].alive = true

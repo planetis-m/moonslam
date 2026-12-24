@@ -23,16 +23,17 @@ const
 
 # The image
 
-func imageOf(w: World; h: UnitId): UnitId =
-  if w.props.has(w.mira[h].image): unitOf(w.mira[h].image) else: Nobody
+func imageOf(w: World; h: HeroId): MaybeUnit =
+  result = Nobody
+  if w.props.has(w.mira[h].image): result = unitOf(w.mira[h].image)
 
-proc addImage(w: var World; h: UnitId) =
+proc addImage(w: var World; h: HeroId) =
   let maxHp = w.units[h].stats.maxHp
   w.mira[h].image = w.prop(Prop(kind: MiraSelf, owner: h, isSolid: true, isTarget: true),
     Unit(p: -w.units[h].p, face: -w.units[h].face, r: w.units[h].r, hp: w.units[h].hp,
       stats: Stats(maxHp: maxHp)))
 
-proc tickMira*(w: var World; h: UnitId) =
+proc tickMira*(w: var World; h: HeroId) =
   ## `look[0]` is how far the flip has come, `look[1]` how long she can still go
   ## back.
   if w.heroes[h].where == Ground and w.imageOf(h) == Nobody: w.addImage h
@@ -43,14 +44,14 @@ proc tickMira*(w: var World; h: UnitId) =
   if back.again == MiraTradeBack:
     w.units[h].look[1] = float32(back.until - w.tick) / float32(back.until - back.since)
 
-proc cancelMira*(w: var World; h: UnitId; cut: Cut) =
+proc cancelMira*(w: var World; h: HeroId; cut: Cut) =
   ## Without her on the ground there is no image and no flip.
   if cut != Held:
     w.remove w.mira[h].image
     for side in 0..1: w.zones.finish w.mira[h].flips[side]
     w.mira[h].flipAt = 0
 
-proc imageTicks*(w: var World; i: int) =
+proc imageTicks*(w: var World; i: PropId) =
   ## Mirrors everything about her, and brings the discs of the flip along.
   let u = FirstProp + i
   let h = w.props.items[i].owner
@@ -81,7 +82,7 @@ proc imageTicks*(w: var World; i: int) =
       let flip = w.mira[h].flips[side]
       if w.zones.has(flip): w.zones.items[flip.index].p = if side == 0: p else: -p
 
-proc imageHurt*(w: var World; i: int; hit: Hit) =
+proc imageHurt*(w: var World; i: PropId; hit: Hit) =
   ## Passes a third of the hit on to her. `miraTakes` sees that a press which
   ## hits both of them counts only once.
   let u = FirstProp + i
@@ -98,7 +99,7 @@ proc imageHurt*(w: var World; i: int; hit: Hit) =
 
 # Attack
 
-func imageTarget(w: World; h, image: UnitId; aim: Point; reach: float32): UnitId =
+func imageTarget(w: World; h: HeroId; image: UnitId; aim: Point; reach: float32): MaybeUnit =
   ## What is nearest to the mirrored aim.
   let p = w.units[image].p
   let team = w.units[h].team
@@ -108,12 +109,12 @@ func imageTarget(w: World; h, image: UnitId; aim: Point; reach: float32): UnitId
     if u != MoonPlace and (u < FirstProp or w.props.items[u - FirstProp].isTarget) and
         w.canSee(team, u) and w.isClear(p, w.units[u].p, team):
       var far = distance(aim, w.units[u].p) - w.units[u].r
-      if u < MaxHeroes: far -= 2
+      if u.isHero: far -= 2
       if far < best:
         best = far
         result = u
 
-proc strikeMira*(w: var World; h, target: UnitId; at: Point; origin: Origin) =
+proc strikeMira*(w: var World; h: HeroId; target: MaybeUnit; at: Point; origin: Origin) =
   w.swing h, target, at, origin
   let image = w.imageOf(h)
   if image != Nobody:
@@ -131,7 +132,7 @@ proc strikeMira*(w: var World; h, target: UnitId; at: Point; origin: Origin) =
 
 # Q
 
-proc castShards*(w: var World; h: UnitId; aim: Point; origin: Origin) =
+proc castShards*(w: var World; h: HeroId; aim: Point; origin: Origin) =
   ## Both throw one at the same place; a backfire flies the other way from each.
   let p = w.units[h].p
   var shard = Shot(kind: MiraShard, origin: origin, p: p,
@@ -149,7 +150,7 @@ proc castShards*(w: var World; h: UnitId; aim: Point; origin: Origin) =
     shard.origin.isCopy = true
     w.shoot shard
 
-proc shardHits*(w: var World; i: int; u: UnitId) =
+proc shardHits*(w: var World; i: ShotId; u: UnitId) =
   ## Each leaves a crack. One by the other shard from another side shatters.
   let shot = w.shots.items[i]
   let h = shot.origin.unit
@@ -167,13 +168,13 @@ proc shardHits*(w: var World; i: int; u: UnitId) =
 
 # SPACE
 
-proc swapShots(w: var World; h, image: UnitId) =
+proc swapShots(w: var World; h: HeroId; image: MaybeUnit) =
   ## Shots that follow one of them go on to the same place.
   for i in 0..<w.shots.top:
     if w.shots.items[i].homing == h: w.shots.items[i].homing = image
     elif w.shots.items[i].homing == image: w.shots.items[i].homing = h
 
-proc turnFlight(w: var World; h: UnitId) =
+proc turnFlight(w: var World; h: HeroId) =
   ## She flies on over there, a parachute's landing mark included.
   w.units[h].motion.start = -w.units[h].motion.start
   w.units[h].motion.goal = -w.units[h].motion.goal
@@ -183,16 +184,16 @@ proc turnFlight(w: var World; h: UnitId) =
     if w.zones.items[i].kind == ItemParachuteSpot and w.zones.items[i].origin.unit == h:
       w.zones.items[i].p = -w.zones.items[i].p
   let p = w.units[h].p
-  w.tell Event(kind: Teleported, unit: int8(h), at: p)
+  w.tell Event(kind: Teleported, unit: h, at: p)
 
-proc glide(w: var World; h: UnitId; aim: Point; origin: Origin) =
+proc glide(w: var World; h: HeroId; aim: Point; origin: Origin) =
   let p = w.units[h].p
   let dir = direction(p, aim, w.units[h].face)
   let range = Heroes[Mira].abilities[Space].range * w.units[h].stats.space
   let far = w.dash(h, dir, range, GlideFor, origin = origin)
   w.show MiraGlide, p, by = h, dir = w.units[h].face, r = far
 
-proc trade(w: var World; h: UnitId; aim: Point; origin: Origin): bool =
+proc trade(w: var World; h: HeroId; aim: Point; origin: Origin): bool =
   ## With her image. False when it is too near or she may not arrive there: then
   ## she glides.
   let kind = w.units[h].motion.kind
@@ -211,20 +212,20 @@ proc trade(w: var World; h: UnitId; aim: Point; origin: Origin): bool =
     w.show MiraSwap, w.units[h].p, by = h, dir = w.units[h].face, amount = 1
   elif kind != Tunnel and Root notin w.units[h].flags: w.glide h, aim, origin
 
-proc castTrade*(w: var World; h: UnitId; aim: Point; origin: Origin) =
+proc castTrade*(w: var World; h: HeroId; aim: Point; origin: Origin) =
   if w.trade(h, aim, origin):
     let time = int32(float32(TradeBackFor) * w.units[h].stats.space)
     w.openAgain h, Space, MiraTradeBack, time
     w.buff h, Buff(kind: MiraBack, by: h, until: w.tick + time, flags: {Hero2})
 
-proc tradeBack*(w: var World; h: UnitId) =
+proc tradeBack*(w: var World; h: HeroId) =
   let aim = w.heroes[h].aim
   w.unbuff h, MiraBack
   discard w.trade(h, aim, Origin(unit: h, slot: Space, press: w.heroes[h].press[Space]))
 
 # R
 
-proc castFlip*(w: var World; h: UnitId; origin: Origin) =
+proc castFlip*(w: var World; h: HeroId; origin: Origin) =
   let armAt = w.tick + FlipWarnFor
   let p = w.units[h].p
   w.mira[h].flipAt = armAt
@@ -244,7 +245,7 @@ func canFall(w: World; u: UnitId): bool =
     w.units[u].motion.kind in {MotionKind.Free, Dash, Knock} and
     canArrive(-w.units[u].p, w.units[u].team)
 
-proc flipPeople(w: var World; h: UnitId; p: Point; origin: Origin): int =
+proc flipPeople(w: var World; h: HeroId; p: Point; origin: Origin): int =
   ## Friends too, but not herself. Says how many fall.
   result = 0
   for u in 0..<MaxHeroes:
@@ -254,11 +255,11 @@ proc flipPeople(w: var World; h: UnitId; p: Point; origin: Origin): int =
       w.tunnel u, HoleFor, IntoHole, origin
       inc result
 
-proc flipArms*(w: var World; i: int) =
+proc flipArms*(w: var World; i: ZoneId) =
   ## Both sides at once, with the first of the two discs. The moon only drops
   ## through on her own half; on the enemy's it is kicked.
   let zone = w.zones.items[i]
-  let h = zone.origin.unit
+  let h = asHero(zone.origin.unit)
   if w.zones.handle(i) != w.mira[h].flips[0]: return
   let ball = w.units[MoonPlace].p
   let team = w.units[h].team

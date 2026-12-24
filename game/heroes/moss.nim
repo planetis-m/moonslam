@@ -38,14 +38,14 @@ const
 
 # Flowers
 
-proc wilt(w: var World; h: UnitId; i: int) =
+proc wilt(w: var World; h: HeroId; i: int) =
   let flower = w.moss[h].flowers.items[i]
   if w.zones.has(flower):
     w.zones.items[flower.index].until =
       min(w.zones.items[flower.index].until, w.tick + FlowerWiltsFor)
   w.moss[h].flowers.remove i
 
-proc plant(w: var World; h: UnitId) =
+proc plant(w: var World; h: HeroId) =
   ## A flower here, unless another is close. Of too many the oldest wilts.
   let p = w.units[h].p
   var oldest = 0
@@ -62,7 +62,7 @@ proc plant(w: var World; h: UnitId) =
   w.moss[h].flowers.add flower
   w.moss[h].walked = 0
 
-proc garden(w: var World; h: UnitId) =
+proc garden(w: var World; h: HeroId) =
   for i in countdown(w.moss[h].flowers.len - 1, 0):
     let flower = w.moss[h].flowers.items[i]
     if not w.zones.has(flower): w.moss[h].flowers.remove i
@@ -79,7 +79,7 @@ proc garden(w: var World; h: UnitId) =
   w.units[h].look[0] = min(1'f32, w.moss[h].walked / FlowerEvery)
   w.units[h].look[1] = float32(w.moss[h].flowers.len)
 
-proc flowerTicks*(w: var World; i: int; inside: Bits) =
+proc flowerTicks*(w: var World; i: ZoneId; inside: Bits) =
   ## Heals the first friend on it, or shows that an enemy stands there: `look`
   ## is for how many seconds it still does.
   let zone = w.zones.items[i]
@@ -103,13 +103,13 @@ proc flowerTicks*(w: var World; i: int; inside: Bits) =
 
 # Q
 
-proc castSeed*(w: var World; h: UnitId; aim: Point; origin: Origin) =
+proc castSeed*(w: var World; h: HeroId; aim: Point; origin: Origin) =
   let p = w.units[h].p
   let damage = w.slotDamage(origin)
   w.shoot Shot(kind: MossSeed, origin: origin, p: p, dir: direction(p, aim, w.units[h].face),
     r: SeedRadius, speed: BankSpeed, damage: damage, heal: damage, rootFor: TieFor, banks: true)
 
-proc seedHits*(w: var World; i: int; u: UnitId) =
+proc seedHits*(w: var World; i: ShotId; u: UnitId) =
   ## It has tied down an enemy.
   let by = w.shots.items[i].origin.unit
   let held = w.buffOf(u, Rooted, by)
@@ -117,7 +117,7 @@ proc seedHits*(w: var World; i: int; u: UnitId) =
     w.show MossBramble, w.units[u].p, by = by, to = u,
       amount = seconds(w.units[u].buffs.items[held].until - w.tick)
 
-proc seedMeets*(w: var World; i: int; friend: UnitId) =
+proc seedMeets*(w: var World; i: ShotId; friend: UnitId) =
   let by = w.shots.items[i].origin.unit
   let before = w.units[friend].hp
   w.heal by, friend, w.shots.items[i].heal * (1 + bankBonus(w.shots.items[i]))
@@ -128,7 +128,7 @@ proc seedMeets*(w: var World; i: int; friend: UnitId) =
 
 # SPACE
 
-proc castSpin*(w: var World; h: UnitId; aim: Point; origin: Origin) =
+proc castSpin*(w: var World; h: HeroId; aim: Point; origin: Origin) =
   let p = w.units[h].p
   let space = w.units[h].stats.space
   let time = int32(SpinFor * space)
@@ -146,12 +146,12 @@ proc castSpin*(w: var World; h: UnitId; aim: Point; origin: Origin) =
   w.buff h, Buff(kind: MossSpin, by: h, until: w.tick + time, flags: {Reflect, Hero1})
   w.show MossSpin, p, by = h, dir = w.units[h].face, r = far, amount = seconds(time)
 
-proc stopSpin(w: var World; h: UnitId) =
+proc stopSpin(w: var World; h: HeroId) =
   w.moss[h].spinUntil = 0
   w.units[h].look[2] = 0
   w.unbuff h, MossSpin
 
-proc bonk(w: var World; h: UnitId) =
+proc bonk(w: var World; h: HeroId) =
   ## Knocks everybody he meets aside, once.
   let origin = Origin(unit: h, slot: Space, press: w.heroes[h].press[Space])
   let p = w.units[h].p
@@ -167,7 +167,7 @@ proc bonk(w: var World; h: UnitId) =
         w.shove u, aside * SpinAside, SpinAsideFor, origin
         w.show MossBonk, w.units[u].p, by = h, to = u, dir = aside
 
-proc save(w: var World; h: UnitId) =
+proc save(w: var World; h: HeroId) =
   ## Sends the moon back at least as fast as it came.
   let ball = w.units[MoonPlace].p
   let v = w.units[MoonPlace].v
@@ -198,7 +198,7 @@ proc save(w: var World; h: UnitId) =
     w.show MossSave, offset(ball, direction(ball, w.units[h].p), MoonRadius), by = h,
       dir = normalized(now, dir), amount = now.length
 
-proc spin(w: var World; h: UnitId) =
+proc spin(w: var World; h: HeroId) =
   let left = w.moss[h].spinUntil - w.tick
   if left <= 0:
     if w.moss[h].spinUntil > 0: w.stopSpin h
@@ -224,10 +224,10 @@ proc spin(w: var World; h: UnitId) =
 
 # R
 
-proc startHedge*(w: var World; h: UnitId; aim: Point) =
+proc startHedge*(w: var World; h: HeroId; aim: Point) =
   w.moss[h].way = direction(w.units[h].p, aim, w.units[h].face)
 
-proc castHedge*(w: var World; h: UnitId) =
+proc castHedge*(w: var World; h: HeroId) =
   ## From edge to edge. All pieces are there at once, but they begin to grow at
   ## `bornAt`, the outer ones later, and stand from `solidAt` on.
   let p = w.units[h].p
@@ -262,7 +262,7 @@ func isParted(w: World; wall: Wall; u: UnitId): bool =
       result = wall.stops(w.units[u].team) and w.onField(u) and
         w.units[u].motion.kind == Free and Ghost notin w.units[u].flags
 
-proc part(w: var World; i: int) =
+proc part(w: var World; i: WallId) =
   ## Gently, so that they stand beside it once it is solid.
   let wall = w.walls.items[i]
   for u in 0..MoonPlace:
@@ -285,7 +285,7 @@ func isTrampled(w: World; wall: Wall): bool =
     result = touchesWall(wall, p, MoonRadius - HedgeCrushed) or
       (touchesWall(wall, p, MoonRadius + 0.05) and not hasRoom(p, MoonRadius - 0.2, true))
 
-proc hedge(w: var World; h: UnitId) =
+proc hedge(w: var World; h: HeroId) =
   for i in 0..<w.walls.top:
     if w.walls.place[i] == Used and w.walls.items[i].owner == h and
         w.tick >= w.walls.items[i].bornAt:
@@ -299,10 +299,10 @@ proc hedge(w: var World; h: UnitId) =
 
 # Every tick
 
-proc tickMoss*(w: var World; h: UnitId) =
+proc tickMoss*(w: var World; h: HeroId) =
   w.garden h
   w.spin h
   w.hedge h
 
-proc cancelMoss*(w: var World; h: UnitId) = w.stopSpin h
+proc cancelMoss*(w: var World; h: HeroId) = w.stopSpin h
   ## A hedge stays when he is gone, and flowers wilt; see `garden`.

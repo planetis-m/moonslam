@@ -191,7 +191,7 @@ proc mossBird*(fx: var Effects; m: Moment; age: float32) =
 
 proc mossHedge*(fx: var Effects; e: Event) =
   ## It breaks through where Moss stands.
-  let voice = fx.voice(e.at, 1.3, 0.5, UnitId(e.unit))
+  let voice = fx.voice(e.at, 1.3, 0.5, e.unit)
   fx.burst voice, Burst(kind: Puff, at: e.at.at(0.4), r: 1.3, color: Petal, second: Soil,
     dur: 0.5)
   fx.throw voice, Throw(p: e.at, count: 8, color: Soil, size: 0.3, speed: 4, up: 6, radius: 0.9)
@@ -200,7 +200,7 @@ proc mossHedge*(fx: var Effects; e: Event) =
 
 proc mossTrample*(fx: var Effects; e: Event) =
   ## The moon rolls over the hedge.
-  let voice = fx.voice(e.at, MoonRadius, 0.6, UnitId(e.unit))
+  let voice = fx.voice(e.at, MoonRadius, 0.6, e.unit)
   for n in 0..6:
     let dir = headingDir(float32(n) * Pi * 2 / 7 + e.at.x)
     fx.leaves voice, offset(e.at, dir, MoonRadius * 0.9).at(0.5), 4, 7, 5, 0.3, dir.at, 0.7
@@ -211,7 +211,7 @@ proc mossTrample*(fx: var Effects; e: Event) =
 # Keys
 
 proc mossCast*(fx: var Effects; e: Event) =
-  let by = UnitId(e.unit)
+  let by = e.unit
   if e.slot == R and Repeated notin e.marks:
     let p = fx.seen.units[by].p
     fx.start Moment(kind: MossWindUp, by: by, p: p,
@@ -260,15 +260,15 @@ proc mossSeed*(fx: var Effects; shot: ShotSeen; gone: float32) =
 
 proc mossMend*(fx: var Effects; e: Event) =
   ## The seed heals a friend.
-  let voice = fx.voice(e.at, 1.9, 0.5, UnitId(e.unit), UnitId(e.other))
+  let voice = fx.voice(e.at, 1.9, 0.5, e.unit, e.other)
   fx.burst voice, Burst(kind: Hoop, at: e.at.at(0.6), r: 1.9, start: 0.4, color: Healing,
     second: GreenShade, up: Up, points: 9, dur: 0.34)
   fx.leaves voice, e.at.at(1.1), 10, 6, 3, 0, e.dir.at, 1, Healing, Green
 
 proc mossBramble*(fx: var Effects; e: Event) =
   ## Runners tie a foe to the ground until they are free.
-  let by = UnitId(e.unit)
-  let to = UnitId(e.other)
+  let by = e.unit
+  let to = e.other
   let voice = fx.voice(e.at, 1.2, 0.6, by, to)
   fx.stop MossBramble, by, to
   fx.start Moment(kind: MossBramble, by: by, to: to, team: fx.teamOf(by), p: e.at,
@@ -342,7 +342,7 @@ proc mossFlower*(fx: var Effects; zone: ZoneSeen; gone: float32) =
 
 proc mossBloom*(fx: var Effects; e: Event) =
   ## Someone has taken a flower.
-  let voice = fx.voice(e.at, 1.5, 0.9, UnitId(e.unit), UnitId(e.other))
+  let voice = fx.voice(e.at, 1.5, 0.9, e.unit, e.other)
   fx.burst voice, Burst(kind: Hoop, at: e.at.at(0.15), r: 0.5, start: 3, color: Healing,
     second: Petal, up: Up, points: 8, dur: 0.34)
   fx.stain voice, Spot(kind: Petals, p: e.at, r: 1.4, color: Petal, dur: 1)
@@ -350,7 +350,7 @@ proc mossBloom*(fx: var Effects; e: Event) =
 
 proc mossAlarm*(fx: var Effects; e: Event) =
   ## An enemy has stepped on one.
-  let by = UnitId(e.unit)
+  let by = e.unit
   let color = fx.ownerColor(by)
   let voice = fx.voice(e.at, 1.5, 0.4, by)
   fx.burst voice, Burst(kind: Glint, at: e.at.at(0.8), r: 1.5, color: Petal, second: color)
@@ -361,7 +361,7 @@ proc mossAlarm*(fx: var Effects; e: Event) =
 # The spin
 
 proc mossSpin*(fx: var Effects; e: Event) =
-  let voice = fx.voice(e.at, 0.9, 0.4, UnitId(e.unit))
+  let voice = fx.voice(e.at, 0.9, 0.4, e.unit)
   for side in [perpendicular(e.dir), -perpendicular(e.dir)]:
     fx.burst voice, Burst(kind: Puff, at: e.at.at(0.3), r: 0.9, color: Sand, second: Soil,
       dir: (side - e.dir * 0.5).at(0.1), go: 1.3, dur: 0.4)
@@ -379,15 +379,15 @@ proc mossSelf*(fx: var Effects; u: UnitId) =
       up: Up, dir: headingDir(fx.now * 17).at, points: 6, pull: 0, seed: float32(u))
 
 proc mossBonk*(fx: var Effects; e: Event) =
-  let voice = fx.voice(e.at, 1, 0.4, UnitId(e.unit), UnitId(e.other))
+  let voice = fx.voice(e.at, 1, 0.4, e.unit, e.other)
   fx.spray voice, Spray(kind: Shard, at: e.at.at(0.8), count: 8, color: Horn, second: Bark,
     dir: e.dir.at, spread: 0.9, speed: 9, up: 3, size: 0.24, life: 0.4)
 
 proc mossSave*(fx: var Effects; e: Event) =
   ## The shell sends the moon off, `amount` metres a second.
-  let color = fx.ownerColor(UnitId(e.unit))
+  let color = fx.ownerColor(e.unit)
   let k = min(1.3'f32, 0.85 + e.amount / 60)
-  let voice = fx.voice(e.at, 3 * k, 0.5, UnitId(e.unit))
+  let voice = fx.voice(e.at, 3 * k, 0.5, e.unit)
   fx.burst voice, Burst(kind: Hoop, at: (e.at - e.dir).at(0.7), r: 3 * k, start: 0.4,
     color: color, second: Horn, up: Up, points: 6, dur: 0.34)
   fx.burst voice, Burst(kind: Pop, at: e.at.at(1.2), r: 2 * k, color: Horn, second: Bark,

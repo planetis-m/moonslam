@@ -1,6 +1,8 @@
 ## Where the stands around the arena are, and how the near ones bow down so
 ## that they don't hide the game.
 
+{.feature: "staticContracts".}
+
 import std/math
 import ../core/points
 import ../core/stadium

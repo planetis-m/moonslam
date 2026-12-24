@@ -11,7 +11,7 @@ type Field = object
   w: World
   bots: Bots
 
-proc enter(f: var Field; h: UnitId; kind: HeroKind; p: Point) =
+proc enter(f: var Field; h: HeroId; kind: HeroKind; p: Point) =
   ## On the ground, and without a will of its own.
   f.w.enter h, kind, p
   f.w.heroes[h].isHuman = true

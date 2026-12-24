@@ -1,6 +1,8 @@
 ## The game's materials: each one's inks and shader settings.
 ## `shaders/looks/<name>.glsl` says which numbers each shader reads.
 
+{.feature: "staticContracts".}
+
 import std/colors
 import renderer
 

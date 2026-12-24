@@ -1,5 +1,7 @@
 ## When Halley uses what.
 
+{.feature: "staticContracts".}
+
 import ../../core/[points, pools]
 import ../../game/[defs, motion, state]
 import ../[bot, foresee, look, tools]
@@ -9,7 +11,7 @@ const
   MoonNear: float32 = MoonRadius + 7 ## she can get on
   CometNear: float32 = 14
 
-func isComet(w: World; i: int; h: UnitId): bool =
+func isComet(w: World; i: ShotId; h: HeroId): bool =
   w.shots.place[i] in {New, Used} and w.shots.items[i].kind == HalleyComet and
     w.shots.items[i].origin.unit == h
 
@@ -25,7 +27,7 @@ func isOffCourse(b: Bot; w: World; foe: UnitId): bool =
           w.isClear(p, to, w.units[b.me].team):
         return true
 
-func canMount(w: World; h: UnitId): bool =
+func canMount(w: World; h: HeroId): bool =
   ## Whether SPACE would be a ride instead of a dash.
   let p = w.units[h].p
   result = w.isLooseMoon and within(p, w.units[MoonPlace].p, MoonNear)

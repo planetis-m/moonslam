@@ -283,7 +283,7 @@ proc coreMoonDrop*(fx: var Effects; e: Event) =
 proc kicked(fx: var Effects; e: Event) =
   ## `amount` is the kick's power and `dir` how it has changed the moon's speed.
   let much = unit(e.amount / 18)
-  let by = UnitId(e.unit)
+  let by = e.unit
   let color = fx.ownerColor(by)
   let dir = normalized(e.dir)
   let p = offset(e.at, dir, -MoonRadius * 0.92)
@@ -360,7 +360,7 @@ proc tugged(fx: var Effects; e: Event) =
 
 proc saved(fx: var Effects; e: Event) =
   let voice = fixedVoice(1)
-  let color = fx.ownerColor(UnitId(e.unit))
+  let color = fx.ownerColor(e.unit)
   fx.burst voice, Burst(kind: Hoop, at: e.at.at(MoonRadius), r: 3, color: color, core: Shine,
     dur: 0.34)
   fx.spray voice, Spray(kind: Star, at: e.at.at(MoonRadius), count: 10, color: Amber,
@@ -450,7 +450,7 @@ proc coreLanding*(fx: var Effects; zone: ZoneSeen; gone: float32) =
     fx.edge circle(zone.p, outer, headingDir(fx.now * 1.4)), Line(ink: ink, width: 0.09, least: 3,
       dash: outer * Pi / 2, on: 0.3)
 
-func struckBy(fx: Effects; by: UnitId; p: Point; r: float32): UnitId =
+func struckBy(fx: Effects; by: MaybeUnit; p: Point; r: float32): MaybeUnit =
   ## Whom a landing hits: the player, if they are among them.
   result = Nobody
   for u in 0..<MaxHeroes:
@@ -459,7 +459,7 @@ func struckBy(fx: Effects; by: UnitId; p: Point; r: float32): UnitId =
 
 proc coreImpact*(fx: var Effects; e: Event) =
   ## A hero lands from the sky.
-  let by = UnitId(e.unit)
+  let by = e.unit
   let r = e.r
   let to = fx.struckBy(by, e.at, r)
   let voice = fx.voice(e.at, r, 0.4, by, to)
@@ -477,7 +477,7 @@ proc coreImpact*(fx: var Effects; e: Event) =
 
 proc coreVent*(fx: var Effects; e: Event) =
   ## A vent blows a hero away.
-  let by = UnitId(e.unit)
+  let by = e.unit
   let voice = fx.voice(e.at, 1.4, 0.5, by)
   fx.spikes voice, e.at, 1.1, 4, 5, 0.12, fx.teamOf(by)
   for i in 0..2:
@@ -494,8 +494,8 @@ proc coreVent*(fx: var Effects; e: Event) =
 
 proc coreReturn*(fx: var Effects; e: Event) =
   ## A shot is sent back.
-  let voice = fx.voice(e.at, 1.6, 0.2, UnitId(e.unit))
-  let color = fx.ownerColor(UnitId(e.unit))
+  let voice = fx.voice(e.at, 1.6, 0.2, e.unit)
+  let color = fx.ownerColor(e.unit)
   fx.burst voice, Burst(kind: Pop, at: e.at.at(1.1), r: 1.6, color: Cream, second: color,
     points: 9, dur: 0.2, dir: e.dir.at, stretch: 1.25, pull: 1)
   fx.spray voice, Spray(kind: Spark, at: e.at.at(1.1), count: 8, color: Cream, second: color,
@@ -513,20 +513,20 @@ proc coreHole*(fx: var Effects; zone: ZoneSeen; gone: float32) =
       fx.chevrons circle(zone.p, zone.r + 0.95), Chevrons(ink: White, every: 1.9, size: 0.26,
         reach: 0.8, at: fraction(fx.now * 0.8), k: left, rank: Calm)
     if zone.wait <= 0 and zone.wait > -fx.dt:
-      let voice = fx.voice(zone.p, zone.r, 0.4, UnitId(zone.by))
+      let voice = fx.voice(zone.p, zone.r, 0.4, zone.by)
       fx.spray voice, Spray(kind: Dust, at: zone.p.at(0.1), count: 10, size: 0.4, speed: 2.4,
         color: Color(if warm: 0xF3E2C4FF'u32 else: 0xD9E2F0FF'u32), radius: zone.r, life: 0.4)
       fx.throw voice, Throw(p: zone.p, count: 5, size: 0.2, speed: 1.6, up: 3, radius: zone.r,
         color: Color(if warm: 0xE3C594FF'u32 else: 0xB4C3DAFF'u32))
 
 proc coreFallIn*(fx: var Effects; e: Event) =
-  let voice = fx.voice(e.at, 1.4, 0.3, UnitId(e.unit))
+  let voice = fx.voice(e.at, 1.4, 0.3, e.unit)
   fx.burst voice, Burst(kind: Hoop, at: e.at.at(0.25), r: 0.5, start: 4.5, color: Cream,
     second: Lilac, up: Skyward, dur: 0.26)
   fx.burst voice, Burst(kind: Puff, at: e.at.at(0.4), r: 1.1, color: Sand, dur: 0.45, delay: 0.06)
 
 proc corePopOut*(fx: var Effects; e: Event) =
-  let voice = fx.voice(e.at, 1.4, 0.4, UnitId(e.unit))
+  let voice = fx.voice(e.at, 1.4, 0.4, e.unit)
   fx.puffs voice, e.at, 1.4, 3, 0.85, 0.45, Sand
-  fx.spikes voice, e.at, 0.8, 3, 3.4, 0.11, fx.teamOf(UnitId(e.unit))
+  fx.spikes voice, e.at, 0.8, 3, 3.4, 0.11, fx.teamOf(e.unit)
   fx.throw voice, Throw(p: e.at, count: 4, color: Earth, size: 0.24, speed: 3, up: 6)

@@ -18,7 +18,7 @@ type
 
   Job* = object
     kind*: JobKind = NoJob
-    unit*: UnitId = Nobody    ## whom to join or hunt
+    unit*: MaybeUnit = Nobody    ## whom to join or hunt
     at*: Point
     score*: float32
     since*: int32
@@ -28,7 +28,7 @@ type
 
   Bout* = object
     ## A fight with one enemy: trade blows, let go, lead them to friends, turn.
-    foe*: UnitId = Nobody     ## `Nobody` for no fight
+    foe*: MaybeUnit = Nobody     ## `Nobody` for no fight
     since*: int32 = Never     ## the first blow
     last*, at*: int32         ## the last blow, and when the step began
     step*: BoutStep
@@ -45,7 +45,7 @@ type
     slot*: Slot
     aim*: Point
     at*: int32
-    follows*: UnitId = Nobody ## the aim goes along with it, from `was`
+    follows*: MaybeUnit = Nobody ## the aim goes along with it, from `was`
     was*: Point
 
   Body* = object
@@ -64,12 +64,12 @@ type
     until*: int32
 
   BanksAt* = object
-    foe*: UnitId = Nobody
+    foe*: MaybeUnit = Nobody
     at*: int32
     list*: Banks
 
   Bot* = object
-    me*: UnitId
+    me*: HeroId
     skill*: float32           ## 1 is the normal strength
     seed*: uint32
     chance*: Chance
@@ -77,7 +77,7 @@ type
     # What it wants
     mood*: Mood
     job*, before*: Job        ## `before` it fled
-    foe*: UnitId = Nobody
+    foe*: MaybeUnit = Nobody
     bout*: Bout
     odds*: float32
     isHot*: bool              ## it goes for the foe instead of keeping away
@@ -95,8 +95,8 @@ type
     aimedAtMe*: array[MaxHeroes, int32] = [Never, Never, Never, Never, Never, Never]
     # Fights
     calmUntil*, spareUntil*: int32 ## no new fights; not even easy ones
-    lastFoe*: UnitId = Nobody
-    soreBy*: UnitId = Nobody
+    lastFoe*: MaybeUnit = Nobody
+    soreBy*: MaybeUnit = Nobody
     soreAt*: int32 = Never
     soreCount*: int32
     sparedAt*: int32 = Never  ## since when it leaves a foe to a player
@@ -105,7 +105,7 @@ type
     ledTo*: Point
     leaves*: Spot             ## it has given up there
     nook*, errand*: Spot      ## to hide; and where the hero's brain sends it
-    ranTo*: UnitId = Nobody
+    ranTo*: MaybeUnit = Nobody
     ranAt*: int32 = Never
     fledAt*: int32 = Never
     # Walking
@@ -121,7 +121,7 @@ type
     clearAt*: int32           ## the last free line to the foe
     # Hands
     cursor*: Point
-    target*: UnitId = Nobody
+    target*: MaybeUnit = Nobody
     targetAt*: int32
     presses*: List[MostPresses, Press]
     beatAt*, beatOf*: int32   ## it attacks a little later than it could
@@ -143,7 +143,7 @@ func gauss*(b: var Bot): float32 =
 func reaction*(b: var Bot): int32 =
   ticks(clamp(0.48 - 0.2 * b.skill, 0.15, 0.5) * (0.8 + b.roll * 0.5))
 
-func newBot*(me: UnitId; skill: float32; seed: uint32): Bot =
+func newBot*(me: HeroId; skill: float32; seed: uint32): Bot =
   ## `seed` gives it its character and all its luck.
   result = Bot(me: me, skill: skill, seed: seed, chance: Chance(seed: seed))
   result.fear = clamp(0.13 + 0.17 * min(1.1'f32, skill) + (result.roll - 0.5) * 0.1, 0.08, 0.36)
@@ -154,8 +154,8 @@ func newBot*(me: UnitId; skill: float32; seed: uint32): Bot =
 
 func isWeak*(b: Bot): bool = b.skill < 0.5
 
-func heroOf*(w: World; u: UnitId): UnitId =
-  if u >= FirstProp: w.props.items[u - FirstProp].owner else: u
+func heroOf*(w: World; u: MaybeUnit): HeroId =
+  if u >= FirstProp: w.props.items[u - FirstProp].owner else: asHero(u)
 
 func isMelee*(w: World; u: UnitId): bool = Heroes[w.heroes[heroOf(w, u)].kind].attack.isMelee
 
@@ -166,7 +166,7 @@ func reachOf*(w: World; u: UnitId): float32 =
   ## How far away it can hit a hero.
   Heroes[w.heroes[heroOf(w, u)].kind].range + w.units[u].r + 0.9
 
-func strength*(w: World; h: UnitId; life: float32): float32 =
+func strength*(w: World; h: HeroId; life: float32): float32 =
   ## What a hero with that much health adds to a fight.
   result = 0.25 + 0.75 * min(1.2'f32, life / Heroes[w.heroes[heroOf(w, h)].kind].hp)
 
@@ -177,9 +177,9 @@ func gapTo*(w: World; friend: UnitId): float32 =
   ## How far to keep from a friend.
   result = if w.heroes[friend].isHuman: 3.4 else: 2.6
 
-func isStuck*(w: World; h: UnitId): bool = w.units[h].flags * {Stun, Air} != {}
+func isStuck*(w: World; u: UnitId): bool = w.units[u].flags * {Stun, Air} != {}
 
-func pushesMoon*(w: World; h: UnitId): bool =
+func pushesMoon*(w: World; h: HeroId): bool =
   ## Whether Khep can roll it by walking now.
   w.heroes[h].kind == Khep and not w.heroes[h].letsMoonBe and
     (w.moon.owner == w.units[h].team or w.tick >= w.moon.looseUntil)

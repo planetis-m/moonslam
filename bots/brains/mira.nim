@@ -116,7 +116,7 @@ func tryAims(b: var Bot; w: World; image, foe: UnitId; plan: var Plan) =
     let worth = b.aimWorth(w, image, foe, aims.items[i], isHeld)
     if worth > plan.worth: plan = Plan(at: aims.items[i], worth: worth)
 
-func nearestTo(b: Bot; w: World; p, q: Point; besides: UnitId): UnitId =
+func nearestTo(b: Bot; w: World; p, q: Point; besides: MaybeUnit): MaybeUnit =
   ## To one of the two places.
   result = Nobody
   var best = Far

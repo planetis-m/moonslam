@@ -1,6 +1,8 @@
 ## The seven slabs of paving that Digby bursts through: each swings about its
 ## outer edge, which stays where it is. `heroes/digby` says how far.
 
+{.feature: "staticContracts".}
+
 import std/[colors, math]
 import kit/geometry
 import ../core/points

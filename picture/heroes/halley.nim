@@ -36,7 +36,7 @@ proc halleyComet*(fx: var Effects; shot: ShotSeen; gone: float32) =
 
 proc halleyBend*(fx: var Effects; e: Event) =
   ## The comet turns.
-  let by = UnitId(e.unit)
+  let by = e.unit
   let color = fx.ownerColor(by)
   let voice = fx.voice(e.at, 2, 0.24, by)
   let at = e.at.at(1.1)
@@ -80,7 +80,7 @@ proc behind(u: UnitSeen; side, back, high: float32): Vec3 =
 
 proc rush(fx: var Effects; e: Event; voice: Voice; dur: float32) =
   ## Three streaks behind her until she lands.
-  let by = UnitId(e.unit)
+  let by = e.unit
   fx.stop HalleyDash, by
   fx.start Moment(kind: HalleyDash, by: by, dir: e.dir, ribbons: [
     fx.ribbon(voice, 0.13, 0.26, Ice, Cream),
@@ -97,7 +97,7 @@ proc halleyDash*(fx: var Effects; m: Moment; age: float32) =
       fx.push m.ribbons[i], she.behind(float32(i - 1) * 0.6, 0.3, WakeHigh[i])
 
 proc halleyDash*(fx: var Effects; e: Event) =
-  let voice = fx.voice(e.at, 1.1, 0.4, UnitId(e.unit))
+  let voice = fx.voice(e.at, 1.1, 0.4, e.unit)
   fx.burst voice, Burst(kind: Puff, at: e.at.at(0.4), r: 1.1, color: Cream, second: Frost,
     dur: 0.4, dir: vec3(-e.dir.x, 0.2, -e.dir.z), go: 0.7)
   fx.spray voice, Spray(kind: Star, at: e.at.at(0.6), count: 6, color: Ice, second: Cream,
@@ -106,7 +106,7 @@ proc halleyDash*(fx: var Effects; e: Event) =
 
 proc halleyMount*(fx: var Effects; e: Event) =
   ## Onto the moon.
-  let voice = fx.voice(e.at, 1.3, 0.4, UnitId(e.unit))
+  let voice = fx.voice(e.at, 1.3, 0.4, e.unit)
   fx.burst voice, Burst(kind: Hoop, at: e.at.at(0.15), r: 1.3, color: Ice, second: Frost,
     up: Up, dur: 0.26)
   fx.burst voice, Burst(kind: Puff, at: e.at.at(0.4), r: 1.1, color: Cream, second: Frost,
@@ -150,7 +150,7 @@ proc halleySelf*(fx: var Effects; u: UnitId) =
 # R
 
 proc halleyShower*(fx: var Effects; e: Event) =
-  let by = UnitId(e.unit)
+  let by = e.unit
   let color = fx.ownerColor(by)
   let voice = fx.voice(e.at, 3, 0.34, by)
   let high: float32 = if fx.heroAt(by): 1.6 + fx.seen.units[by].h else: 1.6
@@ -189,7 +189,7 @@ proc halleyShower*(fx: var Effects; m: Moment; age: float32) =
 
 proc halleyCast*(fx: var Effects; e: Event) =
   ## She has pressed a key.
-  let by = UnitId(e.unit)
+  let by = e.unit
   if e.slot == Q and Repeated in e.marks:
     let voice = fx.voice(e.at, 1.7, 0.3, by)
     fx.burst voice, Burst(kind: Hoop, at: e.at.at(0.12), r: 0.5, start: 3.4, color: Ice,

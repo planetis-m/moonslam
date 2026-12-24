@@ -8,10 +8,10 @@ import ../../game/[combat, defs, moon, motion, passives, rules, spawn, state, st
 
 const
   East = Point(x: 1, z: 0)
-  Me: UnitId = 0
-  Friend: UnitId = 1
-  Foe: UnitId = 3
-  Other: UnitId = 4
+  Me: MaybeUnit = 0
+  Friend: MaybeUnit = 1
+  Foe: MaybeUnit = 3
+  Other: MaybeUnit = 4
 
 # A field to try things on
 
@@ -28,7 +28,7 @@ proc newField(kind = Laika): World =
   result.put Foe, point(-14, 5)
   result.put Other, point(20, -20)
 
-proc give(w: var World; h: UnitId; item: ItemKind) =
+proc give(w: var World; h: HeroId; item: ItemKind) =
   w.heroes[h].hand.len = 0
   w.heroes[h].hand.add item
   w.takeItem h, item
@@ -120,7 +120,7 @@ proc testSuperball() =
   check near(w.lost(Foe), w.through(Foe, 140), 0.1)
   var hit = blow(Me, Foe, 100)
   hit.shot = w.shots.keep(Shot(banks: true, bounces: 4))
-  w.itemsBeforeHit hit
+  w.itemsBeforeHit Me, hit
   check near(hit.bonus, 0.6), "only three count"
 
 proc testHotTrail() =
@@ -412,7 +412,7 @@ proc testCardboard() =
   w.heroes[Me].input = Input(walk: Along, way: East, aim: point(0, 5), casts: {Space})
   w.step
   let i = w.propOf(ItemCardboard)
-  let u = FirstProp + i
+  let u = asUnit(FirstProp + i)
   check i >= 0 and w.restOf(Me, Cardboard) == 900
   check w.props.items[i].isDecoy and w.units[u].hp == 1222 and w.units[u].team == 0
   w.heroes[Me].input = Input(aim: point(0, 5))
@@ -439,7 +439,7 @@ proc testCardboardTurns() =
   w.heroes[Me].input = Input(walk: Along, way: point(0, 1), aim: point(-20, 9), casts: {Space})
   w.step
   w.heroes[Me].input = Input(aim: point(-20, 9))
-  let u = FirstProp + w.propOf(ItemCardboard)
+  let u = asUnit(FirstProp + w.propOf(ItemCardboard))
   # A bar at z 9.5 stops it, so it turns around.
   w.run 25
   check w.units[u].p.z > 6.5
@@ -456,7 +456,7 @@ proc testFrailCopy() =
   w.units[Me].hp = 122.2
   w.heroes[Me].input = Input(aim: point(0, 5), casts: {Space})
   w.step
-  let u = FirstProp + w.propOf(ItemCardboard)
+  let u = asUnit(FirstProp + w.propOf(ItemCardboard))
   check w.units[u].hp < 123
   w.strike blow(Foe, u, 272)
   check w.units[u].alive, "200 of 305"
@@ -480,7 +480,7 @@ proc testCopyHides() =
   w.darken 1, 600
   w.heroes[Me].input = Input(aim: point(0, 5), casts: {Space})
   w.step
-  let u = FirstProp + w.propOf(ItemCardboard)
+  let u = asUnit(FirstProp + w.propOf(ItemCardboard))
   w.run 10
   check Invisible notin w.units[u].flags
   w.run 15
@@ -518,7 +518,7 @@ proc testSoup() =
 
 # Cut off
 
-proc giveAll(w: var World; h: UnitId; first: int) =
+proc giveAll(w: var World; h: HeroId; first: int) =
   for n in 0..<ItemSlots: w.give h, ItemKind((first + n) mod 18)
 
 proc testRests() =

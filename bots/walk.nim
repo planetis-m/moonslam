@@ -30,7 +30,7 @@ type
     r: float32                ## near enough
     isHere: bool              ## it stands well already
     pull: float32             ## how much `at` counts
-    off: UnitId               ## keep `gap` from it, as firmly as `hold`
+    off: MaybeUnit               ## keep `gap` from it, as firmly as `hold`
     gap, hold: float32
     weave: float32            ## how much to walk around it
     rolls: bool               ## straight on, into the moon
@@ -97,11 +97,11 @@ func wing(b: Bot; w: World; ball, dir: Point): float32 =
 
 # In a fight and at the crab
 
-func canHit*(w: World; me, u: UnitId): bool =
+func canHit*(w: World; me: HeroId; u: UnitId): bool =
   ## Whether nothing stands between a hero and what it attacks.
   w.isClear(w.units[me].p, w.units[u].p, if w.isMelee(me): NoTeam else: w.units[me].team)
 
-func reachFor(w: World; me: UnitId): float32 = w.units[me].stats.range + w.units[me].r
+func reachFor(w: World; me: HeroId): float32 = w.units[me].stats.range + w.units[me].r
 
 func besiege(b: Bot; w: World; s: var Stand) =
   ## Stand where the crab can be hit.
@@ -130,7 +130,7 @@ func guard(b: Bot; t: TeamView; w: World; s: var Stand) =
 func takeStance(b: Bot; w: World; s: var Stand) =
   ## The distance to keep in a fight.
   let me = b.me
-  let foe = b.foe
+  let foe = asUnit(b.foe)
   let reach = w.reachFor(me) + w.units[foe].r
   let theirs = w.reachOf(foe)
   s.off = foe
@@ -244,7 +244,7 @@ func standForJob(b: Bot; t: TeamView; w: World; fights: bool; s: var Stand) =
       elif w.units[CrabPlace].team == t.team: b.guard t, w, s
       else: b.besiege w, s
   of JoinFriend:
-    if w.onField(b.job.unit):
+    if w.onField(asUnit(b.job.unit)):
       let friend = w.units[b.job.unit].p
       let foe = t.closestTo(w, friend, 14, ticks(2))
       s.at = friend
@@ -297,7 +297,7 @@ func standSomewhere(b: var Bot; t: TeamView; w: World): Stand =
       result.isHere = false
       result.pull = 0.8
   b.standForJob t, w, fights, result
-  if not fights or b.job.kind == PlayMoon or not b.isHot or w.canHit(me, foe):
+  if not fights or b.job.kind == PlayMoon or not b.isHot or w.canHit(me, asUnit(foe)):
     b.clearAt = w.tick
   elif w.tick - b.clearAt > HiddenAfter:
     result.at = w.units[foe].p

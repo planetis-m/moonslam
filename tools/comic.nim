@@ -257,8 +257,8 @@ proc put(s: Scene; views: var Views; left: float32) =
       views.now.units[i].age = 9 + age
     elif age < Tick and actor.unit.act notin {Idle, Win, Lose}:
       let kind = if actor.slot == Basic: Attacked else: HasCast
-      views.now.events.add Event(kind: kind, slot: actor.slot, unit: int8(i), at: actor.unit.p,
-        dir: actor.unit.face, other: if s.crab.isSeen: int8(CrabPlace) else: int8(MoonPlace))
+      views.now.events.add Event(kind: kind, slot: actor.slot, unit: i, at: actor.unit.p,
+        dir: actor.unit.face, other: if s.crab.isSeen: CrabPlace else: MoonPlace)
   views.now.units[CrabPlace] = s.crab
   views.now.crab = CrabSeen(isAwake: true, hauls: s.hauls, room: 20)
   let age = s.moonAge - left

@@ -54,7 +54,7 @@ func isHidden*(w: World; team: int8; u: UnitId): bool =
 
 func sightFor(w: World; team: int8; u: UnitId; watchers: Bits): Sight =
   if w.units[u].kind in {MoonUnit, LighthouseUnit, CoreUnit}: return Seen
-  if u < MaxHeroes and w.heroes[u].where == Falling: return Seen
+  if u.isHero and w.heroes[u].where == Falling: return Seen
   if not w.onField(u): return Unseen
   if Revealed in w.units[u].flags: return Seen
   let p = w.units[u].p
@@ -68,17 +68,17 @@ func sightFor(w: World; team: int8; u: UnitId; watchers: Bits): Sight =
       if w.shots.place[i] == Used and w.shots.items[i].banks and
           w.shots.items[i].team == team and within(w.shots.items[i].p, p, SightShot):
         return Seen
-  let isHero = u < MaxHeroes or w.props.items[u - FirstProp].isDecoy
+  let isHero = u.isHero or w.props.items[u - FirstProp].isDecoy
   result = Unseen
   for v in 0..w.lastUnit:
     if v in watchers:
       let far = distance(w.units[v].p, p)
-      if v < MaxHeroes and not hides and w.lampShows(v, u): return Seen
+      if v.isHero and not hides and w.lampShows(v, u): return Seen
       var reach = w.sightOf(v, not isPlain)
       if not isPlain and w.tick < w.dimUntil[team]: reach = min(reach, SightEclipse)
       let isClose = hides or (isCovered and w.units[v].grass != w.units[u].grass)
       if far <= (if isClose: min(reach, SightClose) else: reach): return Seen
-      if isHero and v < MaxHeroes and not isClose and not isPlain and far <= SightEyes:
+      if isHero and v.isHero and not isClose and not isPlain and far <= SightEyes:
         result = Eyes
 
 proc look*(w: var World) =
@@ -91,7 +91,7 @@ proc look*(w: var World) =
     for u in 0..<MaxUnits:
       var seen = Unseen
       if u <= w.lastUnit and w.units[u].alive or
-          u < MaxHeroes and w.heroes[u].where == Falling:
+          u.isHero and w.heroes[u].where == Falling:
         if w.units[u].team == team or u == CrabPlace: seen = Seen
         elif w.units[u].team != NoTeam or u >= MaxHeroes: seen = w.sightFor(team, u, watchers)
       w.sight[side][u] = seen

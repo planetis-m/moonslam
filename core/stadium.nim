@@ -1,6 +1,8 @@
 ## The stadium's shape: its edge, walls, gongs, low cover, grass and vents. The
 ## rules play in it, and the floor is drawn from it. It never changes.
 
+{.feature: "staticContracts".}
+
 import kinds, points
 
 type
@@ -21,7 +23,7 @@ type
     span*: float32
     isLong*: bool
     isTall*: bool             ## stops shots and units in the air
-    owner*: UnitId = Nobody   ## who has put it up
+    owner*: MaybeUnit = Nobody   ## who has put it up
 
   CoverLook* {.pure.} = enum
     Rock, Stump, Crystal, Mushroom

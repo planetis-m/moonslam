@@ -69,7 +69,7 @@ proc slit(fx: var Effects; p, dir: Point; r, open: float32; color: Color) =
 
 proc noxClaw*(fx: var Effects; e: Event) =
   ## Right and left by turns, and both out of the shade.
-  let by = UnitId(e.unit)
+  let by = e.unit
   let isAmbush = e.count == 1
   let voice = fx.voice(e.at, e.r, SwipeFor, by)
   for paw in 0..1:
@@ -99,7 +99,7 @@ proc noxCrescent*(fx: var Effects; shot: ShotSeen; gone: float32) =
 
 proc noxCast*(fx: var Effects; e: Event) =
   if e.slot in {Q, R} and Repeated notin e.marks and e.amount > 0:
-    fx.start Moment(kind: NoxWindUp, by: UnitId(e.unit), amount: e.amount,
+    fx.start Moment(kind: NoxWindUp, by: e.unit, amount: e.amount,
       nth: int32(ord(e.slot))), e.amount
 
 proc noxWindUp*(fx: var Effects; m: Moment; age: float32) =
@@ -128,7 +128,7 @@ proc noxPounce*(fx: var Effects; zone: ZoneSeen; gone: float32) =
     if shut > 0: fx.maw zone.p, zone.r + 0.1, zone.r, shut, 0, 9, color
 
 proc noxLand*(fx: var Effects; e: Event) =
-  let by = UnitId(e.unit)
+  let by = e.unit
   let color = fx.ownerColor(by)
   let hits = e.amount > 0
   let voice = fx.voice(e.at, e.r, 0.4, by)
@@ -148,8 +148,8 @@ proc noxLand*(fx: var Effects; m: Moment; age: float32) =
 
 proc noxMark*(fx: var Effects; e: Event) =
   ## An eye opens on whom she marks, or splits when the mark is used up.
-  let by = UnitId(e.unit)
-  let to = UnitId(e.other)
+  let by = e.unit
+  let to = e.other
   let opens = e.amount > 0
   let voice = fx.voice(e.at, 1.5, 0.4, by, to)
   fx.start Moment(kind: NoxMark, team: fx.teamOf(by), to: to,
@@ -188,7 +188,7 @@ proc noxEclipse*(fx: var Effects; e: Event) =
   for u in Nobody..<MaxHeroes: fx.stop NoxEclipse, u
   var opens: float32 = 0
   while opens < 1 and frontOf(opens) < distance(e.at, fx.focus) + 12: opens += 0.02
-  let by = UnitId(e.unit)
+  let by = e.unit
   fx.start Moment(kind: NoxEclipse, by: by, team: fx.teamOf(by), p: e.at,
     amount: e.amount, seed: opens), e.amount + CloseFor
   fx.shake 0.22, e.at

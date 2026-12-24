@@ -21,7 +21,7 @@ type
     hero: HeroKind            ## likewise
     flow*: Flow
     match*: Match
-    me: UnitId                ## the player's seat, or `Nobody`
+    me: MaybeUnit                ## the player's seat, or `Nobody`
     isFirst: bool             ## the guided match
     isCoached: bool           ## one with advice
     controls*: Controls
@@ -39,7 +39,7 @@ type
     heights: array[HeroKind, float32]
 
 const
-  Player: UnitId = 0
+  Player: MaybeUnit = 0
   MostTicks = 6               ## in a frame; after a longer one the match falls behind
   VerdictFor: float32 = 7     ## then comes the podium, or with bots the next match
   CoachedMatches = 3
@@ -173,7 +173,7 @@ proc change(g: var Game; settings: Settings) =
   g.keep
 
 proc takeCard(g: var Game; item: ItemKind) =
-  if g.isPlayed and g.flow.screen == Play: g.match.world.takeItem g.me, item
+  if g.isPlayed and g.flow.screen == Play: g.match.world.takeItem asHero(g.me), item
 
 proc obey*(g: var Game; p: Picture; ear: nil Ear; d: var Desk) =
   ## Carries out the last frame's answer.
@@ -247,7 +247,7 @@ proc hear(g: var Game; p: Picture; ear: nil Ear) =
   if ear != nil: ear.hear p.views, p.fx[]
   g.scene.hear p.views.now.events
   if g.isPlayed:
-    g.lessons.hear p.views.now.events, g.match.world, g.me, p.fx.now
+    g.lessons.hear p.views.now.events, g.match.world, asHero(g.me), p.fx.now
     if not g.profile.hasPlayed:
       for i in 0..<p.views.now.events.len:
         if p.views.now.events.items[i].kind == CoreSlammed:
@@ -298,7 +298,7 @@ proc moveOn(g: var Game; p: Picture; r: var Renderer; dt: float32; finest: Quali
       if w.heroes[g.me].readyAt[slot] <= w.tick: ready.incl slot
     let aiming = if g.controls.isAiming(g.now): g.controls.aiming else: Basic
     g.guides.draw p.fx[], g.match.world, g.hand.at, aiming, ready, g.settings.aimLine, isFree
-    if g.isCoached: g.lessons.update g.match.world, p.fx[], g.me, g.match.tutorial.chapter
+    if g.isCoached: g.lessons.update g.match.world, p.fx[], asHero(g.me), g.match.tutorial.chapter
   p.finish r, finest
   g.inset.update p.fx[], InsetWide / InsetHigh
 

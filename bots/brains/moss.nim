@@ -168,7 +168,7 @@ func cutBetween(b: var Bot; w: World; s: Scene): bool =
         inc inside
     var worth: float32 = 0
     if not isOnLine:
-      if inside == 1: worth = b.catches(w, s, line, caught)
+      if inside == 1: worth = b.catches(w, s, line, asUnit(caught))
       elif inside == 0 and isWeaker:
         worth = hurt
         for k in 0..<us.len:

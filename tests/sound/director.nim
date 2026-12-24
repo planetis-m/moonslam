@@ -10,9 +10,9 @@ import ../../picture/[cues, director, kept, seen]
 import ../../match/match
 
 const
-  Me: UnitId = 0
-  Friend: UnitId = 1
-  Foe: UnitId = 3
+  Me: MaybeUnit = 0
+  Friend: MaybeUnit = 1
+  Foe: MaybeUnit = 3
   Frame: float32 = 1'f32 / 60
 
 func madeUp(): Bank =
@@ -92,11 +92,11 @@ proc testEvents() {.raises.} =
   for kind in EventKind:
     g.calmDown empty
     g.s.band.go Sky
-    var e = Event(kind: kind, unit: int8(Foe), other: int8(Friend), at: point(2, 0), amount: 9,
+    var e = Event(kind: kind, unit: Foe, other: Friend, at: point(2, 0), amount: 9,
       slot: Q, fx: ThumpLand)
     case kind
     of MoonTurned: e.count = int16(ord(Drop))
-    of HeroFalling: e.unit = int8(Me)
+    of HeroFalling: e.unit = Me
     of ShotBounced, ShotBanked: e.count = 1
     of ShotEnded:
       e.shot = Handle(index: 3, generation: 1)
@@ -117,13 +117,13 @@ proc testEffects() {.raises.} =
   let empty = g.v.now
   for fx in Fx:
     g.calmDown empty
-    g.v.now.events.add Event(kind: FxShown, fx: fx, unit: int8(Foe), at: point(2, 0))
+    g.v.now.events.add Event(kind: FxShown, fx: fx, unit: Foe, at: point(2, 0))
     g.tick
     case soundOf(fx)
     of Some(name): check g.hears(name) and g.s.requests.len == 1, $fx
     of None(): check g.s.requests.len == 0, $fx
   g.calmDown empty
-  g.v.now.events.add Event(kind: FxShown, fx: NoxClaw, unit: int8(Foe), count: 1)
+  g.v.now.events.add Event(kind: FxShown, fx: NoxClaw, unit: Foe, count: 1)
   g.tick
   check g.hears(NoxAmbush)
 
@@ -138,17 +138,17 @@ proc testLoops() {.raises.} =
   let empty = g.v.now
   for kind in ShotKind:
     g.v.now.shots.add ShotSeen(handle: Handle(index: int16(ord(kind)), generation: 1),
-      kind: kind, by: int8(Foe), team: 1)
+      kind: kind, by: Foe, team: 1)
     case flightOf(kind)
     of Some(name): expected.add name
     of None(): discard
   let one = Handle(index: 1, generation: 1)
-  g.v.now.zones.add ZoneSeen(handle: one, kind: KhepSun, by: int8(Foe), team: 1, r: 3)
-  g.v.now.waves.add WaveSeen(handle: one, kind: ThumpBass, by: int8(Foe), front: 2,
+  g.v.now.zones.add ZoneSeen(handle: one, kind: KhepSun, by: Foe, team: 1, r: 3)
+  g.v.now.waves.add WaveSeen(handle: one, kind: ThumpBass, by: Foe, front: 2,
     strength: 1)
-  g.v.now.tracks.add TrackSeen(handle: one, kind: ItemHotTrail, by: int8(Foe), grows: true)
+  g.v.now.tracks.add TrackSeen(handle: one, kind: ItemHotTrail, by: Foe, grows: true)
   g.v.now.units[FirstProp] = UnitSeen(kind: PropUnit, isSeen: true, alive: true,
-    prop: LaikaSputnik, handle: one, owner: int8(Foe))
+    prop: LaikaSputnik, handle: one, owner: Foe)
   g.v.now.units[CrabPlace] = UnitSeen(kind: CrabUnit, isSeen: true, alive: true)
   g.v.now.crab.hauls = true
   g.v.now.units[Foe].flags = {Rocket}
@@ -179,7 +179,7 @@ proc testZones() {.raises.} =
     var g = settled()
     let empty = g.v.now.zones
     var zone = ZoneSeen(handle: Handle(index: 1, generation: 1), kind: KhepSun, r: 3, team: 1,
-      by: int8(Foe), wait: 0.5)
+      by: Foe, wait: 0.5)
     g.v.now.zones.add zone
     g.tick
     check g.hears(KhepSunWarn) and not g.hears(KhepSunGo)
@@ -217,7 +217,7 @@ proc testHiding() {.raises.} =
   g.v.now.units[Me].flags = {Invisible}
   g.tick
   check g.hears(MeHide)
-  g.v.now.events.add Event(kind: Attacked, unit: int8(Me), other: int8(Nobody))
+  g.v.now.events.add Event(kind: Attacked, unit: Me, other: Nobody)
   g.tick
   g.s.requests.shrink 0
   for i in 0 ..< 240:
@@ -280,7 +280,7 @@ proc testNight() {.raises.} =
     g.frame
   check g.s.band.scene == Scene.Dusk and g.s.band.final
   g.v.now.moon.phase = MoonPhase.Drop
-  g.v.now.events.add Event(kind: MoonTurned, unit: int8(Nobody),
+  g.v.now.events.add Event(kind: MoonTurned, unit: Nobody,
     count: int16(ord(MoonPhase.Drop)))
   for i in 0 ..< 120:
     g.tick
@@ -317,7 +317,7 @@ proc testNight() {.raises.} =
 
 proc testVerdict() {.raises.} =
   var g = settled()
-  g.v.now.events.add Event(kind: CoreSlammed, unit: int8(Me), other: 10, count: 0)
+  g.v.now.events.add Event(kind: CoreSlammed, unit: Me, other: 10, count: 0)
   g.v.now.events.add Event(kind: MatchOver, count: 0)
   g.tick
   check g.hears(Slam) and g.hears(SlamGood) and g.hears(UiWin) and not g.hears(UiLose)
@@ -330,7 +330,7 @@ proc testVerdict() {.raises.} =
   g.d.show g.s, Play
   g.s.requests.shrink 0
   g.v.was.tick = 0
-  g.v.now.events.add Event(kind: HeroKilled, unit: int8(Me), other: int8(Foe), count: 2)
+  g.v.now.events.add Event(kind: HeroKilled, unit: Me, other: Foe, count: 2)
   g.tick
   check g.hears(Kill) and g.hears(Streak2)
 

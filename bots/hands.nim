@@ -56,7 +56,7 @@ func leavesAlone*(b: var Bot; w: World; foe: UnitId): bool =
     result = isFought and w.tick - b.sparedAt < ticks(1.1)
 
 type Pick = object
-  unit: UnitId
+  unit: MaybeUnit
   worth: float32
 
 func consider(b: Bot; w: World; u: UnitId; worth: float32; best: var Pick) =
@@ -93,7 +93,8 @@ func pick*(b: var Bot; w: World) =
           w.crab.share[team] > w.units[CrabPlace].stats.maxHp * 0.44:
         worth += 3
       b.consider w, CrabPlace, worth, best
-    for i in 0..<w.props.top:
+    let top = w.props.top
+    for i in 0..<top:
       if w.props.place[i] == Used and w.props.items[i].isTarget and w.props.items[i].isSolid:
         b.consider w, FirstProp + i, 0.9, best
   if best.unit != b.target:
@@ -154,7 +155,7 @@ func moveCursor(b: var Bot; w: World; taps, isShown: bool) =
   if b.pointsAlong(w, taps): to = offset(ball, b.goalFor(w, 6), 3)
   elif taps: to = ball
   elif isShown:
-    if b.isAtPeace: to = b.edgeOf(w, b.target)
+    if b.isAtPeace: to = b.edgeOf(w, asUnit(b.target))
     else: to = offset(w.units[b.target].p, b.miss, 0.5 * w.units[b.target].r)
   elif b.foe != Nobody and within(w.units[b.foe].p, p, 20): to = w.units[b.foe].p
   elif b.job.kind == PlayMoon and Glove in w.heroes[me].has and w.isLooseMoon:
@@ -165,7 +166,7 @@ func wantsToHit(b: Bot; w: World; taps, isShown: bool): bool =
   let u = b.target
   if w.tick < b.beatAt: result = false
   elif taps: result = within(b.cursor, w.units[MoonPlace].p, MoonRadius + 1.6)
-  elif isShown and w.tick - b.targetAt > 3 and b.isOn(w, u):
+  elif isShown and w.tick - b.targetAt > 3 and b.isOn(w, asUnit(u)):
     let isExact = within(b.cursor, w.units[u].p, w.units[u].r)
     # In peace it doesn't hit heroes; the crab it will not miss for long.
     result = not b.isAtPeace or not b.hitsOthers(w, b.cursor, isExact) or

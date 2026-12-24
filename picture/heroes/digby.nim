@@ -175,7 +175,7 @@ proc digbyBeam*(fx: var Effects; prop: UnitSeen; gone: float32) =
 
 proc digbyJab*(fx: var Effects; e: Event) =
   ## Stronger once his blows add up.
-  let by = UnitId(e.unit)
+  let by = e.unit
   let voice = fx.voice(offset(e.at, e.dir, e.r), 0.8, JabFor, by)
   var h: float32 = 1
   var isHot = false
@@ -198,7 +198,7 @@ proc digbyJab*(fx: var Effects; m: Moment; age: float32) =
 
 proc digbyCast*(fx: var Effects; e: Event) =
   ## The engine on his right arm coughs.
-  let by = UnitId(e.unit)
+  let by = e.unit
   if e.slot in {Q, R} and fx.heroAt(by):
     fx.burst fx.voice(e.at, 0.42, 0.4, by), Burst(kind: Puff, at: fx.handOf(by), r: 0.42,
       color: Smoke, second: SmokeShade, dir: Upwards, go: 0.9, dur: 0.4)
@@ -214,7 +214,7 @@ proc digbyBit*(fx: var Effects; shot: ShotSeen; gone: float32) =
   discard fx.pressing(shot, gone)
   if fx.hasJustEnded(gone):
     let isHit = shot.fate == Struck
-    let voice = fx.voice(shot.p, 1, BitFor, UnitId(shot.by))
+    let voice = fx.voice(shot.p, 1, BitFor, shot.by)
     fx.start Moment(kind: DigbyBit, team: shot.team, voice: voice, p: shot.p,
       dir: shot.dir, amount: if isHit: 1.7'f32 else: 1'f32, seed: seedOf(shot.handle)), BitFor
     if isHit:
@@ -226,7 +226,7 @@ proc digbyBit*(fx: var Effects; shot: ShotSeen; gone: float32) =
     fraction(fx.now * 5) * Pi * 2, DigbyBitSize, shot.team
   fx.tremor Tremor(p: shot.p, front: 0.55, high: 0.16, wide: 0.8)
   if int(shot.flown / 1.5) != int((shot.flown - shot.speed * fx.dt) / 1.5):
-    fx.spray fx.plainVoice(shot.p, UnitId(shot.by)), Spray(kind: Dust, count: 3, color: Soil,
+    fx.spray fx.plainVoice(shot.p, shot.by), Spray(kind: Dust, count: 3, color: Soil,
       at: offset(shot.p, shot.dir, -0.6).at(0.1), second: Loam, size: 0.2, up: 5, radius: 0.5,
       life: 0.36)
 
@@ -252,7 +252,7 @@ proc digbyRidge*(fx: var Effects; track: TrackSeen; gone: float32) =
 
 proc digbyPop*(fx: var Effects; e: Event) =
   ## The bit tosses the moon.
-  let by = UnitId(e.unit)
+  let by = e.unit
   let voice = fixedVoice(1) # everybody follows the moon
   fx.whirl voice, e.at, 0.36, 4.2, 1.9, 1.7, 0.2, fx.teamOf(by)
   fx.start Moment(kind: DigbyPop, by: by, voice: voice, p: e.at), PopFor
@@ -269,7 +269,7 @@ proc digbyPop*(fx: var Effects; m: Moment; age: float32) =
 # SPACE: under the ground
 
 proc digbyDive*(fx: var Effects; e: Event) =
-  let by = UnitId(e.unit)
+  let by = e.unit
   let p = offset(e.at, e.dir, 0.55)
   let voice = fx.voice(p, 1.1, DiveFor, by)
   fx.start Moment(kind: DigbyDive, by: by, voice: voice, p: p,
@@ -386,7 +386,7 @@ proc digbyUp*(fx: var Effects; m: Moment; age: float32) =
   fx.pit m.p, PavingRadius * 0.84, 1.7, 1 - smooth((age - 0.3) / 0.22), 0.3, m.seed * 97
 
 proc digbyBurst*(fx: var Effects; e: Event) =
-  let by = UnitId(e.unit)
+  let by = e.unit
   let voice = fx.voice(e.at, 1.8, BurstFor, by)
   fx.whirl voice, e.at, 0.32, 3.3, 1.35, 1.7, -1, fx.teamOf(by)
   fx.dirt voice, e.at, 8, 5, e.r * 0.8
@@ -411,7 +411,7 @@ proc arrival(fx: var Effects; p: Point; dir: Point; k: float32) =
 proc digbyGrab*(fx: var Effects; zone: ZoneSeen; gone: float32) =
   ## Claws reach out and close once he grabs.
   fx.warn zone, gone
-  if fx.isMine(UnitId(zone.by)) and gone == 0: fx.arrival zone.p, zone.dir, 1
+  if fx.isMine(zone.by) and gone == 0: fx.arrival zone.p, zone.dir, 1
   let fill = fillOf(zone)
   var near = smooth((fill - 0.55) / 0.45) * 0.55
   var k = smooth((fill - 0.4) / 0.35)
@@ -424,11 +424,11 @@ proc digbyGrab*(fx: var Effects; zone: ZoneSeen; gone: float32) =
 
 proc digbyDrill*(fx: var Effects; e: Event) =
   ## Somebody goes down: he himself, or whom he drags along.
-  let by = UnitId(e.unit)
+  let by = e.unit
   let isSelf = e.other == e.unit
   let goes = e.amount > 0
   let r: float32 = if isSelf: 1.5 else: 1.15
-  let voice = fx.voice(e.at, r, DrillFor, by, if isSelf: Nobody else: UnitId(e.other))
+  let voice = fx.voice(e.at, r, DrillFor, by, if isSelf: Nobody else: e.other)
   fx.dirt voice, e.at, if isSelf: 6 else: 3, if isSelf: 3 else: 1, r
   # A far trip leaves a hole there, which takes the place of this one.
   fx.start Moment(kind: DigbyDrill, by: by, voice: voice, p: e.at, r: r,
@@ -464,9 +464,9 @@ proc digbyTunnel*(fx: var Effects; m: Moment; age: float32) =
 
 proc digbyOut*(fx: var Effects; e: Event) =
   ## They are out. Far away a hole is open already.
-  let by = UnitId(e.unit)
+  let by = e.unit
   let isSelf = e.other == e.unit
-  let voice = fx.voice(e.at, 1.6, OutFor, by, if isSelf: Nobody else: UnitId(e.other))
+  let voice = fx.voice(e.at, 1.6, OutFor, by, if isSelf: Nobody else: e.other)
   if e.amount == 0:
     fx.start Moment(kind: DigbyOut, by: by, voice: voice, p: e.at,
       r: if isSelf: 1.4'f32 else: 1.1'f32, seed: float32(e.other + 9)), OutFor

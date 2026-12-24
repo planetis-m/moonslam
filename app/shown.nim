@@ -46,7 +46,7 @@ func lensOf*(eye: Eye; width, height: float32): Lens =
 
 # Hero select
 
-proc showSelect*(s: var Scene; m: Match; me: UnitId) =
+proc showSelect*(s: var Scene; m: Match; me: HeroId) =
   s.selectLeft = seconds(max(0'i32, m.selectUntil - m.tick))
   s.canPick = {}
   for hero in HeroKind:
@@ -126,7 +126,7 @@ proc showThreats(s: var Scene; fx: Effects) =
       s.threats.add Threat(kind: kind, at: s.lens.through(way.p),
         left: if way.isWave: max(0'f32, way.along) else: (1 - way.soon) * WayFor)
 
-proc showYou(s: var Scene; w: World; me: UnitId; c: Controls; now: float32; aim: Point) =
+proc showYou(s: var Scene; w: World; me: HeroId; c: Controls; now: float32; aim: Point) =
   let hero = w.heroes[me]
   s.you = You(where: hero.where, skyLeft: seconds(max(0'i32, hero.skyUntil - w.tick)),
     hasLand: hero.hasLand, hand: hero.hand, items: hero.items)
@@ -187,6 +187,6 @@ proc showMatch*(s: var Scene; m: Match; fx: Effects; heights: array[HeroKind, fl
   s.showCrab m.world, fx
   s.showThreats fx
   s.showRows m
-  if me != Nobody: s.showYou m.world, me, c, fx.now, aim
+  if me.isHero: s.showYou m.world, me, c, fx.now, aim
   s.todo = l.todo
   s.lesson = l.lesson

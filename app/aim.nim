@@ -39,7 +39,7 @@ proc isInPicture*(fx: Effects; p: Point; x, y: float32): bool =
   let at = fx.eye.onScreen(at(p))
   result = at.z > 0 and abs(at.x) < x and abs(at.y) < y
 
-func canHit(w: World; fx: Effects; h, u: UnitId): bool =
+func canHit(w: World; fx: Effects; h: MaybeUnit; u: UnitId): bool =
   ## Whether the player sees `u` and would want to hit it.
   let seen = fx.seen.units[u]
   result = seen.isSeen and seen.alive and seen.team != w.units[h].team
@@ -53,7 +53,7 @@ func canHit(w: World; fx: Effects; h, u: UnitId): bool =
     of PropUnit: result = seen.isPaper
     else: result = false
 
-proc helped(w: World; fx: Effects; h: UnitId; slot: Slot; aim: Point): Point =
+proc helped(w: World; fx: Effects; h: MaybeUnit; slot: Slot; aim: Point): Point =
   ## Where a tapped cast should go: the best target ahead, led by the time that
   ## it takes to get there; else `aim`.
   let def = Heroes[w.heroes[h].kind].abilities[slot]
@@ -113,7 +113,7 @@ proc askLanding*(a: var Hand) =
   a.land = a.at
   a.picksLand = true
 
-proc inputFor*(a: var Hand; w: World; fx: Effects; h: UnitId; c: Controls; helps: bool): Input =
+proc inputFor*(a: var Hand; w: World; fx: Effects; h: MaybeUnit; c: Controls; helps: bool): Input =
   ## Of this tick. Without `helps` tapped casts go where the cursor is.
   let isDown = w.heroes[h].where == Ground
   result = Input(aim: a.at, attack: Attack in c.held + c.taps and isDown)

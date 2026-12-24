@@ -1,5 +1,7 @@
 ## Second-order filters with the Web Audio formulas.
 
+{.feature: "staticContracts".}
+
 import std/math
 import ramps
 

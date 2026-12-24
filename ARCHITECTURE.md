@@ -43,6 +43,11 @@ A pool never grows; when it is full it counts what it `missed`, and a test wants
 that to be 0. Keep a `Handle` to an entry, not its index, beyond the present call.
 A new entry acts from the next tick on.
 
+A place has a type that says how far it goes: `UnitId`, `HeroId`, `ShotId`, and
+`MaybeUnit` where it may be `Nobody`. The compiler then needs no check at run time,
+and a module with `staticContracts` doesn't build with one left. `asHero` and
+`asUnit` check once where only the rules know.
+
 `hits` and `events` last one tick: what landed, and what happened that others may
 want to show.
 

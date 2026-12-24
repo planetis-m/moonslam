@@ -36,7 +36,7 @@ const
 
 # Where to hide
 
-func hidingPlace(t: TeamView; w: World; me: UnitId): Point =
+func hidingPlace(t: TeamView; w: World; me: HeroId): Point =
   ## The best place around to recover, away from known enemies.
   let p = w.units[me].p
   let home = Cores[t.team]
@@ -91,7 +91,7 @@ func refuge*(b: var Bot; t: TeamView; w: World): Point =
 
 # Offers
 
-func whim(b: Bot; w: World; kind: JobKind; unit: UnitId): float32 =
+func whim(b: Bot; w: World; kind: JobKind; unit: MaybeUnit): float32 =
   ## A passing liking for a job, from -1 to 1.
   let spell = int32((float32(w.tick) / float32(TickRate)) / WhimFor + b.taste * 7)
   var c = Chance(seed: b.seed xor uint32(spell) * 19349663'u32 xor
@@ -130,7 +130,7 @@ func isRaided(b: Bot; w: World): bool =
         w.wasHurtBy(CrabPlace, h, age):
       return true
 
-func isLedByPlayer(w: World; me: UnitId; p: Point; r: float32): bool =
+func isLedByPlayer(w: World; me: HeroId; p: Point; r: float32): bool =
   result = false
   for h in 0..<MaxHeroes:
     if h != me and w.heroes[h].isHuman and w.units[h].team == w.units[me].team and

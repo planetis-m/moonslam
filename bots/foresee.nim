@@ -190,7 +190,7 @@ func bankTwice(w: World; s: Shooting; m, n: Mirror; banks: var Banks) =
     banks.insert BankShot(dir: direction(s.p, a), bounces: 2,
       far: distance(s.p, a) + distance(a, b) + distance(b, to))
 
-func bankShots*(w: World; h, foe: UnitId; speed: float32; wait: int32; twice: bool;
+func bankShots*(w: World; h: UnitId; foe: UnitId; speed: float32; wait: int32; twice: bool;
     most: float32): Banks =
   ## The ways to hit `foe` straight, off one wall and, with `twice`, off two; the
   ## fewest bounces first.
@@ -272,7 +272,7 @@ func pushDir*(v, goal: Point; power: float32): Point =
   let cure = if far > most: aside * (most / far) else: aside
   result = normalized(goal * most - cure, goal)
 
-func aimBeside(w: World; h: UnitId; ball, goal: Point; kick: var Kick; sent: var Point) =
+func aimBeside(w: World; h: HeroId; ball, goal: Point; kick: var Kick; sent: var Point) =
   ## A shot past the moon's middle sends it aside; finds the best such aim.
   let p = w.units[h].p
   let team = w.units[h].team
@@ -289,7 +289,7 @@ func aimBeside(w: World; h: UnitId; ball, goal: Point; kick: var Kick; sent: var
       kick.at = q
       sent = dir
 
-func planKick*(w: World; h: UnitId; slot: Slot; goal: Point; skill: float32): Kick =
+func planKick*(w: World; h: HeroId; slot: Slot; goal: Point; skill: float32): Kick =
   ## How to send the moon along `goal` with an ability, if that reaches it.
   let kind = w.heroes[h].kind
   let aiming = Heroes[kind].abilities[slot].aiming
@@ -360,7 +360,7 @@ func hurts(kind: TrackKind): bool =
   of HalleyTrail, DigbyRidge: false # it only hastens her team, or does nothing
   of LaikaScorch, ItemHotTrail: true
 
-func danger(w: World; i: int): Danger =
+func danger(w: World; i: ZoneId): Danger =
   ## Of a zone.
   let zone = w.zones.items[i]
   result = Danger(id: DangerId(kind: InZone, handle: w.zones.handle(i)), at: zone.armAt,
@@ -378,7 +378,7 @@ func danger(w: World; i: int): Danger =
     result.area = Box
     result.width = zone.width + BodyIn
 
-func addZones(list: var Dangers; w: World; h: UnitId) =
+func addZones(list: var Dangers; w: World; h: HeroId) =
   let p = w.units[h].p
   let team = w.units[h].team
   for i in 0..<w.zones.top:
@@ -387,7 +387,7 @@ func addZones(list: var Dangers; w: World; h: UnitId) =
         within(w.zones.items[i].p, p, w.zones.items[i].r + 7):
       list.add w.danger(i)
 
-func addTracks(list: var Dangers; w: World; h: UnitId) =
+func addTracks(list: var Dangers; w: World; h: HeroId) =
   for i in 0..<w.tracks.top:
     if w.tracks.place[i] in {New, Used} and w.tracks.items[i].team != w.units[h].team and
         w.tracks.items[i].affects != Allies and hurts(w.tracks.items[i].kind) and
@@ -399,7 +399,7 @@ func addTracks(list: var Dangers; w: World; h: UnitId) =
         list.add Danger(id: DangerId(kind: OnTrack, handle: w.tracks.handle(i)), at: w.tick,
           until: w.tick + ticks(0.6), hurts: 0.45, area: Bar, p: a, q: b, r: half + 0.2)
 
-func addShot(list: var Dangers; w: World; h: UnitId; i: int) =
+func addShot(list: var Dangers; w: World; h: HeroId; i: ShotId) =
   ## Each leg of its way that comes close.
   let shot = w.shots.items[i]
   let p = w.units[h].p
@@ -424,14 +424,14 @@ func addShot(list: var Dangers; w: World; h: UnitId; i: int) =
         r: reach)
     flown += leg
 
-func addShots(list: var Dangers; w: World; h: UnitId) =
+func addShots(list: var Dangers; w: World; h: HeroId) =
   for i in 0..<w.shots.top:
     if w.shots.place[i] in {New, Used} and w.shots.items[i].team != w.units[h].team and
         w.shots.items[i].homing == Nobody and
         within(w.shots.items[i].p, w.units[h].p, ShotsNear):
       list.addShot w, h, i
 
-func addProps(list: var Dangers; w: World; h: UnitId) =
+func addProps(list: var Dangers; w: World; h: HeroId) =
   ## What flies or rolls by itself, like Khep's sun.
   for i in 0..<w.props.top:
     let u = FirstProp + i
@@ -451,7 +451,7 @@ func addProps(list: var Dangers; w: World; h: UnitId) =
           until: w.tick + int32((at.along + reach) / speed * float32(TickRate)), hurts: 1,
           area: Lane, p: p, dir: dir, r: reach)
 
-func addMoon(list: var Dangers; w: World; h: UnitId) =
+func addMoon(list: var Dangers; w: World; h: HeroId) =
   let p = w.units[h].p
   let ball = w.units[MoonPlace].p
   let v = w.units[MoonPlace].v
@@ -474,7 +474,7 @@ func addMoon(list: var Dangers; w: World; h: UnitId) =
           q: w.moonIn(time + 6 * RollStep), r: reach)
         return
 
-func dangers*(w: World; h: UnitId): Dangers =
+func dangers*(w: World; h: HeroId): Dangers =
   ## Everything near that is about to hurt `h`, waves aside.
   result = Dangers()
   result.addMoon w, h
@@ -483,7 +483,7 @@ func dangers*(w: World; h: UnitId): Dangers =
   result.addShots w, h
   result.addProps w, h
 
-func waveIn*(w: World; h: UnitId): int32 =
+func waveIn*(w: World; h: HeroId): int32 =
   ## Ticks until the next enemy wave reaches `h`; very long without one.
   result = high(int32)
   let p = w.units[h].p

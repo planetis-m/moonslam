@@ -27,7 +27,7 @@ proc put*(w: var World; h: UnitId; p: Point) =
   w.heroes[h].isOpening = false
   w.heroes[h].isDawn = false
 
-proc enter*(w: var World; h: UnitId; kind: HeroKind; p: Point) =
+proc enter*(w: var World; h: HeroId; kind: HeroKind; p: Point) =
   ## Looking east.
   w.addHero h, kind, (if h < 3: 0'i8 else: 1'i8)
   w.put h, p

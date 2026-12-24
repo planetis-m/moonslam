@@ -49,7 +49,7 @@ func spot(u: UnitSeen; place: Vec3): Vec3 =
   offset(offset(u.p, perpendicular(u.face), place.x * u.size), u.face, place.z * u.size)
     .at(u.h + place.y * u.size)
 
-func satelliteAt(fx: Effects; u: UnitId): bool =
+func satelliteAt(fx: Effects; u: MaybeUnit): bool =
   u >= FirstProp and fx.seen.units[u].isSeen and
     fx.seen.units[u].prop in {PropKind.LaikaSputnik, LaikaEcho}
 
@@ -113,12 +113,12 @@ proc laikaRay*(fx: var Effects; shot: ShotSeen; gone: float32) =
 
 proc laikaLaunch*(fx: var Effects; e: Event) =
   ## A satellite leaves her hand.
-  let by = UnitId(e.unit)
+  let by = e.unit
   let voice = fx.voice(e.at, 1, LaunchFor, by)
   if fx.heroAt(by) and voice.room > 0:
     let hand = fx.seen.units[by].spot(Hand)
     fx.light voice, e.at.at(1.6), 3, Ball, dur = 0.2
-    fx.start Moment(kind: LaikaLaunch, by: by, to: UnitId(e.other), voice: voice,
+    fx.start Moment(kind: LaikaLaunch, by: by, to: e.other, voice: voice,
       p: ground(hand), h: hand.y,
       ribbons: [fx.ribbon(voice, 0.07, 0.16, fx.ownerColor(by), Cream), 0'i32, 0'i32]), LaunchFor
 
@@ -138,12 +138,12 @@ proc laikaLaunch*(fx: var Effects; m: Moment; age: float32) =
 
 proc laikaFetch*(fx: var Effects; e: Event) =
   ## She cheers a satellite on.
-  let by = UnitId(e.unit)
+  let by = e.unit
   let voice = fx.voice(e.at, 1, FetchFor, by)
   fx.spray voice, Spray(kind: Spark, at: e.at.at(e.h - 0.4), count: 7, color: Cream,
     second: Ball, speed: 7, up: 2, size: 0.16, life: 0.36)
   fx.light voice, e.at.at(e.h), 4, Ball
-  fx.start Moment(kind: LaikaFetch, by: by, to: UnitId(e.other), voice: voice),
+  fx.start Moment(kind: LaikaFetch, by: by, to: e.other, voice: voice),
     FetchFor
 
 proc laikaFetch*(fx: var Effects; m: Moment; age: float32) =
@@ -159,9 +159,9 @@ proc laikaFetch*(fx: var Effects; m: Moment; age: float32) =
 
 proc laikaZap*(fx: var Effects; e: Event) =
   ## A satellite strikes what is below it.
-  let voice = fx.voice(e.at, 1, ZapFor, UnitId(e.unit), UnitId(e.other))
+  let voice = fx.voice(e.at, 1, ZapFor, e.unit, e.other)
   if voice.room > 0:
-    fx.start Moment(kind: LaikaZap, by: UnitId(e.unit), to: UnitId(e.other),
+    fx.start Moment(kind: LaikaZap, by: e.unit, to: e.other,
       voice: voice, p: e.at, dir: e.dir, h: e.h, amount: e.amount, seed: floor(fx.roll * 90)),
       ZapFor
 
@@ -177,8 +177,8 @@ proc laikaZap*(fx: var Effects; m: Moment; age: float32) =
 
 proc laikaTow*(fx: var Effects; e: Event) =
   ## A satellite takes the moon on a leash.
-  let by = UnitId(e.unit)
-  fx.start Moment(kind: LaikaTow, by: by, to: UnitId(e.other),
+  let by = e.unit
+  fx.start Moment(kind: LaikaTow, by: by, to: e.other,
     voice: fx.plainVoice(e.at, by)), TowFor
 
 proc laikaTow*(fx: var Effects; m: Moment; age: float32) =
@@ -218,7 +218,7 @@ proc laikaSputnik*(fx: var Effects; prop: UnitSeen; gone: float32) =
   let isFoe = fx.isFoe(prop.team)
   if Hero3 in prop.flags: k *= smooth((prop.look[3] - LastWarning) / 0.15)
   else: k *= smooth((prop.look[3] - 0.45) / 0.25)
-  if k <= 0 or not (isFoe or fx.isMine(UnitId(prop.owner))): return
+  if k <= 0 or not (isFoe or fx.isMine(prop.owner)): return
   let ink = fx.sideInk(prop.team, prop.owner)
   let area = Area(shape: Circle, p: prop.p, dir: prop.face, r: prop.r)
   var much: float32 = 1
@@ -246,7 +246,7 @@ proc laikaEcho*(fx: var Effects; prop: UnitSeen; gone: float32) = fx.laikaSputni
 # SPACE
 
 proc laikaJet*(fx: var Effects; e: Event) =
-  let by = UnitId(e.unit)
+  let by = e.unit
   let voice = fx.voice(e.at, 1.1, 0.42, by)
   if by != Nobody: fx.laika[by].jetAt = fx.now
   for side in [perpendicular(e.dir), -perpendicular(e.dir)]:
@@ -295,11 +295,11 @@ proc laikaScorch*(fx: var Effects; track: TrackSeen; gone: float32) =
 
 # R
 
-func pawWay(fx: Effects; p: Point; team, by: int8): Point =
+func pawWay(fx: Effects; p: Point; team: int8; by: MaybeUnit): Point =
   ## The way a paw points: away from her.
   let ahead = point(0, if team == 1: 1'f32 else: -1'f32)
   result = ahead
-  if fx.heroAt(UnitId(by)) and not within(p, fx.seen.units[by].p, 0.5):
+  if fx.heroAt(by) and not within(p, fx.seen.units[by].p, 0.5):
     result = direction(fx.seen.units[by].p, p)
 
 proc laikaCrash*(fx: var Effects; zone: ZoneSeen; gone: float32) =
@@ -313,7 +313,7 @@ proc laikaCrash*(fx: var Effects; zone: ZoneSeen; gone: float32) =
 
 proc laikaBoom*(fx: var Effects; e: Event) =
   ## One of them hits. Each further one makes the print deeper.
-  let by = UnitId(e.unit)
+  let by = e.unit
   let isFirst = e.amount == 0
   let voice = fx.voice(e.at, 2.1, 0.4, by)
   fx.burst voice, Burst(kind: Pop, at: e.at.at(0.9), r: 2.1, color: Ball, second: Olive,

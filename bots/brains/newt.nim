@@ -18,7 +18,7 @@ type Scene = object
 
 # Q
 
-func appleSpot(w: World; i: int; time: float32): Point =
+func appleSpot(w: World; i: ShotId; time: float32): Point =
   ## Where the apple will be.
   let way = w.bouncePath(w.shots.items[i].p, w.shots.items[i].dir,
     w.shots.items[i].speed * time, BankPad, w.shots.items[i].team, 3)

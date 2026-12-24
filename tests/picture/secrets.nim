@@ -8,8 +8,8 @@ import ../../picture/[draw, effects, kept, seen]
 import watch
 
 const
-  Foe3: UnitId = 3
-  Foe4: UnitId = 4
+  Foe3: MaybeUnit = 3
+  Foe4: MaybeUnit = 4
 
 proc newField(): World = newFight([Thump, Thump, Thump, Thump]).w
 
@@ -83,12 +83,12 @@ proc hide(w: var World; who, rest: UnitId) =
   let origin = Origin(unit: who, slot: Q, press: 7)
   w.lights.add Light(kind: Sputnik, owner: who, unit: who, r: 5)
   w.events.len = 0
-  w.tell Event(kind: HasCast, unit: int8(who), slot: Q, at: Point())
-  w.tell Event(kind: Attacked, unit: int8(who), other: int8(Player))
-  w.tell Event(kind: Healed, unit: int8(who), other: int8(who), amount: float32(who))
-  w.tell Event(kind: HitBlocked, unit: int8(Player), other: int8(who))
-  w.tell Event(kind: MoonHit, unit: int8(who), at: Point())
-  w.tell Event(kind: UnitHit, unit: int8(Player), other: int8(who), at: point(9, 1), amount: 10)
+  w.tell Event(kind: HasCast, unit: who, slot: Q, at: Point())
+  w.tell Event(kind: Attacked, unit: who, other: Player)
+  w.tell Event(kind: Healed, unit: who, other: who, amount: float32(who))
+  w.tell Event(kind: HitBlocked, unit: Player, other: who)
+  w.tell Event(kind: MoonHit, unit: who, at: Point())
+  w.tell Event(kind: UnitHit, unit: Player, other: who, at: point(9, 1), amount: 10)
   w.show ThumpFist, point(9, 1), by = who
   w.show ThumpLand, point(-9, 1), by = who
   w.wave Wave(kind: ThumpBass, origin: origin, p: point(9, 1), speed: 19, reach: 16)
@@ -114,8 +114,8 @@ proc testSnapshot() =
   check x.lights.len == 0 and y.lights.len == 0, "a light tells who hides"
   check x.events.len == 3, "the kick, the own hit and the far landing"
   for i in 0..<x.events.len:
-    check x.events.items[i].unit in {int8(Nobody), int8(Player)}, "a name is told"
-    check x.events.items[i].other == int8(Nobody), "a victim is told"
+    check x.events.items[i].unit in [Nobody, Player], "a name is told"
+    check x.events.items[i].other == Nobody, "a victim is told"
   check x.waves.len == 1, "the tour would tell where a hidden Thump walks"
 
   a.known[0].incl Foe3
@@ -123,7 +123,7 @@ proc testSnapshot() =
   check known.units[Foe3].isSeen and known.units[Foe3].hp == 300, "it is known"
   check known.lights.len == 1 and known.lights.items[0].p == point(9, 1), "with his light"
   check known.eyes.len == 1, "the other one is still eyes"
-  check known.waves.len == 2 and known.waves.items[0].by == int8(Foe3), "and so are his waves"
+  check known.waves.len == 2 and known.waves.items[0].by == Foe3, "and so are his waves"
   a.sight[0][Foe3] = Unseen
   a.known[0].excl Foe3
   a.units[Foe3].p = point(40, 0)
@@ -169,11 +169,11 @@ proc testCopy() =
   let foe = w.sees.units[FirstProp]
   check foe.isSeen and foe.isPaper and foe.kind == HeroUnit, "a hero to its foes"
   check foe.hero == Thump and foe.items == {Straw, Cardboard}, "dressed like its owner"
-  check foe.owner == int8(Nobody) and foe.hp == 700, "but its owner isn't told"
+  check foe.owner == Nobody and foe.hp == 700, "but its owner isn't told"
   var v = Views()
   v.take w, Foe3, 1
   check v.now.units[FirstProp].kind == PropUnit and not v.now.units[FirstProp].isPaper and
-    v.now.units[FirstProp].owner == int8(Foe3), "its own side sees the board"
+    v.now.units[FirstProp].owner == Foe3, "its own side sees the board"
 
 # Pictures
 
@@ -186,11 +186,11 @@ proc act(w: var World; tick, side: int) =
   w.events.len = 0
   if tick mod 20 == 0:
     let p = w.units[Rival].p
-    w.tell Event(kind: HasCast, unit: int8(Rival), slot: Q, at: w.units[Player].p, amount: 0.3)
+    w.tell Event(kind: HasCast, unit: Rival, slot: Q, at: w.units[Player].p, amount: 0.3)
     for fx in Fx:
       if fx != CoreImpact and (side == 0 or tick mod 40 == 0): w.show fx, p, by = Rival, dir = point(1, 0)
-    w.tell Event(kind: HitBlocked, unit: int8(Player + 1), other: int8(Rival))
-    w.tell Event(kind: Healed, unit: int8(Rival), other: int8(Rival), at: p, amount: 80)
+    w.tell Event(kind: HitBlocked, unit: Player + 1, other: Rival)
+    w.tell Event(kind: Healed, unit: Rival, other: Rival, at: p, amount: 80)
 
 proc testHiddenPicture() =
   # Not Mira: her image, which is in sight, mirrors her way.

@@ -29,7 +29,7 @@ type
   Stand* = object
     one, going: Showing
     hasOne: bool
-    place: UnitId             ## of `one` in the snapshot: 0 and 1 in turn, so that
+    place: range[0..1]        ## of `one` in the snapshot: 0 and 1 in turn, so that
                               ## whoever leaves keeps its body
     since: float32 = 9        ## the hero has been chosen
     left: float32 = 9         ## since `going` began to leave
@@ -193,7 +193,7 @@ proc fill*(s: var Stand; dt: float32; seen: var Snapshot) =
   if k >= 1: seen.put s.place, s.one, 0, standsAt(s.one.hero), face, 0
   else: seen.put s.place, s.one, 0, standsAt(s.one.hero), face, FallFrom * (1 - k * k * k), Falling
 
-proc point*(s: var Stand; mouse: Vec2; moved, onMenu: bool; room: Room): UnitId =
+proc point*(s: var Stand; mouse: Vec2; moved, onMenu: bool; room: Room): MaybeUnit =
   ## `mouse` is in points. The hero that it has just come over, or `Nobody`.
   result = Nobody
   if moved:
@@ -204,9 +204,10 @@ proc point*(s: var Stand; mouse: Vec2; moved, onMenu: bool; room: Room): UnitId 
     if isOver and not s.isOver and s.since >= FallFor: result = s.place
     s.isOver = isOver
 
-func gazer*(s: Stand): UnitId =
+func gazer*(s: Stand): MaybeUnit =
   ## Who follows the mouse with its eyes, or `Nobody`.
-  if s.still < GazeFor: s.place else: Nobody
+  result = Nobody
+  if s.still < GazeFor: result = s.place
 
 proc gaze*(s: Stand; eye: Eye): Vec3 = eye.at + eye.rayThrough(s.mouse.x, s.mouse.y) * GazeAway
   ## What it looks at.
@@ -248,7 +249,7 @@ proc look*(s: var Stand; dt: float32; high: float32; isCalm: bool; room: Room): 
 
 # The team
 
-proc openPodium*(s: var Stand; heroes: array[MaxHeroes, HeroKind]; me: UnitId; team: int8;
+proc openPodium*(s: var Stand; heroes: array[MaxHeroes, HeroKind]; me: MaybeUnit; team: int8;
     hasWon: bool) =
   ## The player in the middle, between the two friends.
   let first = if team == 1: MaxHeroes div 2 else: 0

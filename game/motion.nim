@@ -44,7 +44,7 @@ func isAffected*(w: World; affects: Affects; team: int8; u: UnitId): bool =
   ## `Allies` are only heroes.
   case affects
   of Enemies: w.canTouch(team, u)
-  of Allies: u < MaxHeroes and w.units[u].team == team and w.onField(u)
+  of Allies: u.isHero and w.units[u].team == team and w.onField(u)
   of Everyone:
     w.onField(u) and Untouchable notin w.units[u].flags and w.units[u].motion.kind != Tunnel
 
@@ -61,7 +61,7 @@ func reached*(w: World; p: Point; r: float32; team: int8; affects = Enemies): Bi
 
 func isInside(w: World; zone: Zone; u: UnitId): bool =
   let d = distance(zone.p, w.units[u].p)
-  let r: float32 = if u < MaxHeroes: 0.15 else: w.units[u].r * 0.6
+  let r: float32 = if u.isHero: 0.15 else: w.units[u].r * 0.6
   result = d < zone.r + r
   if result:
     case zone.shape
@@ -83,7 +83,7 @@ func inside*(w: World; zone: Zone): Bits =
         (zone.hitsAir or w.isLow(u)) and w.isInside(zone, u):
       result.incl u
 
-func nearest*(w: World; units: Bits; p: Point): UnitId =
+func nearest*(w: World; units: Bits; p: Point): MaybeUnit =
   ## `Nobody` when there are none.
   result = Nobody
   var best = Far
@@ -95,12 +95,12 @@ func nearest*(w: World; units: Bits; p: Point): UnitId =
 
 func seemsHero*(w: World; u: UnitId): bool =
   ## A hero, or what the enemy takes for one.
-  u < MaxHeroes or (u >= FirstProp and w.props.items[u - FirstProp].isDecoy)
+  u.isHero or (u >= FirstProp and w.props.items[u - FirstProp].isDecoy)
 
 func hopsOver*(w: World; u: UnitId): bool =
   ## Whether a wave on the floor passes under `u` right now. Mira's image does
   ## what she does: a prop with `Hop`.
-  if u < MaxHeroes:
+  if u.isHero:
     Air notin w.units[u].flags and
       (w.heroes[u].hopUntil > w.tick or w.heroes[u].clearUntil > w.tick)
   else: Hop in w.units[u].flags
@@ -109,7 +109,7 @@ func hopsOver*(w: World; u: UnitId): bool =
 
 func stops*(wall: Wall; team: int8): bool = wall.team == NoTeam or wall.team != team
 
-func stands*(w: World; i: int): bool =
+func stands*(w: World; i: WallId): bool =
   ## Whether the wall has grown and not gone yet.
   w.walls.place[i] == Used and w.tick >= w.walls.items[i].solidAt
 
@@ -317,7 +317,7 @@ proc teleport*(w: var World; u: UnitId; goal: Point) =
   w.units[u].h = 0
   w.units[u].prevH = 0
   w.units[u].motion = Motion()
-  w.events.add Event(kind: Teleported, unit: int8(u), at: spot)
+  w.events.add Event(kind: Teleported, unit: u, at: spot)
 
 proc carry*(w: var World; u: UnitId) =
   ## From now on the caller moves the unit, until `letGo`.
@@ -353,7 +353,7 @@ proc pushOut*(w: var World; u: UnitId) =
     for pass in 0..2:
       var hasMoved = false
       let some = near(p, r)
-      for n in some.first..some.last:
+      for n in some.first..<some.past:
         let i = nearSolid(n)
         if isHigh and i >= TallSolids: break
         let q = nearest(Solids.items[i], p)
@@ -405,10 +405,10 @@ proc walk*(w: var World; u: UnitId; way: Point; speed: float32) =
   elif length(w.units[u].v) < 0.02: w.units[u].v = Point()
   w.pushOut u
 
-func canWalk*(w: World; h: UnitId): bool =
+func canWalk*(w: World; h: HeroId): bool =
   w.units[h].flags * {Stun, Air, Root} == {} and not w.over
 
-func walkSpeed*(w: World; h: UnitId): float32 =
+func walkSpeed*(w: World; h: HeroId): float32 =
   ## A hero's speed on foot now, slower while they cast or strike.
   result = w.units[h].stats.speed
   if w.heroes[h].casting.slot != Basic:

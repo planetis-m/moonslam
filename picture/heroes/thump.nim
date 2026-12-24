@@ -73,7 +73,7 @@ func lookOf(wave: WaveSeen): WaveLook =
 
 proc rolls(fx: var Effects; wave: WaveSeen; look: WaveLook; ink: Ink; near, torn: float32) =
   let isFoe = fx.isFoe(wave.team)
-  let isMine = fx.isMine(UnitId(wave.by))
+  let isMine = fx.isMine(wave.by)
   let isGreat = wave.kind == ThumpTour
   let crest = wave.front + wave.thick / 2
   var k = near
@@ -112,7 +112,7 @@ proc thumpWave*(fx: var Effects; wave: WaveSeen; gone: float32) =
 proc thumpRipple*(fx: var Effects; shot: ShotSeen; gone: float32) =
   ## Q's wave once it bounces: three short beats.
   let isFoe = fx.isFoe(shot.team)
-  let isMine = fx.isMine(UnitId(shot.by))
+  let isMine = fx.isMine(shot.by)
   let ink = fx.sideInk(shot.team, shot.by)
   let p = offset(shot.p, shot.dir, -1.8)
   let half = arcsin(1.5'f32 / RippleFront)
@@ -141,7 +141,7 @@ proc thumpFlop*(fx: var Effects; zone: ZoneSeen; gone: float32) =
 
 proc thumpFist*(fx: var Effects; e: Event) =
   ## Left, right and, third, both.
-  let by = UnitId(e.unit)
+  let by = e.unit
   let voice = fx.voice(e.at, e.r, 0.3, by)
   let blow = (int(e.amount) - 1) mod 3
   if blow < 2:
@@ -156,7 +156,7 @@ proc thumpFist*(fx: var Effects; e: Event) =
     fx.throw voice, Throw(p: p, count: 5, color: Earth, size: 0.2, speed: 2.6)
 
 proc thumpLand*(fx: var Effects; e: Event) =
-  let by = UnitId(e.unit)
+  let by = e.unit
   let voice = fx.voice(e.at, 2, LandFor, by)
   fx.start Moment(kind: ThumpLand, by: by, team: fx.teamOf(by), voice: voice,
     p: e.at, r: e.r), LandFor
@@ -180,7 +180,7 @@ proc thumpLand*(fx: var Effects; m: Moment; age: float32) =
 
 proc thumpDunk*(fx: var Effects; e: Event) =
   ## He slams the moon away; two strokes follow it until it lands.
-  let by = UnitId(e.unit)
+  let by = e.unit
   let color = fx.ownerColor(by)
   let p = offset(e.at, e.dir, -2)
   let voice = fx.voice(p, 2.1, 0.3, by)
@@ -206,7 +206,7 @@ proc thumpDunk*(fx: var Effects; m: Moment; age: float32) =
 proc thumpCast*(fx: var Effects; e: Event) =
   ## He has pressed a key.
   if e.slot == R and Repeated notin e.marks:
-    fx.start Moment(kind: ThumpWindUp, by: UnitId(e.unit), amount: e.amount),
+    fx.start Moment(kind: ThumpWindUp, by: e.unit, amount: e.amount),
       e.amount + 0.3
 
 proc thumpWindUp*(fx: var Effects; m: Moment; age: float32) =

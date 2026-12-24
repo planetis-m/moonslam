@@ -389,9 +389,10 @@ proc tries(s: var Search; at: int; cost: float32) =
         if fits:
           # Digby's drill is on that shoulder
           let more = if s.hero == Digby and spot == ShoulderR: 2'f32 else: 0
+          let before = s.taken.len
           s.taken.add spot
           s.tries at + 1, cost + much + more
-          dec s.taken.len
+          s.taken.len = before
 
 proc spotsFor(hero: HeroKind; items: openArray[ItemKind]): List[MostWorn, Spot] =
   ## The places that suit the items best together. Empty when there is no room

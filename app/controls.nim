@@ -1,6 +1,8 @@
 ## Keys and mouse buttons as what they mean in the match. A press is kept until
 ## a tick has seen it, however short it was.
 
+{.feature: "staticContracts".}
+
 import std/math
 import kit/[input, types]
 import ../core/pools

@@ -118,7 +118,7 @@ func tripWorth(b: Bot; w: World; foe: UnitId): float32 =
 
 # Below
 
-func thinkBelow(b: var Bot; w: World; foe: UnitId; saves: bool) =
+func thinkBelow(b: var Bot; w: World; foe: MaybeUnit; saves: bool) =
   ## Comes up under somebody, or under the moon.
   let me = b.me
   if w.digby[me].dig == Down:
@@ -144,7 +144,7 @@ func wantsDrill(b: Bot; w: World; foe: UnitId; held: float32): bool =
   result = held > wait - 0.1 or far < 8 or aside < 1.4 or
     (b.skill > 0.6 and far < 20 and not b.isFree(w, w.units[foe].p))
 
-func dive(b: var Bot; w: World; foe: UnitId; grabs: bool) =
+func dive(b: var Bot; w: World; foe: MaybeUnit; grabs: bool) =
   let me = b.me
   let far = b.rivalFar(w)
   let life = w.share(me)

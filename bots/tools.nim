@@ -11,7 +11,7 @@ const
   RestsOver = ticks(0.25)     ## a cast that is nearly over doesn't count
   MoonFar = ticks(28)         ## by day R is back before the moon comes
 
-func rival*(b: Bot): UnitId = (if b.isAtPeace: Nobody else: b.foe)
+func rival*(b: Bot): MaybeUnit = (if b.isAtPeace: Nobody else: b.foe)
   ## May be a decoy, so ask `heroOf` for what only heroes have.
 
 func rivalFar*(b: Bot; w: World): float32 =
@@ -92,7 +92,7 @@ func missed(b: var Bot; w: World; slot: Slot; aim: Point): Point =
       result = aim + point(x, b.gauss * miss)
     of Myself: discard
 
-func pressAt(b: var Bot; w: World; slot: Slot; aim: Point; follows: UnitId) =
+func pressAt(b: var Bot; w: World; slot: Slot; aim: Point; follows: MaybeUnit) =
   if b.presses.len == MostPresses or b.hasPress(slot) or
       (b.isAtPeace and slot != Space and b.wouldHit(w, slot, aim)):
     return

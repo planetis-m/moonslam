@@ -229,7 +229,7 @@ func isThreat(fx: Effects; p: Point; near, far: float32): bool =
   result = fx.seen.moon.phase == Play and not fx.seen.moon.isHidden and (dist < near or
     (dist < far and comes > 3 and misses < comes * 0.6))
 
-func nearestFoe(fx: Effects; p: Point; team: int8): UnitId =
+func nearestFoe(fx: Effects; p: Point; team: int8): MaybeUnit =
   result = Nobody
   var least: float32 = 22
   for u in 0..<MaxHeroes:

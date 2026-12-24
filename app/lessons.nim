@@ -36,7 +36,7 @@ proc did(l: var Lessons; lesson: Lesson; times: int8 = 1) =
   if l.uses[lesson] >= Twice: l.learnt.incl lesson
   if l.lesson == lesson: l.lesson = Nothing
 
-proc hear*(l: var Lessons; events: List[MaxEvents, Event]; w: World; me: UnitId; now: float32) =
+proc hear*(l: var Lessons; events: List[MaxEvents, Event]; w: World; me: HeroId; now: float32) =
   ## After each tick.
   for i in 0..<events.len:
     let e = events.items[i]
@@ -102,7 +102,7 @@ func foeWithin(fx: Effects; team: int8; p: Point; far: float32): bool =
     if fx.heroAt(u) and fx.seen.units[u].team != team and within(fx.seen.units[u].p, p, far):
       return true
 
-proc isDue(l: Lessons; w: World; fx: Effects; me: UnitId; lesson: Lesson): bool =
+proc isDue(l: Lessons; w: World; fx: Effects; me: HeroId; lesson: Lesson): bool =
   let hero = fx.seen.units[me]
   let team = hero.team
   let moon = fx.seen.units[MoonPlace]
@@ -117,7 +117,7 @@ proc isDue(l: Lessons; w: World; fx: Effects; me: UnitId; lesson: Lesson): bool 
   let onShot = not onMoon and w.heroes[me].again[Slot.Space].again == HalleyJumpOff
   let isStuck = hero.flags * {Stun, Air} != {}
   let isDown = w.heroes[me].where == Ground
-  func isReady(w: World; me: UnitId; slot: Slot): bool {.nimcall.} =
+  func isReady(w: World; me: HeroId; slot: Slot): bool {.nimcall.} =
     w.heroes[me].readyAt[slot] <= w.tick
   case lesson
   of Nothing: result = false
@@ -154,7 +154,7 @@ proc isDue(l: Lessons; w: World; fx: Effects; me: UnitId; lesson: Lesson): bool 
           fx.foeWithin(team, hero.p, UltimateReach[hero.hero])
       else: result = false
 
-proc teach(l: var Lessons; w: World; fx: Effects; me: UnitId) =
+proc teach(l: var Lessons; w: World; fx: Effects; me: HeroId) =
   if w.heroes[me].input.walk != Stand: l.did Walk, Twice
   if l.lesson != Nothing:
     if fx.now - l.shownAt > ShowLeast: l.lastAt[l.lesson] = fx.now
@@ -169,7 +169,7 @@ proc teach(l: var Lessons; w: World; fx: Effects; me: UnitId) =
         l.shownAt = fx.now
         break
 
-proc update*(l: var Lessons; w: World; fx: Effects; me: UnitId; chapter: Chapter) =
+proc update*(l: var Lessons; w: World; fx: Effects; me: HeroId; chapter: Chapter) =
   ## Once a frame, for a player who is new.
   if w.over:
     l.todo = Nothing

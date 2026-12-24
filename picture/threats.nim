@@ -151,7 +151,7 @@ proc seeShot(fx: var Effects; shot: ShotSeen) =
       return
   fx.warnOf flying, key, key
 
-proc seeAim(fx: var Effects; u: UnitId) =
+proc seeAim(fx: var Effects; u: MaybeUnit) =
   ## Before a foe lets go.
   let aimed = fx.threats.aimed[u]
   if aimed.at <= 0: return

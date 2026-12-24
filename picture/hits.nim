@@ -33,7 +33,7 @@ proc hitPlace(fx: Effects; at: Vec3; size: float32; dir: Point; k: float32): Vec
 
 proc hitThing(fx: var Effects; e: Event; unit: UnitSeen; much: float32) =
   ## A blow on a building, the crab or something that heroes have put down.
-  let by = UnitId(e.unit)
+  let by = e.unit
   let isBuilding = unit.kind in {LighthouseUnit, CoreUnit}
   let isMine = fx.isMine(by)
   let r = case unit.kind
@@ -52,8 +52,8 @@ proc hitThing(fx: var Effects; e: Event; unit: UnitSeen; much: float32) =
       fx.throw voice, Throw(p: ground(at), count: 4, color: Earth, size: 0.22, speed: 3, up: 3)
 
 proc hitHero(fx: var Effects; e: Event; unit: UnitSeen; much: float32) =
-  let by = UnitId(e.unit)
-  let to = UnitId(e.other)
+  let by = e.unit
+  let to = e.other
   let color = fx.ownerColor(by)
   let size = if unit.isSeen: unit.size else: 1'f32
   let middle = e.at.at(unit.h + 1.15 * size)
@@ -87,8 +87,8 @@ proc hitHero(fx: var Effects; e: Event; unit: UnitSeen; much: float32) =
   if fx.isMine(to) and much > 0.3: fx.shake 0.1 + 0.3 * much
 
 proc unitHit(fx: var Effects; e: Event) =
-  let by = UnitId(e.unit)
-  let to = UnitId(e.other)
+  let by = e.unit
+  let to = e.other
   if not within(e.at, fx.focus, Seen): return
   # Whom the player has hit in the dark stays unknown.
   let unit = if to != Nobody: fx.seen.units[to] else: UnitSeen()
@@ -108,7 +108,7 @@ proc unitHit(fx: var Effects; e: Event) =
       {MiraSelf, ItemCardboard}: fx.hitThing e, unit, much
   else: fx.hitHero e, unit, much
 
-proc hitBlocked(fx: var Effects; to: UnitId) =
+proc hitBlocked(fx: var Effects; to: MaybeUnit) =
   if to != Nobody and fx.seen.units[to].isSeen and fx.now >= fx.hits.guardUntil[to]:
     fx.hits.guardUntil[to] = fx.now + 0.1
     let unit = fx.seen.units[to]
@@ -118,11 +118,11 @@ proc hitBlocked(fx: var Effects; to: UnitId) =
 
 proc healed(fx: var Effects; e: Event) =
   ## Small stars rise; more for much.
-  let to = UnitId(e.other)
+  let to = e.other
   if to == Nobody or to >= MaxHeroes or not within(e.at, fx.focus, Seen) or
       not fx.heroAt(to) or fx.now < fx.hits.mendUntil[to]: return
   fx.hits.mendUntil[to] = fx.now + 0.3
-  fx.spray fx.voice(e.at, 0.8, 0.4, UnitId(e.unit), to), Spray(kind: Star,
+  fx.spray fx.voice(e.at, 0.8, 0.4, e.unit, to), Spray(kind: Star,
     at: e.at.at(fx.seen.units[to].h + 0.3), count: min(9, 3 + int(e.amount / 20)), color: Mint,
     second: Color(0xD8FFE4FF'u32), size: 0.17, speed: 0.6, up: 4.4, radius: 0.85, life: 0.7)
 
@@ -130,8 +130,8 @@ proc healed(fx: var Effects; e: Event) =
 
 proc heroKilled(fx: var Effects; e: Event) =
   ## Knocked out into the sky, with a stroke behind them.
-  let killer = UnitId(e.unit)
-  let fallen = UnitId(e.other)
+  let killer = e.unit
+  let fallen = e.other
   if fallen == Nobody: return
   fx.hits.fellUntil[fallen] = fx.now + 0.3
   let unit = fx.seen.units[fallen]
@@ -172,10 +172,10 @@ proc dawnBroke(fx: var Effects) =
 
 proc hitsHear*(fx: var Effects; e: Event) =
   ## After each tick, for every event that isn't an effect, a shot or the moon's.
-  let by = UnitId(e.unit)
+  let by = e.unit
   case e.kind
   of UnitHit: fx.unitHit e
-  of HitBlocked: fx.hitBlocked UnitId(e.other)
+  of HitBlocked: fx.hitBlocked e.other
   of Healed: fx.healed e
   of HeroKilled: fx.heroKilled e
   of DawnBroke: fx.dawnBroke

@@ -1,6 +1,8 @@
 ## The sound of the program: the director for a match, and what the interface
 ## asks for. Without a sound card there is none.
 
+{.feature: "staticContracts".}
+
 import std/paths
 import ../core/[pools, screens]
 import ../sound/sounds

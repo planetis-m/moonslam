@@ -30,9 +30,9 @@ type
     unit: UnitSeen            ## as last seen
     c: Character
     wears: WornSet
-    target: UnitId = Nobody   ## whom it last attacked
+    target: MaybeUnit = Nobody   ## whom it last attacked
     chute: float32 = 1.5      ## how long its parachute last carried it
-    aimedAt: UnitId = Nobody  ## whom the double tap hits,
+    aimedAt: MaybeUnit = Nobody  ## whom the double tap hits,
     hasAim, hasThorns: bool
     aim, thorns: Vec3         ## or where; and the way of the thorns
     fade, sketch: float32
@@ -52,7 +52,7 @@ type
   Bodies* = object
     posed*: Posed             ## what to draw; see `figures`
     treads*: List[MaxUnits, Tread]
-    gazer*: UnitId = Nobody   ## who looks at `gaze`, whatever else there is
+    gazer*: MaybeUnit = Nobody   ## who looks at `gaze`, whatever else there is
     gaze*: Vec3
     isPosing*: bool           ## the heroes show themselves in a menu or on the podium
     joints: ItemParts
@@ -108,7 +108,7 @@ func stands(unit: UnitSeen): bool =
 
 # What the rig is told
 
-proc looksAround(e: var Actor; fx: Effects; unit: UnitSeen; u, target: UnitId) =
+proc looksAround(e: var Actor; fx: Effects; unit: UnitSeen; u, target: MaybeUnit) =
   ## What there is to look at.
   if target != Nobody and fx.seen.units[target].isSeen:
     e.hasTarget = true
@@ -138,10 +138,10 @@ proc partner(prop: UnitSeen; u: UnitId; isOwn: bool): Partner =
 proc findsOwn(e: var Actor; fx: Effects; unit: UnitSeen; u: UnitId) =
   ## The hero's own things out on the pitch.
   var most: float32 = 26
-  for i in FirstProp..<MaxUnits:
+  for i in FirstProp..MaxUnits - 1:
     let prop = fx.seen.units[i]
     if prop.isSeen and prop.kind == PropUnit:
-      let isOwn = u < MaxHeroes and UnitId(prop.owner) == u
+      let isOwn = u < MaxHeroes and prop.owner == u
       let far = distance(prop.p, unit.p)
       case prop.prop
       of DigbyBeam:
@@ -163,7 +163,7 @@ proc findsOwn(e: var Actor; fx: Effects; unit: UnitSeen; u: UnitId) =
   if unit.hero == Khep:
     for i in 0..<fx.seen.shots.len:
       let shot = fx.seen.shots.items[i]
-      if shot.kind == KhepBall and UnitId(shot.by) == u and shot.isHomeward and
+      if shot.kind == KhepBall and shot.by == u and shot.isHomeward and
           not e.returning.there:
         e.returning = Partner(there: true, id: i, at: shot.p.at(shot.h), face: shot.dir.at,
           r: shot.r, values: [shot.speed, 0'f32, 0'f32, 0'f32], own: true)
@@ -171,12 +171,12 @@ proc findsOwn(e: var Actor; fx: Effects; unit: UnitSeen; u: UnitId) =
     var n = 0
     for i in 0..<fx.seen.waves.len:
       let wave = fx.seen.waves.items[i]
-      if wave.kind == ThumpTour and wave.nth > 0 and UnitId(wave.by) == u and n < e.waves.len:
+      if wave.kind == ThumpTour and wave.nth > 0 and wave.by == u and n < e.waves.len:
         e.waves[n] = TourWave(n: int(wave.nth), speed: wave.speed,
           radius: if wave.wait > 0: -wave.wait * wave.speed else: wave.front)
         inc n
 
-proc actorOf(fx: Effects; unit: UnitSeen; u, target: UnitId): Actor =
+proc actorOf(fx: Effects; unit: UnitSeen; u: UnitId; target: MaybeUnit): Actor =
   result = Actor(dt: fx.dt, at: unit.p.at(unit.h), v: unit.v.at(unit.rise), face: unit.face.at,
     size: unit.size, act: Acts[unit.act], actT: if unit.isImage: unit.actAge else: unit.age,
     actDur: unit.actFor, where: unit.where, flags: unit.flags,
@@ -192,7 +192,7 @@ proc actorOf(fx: Effects; unit: UnitSeen; u, target: UnitId): Actor =
 
 # How it is drawn
 
-proc begin(b: Bodies; p: Player; unit: UnitSeen; u: UnitId) =
+proc begin(b: Bodies; p: Player; unit: UnitSeen; u: MaybeUnit) =
   ## Makes `p` this unit, as it appears.
   let hero = unit.hero
   let model = if unit.isPaper: b.stiff[hero] else: b.models[hero]
@@ -385,7 +385,7 @@ proc leave(b: var Bodies; fx: var Effects; u: UnitId) =
 
 proc trade(b: var Bodies; fx: Effects) =
   ## Mira may have changed places with her image.
-  for u in FirstProp..<MaxUnits:
+  for u in FirstProp..MaxUnits - 1:
     let image = b.players[u]
     if image != nil and fx.seen.units[u].isSeen and image.unit.isImage and image.unit.owner >= 0:
       let owner = b.players[image.unit.owner]
@@ -465,8 +465,8 @@ proc update*(b: var Bodies; fx: var Effects) =
 # News
 
 proc drill(b: var Bodies; fx: Effects; v: Snapshot; e: Event) =
-  let by = UnitId(e.unit)
-  let to = UnitId(e.other)
+  let by = e.unit
+  let to = e.other
   let p = if to != Nobody: b.players[to] else: nil
   if p != nil:
     var digger = e.at
@@ -494,7 +494,7 @@ proc unmask(b: var Bodies; fx: var Effects; e: Event) =
   ## A copy of cardboard is one, and falls.
   var i = b.props.boardAt(e.at)
   if i < 0:
-    for u in FirstProp..<MaxUnits:
+    for u in FirstProp..MaxUnits - 1:
       let p = b.players[u]
       if i < 0 and p != nil and p.unit.isPaper and not p.isGone and
           within(p.unit.p, e.at, 3):
@@ -525,7 +525,7 @@ func usedOf(fx: Fx): (bool, ItemKind) =
   else: (false, BigLunch)
 
 proc shown(b: var Bodies; fx: var Effects; v: Snapshot; e: Event) =
-  let by = UnitId(e.unit)
+  let by = e.unit
   let p = if by != Nobody: b.players[by] else: nil
   if by != Nobody and by < MaxHeroes:
     let (isUse, item) = usedOf(e.fx)
@@ -559,7 +559,7 @@ proc shown(b: var Bodies; fx: var Effects; v: Snapshot; e: Event) =
       p.thorns = e.dir.at
   else: discard
 
-proc flies(b: var Bodies; v: Snapshot; killer, fallen: UnitId) =
+proc flies(b: var Bodies; v: Snapshot; killer, fallen: MaybeUnit) =
   ## A copy of who is knocked out goes on with the body and flies off.
   let p = b.players[fallen]
   if p != nil and p.unit.where != Sky:
@@ -584,7 +584,7 @@ proc hear*(b: var Bodies; fx: var Effects; v: Views) =
   for i in 0..<v.now.events.len:
     let e = v.now.events.items[i]
     b.moon.hear v.now, e
-    let by = UnitId(e.unit)
+    let by = e.unit
     let p = if by != Nobody: b.players[by] else: nil
     case e.kind
     of FxShown: b.shown fx, v.now, e
@@ -592,12 +592,12 @@ proc hear*(b: var Bodies; fx: var Effects; v: Views) =
       if p != nil: p.c.performer.onCast(if Repeated in e.marks: Again[e.slot] else: Casts[e.slot])
     of Attacked:
       if p != nil:
-        p.target = UnitId(e.other)
+        p.target = e.other
         p.c.performer.onAttack
     of Hopped:
       if p != nil: p.c.performer.onHop
     of UnitHit:
-      if UnitId(e.other) == CrabPlace: b.haul.struck fx, e
+      if e.other == CrabPlace: b.haul.struck fx, e
       elif e.other >= 0:
         let struck = b.players[e.other]
         if struck != nil:
@@ -605,7 +605,7 @@ proc hear*(b: var Bodies; fx: var Effects; v: Views) =
             Shielded in e.marks
     of RopeTaken: b.haul.wonBy int(by)
     of HeroKilled:
-      b.flies v.now, by, UnitId(e.other)
+      b.flies v.now, by, e.other
       if p != nil: p.c.performer.onKill
       for helper in v.now.knockOuts[e.other].helpers:
         let friend = b.players[helper]

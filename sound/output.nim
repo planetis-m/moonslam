@@ -1,6 +1,8 @@
 ## The sound card: SDL asks for samples on a thread of its own and gets them from
 ## the mixer.
 
+{.feature: "staticContracts".}
+
 import std/atomics
 import kit/types
 import kit/ffi/[sdl_audio, sdl_core]

@@ -101,7 +101,7 @@ proc miraSelf*(fx: var Effects; prop: UnitSeen; gone: float32) =
   if prop.h > -0.4:
     let bold = if fx.isFoe(prop.team): 1.4'f32 else: 1.1'f32
     fx.mark Feet, prop.p, 1.3, point(0, 1), color, vec(1 - gone, bold, 0, 0)
-  let her = UnitId(prop.owner)
+  let her = prop.owner
   if fx.hasJustEnded(gone) and her != Nobody and fx.seen.units[her].isSeen and
       not fx.heroAt(her):
     let voice = fx.voice(prop.p, 1.6, 0.6, her)
@@ -137,15 +137,15 @@ proc miraShard*(fx: var Effects; shot: ShotSeen; gone: float32) =
 
 proc miraCast*(fx: var Effects; e: Event) =
   if e.slot == Q and Repeated notin e.marks:
-    fx.charge UnitId(e.unit), Charge(dur: e.amount, color: Pane, second: Pink)
+    fx.charge e.unit, Charge(dur: e.amount, color: Pane, second: Pink)
 
 # Cracks
 
 proc miraCrack*(fx: var Effects; e: Event) =
   ## Half a ring of splinters hangs on the target as long as the other half
   ## would shatter it.
-  let by = UnitId(e.unit)
-  let to = UnitId(e.other)
+  let by = e.unit
+  let to = e.other
   for i in 0..<fx.moments.len:
     if fx.moments.items[i].kind == MiraCrack and fx.moments.items[i].by == by and
         fx.moments.items[i].to == to and fx.moments.items[i].amount == e.amount:
@@ -162,8 +162,8 @@ proc miraCrack*(fx: var Effects; m: Moment; age: float32) =
 
 proc miraShatter*(fx: var Effects; e: Event) =
   ## Both halves meet: the splinters hang for a moment and burst apart.
-  let by = UnitId(e.unit)
-  let to = UnitId(e.other)
+  let by = e.unit
+  let to = e.other
   let voice = fx.voice(e.at, 1.7, 0.5, by, to)
   let color = fx.ownerColor(by)
   fx.stop MiraCrack, by, to
@@ -186,7 +186,7 @@ proc miraShatter*(fx: var Effects; m: Moment; age: float32) =
 func whirled(t: float32): float32 = 9 * t * (1 - 0.35 * min(1'f32, t / 0.7))
 
 proc miraSwap*(fx: var Effects; e: Event) =
-  let by = UnitId(e.unit)
+  let by = e.unit
   let voice = fx.voice(e.at, 1.5, 0.6, by)
   let arrives = int32(e.amount)
   fx.start Moment(kind: MiraSwap, by: by, team: fx.teamOf(by), nth: arrives,
@@ -221,7 +221,7 @@ proc miraSwap*(fx: var Effects; m: Moment; age: float32) =
 
 proc miraGlide*(fx: var Effects; e: Event) =
   ## The track of her skates.
-  let by = UnitId(e.unit)
+  let by = e.unit
   let long = max(1'f32, e.r)
   let voice = fx.voice(e.at, 1, GlideFor, by)
   let color = fx.ownerColor(by)
@@ -258,7 +258,7 @@ proc miraFlip*(fx: var Effects; zone: ZoneSeen; gone: float32) =
         color: color)
   elif fx.hasJustEnded(gone) and zone.wait < 0.04:
     fx.start Moment(kind: MiraTurn, team: zone.team,
-      voice: fx.voice(zone.p, zone.r, TurnFor, UnitId(zone.by)), p: zone.p, r: zone.r),
+      voice: fx.voice(zone.p, zone.r, TurnFor, zone.by), p: zone.p, r: zone.r),
       HoleGone + CloseFor
     fx.shake 0.12, zone.p
 

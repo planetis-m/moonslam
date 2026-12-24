@@ -23,7 +23,7 @@ func landingOn(w: World; u: UnitId): Point = w.placeSoon(u, LeapFor)
 
 # Waiting
 
-func bestPrey(b: Bot; w: World; strike: float32; isSharp: bool): UnitId =
+func bestPrey(b: Bot; w: World; strike: float32; isSharp: bool): MaybeUnit =
   ## Who is worth a leap from the shade, by distance, health and company.
   let me = b.me
   let pounce = w.slotDamage(Origin(unit: me, slot: Space))
@@ -94,7 +94,7 @@ func lurks(b: var Bot; w: World; s: Scene): bool =
 
 # SPACE
 
-func finds(b: Bot; w: World; reach, damage: float32; onlyMarked: bool): UnitId =
+func finds(b: Bot; w: World; reach, damage: float32; onlyMarked: bool): MaybeUnit =
   ## The nearest in reach that the leap fells, or whose mark gives it back.
   result = Nobody
   for i in 0..<b.foes.len:

@@ -70,7 +70,7 @@ proc stepCrab*(w: var World) =
 
 # Crowding
 
-func crowdPush(w: World; h: UnitId; crowd: Bits): Point =
+func crowdPush(w: World; h: HeroId; crowd: Bits): Point =
   ## How fast neighbours push a hero aside.
   let p = w.units[h].p
   let r = w.units[h].r
@@ -117,16 +117,16 @@ proc stepProps*(w: var World) =
 
 # Shots
 
-proc endShot*(w: var World; i: int; fate: ShotFate) =
+proc endShot*(w: var World; i: ShotId; fate: ShotFate) =
   if w.shots.place[i] in {New, Used}:
     w.stopShot i, fate
     w.shotEnds i, fate
 
-func canStrike(w: World; i: int; u: UnitId): bool =
+func canStrike(w: World; i: ShotId; u: UnitId): bool =
   ## An enemy, or a friend for the shots that meet friends.
   if u in w.shots.items[i].hits: return false
   if w.units[u].team == w.shots.items[i].team:
-    return meetsFriends(w.shots.items[i].kind) and u < MaxHeroes and
+    return meetsFriends(w.shots.items[i].kind) and u.isHero and
       u != w.shots.items[i].origin.unit and w.onField(u)
   let homing = w.shots.items[i].homing
   result = w.canTouch(w.shots.items[i].team, u) and
@@ -136,7 +136,7 @@ func canStrike(w: World; i: int; u: UnitId): bool =
   if result and w.shots.items[i].under and u >= FirstProp:
     result = w.props.items[u - FirstProp].isDecoy
 
-proc strikeUnit(w: var World; i: int; u: UnitId) =
+proc strikeUnit(w: var World; i: ShotId; u: UnitId) =
   let isMoon = u == MoonPlace
   var lands = true
   if (isMoon and not w.shots.items[i].under) or (not isMoon and w.shots.items[i].damage > 0):
@@ -152,14 +152,14 @@ proc strikeUnit(w: var World; i: int; u: UnitId) =
       not (w.shots.items[i].banks and (isMoon or u == CrabPlace)):
     w.endShot i, Struck
 
-proc sendHome(w: var World; i: int; u: UnitId) =
+proc sendHome(w: var World; i: ShotId; u: UnitId) =
   if Reflect notin w.units[u].flags:
-    w.rest u, Sender
+    w.rest asHero(u), Sender
     w.show ItemSender, w.units[u].p, by = u
   w.sendBack i, u
   if w.shots.items[i].turns > MostTurns: w.endShot i, Gone
 
-proc sweepHits(w: var World; i: int; start, dir: Point; far: float32) =
+proc sweepHits(w: var World; i: ShotId; start, dir: Point; far: float32) =
   ## Hits everything along the way just flown, nearest first.
   var tried = Bits(0)
   while w.shots.place[i] == Used:
@@ -188,7 +188,7 @@ proc sweepHits(w: var World; i: int; start, dir: Point; far: float32) =
       w.shots.items[i].hits.incl next
       w.strikeUnit i, next
 
-proc bounceShot(w: var World; i: int; wall: RayHit) =
+proc bounceShot(w: var World; i: ShotId; wall: RayHit) =
   inc w.shots.items[i].bounces
   if w.shots.items[i].bounces > w.shots.items[i].mostBounces:
     w.endShot i, Gone
@@ -198,13 +198,13 @@ proc bounceShot(w: var World; i: int; wall: RayHit) =
   else: w.shots.items[i].hits.excl MoonPlace
   w.shots.items[i].corners.add w.shots.items[i].p
   w.shots.items[i].dir = reflected(w.shots.items[i].dir, wall.normal)
-  w.tell Event(kind: ShotBounced, unit: int8(w.shots.items[i].origin.unit),
-    other: (if wall.onSolid: int8(wall.solid.owner) else: -1'i8), shot: w.shots.handle(i),
+  w.tell Event(kind: ShotBounced, unit: w.shots.items[i].origin.unit,
+    other: (if wall.onSolid: wall.solid.owner else: Nobody), shot: w.shots.handle(i),
     at: w.shots.items[i].p, dir: w.shots.items[i].dir,
     count: int16(w.shots.items[i].bounces))
   w.shotBounces i
 
-proc flyShot(w: var World; i: int; dist: float32) =
+proc flyShot(w: var World; i: ShotId; dist: float32) =
   var left = dist
   for n in 0..<BouncesATick:
     if left <= 0.0001: return
@@ -236,7 +236,7 @@ proc flyShot(w: var World; i: int; dist: float32) =
       w.bounceShot i, wall
       if w.shots.place[i] != Used: return
 
-proc steer(w: var World; i: int) =
+proc steer(w: var World; i: ShotId) =
   ## Toward the target, while it can be hit.
   let u = w.shots.items[i].homing
   if u != Nobody:
@@ -247,7 +247,8 @@ proc steer(w: var World; i: int) =
       w.shots.items[i].range = min(w.shots.items[i].range, w.shots.items[i].flown + LostRange)
 
 proc stepShots*(w: var World) =
-  for i in 0..<w.shots.top:
+  let top = w.shots.top
+  for i in 0..<top:
     if w.shots.place[i] == Used:
       if w.shots.items[i].flown == 0: w.shotStarts i
       if w.shots.place[i] == Used:
@@ -295,7 +296,7 @@ proc followShot(w: var World; i: int) =
     if w.tracks.items[i].head > 0.6: w.tracks.items[i].dir = direction(start, p)
     if not w.shots.has(shot): w.tracks.items[i].shot = Handle()
 
-proc followUnit(w: var World; i: int) =
+proc followUnit(w: var World; i: TrackId) =
   let u = w.tracks.items[i].unit
   if w.units[u].alive and w.units[u].motion.kind notin {MotionKind.Free, Carried}:
     w.tracks.items[i].head = distance(w.tracks.items[i].p, w.units[u].p)
@@ -308,13 +309,14 @@ func standOn(w: World; track: Track): Bits =
   for u in 0..w.lastUnit:
     if w.units[u].alive and w.isAffected(track.affects, track.team, u) and w.isLow(u):
       let at = relative(track.p, track.dir, w.units[u].p)
-      let r: float32 = if u < MaxHeroes: 0.2 else: w.units[u].r * 0.5
+      let r: float32 = if u.isHero: 0.2 else: w.units[u].r * 0.5
       if abs(at.side) < track.half + r and at.along >= track.tail and
           at.along <= track.head:
         result.incl u
 
 proc stepTracks*(w: var World) =
-  for i in 0..<w.tracks.top:
+  let top = w.tracks.top
+  for i in 0..<top:
     if w.tracks.place[i] == Used:
       if w.tracks.items[i].shot != Handle(): w.followShot i
       elif w.tracks.items[i].unit != Nobody: w.followUnit i
@@ -339,7 +341,8 @@ func reaches(w: World; wave: Wave; u: UnitId; before: float32): bool =
       wave.half + arcsin(min(1'f32, r / far))
 
 proc stepWaves*(w: var World) =
-  for i in 0..<w.waves.top:
+  let top = w.waves.top
+  for i in 0..<top:
     if w.waves.place[i] == Used and w.tick > w.waves.items[i].startAt:
       let before = w.waves.items[i].front
       let reach = w.waves.items[i].reach
@@ -351,15 +354,16 @@ proc stepWaves*(w: var World) =
             w.isLow(u) and w.reaches(w.waves.items[i], u, before):
           w.waves.items[i].hits.incl u
           if w.hopsOver(u):
-            w.tell Event(kind: WaveCleared, unit: int8(u), at: w.units[u].p,
-              other: int8(w.waves.items[i].origin.unit))
+            w.tell Event(kind: WaveCleared, unit: u, at: w.units[u].p,
+              other: w.waves.items[i].origin.unit)
           else: w.waveHits i, u
       if w.waves.items[i].front >= reach: w.waves.place[i] = Done
 
 # Zones
 
 proc stepZones*(w: var World) =
-  for i in 0..<w.zones.top:
+  let top = w.zones.top
+  for i in 0..<top:
     if w.zones.place[i] == Used:
       let u = w.zones.items[i].follows
       if u != Nobody and w.units[u].alive: w.zones.items[i].p = w.units[u].p

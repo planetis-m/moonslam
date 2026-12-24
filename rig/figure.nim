@@ -30,7 +30,7 @@ type
 
   ChainShape* = object
     first*, on*: Bone
-    links*: int
+    links*: range[1..15]
     at*, dir*: Vec3
     length*: float32
     curl*: float32

@@ -26,7 +26,7 @@ type
 
   Follow* = object
     camera*: Camera           ## its `zoom`, `reduceMotion` and `keepTop` are settings
-    watched*: UnitId = Nobody ## for a spectator: whom to follow, or where most happens
+    watched*: MaybeUnit = Nobody ## for a spectator: whom to follow, or where most happens
     wide*: float32 = 0.3      ## how far off a spectator's tour is, 0 to 1
     shakes*: bool = true      ## the player's setting
     aim*: Point               ## the ground under the cursor

@@ -112,7 +112,7 @@ proc main() {.raises.} =
     elif paramStr(i) == "won": hasWon = true
     elif paramStr(i).startsWith("high="): high = numberOf(paramStr(i).substr(5))
     else: foeAt = placeOf(paramStr(i))
-  let caster: UnitId = if isMine: 0 else: 3
+  let caster: MaybeUnit = if isMine: 0 else: 3
   var w = newWorld(5)
   w.isSandbox = not hasDay
   w.enter caster, hero, (if isMine: 0'i8 else: 1'i8), heroAt

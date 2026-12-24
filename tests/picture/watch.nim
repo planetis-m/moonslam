@@ -6,9 +6,9 @@ import ../../game/[defs, moon, spawn, state, step, turn]
 import ../../picture/[buildings, draw, effects, follow, seen]
 
 const
-  Player*: UnitId = 0
-  Rival*: UnitId = 3
-  Seats*: array[4, UnitId] = [0, 1, 3, 4]
+  Player*: HeroId = 0
+  Rival*: HeroId = 3
+  Seats*: array[4, HeroId] = [0, 1, 3, 4]
 
 type Fight* = ref object ## Megabytes, too much for the stack
   w*: World
@@ -17,7 +17,7 @@ type Fight* = ref object ## Megabytes, too much for the stack
   buildings*: Buildings
   follow*: Follow
   now*: float32
-  me*: UnitId = Player           ## Nobody for a spectator
+  me*: MaybeUnit = Player           ## Nobody for a spectator
 
 proc watch*(w: World): Fight =
   result = Fight(w: w, follow: newFollow(0, 16'f32 / 9))

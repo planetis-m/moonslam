@@ -37,7 +37,7 @@ func add(sum: var Mods; mods: Mods) =
   sum.size += mods.size
   sum.space += mods.space
 
-func itemMods(w: World; h: UnitId): Mods =
+func itemMods(w: World; h: HeroId): Mods =
   ## From `Items`, and what the straw and the skates add now.
   result = Mods()
   for i in 0..<w.heroes[h].items.len: result.add Items[w.heroes[h].items.items[i]].mods
@@ -51,20 +51,20 @@ func isShaded*(w: World; u: UnitId): bool =
   ## Where Nox and a cardboard Nox hide.
   InLight notin w.units[u].flags and (w.units[u].isDark or w.units[u].grass >= 0)
 
-func khepMods(w: World; h: UnitId): Mods =
+func khepMods(w: World; h: HeroId): Mods =
   let size = float32(w.khep[h].size)
   result = Mods(range: 0.3 * size, armor: 7 * size)
 
-func noxMods(w: World; h: UnitId): Mods =
+func noxMods(w: World; h: HeroId): Mods =
   if w.isShaded(h): Mods(speed: ShadeSpeed) else: Mods()
 
-func heroMods(w: World; h: UnitId): Mods =
+func heroMods(w: World; h: HeroId): Mods =
   case w.heroes[h].kind
   of Khep: w.khepMods h
   of Nox: w.noxMods h
   of Halley, Thump, Moss, Digby, Laika, Mira, Newt: Mods()
 
-proc restat*(w: var World; h: UnitId) =
+proc restat*(w: var World; h: HeroId) =
   ## Works out `stats` from the hero, items, buffs and the above. Of several
   ## slows only the strongest counts. More health comes filled.
   let kind = w.heroes[h].kind
@@ -90,42 +90,41 @@ proc restat*(w: var World; h: UnitId) =
 
 # Hits. `combat.hurt` asks before a hit counts.
 
-func isReady*(w: World; h: UnitId; item: ItemKind): bool =
+func isReady*(w: World; h: HeroId; item: ItemKind): bool =
   ## Whether the hero has it, and it has rested.
   item in w.heroes[h].has and w.tick >= w.heroes[h].itemState.readyAt[item]
 
-func itemsBeforeHit*(w: World; hit: var Hit) =
+func itemsBeforeHit*(w: World; h: HeroId; hit: var Hit) =
   ## Not for `secondary` ones.
-  if Superball in w.heroes[hit.origin.unit].has and w.shots.has(hit.shot):
+  if Superball in w.heroes[h].has and w.shots.has(hit.shot):
     let i = hit.shot.index
     if w.shots.items[i].banks:
       hit.bonus += SuperballMore * float32(min(SuperballBounces, w.shots.items[i].bounces))
 
-func jabBonus*(w: World; h, u: UnitId): float32 =
+func jabBonus*(w: World; h: HeroId; u: MaybeUnit): float32 =
   ## For Digby's attacks in a row on the hero `u`.
-  if u < MaxHeroes and w.tick - w.digby[h].jabbedAt[u] <= JabKeepFor:
+  if u.isHero and w.tick - w.digby[h].jabbedAt[u] <= JabKeepFor:
     min(JabMost, float32(w.digby[h].jabs[u]) * JabMore)
   else: 0
 
-func digbyBeforeHit(w: World; hit: var Hit) =
-  if hit.kind == Basic: hit.bonus += w.jabBonus(hit.origin.unit, hit.target)
+func digbyBeforeHit(w: World; h: HeroId; hit: var Hit) =
+  if hit.kind == Basic: hit.bonus += w.jabBonus(h, hit.target)
 
-func khepBeforeHit(w: World; hit: var Hit) =
-  if hit.kind == Basic: hit.bonus += 0.12 * float32(w.khep[hit.origin.unit].size)
+func khepBeforeHit(w: World; h: HeroId; hit: var Hit) =
+  if hit.kind == Basic: hit.bonus += 0.12 * float32(w.khep[h].size)
 
-func noxBeforeHit(w: World; hit: var Hit) =
+func noxBeforeHit(w: World; h: HeroId; hit: var Hit) =
   ## All her hits of the tick in which the first comes out of the shade.
-  let h = hit.origin.unit
-  if hit.target < MaxHeroes and not hit.isDot and
+  if hit.target.isHero and not hit.isDot and
       (w.tick < w.nox[h].ambushUntil or w.tick == w.nox[h].struckAt):
     hit.bonus += AmbushMore
 
-func heroBeforeHit*(w: World; hit: var Hit) =
+func heroBeforeHit*(w: World; h: HeroId; hit: var Hit) =
   ## The dealer's own bonus. Not for `secondary` ones.
-  case w.heroes[hit.origin.unit].kind
-  of Digby: w.digbyBeforeHit hit
-  of Khep: w.khepBeforeHit hit
-  of Nox: w.noxBeforeHit hit
+  case w.heroes[h].kind
+  of Digby: w.digbyBeforeHit h, hit
+  of Khep: w.khepBeforeHit h, hit
+  of Nox: w.noxBeforeHit h, hit
   of Halley, Thump, Moss, Laika, Mira, Newt: discard
 
 proc miraTakes*(m: var MiraState; hit: var Hit; tick: int32) =
@@ -147,20 +146,20 @@ proc miraTakes*(m: var MiraState; hit: var Hit; tick: int32) =
   m.tabs.items[at].until = tick + (if hit.origin.slot == Basic: ticks(0.3) else: ticks(6))
   hit.damage = max(m.tabs.items[at].own, m.tabs.items[at].passed) - before
 
-func isShutOut*(w: World; h: UnitId; origin: Origin): bool =
+func isShutOut*(w: World; h: HeroId; origin: Origin): bool =
   ## Whether the umbrella blocks this press, or has already.
   let blocked = w.heroes[h].itemState.blockedPress
   result = (blocked != 0 and blocked == origin.press) or w.isReady(h, Umbrella)
 
 func sendsBack*(w: World; u: UnitId): bool =
   ## Whether a shot that meets `u` flies back.
-  Reflect in w.units[u].flags or (u < MaxHeroes and w.isReady(u, Sender))
+  Reflect in w.units[u].flags or (u.isHero and w.isReady(u, Sender))
 
-func opensParachute*(w: World; h: UnitId): bool = w.isReady(h, Parachute)
+func opensParachute*(w: World; h: HeroId): bool = w.isReady(h, Parachute)
 
 # Sight
 
-func lampShows*(w: World; h, u: UnitId): bool =
+func lampShows*(w: World; h: HeroId; u: UnitId): bool =
   ## Whether `h` is a Digby whose lamp shines on `u`.
   result = w.heroes[h].kind == Digby and w.onField(h) and w.units[h].h > -0.3 and
     w.units[h].flags * {Under, Invisible} == {} and

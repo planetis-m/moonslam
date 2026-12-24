@@ -1,6 +1,8 @@
 ## What a circle or a shot meets in the stadium, and the ways around its walls.
 ## What heroes build and the moon come on top, in `motion`.
 
+{.feature: "staticContracts".}
+
 import std/math
 import ../core/[points, pools, stadium]
 import defs
@@ -48,11 +50,14 @@ const
   MapH = 61
   Cells = MapW * MapH
 
-func cellPoint(i: int): Point = point(float32(i mod MapW - 54), float32(i div MapW - 30))
+type Cell = range[0..Cells - 1]
 
-func cellAt(p: Point): int =
+func cellPoint(i: Cell): Point = point(float32(i mod MapW - 54), float32(i div MapW - 30))
+
+func cellAt(p: Point): Cell =
   let x = clamp(int(p.x + 54.5), 0, MapW - 1)
   let z = clamp(int(p.z + 30.5), 0, MapH - 1)
+  {.assume: 0 <= x and x < MapW and 0 <= z and z < MapH.}  # clamped
   result = z * MapW + x
 
 # Which solids are near, so that nobody has to ask them all
@@ -60,17 +65,20 @@ func cellAt(p: Point): int =
 const
   NearFor: float32 = 3        ## the largest circle that the lists are made for
   HalfCell: float32 = 0.72    ## from the middle of a cell to its corners
+  NearItems = 24000
 
 type
+  SolidId* = range[0'i8..47'i8] ## a place in `Solids`
+
   NearMap = object
     ## Of cell `i` the solids `items[first[i]..<first[i + 1]]`, low ones last.
     ## After the last cell there is a list of all.
-    first: array[Cells + 2, int32]
-    items: List[24000, int8]
+    first: array[Cells + 2, range[0'i32..NearItems.int32]]
+    items: List[NearItems, SolidId]
 
   Near* = object
-    ## Places in `nearSolid`.
-    first*, last*: int
+    ## The places `first..<past` in `nearSolid`.
+    first*, past*: range[0..NearItems]
 
 func nearest*(solid: Solid; p: Point): Point =
   ## The point of its middle line that is closest to `p`.
@@ -83,18 +91,18 @@ proc mapNear(): NearMap =
     for i in 0..<Solids.len:
       if c == Cells or within(nearest(Solids.items[i], cellPoint(c)), cellPoint(c),
           Solids.items[i].r + NearFor + HalfCell):
-        result.items.add int8(i)
+        result.items.add SolidId(i)
   result.first[Cells + 1] = int32(result.items.len)
 
 let TheNear: NearMap = mapNear()
 
 func near*(p: Point; r: float32): Near =
   ## The solids that a circle at `p` may touch, and some more.
-  let c = if r <= NearFor: cellAt(p) else: Cells
-  result = Near(first: int(TheNear.first[c]), last: int(TheNear.first[c + 1]) - 1)
+  var c: range[0..Cells] = Cells
+  if r <= NearFor: c = cellAt(p)
+  result = Near(first: int(TheNear.first[c]), past: int(TheNear.first[c + 1]))
 
-func nearSolid*(i: int): int = int(TheNear.items.items[i])
-  ## A place in `Solids`.
+func nearSolid*(i: range[0..NearItems - 1]): SolidId = TheNear.items.items[i]
 
 # Rays and room
 
@@ -157,7 +165,7 @@ func firstHit*(p, dir: Point; far, r: float32): RayHit =
       result.hit = true
       result.d = d
       result.normal = TheArena.edges[i].normal
-  var struck = -1
+  var struck: range[-1..47] = -1
   for i in 0..<TallSolids:
     # Most are nowhere near the way.
     let middle = Solids.items[i].middle
@@ -206,7 +214,7 @@ func hasRoom*(p: Point; r: float32; overCover = false): bool =
   result = insideBy(p) >= r
   if result:
     let some = near(p, r)
-    for n in some.first..some.last:
+    for n in some.first..<some.past:
       let i = nearSolid(n)
       if overCover and i >= TallSolids: break
       let away = p - nearest(Solids.items[i], p)
@@ -219,7 +227,7 @@ func grassAt*(p: Point): int8 =
   for i in 0..<10:
     if within(TheArena.grass[i].p, p, TheArena.grass[i].r): return int8(i)
 
-func canArrive*(p: Point; team: int8): bool =
+func canArrive*(p: Point; team: int8): bool {.requires: 0 <= team and team <= 1.} =
   ## Nobody lands or comes out of a hole close to the enemy's core.
   not within(Cores[1 - team], p, LandingFromCore)
 
@@ -263,15 +271,15 @@ type
   Steps = array[Cells, float32]
   Ways = array[Cells, Point] ## zero where the straight way will do
 
-func isGoal(p: Point; goal: int8): bool =
+func isGoal(p: Point; goal: range[0'i8..2'i8]): bool =
   ## The cores, or for `NoTeam` the strip along the middle.
   if goal == NoTeam: abs(p.z) <= 4.5
   else: within(p, Cores[goal], CoreRadius + MoonRadius + 1.5)
 
-proc countSteps(goal: int8): Steps =
+proc countSteps(goal: range[0'i8..2'i8]): Steps =
   result = default(Steps)
   var open = default(array[Cells, bool])
-  var front: seq[int] = @[]
+  var front: seq[Cell] = @[]
   for i in 0..<Cells:
     open[i] = hasRoom(cellPoint(i), MoonRadius * 0.9, true)
     result[i] = Unreached
@@ -280,7 +288,7 @@ proc countSteps(goal: int8): Steps =
       result[i] = 0
       front.add i
   while front.len > 0:
-    var next: seq[int] = @[]
+    var next: seq[Cell] = @[]
     for i in 0..<front.len:
       let c = front[i]
       for dz in -1..1:
@@ -295,7 +303,7 @@ proc countSteps(goal: int8): Steps =
               next.add n
     front = next
 
-func downhill(steps: Steps; cell: int): Point =
+func downhill(steps: Steps; cell: Cell): Point =
   ## The way to fewer steps: the mean of all that lead there within two cells,
   ## and the best of them. Zero when none does.
   let cx = cell mod MapW
@@ -311,8 +319,10 @@ func downhill(steps: Steps; cell: int): Point =
       if x >= 0 and z >= 0 and x < MapW and z < MapH and (dx != 0 or dz != 0):
         let there = steps[z * MapW + x]
         # A cell two away counts only when the one between is open.
-        let isBarred = here < 1000 and
-          steps[(cz + dz div 2) * MapW + cx + dx div 2] == Unreached
+        let mx = cx + dx div 2
+        let mz = cz + dz div 2
+        {.assume: 0 <= mx and mx < MapW and 0 <= mz and mz < MapH.}  # between two that are
+        let isBarred = here < 1000 and steps[mz * MapW + mx] == Unreached
         if there < here and not isBarred:
           let way = point(float32(dx), float32(dz))
           let pull = (here - there) / way.length
@@ -323,7 +333,7 @@ func downhill(steps: Steps; cell: int): Point =
   sum += best * 4
   result = normalized(sum, Point())
 
-proc mapWays(goal: int8): Ways =
+proc mapWays(goal: range[0'i8..2'i8]): Ways =
   result = default(Ways)
   let steps = countSteps(goal)
   for i in 0..<Cells:
@@ -356,6 +366,6 @@ func towardMiddle*(p: Point): Point =
     result = MiddleWays[cellAt(p)]
     if result == Point(): result = point(0, if p.z > 0: -1'f32 else: 1'f32)
 
-func towardCore*(p: Point; team: int8): Point =
+func towardCore*(p: Point; team: int8): Point {.requires: 0 <= team and team <= 1.} =
   result = CoreWays[team][cellAt(p)]
   if result == Point(): result = direction(p, Cores[team])

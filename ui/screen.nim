@@ -1,6 +1,8 @@
 ## The whole interface: reads one `Scene` and draws it into the renderer's flat
 ## layer, and answers what the player has asked for.
 
+{.feature: "staticContracts".}
+
 import std/paths
 import kit/[input, types]
 import ../core/screens

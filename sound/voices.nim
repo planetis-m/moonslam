@@ -300,7 +300,7 @@ func floorOf(v: Voices; name: SoundName; by: int; yours: bool): float64 =
   elif by == Nobody: LeastWorld
   else: Least - 4
 
-func room*(v: var Voices; name: SoundName; loud: float64; by = Nobody; yours = false;
+func room*(v: var Voices; name: SoundName; loud: float64; by: int = Nobody; yours = false;
     delay = 0.0): bool =
   ## Whether a sound of `loud` dB is worth playing. Sounds of others are thinned
   ## out.
@@ -434,7 +434,7 @@ proc play*(v: var Voices; name: SoundName; o = PlayOptions()): VoiceId {.discard
     else: v.recent[name][mine] = Recent(at: at, count: 1)
     if not crowded: result = v.start(name, v.nextTake(name), vol, at, h, o)
 
-proc cut*(v: var Voices; names: set[SoundName]; ease = 0.08; by = Nobody; within = Inf) =
+proc cut*(v: var Voices; names: set[SoundName]; ease = 0.08; by: int = Nobody; within = Inf) =
   ## Hushes all sounds of `names`; with `by` only those of one unit, with
   ## `within` those that started less than so many seconds ago.
   for i in 0 ..< Channels:

@@ -169,6 +169,16 @@ const
   SlopeStill*: float32 = 0.4
 
 type
+  HeroId* = range[0..MaxHeroes - 1] ## the `UnitId` of a hero
+
+  # Places in the pools of `World`
+  PropId* = range[0..MaxProps - 1]
+  ShotId* = range[0..MaxShots - 1]
+  ZoneId* = range[0..MaxZones - 1]
+  WaveId* = range[0..MaxWaves - 1]
+  WallId* = range[0..MaxWalls - 1]
+  TrackId* = range[0..MaxTracks - 1]
+
   CardKind* {.pure.} = enum
     Attack, Guard, Trick
 
@@ -475,3 +485,14 @@ const
           windup: ticks(0.2), recover: ticks(0.2), aiming: Circle, range: 12, radius: 7,
           later: ticks(1.1))],
       build: [Soup, Glove, Backfire, Umbrella])]
+
+template isHero*(u: MaybeUnit): bool = u >= 0 and u < MaxHeroes
+
+func asUnit*(u: int): UnitId {.requires: 0 <= u and u < MaxUnits.} = u
+  ## For what is somebody for certain.
+
+func asProp*(u: UnitId): PropId {.requires: FirstProp <= u.} = u - FirstProp
+  ## The place of a prop in its pool.
+
+func asHero*(owner: MaybeUnit): HeroId {.requires: 0 <= owner and owner < MaxHeroes.} = owner
+  ## For what only heroes own.

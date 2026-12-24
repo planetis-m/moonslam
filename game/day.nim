@@ -26,7 +26,7 @@ proc enterPhase(w: var World; phase: MoonPhase; time: int32) =
   w.moon.until = w.tick + time
   w.units[MoonPlace].alive = phase == Play
   w.tell Event(kind: MoonTurned, count: int16(ord(phase)), at: w.units[MoonPlace].p,
-    unit: int8(w.moon.by))
+    unit: w.moon.by)
 
 proc dropMoon(w: var World) =
   ## It starts falling now.
@@ -55,7 +55,7 @@ proc landAt(w: var World; tick: int32) =
 
 # The harm it does
 
-proc crush(w: var World; by, h: UnitId; damage: float32) =
+proc crush(w: var World; by: MaybeUnit; h: HeroId; damage: float32) =
   w.hurt Hit(origin: Origin(unit: by), target: h, kind: Arena, cause: ByMoon,
     damage: damage, secondary: true, comesFrom: w.units[MoonPlace].p)
 
@@ -76,7 +76,7 @@ proc moonLands(w: var World; isFirst: bool) =
           within(p, w.units[h].p, MoonRadius + r):
         w.leap h, offset(p, away, MoonRadius + r + 0.4), ticks(0.3), 1.1
 
-proc slipOver(w: var World; h: UnitId; back: Point) =
+proc slipOver(w: var World; h: HeroId; back: Point) =
   ## Someone with no room left ahead of the moon goes over it.
   let p = w.units[MoonPlace].p
   let near = MoonBody + w.units[h].r
@@ -86,7 +86,7 @@ proc slipOver(w: var World; h: UnitId; back: Point) =
     let ahead = offset(p, direction(p, w.units[h].p, -back), near + 0.02)
     if not w.hasRoom(ahead, w.units[h].r * 0.97, w.units[h].team, {TheMoon}):
       w.leap h, offset(p, back, near + 1.5), SlipFor, SlipPeak
-      w.tell Event(kind: Squeezed, unit: int8(h), at: w.units[h].p)
+      w.tell Event(kind: Squeezed, unit: h, at: w.units[h].p)
 
 proc runOver(w: var World; speed: float32) =
   ## A moon that rolls at a hero's own core hurts them, unless they push it.
@@ -107,7 +107,7 @@ proc runOver(w: var World; speed: float32) =
 
 # The slam
 
-func slamHelpers(w: World; by: UnitId): Bits =
+func slamHelpers(w: World; by: HeroId): Bits =
   ## Whoever has brought it a good part of the way.
   result = Bits(0)
   let team = w.units[by].team
@@ -126,7 +126,7 @@ proc slam(w: var World; team: int8) =
   let p = w.units[MoonPlace].p
   let isOwn = w.isOwnGoal(team)
   let by = if isOwn: Nobody else: w.moon.last[foes]
-  let helpers = if by != Nobody: w.slamHelpers(by) else: Bits(0)
+  let helpers = if by.isHero: w.slamHelpers(by) else: Bits(0)
   let isKnocked = isOwn or w.isKnocked(team)
   w.units[MoonPlace].p = offset(Cores[team], direction(Cores[team], p),
     min(distance(Cores[team], p), CoreRadius + MoonRadius))
@@ -134,7 +134,7 @@ proc slam(w: var World; team: int8) =
   w.units[MoonPlace].h = 0
   w.units[MoonPlace].motion = Motion()
   inc w.moon.slams[foes]
-  if by != Nobody: inc w.heroes[by].score.slams
+  if by.isHero: inc w.heroes[by].score.slams
   for h in helpers: inc w.heroes[h].score.slams
   if w.windows[team] > 0: dec w.windows[team]
   w.units[core].hp = float32(w.windows[team])
@@ -142,7 +142,7 @@ proc slam(w: var World; team: int8) =
     isOwn: isOwn, isFed: w.moon.isFed, isKnocked: isKnocked)
   w.enterPhase Slam, MoonSlamFor
   w.show CoreSlam, Cores[team], dir = direction(Cores[team], w.units[MoonPlace].p), r = 12
-  w.tell Event(kind: CoreSlammed, unit: int8(by), other: int8(core), at: Cores[team],
+  w.tell Event(kind: CoreSlammed, unit: by, other: core, at: Cores[team],
     count: int16(w.windows[team]))
   if w.windows[team] == 0:
     w.units[core].alive = false

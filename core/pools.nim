@@ -1,6 +1,8 @@
 ## Fixed arrays that remember what is in them. Nothing here allocates, and a
 ## full one drops what is added and counts it in `missed`.
 
+{.feature: "staticContracts".}
+
 import std/bitops
 
 type
@@ -18,12 +20,13 @@ type
     items*: array[N, T]
     place*: array[N, PlaceState]
     generation*: array[N, uint16]
-    top*: int                 ## all places from here on are free
+    top*: range[0..N]         ## all places from here on are free
     missed*: int
 
   List*[N: static int; T] = object
     items*: array[N, T]
-    len*, missed*: int
+    len*: range[0..N]
+    missed*: int
 
   Bits* = distinct uint64
     ## A set of units, or of anything else numbered 0..63.
@@ -37,7 +40,8 @@ func add*[N: static int; T](list: var List[N, T]; item: T) =
   else:
     inc list.missed
 
-func remove*[N: static int; T](list: var List[N, T]; i: int) =
+func remove*[N: static int; T](list: var List[N, T]; i: int) {.
+    requires: 0 <= i and i < list.len.} =
   ## Puts the last item into its place, so go through a list backwards.
   dec list.len
   list.items[i] = list.items[list.len]
@@ -88,9 +92,11 @@ func excl*(bits: var Bits; i: int) = bits = Bits(uint64(bits) and not (1'u64 shl
 func isEmpty*(bits: Bits): bool = uint64(bits) == 0
 func count*(bits: Bits): int = countSetBits(uint64(bits))
 
-iterator items*(bits: Bits): int =
+iterator items*(bits: Bits): range[0..63] =
   ## From the lowest up.
   var rest = uint64(bits)
   while rest != 0:
-    yield trailingZeroBits(rest)
+    let i = trailingZeroBits(rest)
+    {.assume: i >= 0 and i < 64.}  # a bit of `rest` is set
+    yield i
     rest = rest and (rest - 1)

@@ -1,6 +1,8 @@
 ## The tick. This is the whole order; each line is a system that says itself what
 ## it does.
 
+{.feature: "staticContracts".}
+
 import ../core/[chance, pools]
 import combat, day, defs, field, rules, sight, state, turn
 

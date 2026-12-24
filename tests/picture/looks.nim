@@ -41,7 +41,7 @@ proc testHits() =
   let f = startQuiet()
   for kind in [UnitHit, HitBlocked, Healed, HeroKilled, DawnBroke]:
     f.w.events.len = 0
-    f.w.tell Event(kind: kind, unit: int8(Player), other: int8(Rival), at: f.w.units[Rival].p,
+    f.w.tell Event(kind: kind, unit: Player, other: Rival, at: f.w.units[Rival].p,
       dir: point(1, 0), amount: 200, hurt: Ability)
     f.look
     check f.fx.lasting > 0, "shows nothing: " & $kind
@@ -109,7 +109,7 @@ proc testFollow() =
   for i in 0..<120: f.look
   check f.fx.focus == Cores[1], "in the end it shows the core that fell"
 
-proc testTrip(me: UnitId) =
+proc testTrip(me: MaybeUnit) =
   ## Through a tunnel to the other side: the picture goes along with the player,
   ## or with whom a spectator follows, without a jump, higher on the way.
   var f = newFight([Digby, Moss, Digby, Newt])

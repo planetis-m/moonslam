@@ -1,6 +1,8 @@
 ## How bots find their way: how far the nearest solid is, straight lines that are
 ## free to walk, and paths around walls and the moon.
 
+{.feature: "staticContracts".}
+
 import std/math
 import ../core/[points, pools, ticks]
 import ../game/[arena, defs, motion, state]
@@ -33,14 +35,18 @@ type
     goal: Point
     madeAt: int32 = Never
 
+  Cell = range[0..Cells - 1]
+
+  SmallCell = range[0'i16..int16(Cells - 1)]
+
   Open = object
     cost: float32             ## with a guess of what is left
-    cell: int32
+    cell: SmallCell
 
   Search = object
     ## Of one path. `sums` counts from the start, 0 for a cell not reached yet.
     sums: array[Cells, float32]
-    before: array[Cells, int16]
+    before: array[Cells, SmallCell]
     isClosed: array[Cells, bool]
     heap: List[Cells, Open]
 
@@ -64,10 +70,12 @@ func openness*(p: Point): float32 =
   ## heroes' walls nor the moon.
   let column = p.x / FineStep + 108
   let row = p.z / FineStep + 60
-  if column < 0 or row < 0 or column >= float32(FineW - 1) or row >= float32(FineH - 1):
+  if not (column >= 0 and row >= 0 and column < float32(FineW - 1) and
+      row < float32(FineH - 1)):
     return -1
   let c = int(column)
   let r = int(row)
+  {.assume: 0 <= c and c < FineW - 1 and 0 <= r and r < FineH - 1.}  # like the floats
   let i = r * FineW + c
   let x = column - float32(c)
   let z = row - float32(r)
@@ -105,12 +113,13 @@ func isBarred*(w: World; a, b: Point; team: int8; r: float32): bool =
 
 # Paths
 
-func cellPoint(i: int): Point =
+func cellPoint(i: Cell): Point =
   point(float32(i mod CellsW - 36) * CellSize, float32(i div CellsW - 20) * CellSize)
 
-func cellAt(p: Point): int =
+func cellAt(p: Point): Cell =
   let x = clamp(int(p.x / CellSize + 36.5), 0, CellsW - 1)
   let z = clamp(int(p.z / CellSize + 20.5), 0, CellsH - 1)
+  {.assume: 0 <= x and x < CellsW and 0 <= z and z < CellsH.}  # clamped
   result = z * CellsW + x
 
 proc priceCells(): array[Cells, float32] =
@@ -121,7 +130,7 @@ proc priceCells(): array[Cells, float32] =
 
 let Prices: array[Cells, float32] = priceCells() ## 0 is blocked
 
-func openCell(p: Point): int =
+func openCell(p: Point): range[-1..Cells - 1] =
   ## The nearest cell to walk in, or -1.
   let here = cellAt(p)
   if Prices[here] > 0: return here
@@ -142,32 +151,33 @@ func openCell(p: Point): int =
 
 func add(heap: var List[Cells, Open]; open: Open) =
   if heap.len < Cells:
-    var i = heap.len
+    var i: Cell = heap.len
     inc heap.len
     while i > 0 and heap.items[(i - 1) div 2].cost > open.cost:
       heap.items[i] = heap.items[(i - 1) div 2]
       i = (i - 1) div 2
     heap.items[i] = open
 
-func takeFirst(heap: var List[Cells, Open]): int =
-  result = int(heap.items[0].cell)
+func takeFirst(heap: var List[Cells, Open]): Cell {.requires: heap.len > 0.} =
+  result = Cell(heap.items[0].cell)
+  let last = heap.items[heap.len - 1]
   dec heap.len
-  let last = heap.items[heap.len]
-  var i = 0
+  var i: Cell = 0
   while true:
     var next = i * 2 + 1
+    if next >= heap.len: break
     if next + 1 < heap.len and heap.items[next + 1].cost < heap.items[next].cost: inc next
-    if next >= heap.len or heap.items[next].cost >= last.cost: break
+    if heap.items[next].cost >= last.cost: break
     heap.items[i] = heap.items[next]
     i = next
   heap.items[i] = last
 
-func guess(a, goal: int): float32 =
+func guess(a, goal: Cell): float32 =
   let dx = float32(abs(a mod CellsW - goal mod CellsW))
   let dz = float32(abs(a div CellsW - goal div CellsW))
   result = max(dx, dz) + 0.4142'f32 * min(dx, dz)
 
-func close(s: var Search; bar: Solid; start: int; reach: float32) =
+func close(s: var Search; bar: Solid; start: Cell; reach: float32) =
   ## Shuts the cells within `reach` of it, but for the one where one starts.
   let half = distance(bar.a, bar.b) / 2 + reach
   let middle = lerp(bar.a, bar.b, 0.5)
@@ -179,7 +189,7 @@ func close(s: var Search; bar: Solid; start: int; reach: float32) =
       if cell != start and segmentDistance(cellPoint(cell), bar.a, bar.b) < reach:
         s.isClosed[cell] = true
 
-func closeBarred(s: var Search; w: World; start, goal: int; team: int8) =
+func closeBarred(s: var Search; w: World; start, goal: Cell; team: int8) =
   ## Cells at the moon and at the enemy's walls.
   let ball = w.units[MoonPlace].p
   if w.moonBlocks: s.close Solid(a: ball, b: ball), start, MoonRadius + 1.1
@@ -189,7 +199,7 @@ func closeBarred(s: var Search; w: World; start, goal: int; team: int8) =
       s.close Solid(a: wall.a, b: wall.b), start, wall.half + Beside
   s.isClosed[goal] = false
 
-func widen(s: var Search; cell, goal: int) =
+func widen(s: var Search; cell, goal: Cell) =
   ## Looks at the eight cells around.
   let column = cell mod CellsW
   let row = cell div CellsW
@@ -209,8 +219,8 @@ func widen(s: var Search; cell, goal: int) =
             let sum = s.sums[cell] + cost * (if isAcross: 1.4142'f32 else: 1'f32)
             if s.sums[next] == 0 or sum < s.sums[next]:
               s.sums[next] = sum
-              s.before[next] = int16(cell)
-              s.heap.add Open(cost: sum + guess(next, goal), cell: int32(next))
+              s.before[next] = SmallCell(cell)
+              s.heap.add Open(cost: sum + guess(next, goal), cell: SmallCell(next))
 
 func findWay(w: World; a, b: Point; team: int8): Way =
   ## The first points to walk through from `a` to `b`; none when there is no way.
@@ -224,7 +234,7 @@ func findWay(w: World; a, b: Point; team: int8): Way =
   var s = Search()
   # From the goal, so that the way can be read off forward.
   s.closeBarred w, start, goal, team
-  s.heap.add Open(cost: guess(goal, start), cell: int32(goal))
+  s.heap.add Open(cost: guess(goal, start), cell: SmallCell(goal))
   s.sums[goal] = 0.0001
   while s.heap.len > 0 and not s.isClosed[start]:
     let cell = s.heap.takeFirst
@@ -232,10 +242,10 @@ func findWay(w: World; a, b: Point; team: int8): Way =
       s.isClosed[cell] = true
       if cell != start: s.widen cell, start
   if s.isClosed[start]:
-    var cell = int(s.before[start])
+    var cell = Cell(s.before[start])
     while cell != goal and result.len < WayKept:
       result.add cellPoint(cell)
-      cell = int(s.before[cell])
+      cell = Cell(s.before[cell])
     if result.len < WayKept: result.add b
 
 func isStraight(w: World; p, q: Point; team: int8; slack, r: float32): bool =
@@ -245,15 +255,16 @@ func isStraight(w: World; p, q: Point; team: int8; slack, r: float32): bool =
 
 func shortCut(way: var Way; w: World; p: Point; team: int8) =
   ## Drops the points that needn't be walked through.
-  var skip = 0
-  for i in countdown(min(way.len, LookFar) - 1, 1):
-    if w.isStraight(p, way.items[i], team, 0.3, 0.8):
+  var skip: range[0..WayKept] = 0
+  for i in countdown(LookFar - 1, 1):
+    if i < way.len and w.isStraight(p, way.items[i], team, 0.3, 0.8):
       skip = i
       break
-  if way.len - skip > 1 and within(p, way.items[skip], 0.7): inc skip
+  if skip + 1 < way.len and within(p, way.items[skip], 0.7): inc skip
   if skip > 0:
-    for i in skip..<way.len: way.items[i - skip] = way.items[i]
-    way.len -= skip
+    let all = way
+    way.len = 0
+    for i in skip..<all.len: way.add all.items[i]
 
 func forget*(feet: var Feet) = feet.way.len = 0
 

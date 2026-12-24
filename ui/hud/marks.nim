@@ -12,7 +12,7 @@ type
     at: Point
     h, age, side: float32
     amount: float32
-    other: int8
+    other: MaybeUnit
     color: Color
 
   Marks* = object

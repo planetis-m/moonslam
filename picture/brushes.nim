@@ -356,13 +356,13 @@ proc ray*(fx: var Effects; voice: Voice; ray: Ray) =
   one.loud = voice.loud
   fx.rays.add one, fx.now + one.dur
 
-proc charge*(fx: var Effects; by: UnitId; charge: Charge) =
+proc charge*(fx: var Effects; by: MaybeUnit; charge: Charge) =
   ## Takes the place of the one that `by` has. It goes when the cast is stopped.
   if by != Nobody and by < MaxHeroes:
     fx.charges[by] = charge
     fx.charges[by].born = fx.now
 
-proc dropCharge*(fx: var Effects; by: UnitId) =
+proc dropCharge*(fx: var Effects; by: MaybeUnit) =
   if by != Nobody and by < MaxHeroes: fx.charges[by].dur = 0
 
 proc draw(fx: var Effects; spot: Spot) =
@@ -396,7 +396,7 @@ proc draw(fx: var Effects; ray: Ray) =
   if ray.loud > 0.6:
     fx.glow (ray.a + ray.b) * 0.5, min(9'f32, 2 + look.length * 0.6), ray.color, 0.8 * (1 - t)
 
-proc drawCharge(fx: var Effects; u: UnitId) =
+proc drawCharge(fx: var Effects; u: HeroId) =
   let charge = fx.charges[u]
   let t = (fx.now - charge.born) / max(0.05'f32, charge.dur)
   if t >= 1 or not fx.heroAt(u): fx.charges[u].dur = 0
@@ -409,7 +409,7 @@ proc drawCharge(fx: var Effects; u: UnitId) =
 
 # Shots
 
-func flightOf(fx: Effects; shot: Handle): int =
+func flightOf(fx: Effects; shot: Handle): range[-1..MaxFlights - 1] =
   result = high(fx.flights)
   while result >= 0 and not (fx.flights[result].isOn and fx.flights[result].shot == shot):
     dec result
@@ -417,11 +417,10 @@ func flightOf(fx: Effects; shot: Handle): int =
 proc add(f: var Flight; p: Vec3; now: float32) =
   var way: float32 = 0
   if f.len > 0: way = f.points[f.len - 1].way + far(f.points[f.len - 1].p, p)
-  if f.len == f.points.len:
+  if f.len < f.points.len: inc f.len
+  else:
     for i in 1..<f.points.len: f.points[i - 1] = f.points[i]
-    dec f.len
-  f.points[f.len] = FlightPoint(p: p, at: now, way: way)
-  inc f.len
+  f.points[f.len - 1] = FlightPoint(p: p, at: now, way: way)
 
 proc lead(f: var Flight; p: Vec3; now: float32) =
   ## Moves the tip on to `p`.
@@ -429,14 +428,14 @@ proc lead(f: var Flight; p: Vec3; now: float32) =
   if last > 0:
     # A bent one keeps every place that is far enough from the one before.
     let isNear = far(f.points[last].p, f.points[last - 1].p) < max(0.1'f32, f.look.width * 0.5)
-    if not f.isBent or (isNear and f.points[last].at - f.points[last - 1].at < 0.05): dec f.len
+    if not f.isBent or (isNear and f.points[last].at - f.points[last - 1].at < 0.05): f.len = last
   f.add p, now
 
 func heightOf(f: Flight; shot: ShotSeen): float32 =
   if f.isFlat: 0.06'f32 else: shot.h
 
 proc bounceBurst(fx: var Effects; at, off: Point; h: float32; bounces: int; color: Color;
-    size: float32; by: UnitId) =
+    size: float32; by: MaybeUnit) =
   var gong = -1
   for i in 0..<TheArena.gongs.len:
     if within(TheArena.gongs[i].a, at, TheArena.gongs[i].r + 1.2): gong = i
@@ -453,7 +452,7 @@ proc bounceBurst(fx: var Effects; at, off: Point; h: float32; bounces: int; colo
     fx.burst voice, Burst(kind: Hoop, at: p, start: 0.6, color: Gold, dur: 0.22,
       r: TheArena.gongs[gong].r + 0.3 + 0.15 * much, pull: 1.2)
 
-proc begin(fx: var Effects; shot: ShotSeen; look: ShotLook; size: float32): int =
+proc begin(fx: var Effects; shot: ShotSeen; look: ShotLook; size: float32): FlightId =
   ## A new flight, in the place of the oldest if there are too many.
   result = 0
   for i in 0..<fx.flights.len:
@@ -466,9 +465,9 @@ proc begin(fx: var Effects; shot: ShotSeen; look: ShotLook; size: float32): int 
     stroke.core = fx.inkFor(if look.flame == None: look.color else: look.flame).light
   stroke.seed = floor(seedOf(shot.handle) * 97)
   let steps = min(3.2'f32, float32(shot.bounces))
-  let by = UnitId(shot.by)
+  let by = shot.by
   fx.flights[result] = Flight(shot: shot.handle, isOn: true, isFlat: look.isFlat,
-    isBent: UnitId(shot.homing) != Nobody or not shot.banks, look: stroke, p: shot.p,
+    isBent: shot.homing != Nobody or not shot.banks, look: stroke, p: shot.p,
     dir: shot.dir, born: fx.now, seenAt: fx.now, hitAt: -9, was: steps, bounces: steps,
     turns: seedOf(shot.handle) * 0.3, speed: shot.speed, vivid: fx.loudness(shot.p, by),
     size: size, color: color)
@@ -502,7 +501,7 @@ proc turn(fx: var Effects; i: int; shot: ShotSeen) =
     fx.flights[i].was = fx.flights[i].bounces
     fx.flights[i].hitAt = at
     fx.bounceBurst corner, normalized(shot.dir - fx.flights[i].dir), shot.h, shot.bounces,
-      fx.flights[i].color, min(1.1'f32, 0.75 + fx.flights[i].size * 0.3), UnitId(shot.by)
+      fx.flights[i].color, min(1.1'f32, 0.75 + fx.flights[i].size * 0.3), shot.by
 
 proc drop(fx: var Effects; i: int; shot: ShotSeen; look: ShotLook; size: float32) =
   ## Bits along the way since the last frame.
@@ -513,7 +512,7 @@ proc drop(fx: var Effects; i: int; shot: ShotSeen; look: ShotLook; size: float32
   while fx.flights[i].shed > every:
     fx.flights[i].shed -= every
     let p = offset(lerp(shot.p, was, unit(fx.flights[i].shed / gone)), shot.dir, -size - 0.2)
-    fx.spray fx.plainVoice(shot.p, UnitId(shot.by)), Spray(kind: look.shed.kind,
+    fx.spray fx.plainVoice(shot.p, shot.by), Spray(kind: look.shed.kind,
       at: p.at(shot.h), count: 1, second: fx.flights[i].color, size: look.shed.size,
       color: if look.shed.color == None: look.color else: look.shed.color,
       speed: 3 + shot.speed * 0.12, dir: vec3(-shot.dir.x, 0.25, -shot.dir.z), spread: 0.7,
@@ -529,7 +528,7 @@ proc fly*(fx: var Effects; shot: ShotSeen; gone: float32; look: ShotLook): Head 
   if i < 0: i = fx.begin(shot, look, size)
   if fx.flights[i].dir.dot(shot.dir) < 0.9995: fx.turn i, shot
   else: fx.flights[i].lead shot.p.at(fx.flights[i].heightOf(shot)), fx.now
-  let calm = fx.loudness(shot.p, UnitId(shot.by))
+  let calm = fx.loudness(shot.p, shot.by)
   let vivid = fx.flights[i].vivid + (max(loud, calm) - fx.flights[i].vivid) *
     (1 - exp(-14 * fx.dt))
   let since = fx.now - fx.flights[i].hitAt
@@ -603,14 +602,14 @@ proc ended*(fx: var Effects; e: Event) =
   if e.fate == Struck and not fx.flights[i].isFlat:
     fx.flights[i].lead offset(e.at, e.dir, 0.6).at(h), fx.now
   if e.fate in {AtWall, OutOfRange, Gone}:
-    let voice = fx.voice(e.at, 1, 0.16, UnitId(e.unit))
+    let voice = fx.voice(e.at, 1, 0.16, e.unit)
     fx.burst voice, Burst(kind: Glint, at: e.at.at(h), color: color, dur: 0.16,
       r: min(1.4'f32, fx.flights[i].size * 1.4))
     if e.fate != OutOfRange:
       fx.spray voice, Spray(kind: Spark, at: e.at.at(h), count: 4, color: Cream, second: color,
         speed: 7, up: 2, life: 0.28)
 
-proc drawFlight(fx: var Effects; i: int) =
+proc drawFlight(fx: var Effects; i: FlightId) =
   ## The tail. What is older than `life` has dried up.
   let flight = fx.flights[i]
   let isOver = flight.endedAt > 0

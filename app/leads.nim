@@ -12,7 +12,7 @@ import aim
 type
   Lead = object
     ## The way of a bank shot to somebody it would hit.
-    foe: UnitId = Nobody
+    foe: MaybeUnit = Nobody
     corners: Corners
     r: float32
 
@@ -84,7 +84,7 @@ func bankWay(w: World; p, dir: Point; far: float32; team: int8; bounces: int; is
 
 # The cast that is being aimed
 
-proc drawCast(fx: var Effects; w: World; me: UnitId; slot: Slot; aim: Point; ink: Color;
+proc drawCast(fx: var Effects; w: World; me: HeroId; slot: Slot; aim: Point; ink: Color;
     k: float32; isReady: bool) =
   let kind = w.heroes[me].kind
   let def = Heroes[kind].abilities[slot]
@@ -126,7 +126,7 @@ proc drawCast(fx: var Effects; w: World; me: UnitId; slot: Slot; aim: Point; ink
 
 # Whom a bank shot would hit
 
-proc leadOf(w: World; fx: Effects; me: UnitId; aim: Point): Lead =
+proc leadOf(w: World; fx: Effects; me: HeroId; aim: Point): Lead =
   ## The first enemy on the way, if the shot has bounced before.
   result = Lead()
   let def = Heroes[w.heroes[me].kind].abilities[Q]
@@ -161,7 +161,7 @@ proc leadOf(w: World; fx: Effects; me: UnitId; aim: Point): Lead =
       return
     gone += long
 
-proc drawLead(g: var Guides; fx: var Effects; w: World; me: UnitId; aim: Point; isOn: bool) =
+proc drawLead(g: var Guides; fx: var Effects; w: World; me: HeroId; aim: Point; isOn: bool) =
   var now = Lead()
   if isOn: now = w.leadOf(fx, me, aim)
   if now.foe != Nobody:
@@ -210,7 +210,7 @@ func rollWay(p, v: Point): Corners =
     left -= hit.d
     dir = reflected(dir, hit.normal)
 
-proc findKick(g: var Guides; w: World; fx: Effects; me: UnitId; aim: Point): bool =
+proc findKick(g: var Guides; w: World; fx: Effects; me: HeroId; aim: Point): bool =
   ## Whether a blow would send the moon somewhere worth showing.
   let ball = fx.seen.units[MoonPlace]
   let p = fx.seen.units[me].p
@@ -265,7 +265,7 @@ proc draw*(g: var Guides; fx: var Effects; w: World; aim: Point; aiming: Slot;
   ## player could make now; without `isOn` everything fades out.
   let me = fx.seen.me
   let isDown = fx.heroAt(me) and isOn and not w.over
-  let shows = isDown and g.findKick(w, fx, me, aim) and ready != {}
+  let shows = isDown and g.findKick(w, fx, asHero(me), aim) and ready != {}
   g.kick = step(g.kick, shows, fx.dt)
   if g.kick > 0 and g.way.len >= 2: g.drawKick fx
   let isAiming = isDown and aiming != Basic
@@ -274,8 +274,8 @@ proc draw*(g: var Guides; fx: var Effects; w: World; aim: Point; aiming: Slot;
   if g.held > 0 and fx.heroAt(me):
     let isReady = g.slot in ready
     let ink = fx.inkFor(if isReady: White else: Shy).light
-    fx.drawCast w, me, g.slot, aim, ink, eased(g.held), isReady
+    fx.drawCast w, asHero(me), g.slot, aim, ink, eased(g.held), isReady
   if fx.heroAt(me):
     let q = Heroes[w.heroes[me].kind].abilities[Q]
-    g.drawLead fx, w, me, aim, isDown and not isAiming and aimLine and Q in ready and
+    g.drawLead fx, w, asHero(me), aim, isDown and not isAiming and aimLine and Q in ready and
       q.aiming == Line and q.reach == Bank and distance(fx.seen.units[me].p, aim) > 1

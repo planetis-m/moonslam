@@ -19,11 +19,16 @@ import ../gfx/[camera, palette]
 import kept, seen, things
 export colors, types, palette, chance, kept, seen, things
 
+const MaxFlights* = 96
+
 type
+  FlightId* = range[0..MaxFlights - 1]
+
   Ring*[N: static int; T] = object
     items*: array[N, T]
     ends*: array[N, float32]
-    next*, len*: int
+    next*: range[0..N - 1]
+    len*: range[0..N]
 
   Row4* = array[4, Vec4]      ## as each shader reads one copy
   Row5* = array[5, Vec4]
@@ -117,7 +122,7 @@ type
   Moment* = object
     ## Something short that its hero's proc draws until it is over.
     kind*: MomentKind
-    by*, to*: UnitId = Nobody
+    by*, to*: MaybeUnit = Nobody
     team*: int8 = NoTeam
     nth*: int32
     thing*: Handle            ## the thing it belonged to
@@ -279,7 +284,7 @@ type
     shot*: Handle
     isOn*, isBent*, isFlat*, hasCorner*: bool
     points*: array[24, FlightPoint]
-    len*: int
+    len*: range[0..24]
     look*: StrokeLook
     corner*, p*, dir*: Point
     born*, seenAt*, hitAt*, endedAt*: float32
@@ -407,7 +412,7 @@ type
     runners*: Ring[24, Runner]
     rays*: Ring[24, Ray]
     charges*: array[MaxHeroes, Charge]
-    flights*: array[96, Flight]
+    flights*: array[MaxFlights, Flight]
     crowd: Ring[24, Taken]
     dangers: List[24, Danger]
     inks: array[128, Ink]     ## worked out already, by a hash of the colour
@@ -489,9 +494,9 @@ func isFriend*(fx: Effects; team: int8): bool =
 
 func isFoe*(fx: Effects; team: int8): bool = team == NoTeam or not fx.isFriend(team)
 
-func isMine*(fx: Effects; by: UnitId): bool = by != Nobody and by == fx.seen.me
+func isMine*(fx: Effects; by: MaybeUnit): bool = by != Nobody and by == fx.seen.me
 
-func teamOf*(fx: Effects; u: UnitId): int8 =
+func teamOf*(fx: Effects; u: MaybeUnit): int8 =
   ## Who isn't known is a foe.
   if u != Nobody: fx.seen.units[u].team
   elif fx.seen.team == NoTeam: NoTeam
@@ -500,20 +505,20 @@ func teamOf*(fx: Effects; u: UnitId): int8 =
 func teamColor*(fx: Effects; team: int8): Color =
   if team == NoTeam: Neither elif fx.isFriend(team): Friend else: Foe
 
-func ownerColor*(fx: Effects; u: UnitId): Color = fx.teamColor(fx.teamOf(u))
+func ownerColor*(fx: Effects; u: MaybeUnit): Color = fx.teamColor(fx.teamOf(u))
 
-func dangerColor*(fx: Effects; team: int8; by: UnitId): Color =
+func dangerColor*(fx: Effects; team: int8; by: MaybeUnit): Color =
   ## Red for foes, white for the player's own, blue for friends.
   if fx.isFoe(team): Foe elif fx.isMine(by): White else: Friend
 
-proc sideInk*(fx: var Effects; team: int8; by: int8): Ink =
-  fx.inkFor(fx.dangerColor(team, UnitId(by)))
+proc sideInk*(fx: var Effects; team: int8; by: MaybeUnit): Ink =
+  fx.inkFor(fx.dangerColor(team, by))
 
 func seedOf*(handle: Handle): float32 =
   ## 0 to 1, the same as long as the thing lasts.
   fraction(float32(handle.generation) * 0.618 + float32(handle.index) * 0.377)
 
-func heroAt*(fx: Effects; u: UnitId): bool =
+func heroAt*(fx: Effects; u: MaybeUnit): bool =
   ## Whether the player sees the hero `u` on the ground.
   u != Nobody and u < MaxHeroes and fx.seen.units[u].isSeen and
     fx.seen.units[u].alive and fx.seen.units[u].where == Ground
@@ -718,7 +723,7 @@ proc start*(fx: var Effects; m: Moment; dur: float32) =
   one.dur = dur
   fx.moments.add one, fx.now + dur
 
-proc stop*(fx: var Effects; kind: MomentKind; by: UnitId; to = Nobody) =
+proc stop*(fx: var Effects; kind: MomentKind; by: MaybeUnit; to = Nobody) =
   ## Ends such moments of `by`, and only those at `to` if that is somebody.
   for i in 0..<fx.moments.len:
     if fx.moments.items[i].kind == kind and fx.moments.items[i].by == by and
@@ -805,7 +810,7 @@ proc show*(fx: var Effects; thing: Thing) = fx.frame.things.add thing
 proc open*(fx: var Effects; hole: Hole) = fx.frame.holes.add hole
   ## Leaves a piece of the floor out; what is drawn on the ground lies over it.
 
-proc handOf*(fx: Effects; u: UnitId): Vec3 =
+proc handOf*(fx: Effects; u: MaybeUnit): Vec3 =
   ## Where a hero in sight holds what they cast.
   if u in fx.hasHand: result = fx.hands[u]
   else:
@@ -925,9 +930,9 @@ proc warn*(fx: var Effects; zone: ZoneSeen; gone: float32): float32 {.discardabl
       width: (0.03 + 0.045 * result + 0.03 * max(near * result, press)) * first * left,
       least: 1.6 + 1.8 * result + near * result, k: blend(fx.quiet(far), 1, result))
   else:
-    result = fx.loudness(zone.p, UnitId(zone.by))
+    result = fx.loudness(zone.p, zone.by)
     let isOwn = result > 0.7
-    var line = Line(ink: fx.dangerColor(zone.team, UnitId(zone.by)), dash: dash, on: on)
+    var line = Line(ink: fx.dangerColor(zone.team, zone.by), dash: dash, on: on)
     if isOwn:
       line.width = 0.05 * first * left
       line.k = if fill < 1: 1'f32 else: 0.4'f32

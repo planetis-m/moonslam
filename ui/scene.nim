@@ -174,7 +174,7 @@ type
     canPick*: set[HeroKind]
     selectLeft*: float32
     # A match, from `Select` on
-    me*: UnitId = Nobody      ## the player's seat, and place in `bodies`
+    me*: MaybeUnit = Nobody      ## the player's seat, and place in `bodies`
     team*: int8               ## the player's: "ours" is this one, not team 0
     isGuided*, isSpectator*: bool
     lens*: Lens

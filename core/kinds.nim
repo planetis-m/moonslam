@@ -1,7 +1,8 @@
 ## Kinds and names that the rules, the bodies, the pictures and the sounds share.
 
 type
-  UnitId* = int               ## a place in `World.units`
+  UnitId* = range[0..63]      ## a place in `World.units`
+  MaybeUnit* = range[-1..63]  ## the same, or `Nobody`
 
   HeroKind* {.pure.} = enum
     Halley, Thump, Moss, Digby, Khep, Laika, Nox, Mira, Newt
@@ -24,5 +25,5 @@ type
     Hero2, Hero3
 
 const
-  Nobody*: UnitId = -1
+  Nobody*: MaybeUnit = -1
   MoonRadius*: float32 = 2.8

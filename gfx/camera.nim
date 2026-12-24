@@ -1,6 +1,8 @@
 ## The camera: it follows a figure, keeps the moon in the picture, leans to
 ## the cursor, zooms, shakes and finds the ground under the mouse.
 
+{.feature: "staticContracts".}
+
 import std/math
 import kit/geometry
 import ../core/points

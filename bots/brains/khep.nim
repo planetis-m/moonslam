@@ -12,7 +12,7 @@ func inFront(p, dir: Point; most, wide: float32; q: Point): bool =
   let at = relative(p, dir, q)
   result = at.along > 2.5 and at.along < most and abs(at.side) < wide
 
-func kickedBall(w: World; h: UnitId): int =
+func kickedBall(w: World; h: HeroId): int =
   ## His own ball among the shots, or -1.
   result = -1
   for i in 0..<w.shots.top:
@@ -72,8 +72,9 @@ func burn(b: var Bot; w: World; isAway, fights: bool): bool =
       b.isReady(w, R):
     let close = b.foes.countWithin(w, p, Heroes[Khep].abilities[R].radius - 0.5)
     result = close > 1 or (close > 0 and heat == 1)
-    if not result and close > 0 and b.rival != Nobody:
-      let life = w.share(b.rival)
+    let foe = b.rival
+    if not result and close > 0 and foe != Nobody:
+      let life = w.share(foe)
       result = life > 0.25 and (life < 0.7 or b.friends.countWithin(w, p, 16) > 0)
     if result: b.press w, R, p
 

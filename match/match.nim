@@ -61,7 +61,7 @@ type
     selectUntil*: int32
     tutorial*: Tutorial
     isTutorial: bool
-    best*: array[2, UnitId] = [Nobody, Nobody] ## of each team, once it is over
+    best*: array[2, MaybeUnit] = [Nobody, Nobody] ## of each team, once it is over
     chance: Chance
     dealtAt: int32            ## the dawn
 
@@ -226,7 +226,7 @@ func isBetter(a, b: Score): bool =
   elif a.kills != b.kills: a.kills > b.kills
   else: a.deaths < b.deaths
 
-func bestOf*(w: World; team: int8): UnitId =
+func bestOf*(w: World; team: int8): MaybeUnit =
   ## `Nobody` when nobody there has done anything.
   result = Nobody
   for h in 0..<MaxHeroes:

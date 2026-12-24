@@ -23,7 +23,7 @@ type
 
   Claim* = object
     ## An agreement about one enemy.
-    foe*, by*: UnitId = Nobody
+    foe*, by*: MaybeUnit = Nobody
     until*: int32
 
   TeamView* = object
@@ -57,7 +57,7 @@ func guess*(w: World; s: Sighting): Point =
   let ago = w.tick - s.at
   result = if ago < ticks(0.1): s.p else: offset(s.p, s.v, seconds(min(ago, GuessFor)))
 
-func isNear*(t: TeamView; w: World; h: UnitId; p: Point; r: float32; age: int32): bool =
+func isNear*(t: TeamView; w: World; h: HeroId; p: Point; r: float32; age: int32): bool =
   ## Whether an enemy was within `r` of `p` in the last `age` ticks.
   t.seen[h].isKnown and w.tick - t.seen[h].at <= age and within(w.guess(t.seen[h]), p, r)
 
@@ -66,7 +66,7 @@ func countNear*(t: TeamView; w: World; p: Point; r: float32; age: int32): int =
   for h in 0..<MaxHeroes:
     if t.isNear(w, h, p, r, age): inc result
 
-func closestTo*(t: TeamView; w: World; p: Point; r: float32; age: int32): UnitId =
+func closestTo*(t: TeamView; w: World; p: Point; r: float32; age: int32): MaybeUnit =
   result = Nobody
   var best = Far
   for h in 0..<MaxHeroes:
@@ -76,13 +76,13 @@ func closestTo*(t: TeamView; w: World; p: Point; r: float32; age: int32): UnitId
         best = far
         result = h
 
-func countOthers*(t: TeamView; me: UnitId; job: JobKind): int =
+func countOthers*(t: TeamView; me: HeroId; job: JobKind): int =
   ## How many friends do this.
   result = 0
   for h in 0..<MaxHeroes:
     if h != me and t.jobs[h] == job: inc result
 
-func seemsBusy(t: TeamView; w: World; h: UnitId): JobKind =
+func seemsBusy(t: TeamView; w: World; h: HeroId): JobKind =
   ## What a player seems to be doing.
   result = NoJob
   if w.onField(h) or (w.heroes[h].where != Ground and w.heroes[h].hasLand):
@@ -101,7 +101,7 @@ func isWatched(t: TeamView; w: World; p: Point): bool =
         not w.isDark(p):
       return true
 
-func note(t: var TeamView; w: World; h: UnitId) =
+func note(t: var TeamView; w: World; h: HeroId) =
   let isNew = not t.seen[h].isKnown or w.tick - t.seen[h].at > BrokenAfter
   t.seen[h] = Sighting(isKnown: true, p: w.units[h].p, v: w.units[h].v, at: w.tick,
     since: (if isNew: w.tick else: t.seen[h].since),

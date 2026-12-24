@@ -33,18 +33,18 @@ const
   DunkFor = ticks(0.85)
   DunkPeak: float32 = 5.5
 
-proc stopTour(w: var World; h: UnitId) =
+proc stopTour(w: var World; h: HeroId) =
   ## Only before it has started: `rolling` is empty from then on.
   for i in 0..<w.thump[h].rolling.len: w.waves.finish w.thump[h].rolling.items[i]
   w.thump[h].rolling.len = 0
 
-proc tickThump*(w: var World; h: UnitId) =
+proc tickThump*(w: var World; h: HeroId) =
   ## The waves of a tour roll with him until it starts.
   for i in 0..<w.thump[h].rolling.len:
     let wave = w.thump[h].rolling.items[i]
     if w.waves.has(wave): w.waves.items[wave.index].p = w.units[h].p
 
-proc cancelThump*(w: var World; h: UnitId; cut: Cut) =
+proc cancelThump*(w: var World; h: HeroId; cut: Cut) =
   w.stopTour h
   # A stun in the air doesn't end a leap, a throw does.
   if cut != Held or w.units[h].motion.landing != ThumpFlop: w.zones.finish w.thump[h].flop
@@ -66,7 +66,7 @@ func blowOf(wave: Wave; u: UnitId): Hit =
 
 # Attack
 
-proc strikeThump*(w: var World; h, target: UnitId; at: Point; origin: Origin) =
+proc strikeThump*(w: var World; h: HeroId; target: MaybeUnit; at: Point; origin: Origin) =
   ## Every third one also sends a ring.
   w.swing h, target, at, origin
   w.thump[h].beat = (w.thump[h].beat + 1) mod RingEvery
@@ -77,7 +77,7 @@ proc strikeThump*(w: var World; h, target: UnitId; at: Point; origin: Origin) =
     w.wave ring
     w.encore ring
 
-proc ringHits*(w: var World; i: int; u: UnitId) =
+proc ringHits*(w: var World; i: WaveId; u: UnitId) =
   var hit = blowOf(w.waves.items[i], u)
   hit.kind = Basic
   hit.secondary = true
@@ -85,7 +85,7 @@ proc ringHits*(w: var World; i: int; u: UnitId) =
 
 # Q
 
-proc castBass*(w: var World; h: UnitId; aim: Point; origin: Origin) =
+proc castBass*(w: var World; h: HeroId; aim: Point; origin: Origin) =
   let p = w.units[h].p
   let bass = Wave(kind: ThumpBass, origin: origin, p: p,
     dir: direction(p, aim, w.units[h].face), half: BassHalf, speed: BassSpeed, reach: BassFar,
@@ -93,7 +93,7 @@ proc castBass*(w: var World; h: UnitId; aim: Point; origin: Origin) =
   w.wave bass
   w.encore bass
 
-proc bassRuns*(w: var World; i: int) =
+proc bassRuns*(w: var World; i: WaveId) =
   ## At a wall, or at its end, the wave's middle turns into a bouncing ripple.
   let wave = w.waves.items[i]
   if wave.nth == 0 and wave.checked < wave.reach:
@@ -107,7 +107,7 @@ proc bassRuns*(w: var World; i: int) =
         r: RippleRadius, speed: BankSpeed, damage: wave.damage * RipplePart, slow: BassSlow,
         slowFor: BassSlowFor, banks: true)
 
-proc bassHits*(w: var World; i: int; u: UnitId) =
+proc bassHits*(w: var World; i: WaveId; u: UnitId) =
   let wave = w.waves.items[i]
   var hit = blowOf(wave, u)
   hit.slow = BassSlow
@@ -119,19 +119,19 @@ proc bassHits*(w: var World; i: int; u: UnitId) =
 
 # SPACE
 
-proc castFlop*(w: var World; h: UnitId; aim: Point; origin: Origin) =
+proc castFlop*(w: var World; h: HeroId; aim: Point; origin: Origin) =
   w.leap h, aim, FlopFor, FlopPeak, ThumpFlop, origin
   let landing = w.units[h].motion.until
   w.thump[h].flop = w.zone(Zone(kind: ThumpFlop, origin: origin, p: w.units[h].motion.goal,
     r: FlopRadius, armAt: landing, until: landing))
 
-proc dunk(w: var World; h: UnitId) =
+proc dunk(w: var World; h: HeroId) =
   let p = w.units[MoonPlace].p
   let dir = w.gloveDir(h, direction(p, Cores[other(w.units[h].team)]))
   if w.throwMoon(h, dir, DunkFar, DunkFor, DunkPeak, 0):
     w.show ThumpDunk, p, by = h, dir = dir, r = DunkFar, amount = seconds(DunkFor)
 
-proc flopLands*(w: var World; h: UnitId; origin: Origin) =
+proc flopLands*(w: var World; h: HeroId; origin: Origin) =
   ## Onto people, or a dunk of the moon.
   let p = w.units[h].p
   let damage = w.slotDamage(origin)
@@ -144,13 +144,13 @@ proc flopLands*(w: var World; h: UnitId; origin: Origin) =
   w.encore Wave(kind: ThumpFlop, origin: origin, p: p, speed: FlopSpeed, reach: FlopRadius,
     damage: damage)
 
-proc flopHits*(w: var World; i: int; u: UnitId) =
+proc flopHits*(w: var World; i: WaveId; u: UnitId) =
   let hit = blowOf(w.waves.items[i], u)
   w.hurt hit
 
 # R
 
-proc startTour*(w: var World; h: UnitId; origin: Origin) =
+proc startTour*(w: var World; h: HeroId; origin: Origin) =
   ## The waves exist from the windup on and roll with him.
   let p = w.units[h].p
   var far: float32 = 0
@@ -162,11 +162,11 @@ proc startTour*(w: var World; h: UnitId; origin: Origin) =
       startAt: w.heroes[h].casting.fireAt + nth * TourGap, damage: w.slotDamage(origin)))
     w.thump[h].rolling.add wave
 
-proc castTour*(w: var World; h: UnitId) =
+proc castTour*(w: var World; h: HeroId) =
   ## From here on they run by themselves.
   w.thump[h].rolling.len = 0
 
-proc tourHits*(w: var World; i: int; u: UnitId) =
+proc tourHits*(w: var World; i: WaveId; u: UnitId) =
   ## Not things, only heroes and what looks like one. The first wave alone kicks
   ## the moon.
   if u >= FirstProp and not w.props.items[u - FirstProp].isDecoy: return

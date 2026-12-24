@@ -87,7 +87,7 @@ func heightAt(w: World; p, dir: Point): float32 =
       result = max(result, climb(p, dir, w.units[u].p, w.units[u].r, more))
   result += FlyHeight
 
-func flying(w: World; h: UnitId): Bits =
+func flying(w: World; h: HeroId): Bits =
   ## The props that are her satellites, but for copies and those that leave.
   result = Bits(0)
   for i in 0..<w.props.top:
@@ -96,7 +96,7 @@ func flying(w: World; h: UnitId): Bits =
         w.props.items[i].until - w.tick > LeaveFor:
       result.incl i
 
-proc launch(w: var World; h: UnitId; aim, at: Point; height: float32; origin: Origin): Handle =
+proc launch(w: var World; h: HeroId; aim, at: Point; height: float32; origin: Origin): Handle =
   ## On the line through her toward `aim`, from edge to edge.
   let p = w.units[h].p
   let dir = direction(p, aim, w.units[h].face)
@@ -120,7 +120,7 @@ proc launch(w: var World; h: UnitId; aim, at: Point; height: float32; origin: Or
 
 # Attack
 
-proc rayFlies*(w: var World; i: int) =
+proc rayFlies*(w: var World; i: ShotId) =
   ## It pierces, and widens on its way.
   if w.shots.items[i].flown == 0:
     w.shots.items[i].homing = Nobody
@@ -130,7 +130,7 @@ proc rayFlies*(w: var World; i: int) =
 
 # Q
 
-proc castSputnik*(w: var World; h: UnitId; aim: Point; origin: Origin) =
+proc castSputnik*(w: var World; h: HeroId; aim: Point; origin: Origin) =
   let others = w.flying(h)
   if not origin.isCopy and others.count >= MostSatellites:
     var oldest = -1
@@ -142,7 +142,7 @@ proc castSputnik*(w: var World; h: UnitId; aim: Point; origin: Origin) =
   if w.props.has(one):
     w.show LaikaLaunch, p, by = h, to = unitOf(one), dir = w.units[unitOf(one)].face
 
-proc fetch(w: var World; h: UnitId; i: int; dir: Point) =
+proc fetch(w: var World; h: HeroId; i: PropId; dir: Point) =
   ## Over her it is charged, once each time.
   let u = FirstProp + i
   let isNear = w.onField(h) and within(w.units[h].p, w.units[u].p, ChargeNear)
@@ -151,7 +151,7 @@ proc fetch(w: var World; h: UnitId; i: int; dir: Point) =
     w.show LaikaFetch, w.units[h].p, by = h, to = u, dir = dir, h = w.units[u].h
   w.props.items[i].satellite.isNear = isNear
 
-proc zap(w: var World; h: UnitId; i: int; pass: int32; dir: Point) =
+proc zap(w: var World; h: HeroId; i: PropId; pass: int32; dir: Point) =
   ## Hits everybody below, once a passage.
   let u = FirstProp + i
   let p = w.units[u].p
@@ -178,7 +178,7 @@ proc zap(w: var World; h: UnitId; i: int; pass: int32; dir: Point) =
         w.show LaikaZap, p, by = h, to = foe, dir = dir, r = w.units[u].r, h = w.units[u].h,
           amount = amount
 
-proc tow(w: var World; h: UnitId; i: int; pass: int32; dir: Point) =
+proc tow(w: var World; h: HeroId; i: PropId; pass: int32; dir: Point) =
   ## Drags the moon along, once a passage, but doesn't stop one that already
   ## leaves her core.
   let u = FirstProp + i
@@ -192,7 +192,7 @@ proc tow(w: var World; h: UnitId; i: int; pass: int32; dir: Point) =
       w.props.items[i].satellite.towedPass = pass
       w.show LaikaTow, ball, by = h, to = u, dir = way, h = w.units[u].h
 
-proc orbit(w: var World; h: UnitId; i: int) =
+proc orbit(w: var World; h: HeroId; i: PropId) =
   let u = FirstProp + i
   w.props.items[i].satellite.clock += TickTime
   let s = w.props.items[i].satellite
@@ -223,7 +223,7 @@ proc orbit(w: var World; h: UnitId; i: int) =
 
 proc dive(w: var World; i: int; goal: Point; time: int32; arc: float32) =
   ## Sends it down on `goal`.
-  let u = FirstProp + i
+  let u = asUnit(FirstProp + i)
   let s = w.props.items[i].satellite
   w.props.items[i].satellite.dives = true
   w.props.items[i].satellite.diveSince = w.tick
@@ -237,7 +237,7 @@ proc dive(w: var World; i: int; goal: Point; time: int32; arc: float32) =
   w.props.items[i].until = w.tick + time + 1 # it is still there when it crashes
   w.buff u, Buff(kind: LaikaHome, until: w.props.items[i].until, flags: {Hero3})
 
-proc fall(w: var World; i: int) =
+proc fall(w: var World; i: PropId) =
   ## From its line it bends down onto the spot.
   let u = FirstProp + i
   let s = w.props.items[i].satellite
@@ -251,7 +251,7 @@ proc fall(w: var World; i: int) =
     s.diveArc * 6.75 * a * a * left
   w.units[u].look[3] = seconds(s.diveUntil - w.tick)
 
-proc satelliteTicks*(w: var World; i: int) =
+proc satelliteTicks*(w: var World; i: PropId) =
   let u = FirstProp + i
   if w.props.items[i].satellite.dives: w.fall i
   else: w.orbit w.props.items[i].owner, i
@@ -262,7 +262,7 @@ proc satelliteTicks*(w: var World; i: int) =
   if lit > 0.2:
     w.light Light(kind: Sputnik, owner: u, unit: u, r: lit, until: w.tick + 2)
 
-proc castHome*(w: var World; h: UnitId; aim: Point; origin: Origin) =
+proc castHome*(w: var World; h: HeroId; aim: Point; origin: Origin) =
   ## The nearest first. If there is none, one falls from the sky.
   var left = w.flying(h)
   let count = int32(max(1, left.count))
@@ -287,7 +287,7 @@ proc castHome*(w: var World; h: UnitId; aim: Point; origin: Origin) =
     every: CrashEvery, look: float32(count))
   w.buff h, Buff(kind: LaikaHome, by: h, until: w.tick + CrashAfter, flags: {Hero3})
 
-proc crashes*(w: var World; i: int; inside: Bits) =
+proc crashes*(w: var World; i: ZoneId; inside: Bits) =
   ## Each of them.
   let zone = w.zones.items[i]
   let nth = (w.tick - zone.armAt) div CrashEvery
@@ -298,7 +298,7 @@ proc crashes*(w: var World; i: int; inside: Bits) =
 
 # SPACE
 
-proc castJet*(w: var World; h: UnitId; aim: Point; origin: Origin) =
+proc castJet*(w: var World; h: HeroId; aim: Point; origin: Origin) =
   let p = w.units[h].p
   let dir = direction(p, aim, w.units[h].face)
   w.leap h, offset(p, dir, JetFar * w.units[h].stats.space), JetFor, JetPeak, origin = origin
@@ -307,17 +307,17 @@ proc castJet*(w: var World; h: UnitId; aim: Point; origin: Origin) =
   w.buff h, Buff(kind: LaikaJet, by: h, until: w.units[h].motion.until, flags: {Hero1})
   w.show LaikaJet, p, by = h, dir = dir
 
-proc scorchTicks*(w: var World; i: int; on: Bits) =
+proc scorchTicks*(w: var World; i: TrackId; on: Bits) =
   let origin = w.tracks.items[i].origin
   w.hurtAll on, Hit(origin: origin, damage: w.slotDamage(origin) * seconds(ScorchEvery),
     isDot: true, secondary: true)
 
 # Every tick
 
-proc tickLaika*(w: var World; h: UnitId) =
+proc tickLaika*(w: var World; h: HeroId) =
   w.units[h].look[0] = float32(w.flying(h).count)
 
-proc cancelLaika*(w: var World; h: UnitId; cut: Cut) =
+proc cancelLaika*(w: var World; h: HeroId; cut: Cut) =
   ## What flies goes on without her. A throw puts the jetpack out.
   if cut != Held or w.units[h].motion.kind != Leap:
     w.unbuff h, LaikaJet

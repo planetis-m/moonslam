@@ -1,5 +1,7 @@
 ## Matrices that put things in the arena, and what a point of view can see.
 
+{.feature: "staticContracts".}
+
 import std/math
 import kit/geometry
 import camera

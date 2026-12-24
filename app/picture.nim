@@ -51,7 +51,7 @@ proc newPicture*(art: Path): Picture =
 func isOpen*(p: Picture): bool = p.next == Done
   ## Before, all but the stadium works already; tests stay without it.
 
-proc restart*(p: Picture; me: UnitId; team: int8; aspect: float32; seed: uint32) =
+proc restart*(p: Picture; me: MaybeUnit; team: int8; aspect: float32; seed: uint32) =
   ## Before the first tick of a match, seen by hero `me` or, with `Nobody` and
   ## `NoTeam`, by a spectator.
   p.fx = newMoving(p.fx.now)
@@ -102,7 +102,7 @@ proc progress*(p: Picture; r: Renderer): float32 =
 
 # A match
 
-proc take*(p: Picture; w: World; me: UnitId; team: int8) =
+proc take*(p: Picture; w: World; me: MaybeUnit; team: int8) =
   ## After each tick.
   p.views.take w, me, team
   if p.isOpen: p.bodies.hear p.fx[], p.views

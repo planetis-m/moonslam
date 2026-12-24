@@ -1,6 +1,8 @@
 ## Moss: a tortoise with a tree on its back, four legs and no arms. The tree
 ## throws; the shell spins.
 
+{.feature: "staticContracts".}
+
 import std/math
 import ../../core/kinds
 import ../[actor, bones, face, figure, maths, model, moves, performer, pose, rigging, springs]

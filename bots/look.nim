@@ -21,7 +21,7 @@ func isAware*(b: Bot; w: World; id: DangerId): bool =
 
 func isAlarmed*(b: Bot; w: World): bool = b.alarmAt != Never and w.tick >= b.alarmAt
 
-func waveId*(w: World; i: int): DangerId = DangerId(kind: FromWave, handle: w.waves.handle(i))
+func waveId*(w: World; i: WaveId): DangerId = DangerId(kind: FromWave, handle: w.waves.handle(i))
 
 func notice(b: var Bot; w: World; id: DangerId; odds: float32) =
   if b.noticeOf(id) < 0:

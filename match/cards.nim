@@ -13,26 +13,26 @@ const
 
 func isSturdy(role: Role): bool = role in {Tank, Bruiser, Support}
 
-func foesOf(w: World; h: UnitId; kinds: set[HeroKind]): float32 =
+func foesOf(w: World; h: HeroId; kinds: set[HeroKind]): float32 =
   ## How many enemies are one of these.
   result = 0
   for i in 0..<MaxHeroes:
     if w.units[i].team == other(w.units[h].team) and w.heroes[i].kind in kinds: result += 1
 
-func foesUpClose(w: World; h: UnitId): float32 =
+func foesUpClose(w: World; h: HeroId): float32 =
   result = 0
   for i in 0..<MaxHeroes:
     if w.units[i].team == other(w.units[h].team) and Heroes[w.heroes[i].kind].attack.isMelee:
       result += 1
 
-func foesWhoHeal(w: World; h: UnitId): float32 =
+func foesWhoHeal(w: World; h: HeroId): float32 =
   result = 0
   for i in 0..<MaxHeroes:
     if w.units[i].team == other(w.units[h].team) and
         w.heroes[i].has * {Straw, Soup} != {}:
       result += 1
 
-func fit(w: World; h: UnitId; item: ItemKind): float32 =
+func fit(w: World; h: HeroId; item: ItemKind): float32 =
   ## How well it suits the hero here.
   let kind = w.heroes[h].kind
   let role = Heroes[kind].role
@@ -65,7 +65,7 @@ func inBuild(kind: HeroKind; item: ItemKind): float32 =
   for i in 0..<4:
     if Heroes[kind].build[i] == item: result = BestOfBuild - float32(i) * LessInBuild
 
-proc deal*(w: var World; h: UnitId; c: var Chance) =
+proc deal*(w: var World; h: HeroId; c: var Chance) =
   ## Fills the hero's hand, best first. Nothing for whoever has no room left.
   w.heroes[h].hand.len = 0
   if w.heroes[h].items.len == ItemSlots: return

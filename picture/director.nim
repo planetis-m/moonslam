@@ -29,7 +29,7 @@ type
 
   Tread* = object
     ## The steps of a drawn hero or cardboard copy in this frame.
-    unit*: UnitId
+    unit*: MaybeUnit
     speed*: float32           ## metres a second that it is drawn to walk
     feet*: int
     landed*: array[4, bool]   ## the feet that have just come down
@@ -92,10 +92,10 @@ func clamped(x: float64; low = 0.0; high = 1.0): float64 = max(low, min(high, x)
 func spot(p: Point): Spot = (x: p.x, z: p.z)
 func keyOf(h: Handle): int = int(h.index) + int(h.generation) * 1024
 
-func at(p: Point; by = Nobody; vol = 1.0; yours = false): PlayOptions =
+func at(p: Point; by: int = Nobody; vol = 1.0; yours = false): PlayOptions =
   PlayOptions(placed: true, spot: spot(p), by: by, vol: float32(vol), yours: yours)
 
-func maker(by: int8): int = (if by == Nobody: Stranger else: int(by))
+func maker(by: MaybeUnit): int = (if by == Nobody: Stranger else: int(by))
 
 func isMe(s: Snapshot; u: int): bool = u != Nobody and u == s.me
 func ourTeam(s: Snapshot): int8 = (if s.team == NoTeam: 0'i8 else: s.team)
@@ -116,7 +116,7 @@ func isUnder(s: Snapshot; z: ZoneSeen): bool =
   ## Whether the player stands in an enemy's zone.
   s.amIn and z.team != s.team and within(s.units[s.me].p, z.p, z.r + 1)
 
-func isAimedAtMe(s: Snapshot; by: UnitId; aim: Point): bool =
+func isAimedAtMe(s: Snapshot; by: MaybeUnit; aim: Point): bool =
   ## Whether an enemy's cast goes the player's way.
   if s.amIn and s.units[by].team != s.team:
     let way = relative(s.units[by].p, direction(s.units[by].p, aim), s.units[s.me].p)
@@ -134,7 +134,7 @@ proc play(s: var Sounds; cue: Opt[SoundName]; o: PlayOptions): VoiceId {.discard
 
 # Heroes speak
 
-proc say(d: var Director; s: var Sounds; v: Snapshot; who: UnitId; line: Line; p: Point;
+proc say(d: var Director; s: var Sounds; v: Snapshot; who: MaybeUnit; line: Line; p: Point;
     delay = 0.0): bool {.discardable.} =
   ## Unless this one or somebody else has just spoken.
   result = false
@@ -161,7 +161,7 @@ proc say(d: var Director; s: var Sounds; v: Snapshot; who: UnitId; line: Line; p
       else: d.people[who].spokeAt = at
       result = true
 
-proc ache(d: var Director; s: var Sounds; v: Snapshot; who: UnitId; share: float32; by: int;
+proc ache(d: var Director; s: var Sounds; v: Snapshot; who: MaybeUnit; share: float32; by: int;
     focus: Point) =
   ## A hero cries out when much hurts at once or little is left.
   let now = s.now
@@ -178,7 +178,7 @@ proc ache(d: var Director; s: var Sounds; v: Snapshot; who: UnitId; share: float
 # Hits
 
 proc heroHit(d: var Director; s: var Sounds; v: Snapshot; e: Event; focus: Point) =
-  let u = UnitId(e.other)
+  let u = e.other
   let share = if v.units[u].maxHp > 0: e.amount / v.units[u].maxHp else: 0'f32
   let isDot = Dot in e.marks
   let isShielded = Shielded in e.marks
@@ -201,7 +201,7 @@ proc heroHit(d: var Director; s: var Sounds; v: Snapshot; e: Event; focus: Point
   elif isShielded: s.play HitShield, at(e.at, maker(e.unit))
   else:
     var name = if share > 0.1: HitHeavy else: HitLight
-    if e.hurt == Basic and e.unit in 0'i8..<int8(MaxHeroes):
+    if e.hurt == Basic and e.unit.isHero:
       name = Blows[v.units[e.unit].hero]
     s.play name, at(e.at, maker(e.unit),
       min(1.15, 0.65 + float64(share) * 2.4) * (if v.isMe(e.unit): 1.25 else: 1.0))
@@ -221,7 +221,7 @@ proc unitHit(d: var Director; s: var Sounds; v: Snapshot; e: Event; focus: Point
     if e.unit != Nobody: s.play HitLight, at(e.at, by, clamped(0.65 + e.amount / 300))
 
 proc heroKilled(d: var Director; s: var Sounds; v: Snapshot; e: Event) =
-  let fallen = UnitId(e.other)
+  let fallen = e.other
   let isOurs = v.units[fallen].team != v.ourTeam
   let out1 = v.knockOuts[fallen]
   let isMine = v.me != Nobody and (v.isMe(e.unit) or v.me in out1.helpers)
@@ -362,7 +362,7 @@ proc shotEnded(s: var Sounds; v: Views; e: Event) =
   of OutOfRange, Gone, Home: discard
 
 proc happens(d: var Director; s: var Sounds; v: Views; e: Event; focus: Point) =
-  let by = UnitId(e.unit)
+  let by = e.unit
   if v.now.isMe(by):
     if e.kind == Attacked or e.kind == HasCast:
       d.bareUntil = max(d.bareUntil, s.now + float64(e.amount + seconds(RevealFor)))

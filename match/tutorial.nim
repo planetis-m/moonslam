@@ -36,7 +36,7 @@ type
 
   Tutorial* = object
     chapter*: Chapter
-    player*: UnitId
+    player*: HeroId
     since*: int32             ## when the chapter began
     askedAt: int32            ## when the moon was asked for
     landedAt: int32           ## the first landing of the day
@@ -44,14 +44,14 @@ type
     kicks: array[MaxHeroes, int32] ## of each before the night
     had*: Bits                ## enemies who have had their turn at the moon
 
-func isFoe(t: Tutorial; w: World; h: UnitId): bool =
+func isFoe(t: Tutorial; w: World; h: HeroId): bool =
   w.units[h].team == other(w.units[t.player].team)
 
 proc enter(t: var Tutorial; w: World; chapter: Chapter) =
   t.chapter = chapter
   t.since = w.tick
 
-proc begin*(t: var Tutorial; w: var World; player: UnitId) =
+proc begin*(t: var Tutorial; w: var World; player: HeroId) =
   ## Puts the player on the field, beside the place where the moon will fall.
   t = Tutorial(player: player, askedAt: Never)
   t.enter w, Waiting
@@ -70,7 +70,7 @@ proc begin*(t: var Tutorial; w: var World; player: UnitId) =
     w.heroes[h].isOpening = false
     if h != player: w.heroes[h].skyUntil = w.tick + ticks(600)
 
-proc holdBack*(t: Tutorial; w: World; h: UnitId; input: var Input) =
+proc holdBack*(t: Tutorial; w: World; h: HeroId; input: var Input) =
   ## What is left of a bot's wishes.
   case t.chapter
   of Off: discard
@@ -80,7 +80,7 @@ proc holdBack*(t: Tutorial; w: World; h: UnitId; input: var Input) =
 
 # The moon
 
-func touches(w: World; h: UnitId): bool =
+func touches(w: World; h: HeroId): bool =
   if w.halley[h].onMoon: w.units[h].h > MoonRadius * 1.9
   else:
     w.units[h].motion.kind == Free and

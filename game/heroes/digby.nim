@@ -35,14 +35,14 @@ const
   HoleOpensFor = ticks(0.6)
   HoleFor = ticks(5)
 
-proc enterDigby*(w: var World; h: UnitId) =
+proc enterDigby*(w: var World; h: HeroId) =
   let face = w.units[h].face
   w.digby[h].lampYaw = heading(face)
   w.digby[h].lampGoal = w.digby[h].lampYaw
   w.digby[h].lamp = w.prop(Prop(kind: DigbyBeam, owner: h, isShown: true),
     Unit(p: w.units[h].p, face: face, r: 0.4))
 
-proc cancelDigby*(w: var World; h: UnitId; cut: Cut) =
+proc cancelDigby*(w: var World; h: HeroId; cut: Cut) =
   ## Whoever is on a trip arrives without him.
   w.zones.finish w.digby[h].grab
   if cut != Held:
@@ -50,7 +50,7 @@ proc cancelDigby*(w: var World; h: UnitId; cut: Cut) =
     w.digby[h].dig = No
     w.digby[h].outAt = 0
 
-proc lampTicks*(w: var World; i: int) =
+proc lampTicks*(w: var World; i: PropId) =
   ## It swings after the aim. `look[0]` is how bright it is.
   let h = w.props.items[i].owner
   let u = FirstProp + i
@@ -67,25 +67,25 @@ proc lampTicks*(w: var World; i: int) =
   w.units[u].face = headingDir(w.digby[h].lampYaw)
   w.units[u].look[0] = smooth(w.digby[h].lampLit)
 
-proc countJab*(w: var World; h: UnitId; hit: Hit) =
+proc countJab*(w: var World; h: HeroId; hit: Hit) =
   ## Attacks in a row on the same hero hurt more.
   let u = hit.target
-  if hit.kind == Basic and u < MaxHeroes:
+  if hit.kind == Basic and u.isHero:
     if w.jabBonus(h, u) == 0: w.digby[h].jabs[u] = 0
     inc w.digby[h].jabs[u]
     w.digby[h].jabbedAt[u] = w.tick
 
-func jabHeat(w: World; h: UnitId): float32 =
+func jabHeat(w: World; h: HeroId): float32 =
   ## How much his next attack may add, up to 1.
   result = 0
   for u in 0..<MaxHeroes: result = max(result, w.jabBonus(h, u) / JabMost)
 
 # Q
 
-func canDrill*(w: World; h: UnitId): bool = w.digby[h].dig == No
+func canDrill*(w: World; h: HeroId): bool = w.digby[h].dig == No
   ## Not from under the ground.
 
-proc castDrill*(w: var World; h: UnitId; aim: Point; origin: Origin) =
+proc castDrill*(w: var World; h: HeroId; aim: Point; origin: Origin) =
   let p = w.units[h].p
   let drill = w.shoot(Shot(kind: DigbyBit, origin: origin, p: p,
     dir: direction(p, aim, w.units[h].face), h: 0, r: DrillRadius, speed: BankSpeed,
@@ -93,11 +93,11 @@ proc castDrill*(w: var World; h: UnitId; aim: Point; origin: Origin) =
   w.track Track(kind: DigbyRidge, origin: origin, half: DrillRadius, life: RidgeFor,
     shot: drill)
 
-proc drillHits*(w: var World; i: int; u: UnitId) =
+proc drillHits*(w: var World; i: ShotId; u: UnitId) =
   ## Under the moon it pops it over the next wall, but never toward his own core.
   let shot = w.shots.items[i]
-  let h = shot.origin.unit
   if u != MoonPlace or shot.spent or shot.origin.isCopy or not w.isLooseMoon: return
+  let h = asHero(shot.origin.unit)
   let p = w.units[MoonPlace].p
   let dir = w.gloveDir(h, shot.dir)
   let home = direction(p, Cores[w.units[h].team], dir)
@@ -110,18 +110,19 @@ proc drillHits*(w: var World; i: int; u: UnitId) =
 
 # R: whom
 
-func grasp(w: World; h: UnitId; dir: Point; origin: Origin): Zone =
+func grasp(w: World; h: HeroId; dir: Point; origin: Origin): Zone =
   Zone(kind: DigbyGrab, shape: Cone, origin: origin, team: w.units[h].team, p: w.units[h].p,
     dir: dir, r: Heroes[Digby].abilities[R].range, width: Heroes[Digby].abilities[R].half,
     armAt: w.tick + Heroes[Digby].abilities[R].windup, follows: h)
 
-func prey(w: World; h: UnitId; aim: Point): UnitId =
+func prey(w: World; h: HeroId; aim: Point): MaybeUnit =
   ## The moon if he points at it, else somebody ahead, somebody near, the moon.
   let p = w.units[h].p
   let team = w.units[h].team
   let dir = direction(p, aim, w.units[h].face)
   let near = w.reached(p, Heroes[Digby].abilities[R].range, team)
-  let ball = if MoonPlace in near and w.isLooseMoon: MoonPlace else: Nobody
+  var ball = Nobody
+  if MoonPlace in near and w.isLooseMoon: ball = MoonPlace
   if ball != Nobody and within(aim, w.units[ball].p, MoonRadius + 0.9): return ball
   result = ball
   for u in near:
@@ -129,12 +130,12 @@ func prey(w: World; h: UnitId; aim: Point): UnitId =
       if abs(turnAngle(dir, w.units[u].p - p)) < Heroes[Digby].abilities[R].half: return u
       if result == ball: result = u
 
-func canGrab*(w: World; h: UnitId; aim: Point): bool =
+func canGrab*(w: World; h: HeroId; aim: Point): bool =
   w.digby[h].dig == No and w.prey(h, aim) != Nobody
 
 # SPACE
 
-proc castDig*(w: var World; h: UnitId) =
+proc castDig*(w: var World; h: HeroId) =
   let time = int32(float32(DigFor) * w.units[h].stats.space)
   w.digby[h].dig = Down
   w.digby[h].digSince = w.tick
@@ -145,7 +146,7 @@ proc castDig*(w: var World; h: UnitId) =
   w.openAgain h, Space, DigbyRise, time
   w.show DigbyDive, w.units[h].p, by = h, dir = w.units[h].face
 
-proc turnUp(w: var World; h, prey: UnitId) =
+proc turnUp(w: var World; h: HeroId; prey: MaybeUnit) =
   ## Starts the way up, under `prey` if there is one. `motion` says from where to
   ## where and until when; `riseV` is the speed he comes with.
   let v = w.units[h].v
@@ -166,9 +167,9 @@ proc turnUp(w: var World; h, prey: UnitId) =
   w.units[h].actAt = w.tick
   w.units[h].actFor = BulgeFor + DigHopFor
 
-proc rise*(w: var World; h: UnitId) = w.turnUp h, Nobody
+proc rise*(w: var World; h: HeroId) = w.turnUp h, Nobody
 
-proc burst(w: var World; h: UnitId) =
+proc burst(w: var World; h: HeroId) =
   ## Out of the ground. A key pressed below then acts in the same tick.
   let origin = Origin(unit: h, slot: Space, press: w.heroes[h].press[Space])
   w.letGo h
@@ -181,7 +182,7 @@ proc burst(w: var World; h: UnitId) =
   w.hurtAll w.inside(Zone(team: w.units[h].team, p: p, r: DigRadius)), Hit(origin: origin,
     damage: w.slotDamage(origin), comesFrom: p, airFor: DigAirFor)
 
-proc takeOrders(w: var World; h: UnitId) =
+proc takeOrders(w: var World; h: HeroId) =
   ## Another key brings him up, and acts once he is out.
   let isRising = w.digby[h].dig == Rising
   let outAt = if isRising: w.units[h].motion.until else: w.tick + BulgeFor
@@ -191,13 +192,13 @@ proc takeOrders(w: var World; h: UnitId) =
       let aim = w.heroes[h].input.aim
       let prey = if slot == R: w.prey(h, aim) else: Nobody
       if slot == R and prey == Nobody:
-        w.tell Event(kind: CastRefused, unit: int8(h), slot: slot, team: w.units[h].team)
+        w.tell Event(kind: CastRefused, unit: h, slot: slot, team: w.units[h].team)
       else:
         w.heroes[h].queued = KeyPress(slot: slot, aim: aim, until: outAt + OrderFor)
         if w.digby[h].dig == Down: w.turnUp h, prey
   w.heroes[h].input.casts = w.heroes[h].input.casts * {Space}
 
-proc riseOn(w: var World; h: UnitId) =
+proc riseOn(w: var World; h: HeroId) =
   let flight = w.units[h].motion
   let stop = max(StopLeast, distance(flight.start, flight.goal) / StopSpeed)
   let k = min(1'f32, seconds(w.tick - flight.since) / stop)
@@ -205,7 +206,7 @@ proc riseOn(w: var World; h: UnitId) =
     stop * k * (1 - k) * (1 - k))
   w.units[h].p = putInside(p, w.units[h].r)
 
-proc digOn(w: var World; h: UnitId) =
+proc digOn(w: var World; h: HeroId) =
   ## Below he walks by himself, faster and through everything.
   w.takeOrders h
   if w.digby[h].dig == Down and w.tick >= w.digby[h].digUntil: w.rise h
@@ -218,13 +219,13 @@ proc digOn(w: var World; h: UnitId) =
   w.units[h].h = -DigDepth * deep
   if w.digby[h].dig == Rising and w.tick >= w.units[h].motion.until: w.burst h
 
-proc hopOut(w: var World; h: UnitId) =
+proc hopOut(w: var World; h: HeroId) =
   ## The small hop as he comes out. It keeps him from nothing.
   let t = float32(w.tick - w.digby[h].outAt) / float32(DigHopFor)
   if t >= 1 or w.units[h].motion.kind != Free: w.digby[h].outAt = 0
   if w.units[h].motion.kind == Free: w.units[h].h = 4 * DigHop * max(0'f32, t * (1 - t))
 
-proc tickDigby*(w: var World; h: UnitId) =
+proc tickDigby*(w: var World; h: HeroId) =
   ## `look[0]` is how hot his drill hand is.
   if w.digby[h].dig != No: w.digOn h
   elif w.digby[h].outAt > 0: w.hopOut h
@@ -232,7 +233,7 @@ proc tickDigby*(w: var World; h: UnitId) =
 
 # R
 
-proc startGrab*(w: var World; h: UnitId; aim: Point; origin: Origin) =
+proc startGrab*(w: var World; h: HeroId; aim: Point; origin: Origin) =
   let u = w.prey(h, aim)
   let p = w.units[h].p
   let dir = direction(p, if u != Nobody: w.units[u].p else: aim, w.units[h].face)
@@ -240,7 +241,7 @@ proc startGrab*(w: var World; h: UnitId; aim: Point; origin: Origin) =
   w.digby[h].grab = w.zone(w.grasp(h, dir, origin))
   w.heroes[h].casting.aim = offset(p, dir, 90)
 
-proc goDown(w: var World; h, u: UnitId; origin: Origin) =
+proc goDown(w: var World; h: HeroId; u: UnitId; origin: Origin) =
   let p = w.units[u].p
   let isFar = w.digby[h].goesFar
   w.show DigbyDrill, p, by = h, to = u, dir = w.units[u].face, r = seconds(TripFor),
@@ -252,7 +253,7 @@ proc goDown(w: var World; h, u: UnitId; origin: Origin) =
   w.takeOff u, Motion(kind: Tunnel, landing: DigbyTrip, passes: true,
     goal: if isFar: -p else: p, until: w.tick + TripFor, origin: origin)
 
-proc castGrab*(w: var World; h: UnitId; aim: Point; origin: Origin) =
+proc castGrab*(w: var World; h: HeroId; aim: Point; origin: Origin) =
   ## Down with the first one he can hold, through to the other side. If that is
   ## beside the enemy's core, only down and up again. The moon is kicked.
   let p = w.units[h].p

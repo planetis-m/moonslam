@@ -1,5 +1,7 @@
 ## The display in play: all its parts, drawn from the back to the front.
 
+{.feature: "staticContracts".}
+
 import kit/types
 import ../../game/[defs, state]
 import ../widgets

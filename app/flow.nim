@@ -1,6 +1,8 @@
 ## Which screen the program is in and which pages lie over it. `enter` is the only
 ## way from one screen to the next.
 
+{.feature: "staticContracts".}
+
 import ../core/[pools, screens]
 import ../ui/scene
 

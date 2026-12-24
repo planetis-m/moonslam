@@ -30,7 +30,7 @@ proc pressOf(w: var World): int32 =
   inc w.presses
   result = w.presses
 
-proc addHero*(w: var World; h: UnitId; kind: HeroKind; team: int8) =
+proc addHero*(w: var World; h: HeroId; kind: HeroKind; team: int8) =
   ## Waits in the sky. `h` is also the seat.
   let p = Cores[team]
   w.units[h] = Unit(kind: HeroUnit, team: team, p: p, prev: p,
@@ -41,7 +41,7 @@ proc addHero*(w: var World; h: UnitId; kind: HeroKind; team: int8) =
   w.units[h].hp = w.units[h].stats.maxHp
   w.enters h
 
-proc takeItem*(w: var World; h: UnitId; item: ItemKind) =
+proc takeItem*(w: var World; h: HeroId; item: ItemKind) =
   ## One of `hand`, which is then empty.
   var isThere = false
   for i in 0..<w.heroes[h].hand.len:
@@ -52,11 +52,11 @@ proc takeItem*(w: var World; h: UnitId; item: ItemKind) =
     w.heroes[h].has.incl item
     w.heroes[h].itemState.readyAt[item] = w.tick
     w.restat h
-    w.tell Event(kind: CardTaken, unit: int8(h), count: int16(ord(item)))
+    w.tell Event(kind: CardTaken, unit: h, count: int16(ord(item)))
 
 # Keys
 
-func atRange(w: World; h: UnitId; slot: Slot; aim: Point): Point =
+func atRange(w: World; h: HeroId; slot: Slot; aim: Point): Point =
   ## Circles stop at their range.
   let kind = w.heroes[h].kind
   result = aim
@@ -67,7 +67,7 @@ func atRange(w: World; h: UnitId; slot: Slot; aim: Point): Point =
     if not within(p, aim, far): result = offset(p, direction(p, aim, w.units[h].face), far)
     result = putInside(result, 0)
 
-func castAim*(w: World; h: UnitId; slot: Slot): Point =
+func castAim*(w: World; h: HeroId; slot: Slot): Point =
   ## Where a cast goes: circles stop at their range, and SPACE in a line
   ## follows the feet.
   if slot == Space and Heroes[w.heroes[h].kind].abilities[Space].aiming == Line and
@@ -75,22 +75,22 @@ func castAim*(w: World; h: UnitId; slot: Slot): Point =
     offset(w.units[h].p, normalized(w.heroes[h].input.way, w.units[h].face), FeetFar)
   else: w.atRange(h, slot, w.heroes[h].input.aim)
 
-func isCarried(w: World; h: UnitId): bool =
+func isCarried(w: World; h: HeroId): bool =
   ## Whether a flight keeps the hero from acting.
   let kind = w.units[h].motion.kind
   result = kind != Free and not (kind == Carried and w.heroes[h].canActCarried)
 
-func canCast(w: World; h: UnitId; slot: Slot): bool =
+func canCast(w: World; h: HeroId; slot: Slot): bool =
   not w.over and w.heroes[h].where == Ground and w.tick >= w.heroes[h].readyAt[slot] and
     w.units[h].flags * {Stun, Air} == {} and
     not (slot == Space and Root in w.units[h].flags) and not w.isCarried(h) and
     w.heroes[h].casting.slot == Basic
 
-func canHop(w: World; h: UnitId): bool =
+func canHop(w: World; h: HeroId): bool =
   w.heroes[h].where == Ground and w.tick >= w.heroes[h].hopAgainAt and
     w.units[h].motion.kind == Free and w.units[h].flags * {Stun, Air, Under} == {}
 
-func waveComes*(w: World; h: UnitId): bool =
+func waveComes*(w: World; h: HeroId): bool =
   ## Whether a wave will reach the hero within a hop.
   let p = w.units[h].p
   for i in 0..<w.waves.top:
@@ -109,16 +109,16 @@ func waveComes*(w: World; h: UnitId): bool =
         return true
   result = false
 
-proc hop(w: var World; h: UnitId): bool {.discardable.} =
+proc hop(w: var World; h: HeroId): bool {.discardable.} =
   ## A small jump over waves. SPACE hops when it can't do anything else.
   result = w.canHop(h)
   if result:
     w.heroes[h].hopUntil = w.tick + HopFor
     w.heroes[h].hopAgainAt = w.tick + HopAgainAfter
     w.units[h].flags.incl Hop
-    w.tell Event(kind: Hopped, unit: int8(h), at: w.units[h].p)
+    w.tell Event(kind: Hopped, unit: h, at: w.units[h].p)
 
-func mustWait(w: World; h: UnitId; slot: Slot): bool =
+func mustWait(w: World; h: HeroId; slot: Slot): bool =
   ## Whether something passing keeps the key from acting, so holding it helps.
   if w.heroes[h].where == Falling or w.units[h].flags * {Stun, Air} != {}: result = true
   elif w.heroes[h].again[slot].again != Nothing: result = false
@@ -127,12 +127,12 @@ func mustWait(w: World; h: UnitId; slot: Slot): bool =
     result = w.heroes[h].readyAt[Space] - w.tick < SoonReady and not w.waveComes(h)
   else: result = false
 
-func isSoonReady(w: World; h: UnitId; slot: Slot): bool =
+func isSoonReady(w: World; h: HeroId; slot: Slot): bool =
   w.heroes[h].again[slot].again != Nothing or
     (w.heroes[h].readyAt[slot] < max(w.tick + HeldFor, w.units[h].airUntil) and
     w.canUse(h, slot, w.heroes[h].input.aim))
 
-proc holdKeys(w: var World; h: UnitId) =
+proc holdKeys(w: var World; h: HeroId) =
   ## Keeps a player's early key press until it can act.
   let held = w.heroes[h].held.slot
   if held != Basic:
@@ -149,13 +149,13 @@ proc holdKeys(w: var World; h: UnitId) =
 
 # Casting
 
-proc castCopy*(w: var World; h: UnitId; slot: Slot; aim: Point; strength: float32 = 1) =
+proc castCopy*(w: var World; h: HeroId; slot: Slot; aim: Point; strength: float32 = 1) =
   ## The ability once more, for free: the backfire.
   let origin = Origin(unit: h, slot: slot, press: w.heroes[h].press[slot], strength: strength,
     isCopy: true)
   w.uses h, slot, aim, origin
 
-proc stepCast(w: var World; h: UnitId) =
+proc stepCast(w: var World; h: HeroId) =
   let slot = w.heroes[h].casting.slot
   if slot == Basic: return
   if not w.heroes[h].casting.fired and w.tick >= w.heroes[h].casting.fireAt:
@@ -172,17 +172,17 @@ proc stepCast(w: var World; h: UnitId) =
   if w.heroes[h].casting.fired and w.tick >= w.heroes[h].casting.until:
     w.heroes[h].casting = Casting()
 
-proc useAgain(w: var World; h: UnitId; slot: Slot; aim: Point) =
+proc useAgain(w: var World; h: HeroId; slot: Slot; aim: Point) =
   let again = w.heroes[h].again[slot]
   if w.tick - again.since >= AgainAfter and Stun notin w.units[h].flags:
     w.closeAgain h, slot
     w.units[h].act = AgainActs[slot]
     w.units[h].actAt = w.tick
     w.units[h].actFor = AgainActFor
-    w.tell Event(kind: HasCast, unit: int8(h), slot: slot, marks: {Repeated}, at: aim)
+    w.tell Event(kind: HasCast, unit: h, slot: slot, marks: {Repeated}, at: aim)
     w.usesAgain h, again.again, aim
 
-proc startCast(w: var World; h: UnitId; slot: Slot; aim: Point) =
+proc startCast(w: var World; h: HeroId; slot: Slot; aim: Point) =
   let kind = w.heroes[h].kind
   let windup = Heroes[kind].abilities[slot].windup
   let whole = windup + Heroes[kind].abilities[slot].recover
@@ -197,12 +197,12 @@ proc startCast(w: var World; h: UnitId; slot: Slot; aim: Point) =
   w.units[h].act = CastActs[slot]
   w.units[h].actAt = w.tick
   w.units[h].actFor = max(CastActLeast, whole)
-  w.tell Event(kind: HasCast, unit: int8(h), slot: slot, at: aim,
+  w.tell Event(kind: HasCast, unit: h, slot: slot, at: aim,
     amount: float32(windup) * TickTime)
   w.windsUp h, slot, aim, origin
   if windup == 0: w.stepCast h
 
-proc pressKey(w: var World; h: UnitId; slot: Slot; aim: Point) =
+proc pressKey(w: var World; h: HeroId; slot: Slot; aim: Point) =
   ## The key acts again, casts, hops, or waits in the queue for a moment.
   if w.over or w.heroes[h].where != Ground: return
   if w.heroes[h].again[slot].again != Nothing:
@@ -217,9 +217,9 @@ proc pressKey(w: var World; h: UnitId; slot: Slot; aim: Point) =
     return
   if slot == Space: w.heroes[h].clearUntil = w.tick + ClearFor
   if w.canUse(h, slot, aim): w.startCast h, slot, aim
-  else: w.tell Event(kind: CastRefused, unit: int8(h), slot: slot, team: w.units[h].team)
+  else: w.tell Event(kind: CastRefused, unit: h, slot: slot, team: w.units[h].team)
 
-proc stepKeys(w: var World; h: UnitId) =
+proc stepKeys(w: var World; h: HeroId) =
   let isStuck = w.units[h].flags * {Stun, Air} != {}
   if not isStuck:
     for slot in Q..R:
@@ -238,7 +238,7 @@ proc stepKeys(w: var World; h: UnitId) =
 
 # Basic attacks
 
-func target*(w: World; h: UnitId): UnitId =
+func target*(w: World; h: HeroId): MaybeUnit =
   ## What a basic attack goes for: near the aim, or else the nearest hero.
   let p = w.units[h].p
   let team = w.units[h].team
@@ -279,7 +279,7 @@ func target*(w: World; h: UnitId): UnitId =
         closest = u
   if result == Nobody: result = closest
 
-proc strikeWith(w: var World; h: UnitId; strike: Strike) =
+proc strikeWith(w: var World; h: HeroId; strike: Strike) =
   ## The moment a strike lands.
   var foe = strike.target
   if foe != Nobody and not w.canTouch(w.units[h].team, foe): foe = Nobody
@@ -287,7 +287,7 @@ proc strikeWith(w: var World; h: UnitId; strike: Strike) =
   w.units[h].revealUntil = max(w.units[h].revealUntil, w.tick + RevealFor)
   w.strikes h, foe, at, strike.origin
 
-proc stepExtraTap(w: var World; h: UnitId) =
+proc stepExtraTap(w: var World; h: HeroId) =
   ## The one that `items` has ordered.
   if w.heroes[h].itemState.tapAgainAt == w.tick and not w.over and
       w.units[h].flags * {Stun, Air} == {}:
@@ -298,7 +298,7 @@ proc stepExtraTap(w: var World; h: UnitId) =
     w.show ItemDoubleTapHit, p, by = h, dir = direction(p, at, w.units[h].face)
     w.strikeWith h, tap
 
-proc stepAttack(w: var World; h: UnitId) =
+proc stepAttack(w: var World; h: HeroId) =
   if w.heroes[h].strike.until > 0:
     if not w.heroes[h].strike.fired and w.tick >= w.heroes[h].strike.fireAt:
       w.heroes[h].strike.fired = true
@@ -327,7 +327,7 @@ proc stepAttack(w: var World; h: UnitId) =
     w.units[h].act = Attack
     w.units[h].actAt = w.tick
     w.units[h].actFor = min(interval, windup + ticks(0.25))
-    w.tell Event(kind: Attacked, unit: int8(h), other: int8(foe), count: int16(count),
+    w.tell Event(kind: Attacked, unit: h, other: foe, count: int16(count),
       at: aim, amount: float32(windup) * TickTime)
 
 # The sky
@@ -354,7 +354,7 @@ func goesFirst(w: World; a, b: UnitId): bool =
   elif w.heroes[a].isHuman == w.heroes[b].isHuman: a < b
   else: w.heroes[a].isHuman
 
-func isTaken(w: World; h: UnitId; p: Point): bool =
+func isTaken(w: World; h: HeroId; p: Point): bool =
   ## Whether a friend stands there or will.
   result = false
   for i in 0..<MaxHeroes:
@@ -365,7 +365,7 @@ func isTaken(w: World; h: UnitId; p: Point): bool =
           within(p, w.heroes[i].land, LandApart):
         return true
 
-func usualLanding(w: World; h: UnitId): Point =
+func usualLanding(w: World; h: HeroId): Point =
   ## For a hero who has not picked a place: beside the moon or its mark, apart
   ## from friends.
   let team = w.units[h].team
@@ -382,7 +382,7 @@ func usualLanding(w: World; h: UnitId): Point =
       let spot = w.landingSpot(team, offset(ball, rotated(back, turn), LandNear), r)
       if not w.isTaken(h, spot): return spot
 
-proc fallDown(w: var World; h: UnitId) =
+proc fallDown(w: var World; h: HeroId) =
   if w.heroes[h].hand.len > 0:
     let item = w.heroes[h].hand.items[0]
     w.takeItem h, item
@@ -397,9 +397,9 @@ proc fallDown(w: var World; h: UnitId) =
     until: w.tick + LandingFor)
   w.zone Zone(kind: CoreLanding, origin: Origin(unit: h), p: p, r: LandingRadius,
     armAt: w.tick + LandingFor)
-  w.tell Event(kind: HeroFalling, unit: int8(h), at: p)
+  w.tell Event(kind: HeroFalling, unit: h, at: p)
 
-proc stepSky(w: var World; h: UnitId) =
+proc stepSky(w: var World; h: HeroId) =
   w.units[h].hp = w.units[h].stats.maxHp
   if w.heroes[h].input.picksLand:
     w.heroes[h].land = w.landingSpot(w.units[h].team, w.heroes[h].input.land, w.units[h].r)
@@ -411,7 +411,7 @@ proc stepSky(w: var World; h: UnitId) =
     w.heroes[h].hasLand = true
   if not w.over and w.tick >= w.heroes[h].skyUntil: w.fallDown h
 
-proc land(w: var World; h: UnitId) =
+proc land(w: var World; h: HeroId) =
   let p = w.units[h].p
   w.heroes[h].where = Ground
   w.heroes[h].hasLand = false
@@ -433,7 +433,7 @@ proc land(w: var World; h: UnitId) =
 
 # Feet
 
-proc slideOut(w: var World; h: UnitId; start, finish: Point) =
+proc slideOut(w: var World; h: HeroId; start, finish: Point) =
   ## Takes a hero who ended up inside something smoothly out of it.
   let r = w.units[h].r
   let team = w.units[h].team
@@ -452,7 +452,7 @@ proc slideOut(w: var World; h: UnitId; start, finish: Point) =
   w.takeOff h, Motion(kind: Knock, passes: true, goal: goal, peak: min(1.5'f32, far * 0.4),
     until: w.tick + time)
 
-func isSqueezed(w: World; h: UnitId; start: Point): bool =
+func isSqueezed(w: World; h: HeroId; start: Point): bool =
   let p = w.units[h].p
   let r = w.units[h].r
   let wasFree = distance(start, p) > 0.45 and hasRoom(start, r - 0.45)
@@ -460,7 +460,7 @@ func isSqueezed(w: World; h: UnitId; start: Point): bool =
     distance(p, w.units[MoonPlace].p) < MoonBody + r - 0.35
   result = wasFree or isUnderMoon
 
-proc walkOn(w: var World; h: UnitId) =
+proc walkOn(w: var World; h: HeroId) =
   var way = Point()
   var speed: float32 = 0
   if w.canWalk(h):
@@ -479,7 +479,7 @@ proc walkOn(w: var World; h: UnitId) =
   let finish = w.units[h].p
   if w.isSqueezed(h, start): w.slideOut h, start, finish
 
-proc stepFeet(w: var World; h: UnitId) =
+proc stepFeet(w: var World; h: HeroId) =
   ## Flies on, or walks.
   if w.units[h].motion.kind == Free:
     w.walkOn h
@@ -493,7 +493,7 @@ proc stepFeet(w: var World; h: UnitId) =
           w.units[h].motion.kind == Free and w.units[h].p == p:
         w.slideOut h, flight.goal, p
 
-proc turnHead(w: var World; h: UnitId) =
+proc turnHead(w: var World; h: HeroId) =
   if not w.heroes[h].input.attack and w.heroes[h].strike.until == 0: w.heroes[h].faces = false
   let p = w.units[h].p
   let face = w.units[h].face
@@ -502,7 +502,7 @@ proc turnHead(w: var World; h: UnitId) =
   elif w.heroes[h].faces and w.units[h].flags * {Stun, Under} == {}:
     w.units[h].face = direction(p, w.heroes[h].facesAt, face)
 
-proc rideVent(w: var World; h: UnitId) =
+proc rideVent(w: var World; h: HeroId) =
   if w.tick < w.heroes[h].ventAgainAt or w.units[h].flags * {Root, Under} != {}: return
   for i in 0..<4:
     let vent = TheArena.vents[i]
@@ -517,7 +517,7 @@ proc rideVent(w: var World; h: UnitId) =
       w.show CoreVent, vent.p, by = h, dir = vent.dir
       return
 
-proc calmDown(w: var World; h: UnitId) =
+proc calmDown(w: var World; h: HeroId) =
   ## Without a hit for a while a hero heals.
   let full = w.units[h].stats.maxHp
   if w.units[h].alive and not w.over and w.units[h].hp < full and
@@ -525,7 +525,7 @@ proc calmDown(w: var World; h: UnitId) =
     w.units[h].hp = min(full, w.units[h].hp + full * CalmHeal * TickTime)
     w.units[h].flags.incl Mend
 
-proc stepHero*(w: var World; h: UnitId) =
+proc stepHero*(w: var World; h: HeroId) =
   if w.units[h].team == NoTeam: return # an empty seat
   if w.over:
     if w.tick == w.overAt: w.interrupt h

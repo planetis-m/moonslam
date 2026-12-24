@@ -59,7 +59,7 @@ proc initMoonBody*(): MoonBody =
 
 proc hear*(m: var MoonBody; s: Snapshot; e: Event) =
   let at = s.units[MoonPlace].p
-  let by = UnitId(e.unit)
+  let by = e.unit
   let isKnown = by != Nobody and s.units[by].kind == HeroUnit and s.units[by].isSeen
   case e.kind
   of MoonTurned:

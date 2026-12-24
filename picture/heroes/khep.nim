@@ -38,10 +38,10 @@ type Ball = object
   p: Point
   h, r: float32               ## `h` is that of its middle
 
-func ballOf(fx: Effects; u: UnitId): Ball =
+func ballOf(fx: Effects; u: MaybeUnit): Ball =
   result = Ball()
   if fx.heroAt(u):
-    for i in FirstProp..<MaxUnits:
+    for i in FirstProp..MaxUnits - 1:
       let prop = fx.seen.units[i]
       if prop.isSeen and prop.prop == KhepBall and prop.owner == u:
         result = Ball(isOn: true, p: prop.p, h: prop.h + prop.r, r: prop.r)
@@ -103,7 +103,7 @@ proc bow(fx: var Effects; p, dir: Point; r, half, width, gaps, seed: float32; co
   fx.put Bow, p, 0, r + 0.2, dir, color, [r, half, width, gaps, 0, 0, seed]
 
 proc khepShove*(fx: var Effects; e: Event) =
-  let by = UnitId(e.unit)
+  let by = e.unit
   fx.start Moment(kind: KhepShove, by: by, p: e.at, dir: e.dir, r: e.r,
     voice: fx.plainVoice(e.at, by), seed: float32(int(e.amount) mod 7)), ShoveFor
 
@@ -122,8 +122,8 @@ proc khepShove*(fx: var Effects; m: Moment; age: float32) =
 
 proc khepBump*(fx: var Effects; e: Event) =
   ## Riding, he shoves somebody aside.
-  let by = UnitId(e.unit)
-  let voice = fx.voice(e.at, 1.4, BumpFor, by, UnitId(e.other))
+  let by = e.unit
+  let voice = fx.voice(e.at, 1.4, BumpFor, by, e.other)
   fx.start Moment(kind: KhepBump, by: by, voice: voice, p: e.at, dir: e.dir,
     seed: e.amount), BumpFor
   fx.dustAside voice, e.at, e.dir, 0.7, 1.2
@@ -134,7 +134,7 @@ proc khepBump*(fx: var Effects; m: Moment; age: float32) =
     smooth(t * 1.1), m.seed, fx.ownerColor(m.by)
 
 proc khepKick*(fx: var Effects; e: Event) =
-  let by = UnitId(e.unit)
+  let by = e.unit
   let p = offset(e.at, e.dir, -0.8 * e.r)
   let voice = fx.voice(p, 1.5, 0.3, by)
   fx.dustAside voice, p, -e.dir, 0.9, 1.5
@@ -146,7 +146,7 @@ proc khepKick*(fx: var Effects; e: Event) =
 
 proc khepTurn*(fx: var Effects; e: Event) =
   ## The ball brakes and comes back.
-  let by = UnitId(e.unit)
+  let by = e.unit
   let voice = fx.voice(e.at, 1.4, TurnFor, by)
   fx.start Moment(kind: KhepTurn, by: by, voice: voice, p: e.at, dir: -e.dir,
     r: e.r), TurnFor
@@ -159,7 +159,7 @@ proc khepTurn*(fx: var Effects; m: Moment; age: float32) =
 
 proc tellSize(fx: var Effects; e: Event; delay: float32) =
   ## A star over the ball whose lit points tell its size.
-  let by = UnitId(e.unit)
+  let by = e.unit
   fx.start Moment(kind: KhepSize, by: by, voice: fx.plainVoice(e.at, by), p: e.at, r: e.r,
     amount: e.amount, seed: delay), SizeFor + delay
 
@@ -176,12 +176,12 @@ proc khepSize*(fx: var Effects; m: Moment; age: float32) =
 
 proc khepGrow*(fx: var Effects; e: Event) =
   fx.tellSize e, 0
-  fx.spray fx.plainVoice(e.at, UnitId(e.unit)), Spray(kind: Star, at: e.at.at(e.r),
+  fx.spray fx.plainVoice(e.at, e.unit), Spray(kind: Star, at: e.at.at(e.r),
     count: 7, color: Yolk, second: Amber, speed: 5, up: 3, size: 0.24, radius: e.r)
 
 proc khepMerge*(fx: var Effects; e: Event) =
   ## The ball is back at his feet.
-  let by = UnitId(e.unit)
+  let by = e.unit
   let voice = fx.voice(e.at, e.r, 0.3, by)
   fx.burst voice, Burst(kind: Hoop, at: e.at.at(0.12), r: e.r * 0.9, start: 1.9,
     color: Yolk, second: fx.ownerColor(by), up: vec3(0, 1, 0), points: 6, dur: 0.22)
@@ -190,8 +190,8 @@ proc khepMerge*(fx: var Effects; e: Event) =
 
 proc khepFlat*(fx: var Effects; e: Event) =
   ## Somebody was run over; the rig squashes them.
-  let by = UnitId(e.unit)
-  let voice = fx.voice(e.at, 1.6, FlatFor, by, UnitId(e.other))
+  let by = e.unit
+  let voice = fx.voice(e.at, 1.6, FlatFor, by, e.other)
   fx.start Moment(kind: KhepFlat, by: by, voice: voice, p: e.at, dir: e.dir), FlatFor
   fx.dustAside voice, e.at, -e.dir, 0.6, 1.3
 
@@ -202,7 +202,7 @@ proc khepFlat*(fx: var Effects; m: Moment; age: float32) =
 
 proc khepBurst*(fx: var Effects; e: Event) =
   ## The ball falls apart.
-  let voice = fx.voice(e.at, 1.2, 0.4, UnitId(e.unit))
+  let voice = fx.voice(e.at, 1.2, 0.4, e.unit)
   fx.spray voice, Spray(kind: Star, at: e.at.at(e.r), count: 9, color: Yolk,
     second: Amber, speed: 6, up: 4, size: 0.26, radius: e.r * 0.7)
   for side in [headingDir(0.7), -headingDir(0.7)]:
@@ -210,11 +210,11 @@ proc khepBurst*(fx: var Effects; e: Event) =
       dir: side.at(0.1), go: 1.3, dur: 0.4)
 
 proc khepMount*(fx: var Effects; e: Event) =
-  fx.dustAside fx.voice(e.at, 0.8, 0.4, UnitId(e.unit)), e.at, e.dir, 0.7, 0.9
+  fx.dustAside fx.voice(e.at, 0.8, 0.4, e.unit), e.at, e.dir, 0.7, 0.9
 
 proc khepOff*(fx: var Effects; e: Event) =
   ## Dust where he jumps, and where he lands.
-  let voice = fx.voice(e.at, 0.9, 0.4, UnitId(e.unit))
+  let voice = fx.voice(e.at, 0.9, 0.4, e.unit)
   fx.burst voice, Burst(kind: Puff, at: e.at.at(0.3), r: 0.8, color: Dusty, second: Lilac,
     dir: (-e.dir).at(0.1), go: 1.2, dur: 0.4)
   fx.dustAside voice, offset(e.at, e.dir, 4), e.dir, 0.8, 1, HopFor
@@ -223,7 +223,7 @@ proc khepOff*(fx: var Effects; e: Event) =
 
 proc khepCast*(fx: var Effects; e: Event) =
   if e.slot == R and Repeated notin e.marks:
-    fx.start Moment(kind: KhepWindUp, by: UnitId(e.unit)), e.amount
+    fx.start Moment(kind: KhepWindUp, by: e.unit), e.amount
 
 proc khepWindUp*(fx: var Effects; m: Moment; age: float32) =
   ## A charge that stays over the ball.
@@ -236,7 +236,7 @@ proc khepWindUp*(fx: var Effects; m: Moment; age: float32) =
       side: fx.ownerColor(m.by), seed: float32(m.by), pull: 0.8)
 
 proc khepIgnite*(fx: var Effects; e: Event) =
-  let by = UnitId(e.unit)
+  let by = e.unit
   let voice = fx.voice(e.at, 2 + e.r, IgniteFor, by)
   fx.start Moment(kind: KhepIgnite, by: by, voice: voice, p: e.at, r: e.r,
     amount: e.amount), IgniteFor
@@ -312,7 +312,7 @@ proc rest(fx: Effects; sun: var SunKept; i: int; zone: ZoneSeen) =
 
 proc khepSun*(fx: var Effects; zone: ZoneSeen; gone: float32) =
   let color = fx.teamColor(zone.team)
-  let by = UnitId(zone.by)
+  let by = zone.by
   var i = 0
   while i < high(fx.suns) and fx.suns[i].zone != zone.handle: inc i
   if gone > 0:

@@ -58,7 +58,7 @@ func shrinks(age, since, dur: float32): float32 = 1 - smooth((age - since) / dur
 # Backfire
 
 proc itemBackfire*(fx: var Effects; e: Event) =
-  let by = UnitId(e.unit)
+  let by = e.unit
   let voice = fx.voice(e.at, 2, JetFor, by)
   fx.start Moment(kind: ItemBackfire, by: by, voice: voice, p: e.at,
     dir: normalized(e.dir), seed: fx.roll * 97), JetFor
@@ -87,9 +87,9 @@ proc itemBackfire*(fx: var Effects; m: Moment; age: float32) =
 
 proc itemSuperball*(fx: var Effects; e: Event) =
   ## From its first bounce on the shot is a ball; `drawItems` rolls it.
-  let voice = fx.voice(e.at, 1, 0.2, UnitId(e.unit))
+  let voice = fx.voice(e.at, 1, 0.2, e.unit)
   fx.burst voice, Burst(kind: Hoop, at: e.at.at(1), r: 1.4, start: 0.4, points: 9, dur: 0.24,
-    color: fx.ownerColor(UnitId(e.unit)))
+    color: fx.ownerColor(e.unit))
 
 proc drawBall(fx: var Effects; shot: ShotSeen) =
   var since: float32 = 9      # since it bounced
@@ -116,7 +116,7 @@ proc itemHotTrail*(fx: var Effects; track: TrackSeen; gone: float32) =
   if area.r < 0.05: return
   let color = fx.teamColor(track.team)
   let middle = offset(track.p, track.dir, (track.tail + track.head) / 2)
-  var loud = fx.loudness(middle, UnitId(track.by))
+  var loud = fx.loudness(middle, track.by)
   if fx.isFoe(track.team):
     loud = max(loud, fx.danger(keyOf(4, track.handle),
       if gone > 0: Far else: fx.timeInside(area, 0)))
@@ -168,8 +168,8 @@ proc itemPiano*(fx: var Effects; zone: ZoneSeen; gone: float32) =
     place: place.turned(-Pi / 2 + 0.3 * (1 - k), 0, 0).turned(0, 0.22 * (1 - k), 0))
 
 proc itemPianoCrash*(fx: var Effects; e: Event) =
-  let by = UnitId(e.unit)
-  let to = UnitId(e.other)
+  let by = e.unit
+  let to = e.other
   let low = if fx.heroAt(to): fx.seen.units[to].h else: 0'f32
   let voice = fx.voice(e.at, 3, 0.5, by, to)
   for i in 0..2:
@@ -265,14 +265,14 @@ proc itemPianoCrash*(fx: var Effects; m: Moment; age: float32) =
 
 proc itemDoubleTap*(fx: var Effects; e: Event) =
   ## The next attack comes twice: a flash at the hand.
-  let by = UnitId(e.unit)
+  let by = e.unit
   if fx.heroAt(by):
     let voice = fx.voice(e.at, 1, 0.2, by)
     fx.burst voice, Burst(kind: Glint, at: fx.handOf(by), r: 0.95, color: Ivory, second: Fire,
       delay: 0.1, pull: 0.9)
 
 proc itemDoubleTapHit*(fx: var Effects; e: Event) =
-  let by = UnitId(e.unit)
+  let by = e.unit
   if fx.heroAt(by):
     let voice = fx.voice(e.at, 1, 0.2, by)
     let at = fx.handOf(by)
@@ -284,8 +284,8 @@ proc itemDoubleTapHit*(fx: var Effects; e: Event) =
 # Eviction
 
 proc itemEviction*(fx: var Effects; e: Event) =
-  let by = UnitId(e.unit)
-  let to = UnitId(e.other)
+  let by = e.unit
+  let to = e.other
   let known = if to != Nobody: fx.seen.units[to] else: UnitSeen()
   var dir = if known.isSeen: known.face else: Forward
   if fx.heroAt(by) and distance(fx.seen.units[by].p, e.at) > 0.5:
@@ -313,9 +313,9 @@ proc itemEviction*(fx: var Effects; m: Moment; age: float32) =
 # Straw
 
 proc itemStraw*(fx: var Effects; e: Event) =
-  let by = UnitId(e.unit)
-  fx.start Moment(kind: ItemStraw, by: by, to: UnitId(e.other), p: e.at,
-    voice: fx.plainVoice(e.at, by, UnitId(e.other))), SipFor
+  let by = e.unit
+  fx.start Moment(kind: ItemStraw, by: by, to: e.other, p: e.at,
+    voice: fx.plainVoice(e.at, by, e.other)), SipFor
 
 proc itemStraw*(fx: var Effects; m: Moment; age: float32) =
   ## A gulp flies from the victim to the straw.
@@ -332,7 +332,7 @@ proc itemStraw*(fx: var Effects; m: Moment; age: float32) =
 # Umbrella
 
 proc itemUmbrella*(fx: var Effects; e: Event) =
-  let by = UnitId(e.unit)
+  let by = e.unit
   let voice = fx.voice(e.at, 1.6, 0.3, by, by)
   var to = -e.dir
   if to.length < 0.01 and by != Nobody: to = fx.seen.units[by].face
@@ -381,7 +381,7 @@ proc itemParachuteSpot*(fx: var Effects; zone: ZoneSeen; gone: float32) =
   let k = smooth(since * 6) * smooth(zone.wait * 8 + 0.2) * (1 - gone)
   if k <= 0.02: return
   let ink = fx.sideInk(zone.team, zone.by)
-  let loud = sizeFor(fx.loudness(zone.p, UnitId(zone.by)))
+  let loud = sizeFor(fx.loudness(zone.p, zone.by))
   let dir = point(0.7071, 0.7071)
   fx.edge circle(zone.p, zone.r * k, rotated(dir, fx.now * 0.4)), Line(ink: ink.light,
     width: 0.055 * k * loud, least: 1.8 * k, dash: 0.55, on: 0.6)
@@ -390,7 +390,7 @@ proc itemParachuteSpot*(fx: var Effects; zone: ZoneSeen; gone: float32) =
       w: 0.05 * k), Hatch(ink: ink.light, wash: ink.light, tint: loud, rank: Ours)
 
 proc itemParachute*(fx: var Effects; e: Event) =
-  let by = UnitId(e.unit)
+  let by = e.unit
   let voice = fx.voice(e.at, 1.5, 0.5, by)
   var way = Forward
   if fx.heroAt(by): way = rotated(-fx.seen.units[by].face, 0.7)
@@ -430,7 +430,7 @@ proc itemParachute*(fx: var Effects; m: Moment; age: float32) =
 # Sender
 
 proc itemSender*(fx: var Effects; e: Event) =
-  let by = UnitId(e.unit)
+  let by = e.unit
   fx.stop ItemSender, by
   fx.start Moment(kind: ItemSender, by: by, team: fx.teamOf(by), p: e.at,
     voice: fx.voice(e.at, 1.6, LettersFor, by, by)), LettersFor
@@ -456,7 +456,7 @@ proc itemSender*(fx: var Effects; m: Moment; age: float32) =
 proc itemSent*(fx: var Effects; e: Event): bool =
   ## For a `CoreReturn`: a stamp where a letter has sent the shot back. False
   ## when something else did.
-  let by = UnitId(e.unit)
+  let by = e.unit
   result = false
   for i in 0..<fx.moments.len:
     if fx.moments.items[i].kind == ItemSender and fx.moments.items[i].by == by and
@@ -483,8 +483,8 @@ proc itemSent*(fx: var Effects; m: Moment; age: float32) =
 # Cactus
 
 proc itemCactus*(fx: var Effects; e: Event) =
-  let by = UnitId(e.unit)
-  let to = UnitId(e.other)
+  let by = e.unit
+  let to = e.other
   let voice = fx.voice(e.at, 1, 0.3, by, to)
   fx.burst voice, Burst(kind: Glint, at: offset(e.at, e.dir, 0.4).at(1.1), r: 0.8, color: Paper,
     second: LeafGreen, pull: 1.4)
@@ -509,7 +509,7 @@ proc itemCactus*(fx: var Effects; m: Moment; age: float32) =
 
 proc itemLeadBoots*(fx: var Effects; e: Event) =
   ## They don't budge: the floor cracks instead.
-  let by = UnitId(e.unit)
+  let by = e.unit
   let voice = fx.voice(e.at, 1.5, 0.3, by, by)
   fx.stain voice, Spot(kind: Crack, p: e.at, r: 1.7, dur: 1, color: Color(0x2A1838FF))
   fx.puffs voice, e.at, 1, 5, 0.5, 0.4, Earth
@@ -517,15 +517,15 @@ proc itemLeadBoots*(fx: var Effects; e: Event) =
     color: Color(0x858F9EFF'u32))
 
 proc itemSkatesBump*(fx: var Effects; e: Event) =
-  let by = UnitId(e.unit)
-  let voice = fx.voice(e.at, 2, 0.3, by, UnitId(e.other))
+  let by = e.unit
+  let voice = fx.voice(e.at, 2, 0.3, by, e.other)
   fx.burst voice, Burst(kind: Pop, at: offset(e.at, e.dir, 0.4).at(1), r: 1.9, points: 9,
     dir: perpendicular(e.dir).at, stretch: 1.6, color: fx.ownerColor(by))
   fx.spray voice, Spray(kind: Spark, at: e.at.at(0.7), count: 9, color: Color(0xFFE9A8FF'u32),
     second: Color(0xFF9D2EFF'u32), speed: 10, dir: e.dir.at(0.35), spread: 0.7)
 
 proc itemMoonboots*(fx: var Effects; e: Event) =
-  let by = UnitId(e.unit)
+  let by = e.unit
   fx.start Moment(kind: ItemMoonboots, by: by, team: fx.teamOf(by), p: e.at,
     dir: normalized(e.dir), h: max(0.3'f32, e.h + 0.3), voice: fx.plainVoice(e.at, by)), PrintFor
 
@@ -558,7 +558,7 @@ proc itemGlovePrint*(fx: var Effects; m: Moment; age: float32) =
 
 proc itemSoup*(fx: var Effects; e: Event) =
   ## A bowl for every friend near.
-  let by = UnitId(e.unit)
+  let by = e.unit
   let team = fx.teamOf(by)
   let from0 = e.at.at(e.h + 2.4)
   fx.burst fx.voice(e.at, 1, 0.5, by), Burst(kind: Puff, at: from0, r: 1, go: 1, dur: 0.5,
@@ -589,7 +589,7 @@ proc itemSoup*(fx: var Effects; m: Moment; age: float32) =
 
 proc itemCardboard*(fx: var Effects; e: Event) =
   ## Only friends hear of it.
-  let by = UnitId(e.unit)
+  let by = e.unit
   let voice = fx.voice(e.at, 1, 0.3, by)
   fx.run voice, Runner(p: e.at, start: 0.4, r: 1.5, dur: 0.26, width: 0.1, color: Color(
     0xD8A868FF'u32))
@@ -597,7 +597,7 @@ proc itemCardboard*(fx: var Effects; e: Event) =
 proc itemCardboardGone*(fx: var Effects; e: Event) =
   ## Torn to pieces, or folded away.
   let isTorn = e.amount > 0
-  let voice = fx.voice(e.at, 1.2, 0.4, UnitId(e.unit))
+  let voice = fx.voice(e.at, 1.2, 0.4, e.unit)
   fx.burst voice, Burst(kind: Puff, at: e.at.at(0.9), r: if isTorn: 1.1'f32 else: 0.7'f32,
     color: Color(0xE2BC84FF'u32), second: Color(0x9A6B42FF'u32), dur: 0.4)
   fx.spray voice, Spray(kind: Shard, at: e.at.at(1.1), count: if isTorn: 12 else: 5,
@@ -608,7 +608,7 @@ proc itemCardboardGone*(fx: var Effects; e: Event) =
 
 proc hearItems*(fx: var Effects; e: Event) =
   ## A good kick with the glove, for every `MoonHit`.
-  let by = UnitId(e.unit)
+  let by = e.unit
   if e.kind == MoonHit and by != Nobody and e.amount >= 4 and e.dir.length > 0.1 and
       Glove in fx.seen.units[by].items: fx.glovePrint by, e.dir
 

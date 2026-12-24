@@ -26,12 +26,12 @@ type Targets = object
 
 # Her satellites
 
-func isMine(w: World; i: int; h: UnitId): bool =
+func isMine(w: World; i: PropId; h: HeroId): bool =
   w.props.place[i] in {New, Used} and w.props.items[i].kind == LaikaSputnik and
     w.props.items[i].owner == h and not w.props.items[i].satellite.dives and
     w.props.items[i].until - w.tick > LeavesFor
 
-func satellites(w: World; h: UnitId): int =
+func satellites(w: World; h: HeroId): int =
   result = 0
   for i in 0..<w.props.top:
     if w.isMine(i, h): inc result
@@ -187,7 +187,8 @@ func launch(b: var Bot; w: World; count: int) =
   let face = w.units[me].face
   let goal = Cores[other(w.units[me].team)]
   var ways = List[MostWays, Point]()
-  if b.rival != Nobody: ways.add direction(p, b.lead(w, b.rival, Speed, Launch.windup), face)
+  let foe = b.rival
+  if foe != Nobody: ways.add direction(p, b.lead(w, foe, Speed, Launch.windup), face)
   for i in 0..<b.foes.len: ways.add direction(p, w.units[b.foes.items[i]].p, face)
   if w.isLooseMoon: ways.add direction(p, w.units[MoonPlace].p, face)
   var best: float32 = 0.8

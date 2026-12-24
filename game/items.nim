@@ -42,16 +42,16 @@ const
   SoupHeal: float32 = 80
   SoupPart: float32 = 0.12    ## of the friend's health
 
-proc rest*(w: var World; h: UnitId; item: ItemKind) =
+proc rest*(w: var World; h: HeroId; item: ItemKind) =
   ## After it has worked.
   w.heroes[h].itemState.readyAt[item] = w.tick + Items[item].rest
 
-func friendsOnly(w: World; h: UnitId): int8 =
+func friendsOnly(w: World; h: HeroId): int8 =
   ## Who sees an effect on `h`: only friends while the enemy can't see the hero.
   let team = w.units[h].team
   result = if w.canSee(other(team), h): NoTeam else: team
 
-func wayOf(w: World; h: UnitId; start: Point): Point =
+func wayOf(w: World; h: HeroId; start: Point): Point =
   ## Where the hero wants to walk, or looks.
   let face = w.units[h].face
   case w.heroes[h].input.walk
@@ -61,7 +61,7 @@ func wayOf(w: World; h: UnitId; start: Point): Point =
 
 # At the start of the hero's turn
 
-proc countTaps(w: var World; h: UnitId) =
+proc countTaps(w: var World; h: HeroId) =
   ## Double tap: every third strike comes twice.
   if w.heroes[h].isDawn: w.heroes[h].itemState.taps = 0
   if w.heroes[h].strike.fired and w.heroes[h].strike.fireAt == w.tick - 1:
@@ -77,10 +77,10 @@ proc countTaps(w: var World; h: UnitId) =
       w.units[h].act = Attack
       w.units[h].actAt = w.tick
       w.units[h].actFor = ExtraTapAfter + ticks(0.2)
-      w.tell Event(kind: Attacked, unit: int8(h), other: int8(tap.target),
+      w.tell Event(kind: Attacked, unit: h, other: tap.target,
         count: int16(tap.count), at: tap.aim, amount: seconds(ExtraTapAfter))
 
-proc floatDown(w: var World; h: UnitId) =
+proc floatDown(w: var World; h: HeroId) =
   ## The tick after `combat` has opened the parachute.
   let openedAt = w.heroes[h].itemState.readyAt[Parachute] - Items[Parachute].rest
   if openedAt == w.tick - 1 and w.onField(h):
@@ -98,7 +98,7 @@ proc floatDown(w: var World; h: UnitId) =
     w.zone Zone(kind: ItemParachuteSpot, origin: Origin(unit: h), p: goal, r: ParachuteRadius,
       armAt: until)
 
-proc eatSoup(w: var World; h: UnitId) =
+proc eatSoup(w: var World; h: HeroId) =
   if w.onField(h) and Under notin w.units[h].flags and
       w.units[h].hp <= w.units[h].stats.maxHp * SoupBelow:
     let p = w.units[h].p
@@ -107,7 +107,7 @@ proc eatSoup(w: var World; h: UnitId) =
     for u in w.reached(p, SoupRadius, w.units[h].team, Allies):
       w.heal h, u, SoupHeal + SoupPart * w.units[u].stats.maxHp
 
-proc itemsTick*(w: var World; h: UnitId) =
+proc itemsTick*(w: var World; h: HeroId) =
   ## Double tap, umbrella, parachute and soup.
   if DoubleTap in w.heroes[h].has: w.countTaps h
   if Parachute in w.heroes[h].has: w.floatDown h
@@ -117,7 +117,7 @@ proc itemsTick*(w: var World; h: UnitId) =
 
 # After an ability
 
-proc soonerSpace(w: var World; h: UnitId; aim: Point) =
+proc soonerSpace(w: var World; h: HeroId; aim: Point) =
   ## Moonboots.
   let less = int32(float32(w.heroes[h].cooldown[Space]) * MoonbootsSooner + 0.5)
   let p = w.units[h].p
@@ -125,7 +125,7 @@ proc soonerSpace(w: var World; h: UnitId; aim: Point) =
   w.coolSooner h, Space, less
   w.show ItemMoonboots, p, by = h, dir = direction(p, aim, w.units[h].face)
 
-proc leaveCopy(w: var World; h: UnitId) =
+proc leaveCopy(w: var World; h: HeroId) =
   ## Cardboard: a copy that walks on from where the hero was. It has a quarter
   ## of the hero's health. As that would give it away, it shows as much as the
   ## hero has and loses it faster; for a badly hurt hero slower, by its armor.
@@ -143,7 +143,7 @@ proc leaveCopy(w: var World; h: UnitId) =
     Unit(p: p, face: way, r: w.units[h].r, hp: w.units[h].hp, stats: stats,
       isDark: w.units[h].isDark, grass: w.units[h].grass)
 
-proc itemsOnCast*(w: var World; h: UnitId; slot: Slot) =
+proc itemsOnCast*(w: var World; h: HeroId; slot: Slot) =
   ## After an ability has fired: moonboots and cardboard. The backfire is cast
   ## by `turn`, as it needs `rules.uses`.
   if slot == Space:
@@ -152,7 +152,7 @@ proc itemsOnCast*(w: var World; h: UnitId; slot: Slot) =
 
 # After the feet
 
-func runsInto(w: World; h: UnitId; dir: Point): UnitId =
+func runsInto(w: World; h: HeroId; dir: Point): MaybeUnit =
   ## The enemy hero, or one of cardboard, in the way.
   result = Nobody
   let p = w.units[h].p
@@ -162,7 +162,7 @@ func runsInto(w: World; h: UnitId; dir: Point): UnitId =
           dir.dot(direction(p, w.units[u].p, dir)) > 0.3:
         return u
 
-proc skate(w: var World; h: UnitId; dir: Point) =
+proc skate(w: var World; h: HeroId; dir: Point) =
   ## At full speed.
   w.buff h, Buff(kind: SkatesLit, by: h, until: w.tick + 2, flags: {Fast, Rocket})
   let u = w.runsInto(h, dir)
@@ -177,7 +177,7 @@ proc skate(w: var World; h: UnitId; dir: Point) =
       damage: w.damageOf(SkatesBump, origin), airFor: SkatesAirFor, throw: dir * SkatesThrow,
       comesFrom: p, secondary: true)
 
-proc itemsAfterFeet*(w: var World; h: UnitId) =
+proc itemsAfterFeet*(w: var World; h: HeroId) =
   ## Skates: they count how long the hero runs, by the way really made.
   if Skates notin w.heroes[h].has: return
   if w.heroes[h].where != Ground or not w.canWalk(h) or w.units[h].motion.kind == Knock:
@@ -196,7 +196,7 @@ proc itemsAfterFeet*(w: var World; h: UnitId) =
 
 # Shots
 
-proc itemsOnShot*(w: var World; i: int) =
+proc itemsOnShot*(w: var World; i: ShotId) =
   ## Hot trail.
   let origin = w.shots.items[i].origin
   if origin.slot == Q and w.shots.items[i].banks and HotTrail in w.heroes[origin.unit].has:
@@ -204,13 +204,13 @@ proc itemsOnShot*(w: var World; i: int) =
       half: max(HotTrailHalf, w.shots.items[i].r), life: HotTrailFor, every: HotTrailEvery,
       shot: w.shots.handle(i))
 
-proc itemsOnBounce*(w: var World; i: int) =
+proc itemsOnBounce*(w: var World; i: ShotId) =
   ## Shows the superball.
   let h = w.shots.items[i].origin.unit
   if w.shots.items[i].bounces == 1 and Superball in w.heroes[h].has:
     w.show ItemSuperball, w.shots.items[i].p, by = h, dir = w.shots.items[i].dir
 
-proc hotTrailTicks*(w: var World; i: int; on: Bits) =
+proc hotTrailTicks*(w: var World; i: TrackId; on: Bits) =
   ## Its pieces share one rhythm, so whoever stands on two burns once.
   let origin = w.tracks.items[i].origin
   for u in on:
@@ -224,7 +224,7 @@ proc hotTrailTicks*(w: var World; i: int; on: Bits) =
 
 # After a hit
 
-proc dropPiano(w: var World; by, u: UnitId) =
+proc dropPiano(w: var World; by: HeroId; u: UnitId) =
   ## On an enemy who was in the air before this tick.
   if w.isReady(by, Piano) and w.onField(u) and Air in w.units[u].flags and
       w.units[u].airSince < w.tick:
@@ -232,7 +232,7 @@ proc dropPiano(w: var World; by, u: UnitId) =
     w.zone Zone(kind: ItemPiano, origin: Origin(unit: by), p: w.units[u].p, r: PianoRadius,
       armAt: w.tick + PianoFallsFor, hitsAir: true, follows: u)
 
-proc pianoArms*(w: var World; i: int; inside: Bits) =
+proc pianoArms*(w: var World; i: ZoneId; inside: Bits) =
   let origin = w.zones.items[i].origin
   let p = w.zones.items[i].p
   w.show ItemPianoCrash, p, by = origin.unit, to = w.nearest(inside, p), r = PianoRadius
@@ -249,7 +249,7 @@ proc evict(w: var World; hit: Hit) =
     w.fell u, Hit(origin: hit.origin, kind: hit.kind, cause: ByEviction, shot: hit.shot,
       secondary: true)
 
-proc showStraw(w: var World; by: UnitId; hit: Hit) =
+proc showStraw(w: var World; by: HeroId; hit: Hit) =
   ## `combat` has healed already.
   if not hit.isDot and hit.done >= StrawShownFrom and
       w.units[by].hp < w.units[by].stats.maxHp and
@@ -260,7 +260,7 @@ proc showStraw(w: var World; by: UnitId; hit: Hit) =
     w.show ItemStraw, w.units[hit.target].p, by = by, to = hit.target,
       amount = round(hit.done * share)
 
-proc prick(w: var World; h, by: UnitId) =
+proc prick(w: var World; h, by: HeroId) =
   ## Whoever hits the cactus vest up close.
   if w.onField(h) and not w.hasBuff(by, Pricked, h):
     let p = w.units[h].p
@@ -274,8 +274,8 @@ proc itemsAfterHit*(w: var World; hit: Hit) =
   ## Piano, eviction and straw of the dealer, cactus of the target.
   let by = hit.origin.unit
   let u = hit.target
-  if by == Nobody: return
-  if u < MaxHeroes:
+  if not by.isHero: return
+  if u.isHero:
     if not hit.secondary: w.dropPiano by, u
     if Eviction in w.heroes[by].has: w.evict hit
     if hit.isMelee and Cactus in w.heroes[u].has: w.prick u, by
@@ -283,7 +283,7 @@ proc itemsAfterHit*(w: var World; hit: Hit) =
 
 # The cardboard copy
 
-func hides(w: World; i: int): bool =
+func hides(w: World; i: PropId): bool =
   ## Whether its hero would vanish where it is.
   w.heroes[w.props.items[i].owner].kind == Nox and w.isShaded(FirstProp + i) and
     Revealed notin w.units[FirstProp + i].flags
@@ -293,7 +293,7 @@ func isRunOver(w: World; u: UnitId): bool =
   result = w.moonBlocks and within(w.units[MoonPlace].p, w.units[u].p,
     if w.units[MoonPlace].v.length > MoonDangerous: r else: r - 0.45)
 
-proc walkCopy(w: var World; i: int; speed: float32) =
+proc walkCopy(w: var World; i: PropId; speed: float32) =
   ## On and on, along what is in the way, and back when stuck.
   let u = FirstProp + i
   let before = w.units[u].p
@@ -314,12 +314,12 @@ proc walkCopy(w: var World; i: int; speed: float32) =
     w.props.items[i].alongUntil = 0
     w.props.items[i].stuckFor = -ticks(0.2)
 
-proc copyEnds*(w: var World; i: int; isTorn: bool) =
+proc copyEnds*(w: var World; i: PropId; isTorn: bool) =
   let u = FirstProp + i
   w.show ItemCardboardGone, w.units[u].p, by = w.props.items[i].owner, dir = w.units[u].face,
     amount = (if isTorn: 1'f32 else: 0'f32)
 
-proc copyTicks*(w: var World; i: int) =
+proc copyTicks*(w: var World; i: PropId) =
   let h = w.props.items[i].owner
   let u = FirstProp + i
   if not w.onField(h):
@@ -334,7 +334,7 @@ proc copyTicks*(w: var World; i: int) =
     w.buff u, Buff(kind: CardboardLooks, by: h, until: w.tick + 2, flags: looks)
     w.walkCopy i, w.units[h].stats.speed
 
-proc copyHurt*(w: var World; i: int; hit: Hit) =
+proc copyHurt*(w: var World; i: PropId; hit: Hit) =
   let u = FirstProp + i
   if w.units[u].alive:
     w.units[u].hp -= hit.done * (w.props.items[i].frail - 1)

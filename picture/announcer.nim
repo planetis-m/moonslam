@@ -6,6 +6,8 @@
 ## stadium.update stage, r, fx                   # once a frame, after `fx.draw`
 ## ```
 
+{.feature: "staticContracts".}
+
 import std/math
 import kit/types
 import ../core/[points, pools, ticks]
@@ -67,16 +69,16 @@ proc hear*(s: var Stadium; stage: var Stage; fx: Effects; events: List[MaxEvents
       stage.crowd.react Post, not fx.isFriend(int8(e.count)), e.at
     of CoreSlammed:
       let team: int8 = if e.at.x > 0: 1 else: 0
-      stage.crowd.react if UnitId(e.unit) == Nobody: OwnSlam else: Slam,
+      stage.crowd.react if e.unit == Nobody: OwnSlam else: Slam,
         not fx.isFriend(team), e.at
     of HeroKilled:
-      stage.crowd.react Kill, fx.isFoe(fx.teamOf(UnitId(e.other))), e.at,
+      stage.crowd.react Kill, fx.isFoe(fx.teamOf(e.other)), e.at,
         float64(e.count), e.count > 2
-    of GoalSaved: stage.crowd.react Save, fx.isFriend(fx.teamOf(UnitId(e.unit))), e.at
+    of GoalSaved: stage.crowd.react Save, fx.isFriend(fx.teamOf(e.unit)), e.at
     of Squeezed: stage.crowd.react Squeeze, true, e.at
     of RopeTaken: stage.crowd.react Rope, fx.isFriend(int8(e.count)), e.at
     of ShotBanked:
-      stage.crowd.react Bank, fx.isFriend(fx.teamOf(UnitId(e.unit))), e.at,
+      stage.crowd.react Bank, fx.isFriend(fx.teamOf(e.unit)), e.at,
         float64(e.count)
     of MoonFedUp: stage.crowd.react FedUp, true, e.at
     of MoonSoon: stage.crowd.react Moonsoon, true, Point()

@@ -1,6 +1,8 @@
 ## What a character's rig is told every frame. The caller fills an `Actor`
 ## from the match.
 
+{.feature: "staticContracts".}
+
 import ../core/kinds
 import maths, moves
 

@@ -14,7 +14,7 @@ proc newField(): World =
   ## Laikas, without day, moon and crab. Heroes 0 and 1 are west's, 3 and 4 are east's.
   result = newWorld(2)
   result.isSandbox = true
-  const seats: array[4, UnitId] = [0, 1, 3, 4]
+  const seats: array[4, HeroId] = [0, 1, 3, 4]
   for i in 0..3:
     let h = seats[i]
     result.addHero h, Laika, (if h < 3: 0'i8 else: 1'i8)

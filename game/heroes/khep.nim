@@ -81,18 +81,18 @@ func signOf(x: float32): float32 =
   elif x < 0: -1'f32
   else: 0'f32
 
-func isRiding(w: World; h: UnitId): bool = w.hasBuff(h, KhepRide)
+func isRiding(w: World; h: HeroId): bool = w.hasBuff(h, KhepRide)
 
-func isKicked(w: World; i: int; h: UnitId): bool =
+func isKicked(w: World; i: ShotId; h: HeroId): bool =
   ## Whether the shot is a ball that he has kicked.
   w.shots.place[i] in {New, Used} and w.shots.items[i].kind == KhepBall and
     w.shots.items[i].origin.unit == h
 
-func homeOf(w: World; h: UnitId): Point =
+func homeOf(w: World; h: HeroId): Point =
   ## Where a kicked ball rolls home to.
   if w.props.has(w.khep[h].ball): w.units[unitOf(w.khep[h].ball)].p else: w.units[h].p
 
-func star(w: World; h: UnitId): Star =
+func star(w: World; h: HeroId): Star =
   result = Star(p: w.homeOf(h), size: w.khep[h].size)
   for i in 0..<w.shots.top:
     if w.isKicked(i, h) and w.shots.items[i].isOwn:
@@ -163,7 +163,7 @@ func turnWanted(w: World; u: UnitId; r: float32; orbit: Orbit): float32 =
       else: blocked = half
     result += free - turn
 
-proc rollAround(w: var World; i: int; u: UnitId; haste: float32) =
+proc rollAround(w: var World; i: PropId; u: UnitId; haste: float32) =
   ## Toward the front of `u`.
   let orbit = w.props.items[i].orbit
   let turn = w.turnWanted(u, w.units[FirstProp + i].r, orbit)
@@ -173,12 +173,12 @@ proc rollAround(w: var World; i: int; u: UnitId; haste: float32) =
   w.props.items[i].orbit.side = if abs(turn) > 0.3: signOf(turn) else: 0
   w.props.items[i].orbit.at = orbit.at + spin * TickTime
 
-func orbitPlace(w: World; i: int; u: UnitId): Point =
+func orbitPlace(w: World; i: PropId; u: UnitId): Point =
   let orbit = w.props.items[i].orbit
   result = putInside(offset(w.units[u].p, headingDir(orbit.at), orbit.gap),
     w.units[FirstProp + i].r / 2)
 
-proc rollTo(w: var World; i: int; u: UnitId; p: Point) =
+proc rollTo(w: var World; i: PropId; u: UnitId; p: Point) =
   ## Who sees `u` sees its ball.
   let ball = FirstProp + i
   let before = w.units[ball].p
@@ -198,7 +198,7 @@ func windUp(t: float32): float32 =
   elif t > 0.9: 1 - (1 - t) * (1 - t) / 0.16
   else: (t - 0.15) / 0.8
 
-proc swingBall(w: var World; i: int; h: UnitId): float32 =
+proc swingBall(w: var World; i: PropId; h: HeroId): float32 =
   ## Around him, to where he kicks it. Gives how far out it can swing.
   let casting = w.heroes[h].casting
   let p = w.units[h].p
@@ -214,7 +214,7 @@ proc swingBall(w: var World; i: int; h: UnitId): float32 =
   let far = min(w.units[h].r + w.units[FirstProp + i].r, 6 / max(1'f32, abs(turn)))
   result = w.shotMeets(p, headingDir(at), far, BankPad, w.units[h].team).d
 
-func heightOf(w: World; i: int; h: UnitId): float32 =
+func heightOf(w: World; i: PropId; h: HeroId): float32 =
   ## With him through the air, or over low cover.
   result = 0
   if w.units[h].motion.kind notin {MotionKind.Free, Knock}: result = w.units[h].h
@@ -224,7 +224,7 @@ func heightOf(w: World; i: int; h: UnitId): float32 =
       if within(Solids.items[s].middle, p, Solids.items[s].span + 0.5):
         return OnCover
 
-proc growBall(w: var World; h: UnitId; p: Point) =
+proc growBall(w: var World; h: HeroId; p: Point) =
   if w.units[h].motion.kind == Free and w.khep[h].size < Largest:
     let most = w.units[h].stats.speed * TickTime * 1.1
     w.khep[h].grown += min(distance(w.units[h].p, w.units[h].prev), most)
@@ -234,7 +234,7 @@ proc growBall(w: var World; h: UnitId; p: Point) =
       w.khep[h].grown = if size == Largest: 0 else: w.khep[h].grown - GrowEvery
       w.show KhepGrow, p, by = h, r = BallSizes[size], amount = float32(size)
 
-proc ballRolls*(w: var World; i: int) =
+proc ballRolls*(w: var World; i: PropId) =
   ## The ball he pushes.
   let h = w.props.items[i].owner
   let ball = FirstProp + i
@@ -263,7 +263,7 @@ proc ballRolls*(w: var World; i: int) =
   w.units[ball].h += (w.heightOf(i, h) - w.units[ball].h) * LiftShare
   w.growBall h, p
 
-proc addBall(w: var World; h, u: UnitId; kind: PropKind; size: int32; r: float32): Handle =
+proc addBall(w: var World; h: HeroId; u: UnitId; kind: PropKind; size: int32; r: float32): Handle =
   ## In front of `u`.
   let face = w.units[u].face
   let gap = w.units[u].r + BallSizes[size]
@@ -271,14 +271,14 @@ proc addBall(w: var World; h, u: UnitId; kind: PropKind; size: int32; r: float32
       orbit: Orbit(at: heading(face), gap: gap)),
     Unit(p: putInside(offset(w.units[u].p, face, gap), r), face: face, r: r))
 
-proc shrinkBall(w: var World; h: UnitId) =
+proc shrinkBall(w: var World; h: HeroId) =
   w.khep[h].size = 0
   w.khep[h].grown = 0
   if w.props.has(w.khep[h].ball): w.units[unitOf(w.khep[h].ball)].r = BallSmall
 
 # That of a cardboard copy, which stays as big as his was
 
-func copyOf(w: World; h: UnitId): int =
+func copyOf(w: World; h: HeroId): range[-1..MaxProps - 1] =
   ## His copy among the props, or -1.
   result = -1
   for i in 0..<w.props.top:
@@ -286,14 +286,14 @@ func copyOf(w: World; h: UnitId): int =
         w.props.items[i].owner == h:
       result = i
 
-proc giveStar(w: var World; h: UnitId) =
+proc giveStar(w: var World; h: HeroId) =
   let i = w.copyOf(h)
   if i >= 0 and not w.props.items[i].hasStar:
     w.props.items[i].hasStar = true
     let size = w.khep[h].size
     discard w.addBall(h, FirstProp + i, KhepStar, size, BallSizes[size])
 
-proc starRolls*(w: var World; i: int) =
+proc starRolls*(w: var World; i: PropId) =
   ## The one his cardboard copy pushes.
   let copy = w.copyOf(w.props.items[i].owner)
   if copy < 0: w.remove w.props.handle(i)
@@ -311,7 +311,7 @@ proc fitBall(w: var World; i: int) =
   if w.shots.items[i].spent: w.shots.items[i].push = 0
   elif size == Largest: w.shots.items[i].push = KickLargest
 
-proc growShot(w: var World; i: int) =
+proc growShot(w: var World; i: ShotId) =
   inc w.shots.items[i].size
   let size = w.shots.items[i].size
   if size == Largest: w.shots.items[i].grown = 0
@@ -319,16 +319,16 @@ proc growShot(w: var World; i: int) =
   w.show KhepGrow, w.shots.items[i].p, by = w.shots.items[i].origin.unit,
     r = BallSizes[size], amount = float32(size)
 
-proc rollHome(w: var World; i: int; speed: float32) =
-  let home = w.homeOf(w.shots.items[i].origin.unit)
+proc rollHome(w: var World; i: ShotId; speed: float32) =
+  let home = w.homeOf(asHero(w.shots.items[i].origin.unit))
   w.shots.items[i].isHomeward = true
   w.shots.items[i].speed = speed
   w.bend i, home - w.shots.items[i].p
 
-proc turnBack(w: var World; i: int; atOnce = false) =
+proc turnBack(w: var World; i: ShotId; atOnce = false) =
   ## Home, at half its damage. It may hit once more whom it has hit further away.
   if w.shots.items[i].under: return
-  let h = w.shots.items[i].origin.unit
+  let h = asHero(w.shots.items[i].origin.unit)
   let p = w.shots.items[i].p
   let size = float32(w.shots.items[i].size)
   let hits = w.shots.items[i].hits
@@ -346,7 +346,7 @@ proc turnBack(w: var World; i: int; atOnce = false) =
   w.show KhepTurn, p, by = h, dir = direction(p, w.units[h].p), r = w.shots.items[i].r,
     amount = size
 
-proc startKick*(w: var World; h: UnitId; aim: Point) =
+proc startKick*(w: var World; h: HeroId; aim: Point) =
   ## The ball first swings around him to where he kicks it.
   let i = w.khep[h].ball.index
   let p = w.units[h].p
@@ -356,11 +356,11 @@ proc startKick*(w: var World; h: UnitId; aim: Point) =
   if within(p, aim, KickLeast):
     w.heroes[h].casting.aim = offset(p, direction(p, aim, w.units[h].face), KickLeast)
 
-proc endRide(w: var World; h: UnitId) =
+proc endRide(w: var World; h: HeroId) =
   if w.heroes[h].again[Space].again == KhepHopOff: w.closeAgain h, Space
   w.unbuff h, KhepRide
 
-proc kickBall*(w: var World; h: UnitId; aim: Point; origin: Origin) =
+proc kickBall*(w: var World; h: HeroId; aim: Point; origin: Origin) =
   ## A copy is as big as the ball he has just kicked, and leaves his own alone.
   let isOwn = not origin.isCopy
   let p = w.units[h].p
@@ -382,11 +382,11 @@ proc kickBall*(w: var World; h: UnitId; aim: Point; origin: Origin) =
     w.shrinkBall h
     w.openAgain h, Q, KhepCallBack, KickBackFor
 
-proc callBack*(w: var World; h: UnitId) =
+proc callBack*(w: var World; h: HeroId) =
   for i in 0..<w.shots.top:
     if w.isKicked(i, h): w.turnBack i
 
-proc meetsMirror(w: var World; i: int): bool =
+proc meetsMirror(w: var World; i: ShotId): bool =
   ## Whether somebody would send it back in this tick. It comes home instead.
   result = false
   let p = w.shots.items[i].p
@@ -394,13 +394,13 @@ proc meetsMirror(w: var World; i: int): bool =
   for u in near:
     if not result and u notin w.shots.items[i].hits and w.sendsBack(u):
       if Reflect notin w.units[u].flags:
-        w.rest u, Sender
+        w.rest asHero(u), Sender
         w.show ItemSender, w.units[u].p, by = u
       w.shots.items[i].hits.incl u
       w.show CoreReturn, p, by = u, dir = -w.shots.items[i].dir
       result = true
 
-proc fliesOut(w: var World; i: int) =
+proc fliesOut(w: var World; i: ShotId) =
   if w.meetsMirror(i): w.turnBack i, atOnce = true
   else:
     if w.shots.items[i].size < Largest:
@@ -411,10 +411,10 @@ proc fliesOut(w: var World; i: int) =
         w.growShot i
     if w.shots.items[i].range - w.shots.items[i].flown < TurnRange: w.turnBack i
 
-proc ballEnds*(w: var World; i: int; fate: ShotFate) =
+proc ballEnds*(w: var World; i: ShotId; fate: ShotFate) =
   ## At home his own gives its size to the one at his side.
   let ball = w.shots.items[i]
-  let h = ball.origin.unit
+  let h = asHero(ball.origin.unit)
   if ball.isOwn and not ball.under: w.closeAgain h, Q
   if fate == Home:
     if ball.isOwn and (ball.size > w.khep[h].size or
@@ -429,9 +429,9 @@ proc ballEnds*(w: var World; i: int; fate: ShotFate) =
       amount = float32(size)
   else: w.show KhepBurst, ball.p, by = h, dir = ball.dir, r = ball.r, amount = float32(ball.size)
 
-proc comesHome(w: var World; i: int) =
+proc comesHome(w: var World; i: ShotId) =
   let p = w.shots.items[i].p
-  let home = w.homeOf(w.shots.items[i].origin.unit)
+  let home = w.homeOf(asHero(w.shots.items[i].origin.unit))
   let far = distance(p, home)
   let speed = min(min(w.shots.items[i].speed + Speeding, HomeFastest), 14 + far * 8)
   w.shots.items[i].speed = speed
@@ -441,7 +441,7 @@ proc comesHome(w: var World; i: int) =
     w.stopShot i, Home
     w.ballEnds i, Home
 
-proc ballFlies*(w: var World; i: int) =
+proc ballFlies*(w: var World; i: ShotId) =
   if not w.shots.items[i].under: w.fliesOut i
   if w.shots.items[i].isHomeward: w.comesHome i
   elif w.shots.items[i].under:
@@ -449,7 +449,7 @@ proc ballFlies*(w: var World; i: int) =
     if w.shots.items[i].speed <= 1: w.rollHome i, 1
   w.shots.items[i].h += (w.shots.items[i].r - w.shots.items[i].h) * ShotLiftShare
 
-proc ballHits*(w: var World; i: int; u: UnitId) =
+proc ballHits*(w: var World; i: ShotId; u: UnitId) =
   ## The moon it kicks only once: with the first hit, or half on its way home.
   let ball = w.shots.items[i]
   if u == MoonPlace:
@@ -459,11 +459,11 @@ proc ballHits*(w: var World; i: int; u: UnitId) =
         push: push / 2)
     w.shots.items[i].spent = true
     w.fitBall i
-  elif u < MaxHeroes:
+  elif u.isHero:
     w.show KhepFlat, w.units[u].p, by = ball.origin.unit, to = u, dir = ball.dir,
       r = ball.r, amount = float32(ball.size)
 
-proc ballBounces*(w: var World; i: int) =
+proc ballBounces*(w: var World; i: ShotId) =
   if w.shots.items[i].under: w.shots.items[i].bounces = 0
   else:
     if w.shots.items[i].size < Largest: w.growShot i
@@ -471,7 +471,7 @@ proc ballBounces*(w: var World; i: int) =
 
 # SPACE
 
-proc jump(w: var World; h: UnitId; goal: Point; time: int32; peak: float32) =
+proc jump(w: var World; h: HeroId; goal: Point; time: int32; peak: float32) =
   ## Or over the moon, when it is in the way.
   let p = w.units[h].p
   let ball = w.units[MoonPlace].p
@@ -482,7 +482,7 @@ proc jump(w: var World; h: UnitId; goal: Point; time: int32; peak: float32) =
     w.leap h, offset(ball, dir, past), OverMoonFor, OverMoonPeak
   else: w.leap h, goal, time, peak
 
-proc hopOn*(w: var World; h: UnitId) =
+proc hopOn*(w: var World; h: HeroId) =
   let time = int32(float32(RideFor) * w.units[h].stats.space + 0.5)
   w.khep[h].bumped = Bits(0)
   w.buff h, Buff(kind: KhepRide, by: h, until: w.tick + time, flags: {Hero1, Fast},
@@ -491,7 +491,7 @@ proc hopOn*(w: var World; h: UnitId) =
   w.show KhepMount, w.units[h].p, by = h, dir = w.units[h].face,
     r = BallSizes[w.khep[h].size], amount = float32(w.khep[h].size)
 
-proc hopOff*(w: var World; h: UnitId; aim: Point) =
+proc hopOff*(w: var World; h: HeroId; aim: Point) =
   let p = w.units[h].p
   let dir = direction(p, aim, w.units[h].face)
   let far = if Root in w.units[h].flags: 0'f32 else: JumpFar * w.units[h].stats.space
@@ -501,7 +501,7 @@ proc hopOff*(w: var World; h: UnitId; aim: Point) =
   w.show KhepOff, p, by = h, dir = dir, r = BallSizes[w.khep[h].size],
     amount = float32(w.khep[h].size)
 
-proc bumpAside(w: var World; h: UnitId) =
+proc bumpAside(w: var World; h: HeroId) =
   ## Riding, he shoves enemies out of his way, each once.
   if w.units[h].v.length < BumpFrom: return
   let p = w.units[h].p
@@ -509,7 +509,7 @@ proc bumpAside(w: var World; h: UnitId) =
   let origin = Origin(unit: h, slot: Space, press: w.heroes[h].press[Space])
   let near = w.reached(p, w.units[h].r + BallSizes[w.khep[h].size] * 0.4, w.units[h].team)
   for u in near:
-    if u < MaxHeroes and u notin w.khep[h].bumped:
+    if u.isHero and u notin w.khep[h].bumped:
       w.khep[h].bumped.incl u
       let left = perpendicular(way)
       let aside = if relative(p, way, w.units[u].p).side >= 0: left else: -left
@@ -518,7 +518,7 @@ proc bumpAside(w: var World; h: UnitId) =
         w.show KhepBump, w.units[u].p, by = h, to = u, dir = dir,
           amount = float32(w.khep[h].size)
 
-proc stepRide(w: var World; h: UnitId) =
+proc stepRide(w: var World; h: HeroId) =
   ## Up onto the ball and, at the end, down to a free place.
   let rides = w.isRiding(h)
   if rides: w.bumpAside h
@@ -542,7 +542,7 @@ proc stepRide(w: var World; h: UnitId) =
 
 # R
 
-proc ignite*(w: var World; h: UnitId; origin: Origin) =
+proc ignite*(w: var World; h: HeroId; origin: Origin) =
   ## The ball burns, wherever it is.
   let star = w.star(h)
   w.zones.finish w.khep[h].sun
@@ -552,7 +552,7 @@ proc ignite*(w: var World; h: UnitId; origin: Origin) =
     until: w.tick + SunWarnFor + SunFor, every: SunEvery, look: float32(star.size)))
   w.show KhepIgnite, star.p, by = h, r = BallSizes[star.size], amount = float32(star.size)
 
-proc stepSun(w: var World; h: UnitId) =
+proc stepSun(w: var World; h: HeroId) =
   ## It goes where his ball goes, shows who hides near it, and cools Q.
   w.khep[h].lit = 0
   if not w.zones.has(w.khep[h].sun): return
@@ -575,14 +575,15 @@ proc stepSun(w: var World; h: UnitId) =
       w.buff u, Buff(kind: KhepGlow, by: h, until: w.tick + RenewFor, flags: {InLight})
   w.coolSooner h, Q, 1
 
-proc sunTicks*(w: var World; i: int; inside: Bits) =
+proc sunTicks*(w: var World; i: ZoneId; inside: Bits) =
   let sun = w.zones.items[i]
   w.hurtAll inside, Hit(origin: sun.origin, damage: w.slotDamage(sun.origin) * seconds(SunEvery),
-    bonus: float32(w.star(sun.origin.unit).size) * BankPerBounce, comesFrom: sun.p, isDot: true)
+    bonus: float32(w.star(asHero(sun.origin.unit)).size) * BankPerBounce, comesFrom: sun.p,
+    isDot: true)
 
 # All of him
 
-proc tickKhep*(w: var World; h: UnitId) =
+proc tickKhep*(w: var World; h: HeroId) =
   if w.heroes[h].where != Ground: return
   if not w.props.has(w.khep[h].ball):
     w.khep[h].ball = w.addBall(h, h, KhepBall, 0, BallSmall)
@@ -594,7 +595,7 @@ proc tickKhep*(w: var World; h: UnitId) =
     (if size == Largest: 1'f32 else: w.khep[h].grown / GrowEvery), smooth(w.khep[h].rideUp),
     w.khep[h].lit]
 
-proc cancelKhep*(w: var World; h: UnitId; cut: Cut) =
+proc cancelKhep*(w: var World; h: HeroId; cut: Cut) =
   ## Knocked out he loses what his ball has grown. After dawn he still has it.
   w.endRide h
   if cut != Held:
@@ -604,7 +605,8 @@ proc cancelKhep*(w: var World; h: UnitId; cut: Cut) =
         w.show KhepBurst, star.p, by = h, dir = w.units[h].face, r = BallSizes[star.size],
           amount = float32(star.size)
       w.shrinkBall h
-    for i in 0..<w.shots.top:
+    let top = w.shots.top
+    for i in 0..<top:
       if w.isKicked(i, h):
         w.stopShot i, Gone
         w.ballEnds i, Gone

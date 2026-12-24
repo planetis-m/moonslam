@@ -15,7 +15,7 @@ export points, pools
 type
   Origin* = object
     ## Who caused something, and with which press of which key.
-    unit*: UnitId = Nobody
+    unit*: MaybeUnit = Nobody
     slot*: Slot
     press*: int32             ## no two presses in a match have the same
     strength*: float32 = 1    ## less for a softer repetition
@@ -36,7 +36,7 @@ type
 
   Buff* = object
     kind*: BuffKind
-    by*: UnitId = Nobody
+    by*: MaybeUnit = Nobody
     until*: int32
     flags*: set[Flag]
     speed*, haste*: float32   ## what it adds; slows have a negative `speed`
@@ -106,7 +106,7 @@ type
 
   Strike* = object
     ## A basic attack under way.
-    target*: UnitId = Nobody
+    target*: MaybeUnit = Nobody
     aim*: Point
     fireAt*, until*: int32
     fired*: bool
@@ -265,7 +265,7 @@ type
     flipAt*: int32
 
   Lifted* = object
-    unit*: UnitId = Nobody
+    unit*: UnitId
     until*: int32
     falls*: bool
 
@@ -294,7 +294,7 @@ type
     slowFor*, stunFor*, rootFor*, airFor*: int32
     flown*, range*: float32
     bornAt*: int32
-    homing*: UnitId = Nobody
+    homing*: MaybeUnit = Nobody
     hits*: Bits
     banks*: bool              ## bounces, up to `mostBounces`
     pierces*, under*, stops*: bool ## `stops` at walls when it doesn't bank
@@ -327,7 +327,7 @@ type
     bornAt*, armAt*, until*, every*, nextAt*: int32
     isArmed*: bool
     hitsAir*: bool
-    follows*: UnitId = Nobody
+    follows*: MaybeUnit = Nobody
     look*: float32            ## a number for the picture
 
   Wave* = object
@@ -346,7 +346,7 @@ type
 
   Wall* = object
     kind*: WallKind
-    owner*: UnitId = Nobody
+    owner*: MaybeUnit = Nobody
     team*: int8               ## that walks through it
     a*, b*, normal*: Point
     half*: float32 = 0.7
@@ -364,13 +364,13 @@ type
     tail*, head*, half*, speed*: float32
     bornAt*, life*, every*, nextAt*: int32
     shot*: Handle             ## what lays it; at most one of the two
-    unit*: UnitId = Nobody
+    unit*: MaybeUnit = Nobody
     corner*: int32            ## of the shot's way, where it begins
 
   Prop* = object
     ## The unit is `World.units[FirstProp + i]`.
     kind*: PropKind
-    owner*: UnitId = Nobody
+    owner*: HeroId
     bornAt*, until*: int32
     isSolid*, isTarget*: bool
     isDecoy*: bool            ## the enemy takes it for a hero
@@ -389,8 +389,8 @@ type
 
   Light* = object
     kind*: LightKind
-    owner*: UnitId = Nobody   ## who has one light of a kind, but for `Loose`
-    unit*: UnitId = Nobody    ## that carries it
+    owner*: MaybeUnit = Nobody   ## who has one light of a kind, but for `Loose`
+    unit*: MaybeUnit = Nobody    ## that carries it
     p*: Point
     r*: float32
     until*: int32
@@ -418,8 +418,8 @@ type
     warned*, isFed*: bool     ## fed up, it marches to `goal` past all kicks
     napUntil*, looseUntil*, touchedAt*, savedAt*: int32 = Never
     goal*, owner*: int8 = NoTeam
-    by*: UnitId = Nobody
-    last*: array[2, UnitId] = [Nobody, Nobody] ## of each team on it
+    by*: MaybeUnit = Nobody
+    last*: array[2, MaybeUnit] = [Nobody, Nobody] ## of each team on it
     onward*: float32          ## speed after a throw
     isComing*: bool
     grips*: array[MaxHeroes, Grip]
@@ -435,7 +435,7 @@ type
     ## Health, place and team are in `World.units[CrabPlace]`.
     turns*: int32
     since*: int32 = Never
-    target*: UnitId = Nobody
+    target*: MaybeUnit = Nobody
     share*: array[2, float32]
     work*: array[MaxHeroes, float32]
 
@@ -444,7 +444,7 @@ type
   Hit* = object
     ## A blow, and what comes with it if it lands.
     origin*: Origin
-    target*: UnitId = Nobody
+    target*: UnitId
     kind*: HurtKind = Ability
     cause*: Cause
     damage*, bonus*: float32
@@ -470,7 +470,7 @@ type
     fate*: ShotFate
     marks*: set[EventMark]
     team*: int8 = NoTeam      ## the only one that may know, unless `NoTeam`
-    unit*, other*: int8 = -1  ## who did it, and to whom
+    unit*, other*: MaybeUnit = Nobody  ## who did it, and to whom
     count*: int16             ## bounces, attacks, nights, posts, an `ItemKind`
     shot*: Handle
     at*, dir*: Point
@@ -478,7 +478,7 @@ type
 
   KnockOut* = object
     ## How a hero was last knocked out. `HeroKilled` points here.
-    killer*: UnitId = Nobody
+    killer*: MaybeUnit = Nobody
     helpers*: Bits
     origin*: Origin
     hurt*: HurtKind
@@ -491,7 +491,7 @@ type
   LastSlam* = object
     ## `CoreSlammed` points here.
     team*: int8 = NoTeam      ## whose core
-    by*: UnitId = Nobody
+    by*: MaybeUnit = Nobody
     helpers*: Bits
     windows*: int32
     isOwn*, isFed*, isKnocked*: bool
@@ -544,5 +544,6 @@ type
     eastFirst*: bool          ## whose heroes take their turn first in this tick
 
 func other*(team: int8): int8 = 1 - team
-func coreOf*(team: int8): UnitId = FirstBuilding + int(team) * BuildingsEach
-func unitOf*(prop: Handle): UnitId = FirstProp + int(prop.index)
+func coreOf*(team: int8): UnitId {.requires: 0 <= team and team <= 1.} =
+  FirstBuilding + int(team) * BuildingsEach
+func unitOf*(prop: Handle): UnitId = asUnit(FirstProp + int(prop.index))

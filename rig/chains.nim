@@ -42,7 +42,7 @@ type
 
   Chain = object
     on, first: Bone
-    links: int
+    links: range[1..15]
     each: array[16, Link]
     seg: float32
     root, anchor: Vec3        ## where it begins: from its bone at rest, and in the world
@@ -110,9 +110,10 @@ proc initChain(shape: ChainShape; b: Body; balls: array[3, Ball]): Chain =
 
 proc place(c: var Chain; axes: Axes) =
   ## Hangs the chain at rest from its anchor.
+  let n = c.links
   var at = Zero
-  for i in 0..c.links:
-    let rest = c.each[min(i, c.links - 1)].rest
+  for i in 0..n:
+    let rest = c.each[min(i, n - 1)].rest
     let side = axes * rest.y
     template p: untyped = c.each[i]
     p.q0 = at
@@ -125,7 +126,7 @@ proc place(c: var Chain; axes: Axes) =
     p.v = Zero
     at += axes * rest.x * c.seg
 
-proc tighten(p: var array[16, Vec3]; n: int; seg: float32) =
+proc tighten(p: var array[16, Vec3]; n: range[1..15]; seg: float32) =
   ## Brings the points back to a fixed distance apart, all at once: Newton's
   ## method, a row of three numbers a link.
   var e = default(array[17, Vec3])
@@ -147,10 +148,11 @@ proc tighten(p: var array[16, Vec3]; n: int; seg: float32) =
 
 proc sides(c: var Chain; axes: Axes) =
   ## Carries each link's sideways axis along, without needless twist.
+  let n = c.links
   let k = 1 / c.seg
   var before = axes * c.each[0].rest.x
   var side = axes * c.each[0].rest.y
-  for i in 0..<c.links:
+  for i in 0..<n:
     template p: untyped = c.each[i]
     p.side0 = p.side
     p.side = p.side1

@@ -118,8 +118,8 @@ proc tellSlam(n: var News; s: Scene) =
     let mine = s.me != Nobody and int(s.me) in slam.helpers
     if slam.isOwn: line = s.lineOf(int(slam.by), "Own goal.")
     elif mine and slam.by != s.me:
-      line = s.lineOf(int(s.me), "You and " & s.nameAt(int(slam.by)) & " slammed it in.")
-    else: line = s.lineOf(int(slam.by), s.who(int(slam.by)) & " slammed it in.")
+      line = s.lineOf(int(s.me), "You and " & s.nameAt(slam.by) & " slammed it in.")
+    else: line = s.lineOf(int(slam.by), s.who(slam.by) & " slammed it in.")
   n.tell line
   let more = missing(s.windows[0], s.windows[1], isOurs)
   if more.len > 0:
@@ -143,10 +143,10 @@ proc hear*(n: var News; ui: var Ui; s: Scene; e: Event) =
           else: "You are knocked out.")
       else:
         let means = s.meansOf(blow)
-        n.tell s.lineOf(int(e.unit), s.nameAt(int(e.unit)) & " knocked you out" &
+        n.tell s.lineOf(int(e.unit), s.nameAt(e.unit) & " knocked you out" &
           (if means.len > 0: " with " & means else: "") & ".")
     elif me >= 0 and e.unit == me:
-      n.tell s.lineOf(int(e.other), "You knocked out " & s.nameAt(int(e.other)) & ".")
+      n.tell s.lineOf(int(e.other), "You knocked out " & s.nameAt(e.other) & ".")
   of ShotBanked:
     if me >= 0 and (e.unit == me or e.other == me) and (e.count >= 2 or OffMoon in e.marks):
       let team = if e.unit >= 0: s.bodies[int(e.unit)].team else: NoTeam

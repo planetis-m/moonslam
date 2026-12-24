@@ -118,11 +118,11 @@ proc newtBoom*(fx: var Effects; zone: ZoneSeen; gone: float32) = fx.warn zone, g
 
 proc newtBurst*(fx: var Effects; e: Event) =
   let k = 1 + 0.25 * min(1'f32, e.amount / 0.6)
-  let voice = fx.voice(e.at, 2.1, 0.3, UnitId(e.unit))
+  let voice = fx.voice(e.at, 2.1, 0.3, e.unit)
   fx.burst voice, Burst(kind: Pop, at: e.at.at(0.55), r: 2.1 * k, color: Golden, second: Rust,
     core: Flesh, points: 5, dir: e.dir.at, up: Up, dur: 0.26, pull: 0.4)
   fx.run voice, Runner(p: e.at, start: 1.2, r: e.r, dur: 0.32, width: 0.13 * k,
-    color: fx.ownerColor(UnitId(e.unit)))
+    color: fx.ownerColor(e.unit))
   fx.spray voice, Spray(kind: Shard, at: e.at.at(0.8), count: 9, color: Golden, second: Rust,
     speed: 7, up: 4.5, size: 0.34 * k, life: 0.5)
   fx.spray voice, Spray(kind: Leaf, at: e.at.at(1.3), count: 9, color: Leafy, second: Pine,
@@ -154,10 +154,10 @@ proc newtFall*(fx: var Effects; zone: ZoneSeen; gone: float32) =
     Hatch(ink: Umber, tint: 0.6, rank: Calm)
 
 proc newtBonk*(fx: var Effects; e: Event) =
-  let by = UnitId(e.unit)
-  let voice = fx.voice(e.at, 1, 0.3, by, UnitId(e.other))
+  let by = e.unit
+  let voice = fx.voice(e.at, 1, 0.3, by, e.other)
   var top = BonkLow
-  if fx.heroAt(UnitId(e.other)): top += fx.seen.units[e.other].h + 2.1
+  if fx.heroAt(e.other): top += fx.seen.units[e.other].h + 2.1
   fx.burst voice, Burst(kind: Splat, at: e.at.at(top - 0.3), color: Golden, second: Rust,
     r: if e.amount > 0: 1'f32 else: 0.7'f32, core: Flesh, dur: 0.28)
   fx.spray voice, Spray(kind: Leaf, at: e.at.at(top), count: 4, color: Leafy, second: Pine,
@@ -181,7 +181,7 @@ proc newtBonk*(fx: var Effects; m: Moment; age: float32) =
 # Upside down
 
 proc newtFloat*(fx: var Effects; e: Event) =
-  let by = UnitId(e.unit)
+  let by = e.unit
   let voice = fx.voice(e.at, 1.7, 0.3, by)
   fx.burst voice, Burst(kind: Hoop, at: e.at.at(0.12), r: 1.7, start: 0.35, second: Violet,
     color: fx.ownerColor(by), up: Up, dur: 0.3, points: 6)
@@ -189,7 +189,7 @@ proc newtFloat*(fx: var Effects; e: Event) =
     speed: 0.8, up: 6, size: 0.2, radius: 0.7, life: 0.7)
 
 proc newtLand*(fx: var Effects; e: Event) =
-  let by = UnitId(e.unit)
+  let by = e.unit
   let voice = fx.voice(e.at, 1.7, 0.4, by)
   fx.burst voice, Burst(kind: Hoop, at: e.at.at(0.12), r: 1.7, start: 0.3, second: Violet,
     color: fx.ownerColor(by), up: Up, dur: 0.3, points: 7)
@@ -239,7 +239,7 @@ proc newtSelf*(fx: var Effects; u: UnitId) =
 
 proc newtCast*(fx: var Effects; e: Event) =
   ## He has pressed a key.
-  let by = UnitId(e.unit)
+  let by = e.unit
   if e.slot == R and fx.heroAt(by):
     let he = fx.seen.units[by]
     let voice = fx.voice(he.p, 2.5, 0.3, by)
@@ -345,7 +345,7 @@ proc lift(fx: var Effects; q: Quake; t: float32) =
         (1.4 + 2 * lot(q.seed, i, 15)) * up - 0.12), tumble, turn, 0.7 * tumble,
         0.17 + 0.2 * big * big))
 
-proc slamDown(fx: var Effects; q: Quake; by: UnitId) =
+proc slamDown(fx: var Effects; q: Quake; by: MaybeUnit) =
   ## All that floated falls back.
   let voice = fx.voice(q.p, 2, 0.4, by)
   fx.run voice, Runner(p: q.p, start: q.r * 0.55, r: q.r, dur: 0.4, width: 0.2,
@@ -361,7 +361,7 @@ proc slamDown(fx: var Effects; q: Quake; by: UnitId) =
         fx.burst voice, Burst(kind: Puff, at: offset(s.p, dir, 0.75 * s.size).at(0.2),
           r: 0.55 * s.size, color: Dusty, second: Lilac, dir: dir.at, go: 0.7, dur: 0.42)
 
-proc quake(fx: var Effects; q: Quake; by: UnitId; t: float32) =
+proc quake(fx: var Effects; q: Quake; by: MaybeUnit; t: float32) =
   ## The floor `t` seconds after it breaks loose.
   fx.lift q, t
   if fx.isAt(t, 0):
@@ -379,13 +379,13 @@ proc newtLetGo*(fx: var Effects; zone: ZoneSeen; gone: float32) =
   mark.wait = max(zone.wait, 0)
   fx.warn mark, max(gone, smooth((t - Slams) / 0.2))
   let seed = seedOf(zone.handle) * 50
-  if gone == 0: fx.quake quakeAt(zone.p, zone.r, seed), UnitId(zone.by), t
+  if gone == 0: fx.quake quakeAt(zone.p, zone.r, seed), zone.by, t
   elif fx.hasJustEnded(gone) and t >= -Early:
     # Its first frame without the zone. Let go early, it falls from where it is.
     var since = t
     if t < 0: since = Slams - 0.001
     elif t < LiftsAt: since = LiftsAt + Drops * sqrt(1 - lifted(t, 0))
-    fx.start Moment(kind: NewtLetGo, by: UnitId(zone.by), p: zone.p, r: zone.r,
+    fx.start Moment(kind: NewtLetGo, by: zone.by, p: zone.p, r: zone.r,
       seed: seed, amount: since), Settled - since
 
 proc newtLetGo*(fx: var Effects; m: Moment; age: float32) =
@@ -393,11 +393,11 @@ proc newtLetGo*(fx: var Effects; m: Moment; age: float32) =
 
 proc newtSlam*(fx: var Effects; e: Event) =
   ## Someone hits the floor.
-  let voice = fx.voice(e.at, 1.7, 0.34, UnitId(e.unit), UnitId(e.other))
+  let voice = fx.voice(e.at, 1.7, 0.34, e.unit, e.other)
   fx.burst voice, Burst(kind: Crack, at: e.at.at(0.12), r: 1.7, color: White,
-    second: fx.ownerColor(UnitId(e.unit)), up: Up, points: 7, dur: 0.34)
+    second: fx.ownerColor(e.unit), up: Up, points: 7, dur: 0.34)
   fx.stain voice, Spot(kind: Crack, p: e.at, r: max(1.2'f32, e.r * 1.2), color: Bruise,
     dur: 1)
   fx.throw voice, Throw(p: e.at, count: 5, color: Stone, size: 0.3, speed: 2.8, up: 3.4,
     radius: 0.5)
-  fx.shake (if fx.isMine(UnitId(e.other)): 0.16'f32 else: 0.06'f32), e.at
+  fx.shake (if fx.isMine(e.other): 0.16'f32 else: 0.06'f32), e.at

@@ -22,7 +22,7 @@ type
                               ## player's own hero, and for who watches of all
     isPaper*: bool            ## an enemy's cardboard copy: a hero but for its stiff pose
     prop*: PropKind           ## of a `PropUnit` or a copy, like `handle` and `left`
-    owner*: int8 = -1         ## of a `PropUnit`
+    owner*: MaybeUnit = Nobody ## of a `PropUnit`
     left*: float32            ## seconds that it still has
     handle*: Handle
     p*, v*, face*: Point
@@ -45,11 +45,13 @@ type
   ShotSeen* = object
     handle*: Handle
     kind*: ShotKind
-    team*, by*: int8          ## `by` is `Nobody` when the player can't tell
+    team*: int8
+    by*: MaybeUnit            ## `Nobody` when the player can't tell
     p*, dir*: Point
     h*, r*, speed*, flown*, range*, strength*, grown*: float32
     bounces*, turns*, size*: int32
-    homing*, side*: int8
+    homing*: MaybeUnit
+    side*: int8
     slot*: Slot
     banks*, under*: bool
     isOwn*, isHomeward*, isSpent*: bool ## as in `Shot`
@@ -59,7 +61,8 @@ type
   ZoneSeen* = object
     handle*: Handle
     kind*: ZoneKind
-    team*, by*: int8
+    team*: int8
+    by*: MaybeUnit
     shape*: ZoneShape
     affects*: Affects
     p*, dir*: Point
@@ -70,7 +73,8 @@ type
   WaveSeen* = object
     handle*: Handle
     kind*: WaveKind
-    team*, by*: int8
+    team*: int8
+    by*: MaybeUnit
     nth*: int8
     canHit*: bool             ## it hasn't met the player yet
     p*, dir*: Point
@@ -80,7 +84,8 @@ type
   WallSeen* = object
     handle*: Handle
     kind*: WallKind
-    team*, by*: int8
+    team*: int8
+    by*: MaybeUnit
     a*, b*: Point
     half*: float32
     age*, wait*, left*: float32
@@ -89,7 +94,8 @@ type
   TrackSeen* = object
     handle*: Handle
     kind*: TrackKind
-    team*, by*: int8
+    team*: int8
+    by*: MaybeUnit
     p*, dir*: Point
     tail*, head*, half*, age*, life*: float32
     grows*: bool              ## who leaves it is still on the way
@@ -99,7 +105,7 @@ type
     ## can't tell: it would give the place away.
     p*: Point
     r*: float32
-    unit*: int8               ## who carries it, or `Nobody`
+    unit*: MaybeUnit          ## who carries it, or `Nobody`
 
   MoonSeen* = object
     ## Its place is that of the unit `MoonPlace`.
@@ -121,7 +127,7 @@ type
 
   Snapshot* = object
     tick*: int32
-    me*: UnitId = Nobody      ## and for a spectator, with `NoTeam`
+    me*: MaybeUnit = Nobody      ## and for a spectator, with `NoTeam`
     team*: int8 = NoTeam
     units*: array[MaxUnits, UnitSeen]
     eyes*: List[12, EyesSeen]
@@ -182,28 +188,27 @@ func isUnknown(w: World; team: int8; u: UnitId): bool =
   team != NoTeam and w.sight[team][u] == Eyes and u notin w.known[team] and
     w.tick >= w.units[u].revealUntil
 
-func isSecret(w: World; team: int8; u: UnitId): bool =
+func isSecret(w: World; team: int8; u: MaybeUnit): bool =
   ## Whether `team` can't tell that it is `u`. A thing just put down counts as
   ## its owner.
   if u == Nobody: return false
-  var who = u
-  if u >= FirstProp and w.tick - w.props.items[u - FirstProp].bornAt < FreshProp and
-      w.props.items[u - FirstProp].owner != Nobody:
+  var who: UnitId = u
+  if u >= FirstProp and w.tick - w.props.items[u - FirstProp].bornAt < FreshProp:
     who = w.props.items[u - FirstProp].owner
   result = w.isHidden(team, who) or w.isUnknown(team, who)
 
-func named(w: World; team: int8; u: UnitId): int8 =
-  if w.isSecret(team, u): int8(Nobody) else: int8(u)
+func named(w: World; team: int8; u: MaybeUnit): MaybeUnit =
+  if w.isSecret(team, u): Nobody else: u
 
-func isNear(w: World; u: UnitId; p: Point): bool =
+func isNear(w: World; u: MaybeUnit; p: Point): bool =
   u != Nobody and within(w.units[u].p, p, 3)
 
-func isOurs(w: World; team: int8; u: UnitId): bool = u != Nobody and w.units[u].team == team
+func isOurs(w: World; team: int8; u: MaybeUnit): bool = u != Nobody and w.units[u].team == team
 
 func isTold(w: World; team: int8; e: Event): bool =
   ## Whether `team` may hear of the event at all.
-  let by = UnitId(e.unit)
-  let to = UnitId(e.other)
+  let by = e.unit
+  let to = e.other
   if e.team != NoTeam and team != NoTeam and e.team != team: return false
   case e.kind
   of HasCast, Attacked, CastStopped, Teleported, WaveCleared, Hopped, Squeezed:
@@ -225,8 +230,8 @@ proc takeEvents(s: var Snapshot; w: World) =
     if w.isTold(s.team, e):
       # The news name everybody, and who falls from the sky is in plain view.
       if e.kind notin {HeroKilled, HeroFalling, CoreSlammed, CardTaken}:
-        e.unit = w.named(s.team, UnitId(e.unit))
-        e.other = w.named(s.team, UnitId(e.other))
+        e.unit = w.named(s.team, e.unit)
+        e.other = w.named(s.team, e.other)
       s.events.add e
     if e.kind == ShotEnded:
       let shot = s.shots.find(e.shot)
@@ -252,7 +257,7 @@ proc addEyes(s: var Snapshot; eyes: EyesSeen) =
     dec i
   if i < s.eyes.len: s.eyes.items[i] = eyes
 
-proc takeCopy(copy: var UnitSeen; w: World; h: UnitId) =
+proc takeCopy(copy: var UnitSeen; w: World; h: HeroId) =
   ## To its foes a cardboard copy of `h` is a hero, which it wears and looks like.
   copy.kind = HeroUnit
   copy.isPaper = true
@@ -260,7 +265,7 @@ proc takeCopy(copy: var UnitSeen; w: World; h: UnitId) =
   copy.items = w.heroes[h].has
   copy.worn = w.heroes[h].items
   copy.canJump = w.heroes[h].readyAt[Space] <= w.tick
-  copy.owner = int8(Nobody)
+  copy.owner = Nobody
   copy.shield = 0
   copy.act = Idle
   copy.look = default(array[4, float32])
@@ -379,10 +384,10 @@ proc takeLights(s: var Snapshot; w: World) =
   for i in 0..<w.lights.len:
     let light = w.lights.items[i]
     if light.unit == Nobody:
-      s.lights.add LightSeen(p: light.p, r: light.r, unit: int8(Nobody))
+      s.lights.add LightSeen(p: light.p, r: light.r, unit: Nobody)
     elif s.units[light.unit].isSeen and w.units[light.unit].alive and
         not w.isSecret(s.team, light.unit):
-      s.lights.add LightSeen(p: w.units[light.unit].p, r: light.r, unit: int8(light.unit))
+      s.lights.add LightSeen(p: w.units[light.unit].p, r: light.r, unit: light.unit)
 
 proc takeWay(s: var Snapshot; w: World) =
   if s.moon.phase == Play and s.moon.side != NoTeam and not s.moon.isHidden:
@@ -395,7 +400,7 @@ proc takeWay(s: var Snapshot; w: World) =
       isPast = time >= w.hitsIn
       time += 15
 
-proc take*(v: var Views; w: World; me: UnitId; team: int8) =
+proc take*(v: var Views; w: World; me: MaybeUnit; team: int8) =
   ## After each tick. `me` is the player's hero, `Nobody` for a spectator, who
   ## has the team `NoTeam` and sees everything.
   v.was = v.now

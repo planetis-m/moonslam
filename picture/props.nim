@@ -25,7 +25,7 @@ type
 
   BallSeen = object
     handle: Handle
-    owner: UnitId
+    owner: MaybeUnit
     team: int8
     isCopy: bool              ## a cardboard copy's
     isKnown, isSeen: bool
@@ -101,7 +101,7 @@ proc show(list: var Posed; fx: Effects; b: BallSeen; bones: openArray[Mat4]) =
 proc hold(p: var Props; list: var Posed; fx: Effects; prop: UnitSeen; star: HeldBall;
     bones: var openArray[Mat4]) =
   ## The ball at his feet, or that of his cardboard copy.
-  let owner = UnitId(prop.owner)
+  let owner = prop.owner
   let isCopy = prop.prop == KhepStar
   let size = int(prop.look[0] + 0.5)
   var i = p.held.len - 1
@@ -149,7 +149,7 @@ proc hold(p: var Props; list: var Posed; fx: Effects; prop: UnitSeen; star: Held
 
 proc fly(p: var Props; list: var Posed; fx: Effects; shot: ShotSeen;
     bones: var openArray[Mat4]) =
-  let owner = UnitId(shot.by)
+  let owner = shot.by
   var i = p.flying.len - 1
   while i >= 0 and p.flying.items[i].handle != shot.handle: dec i
   if i < 0:
@@ -181,7 +181,7 @@ proc fly(p: var Props; list: var Posed; fx: Effects; shot: ShotSeen;
 
 proc bursts*(p: var Props; fx: Effects; e: Event) =
   ## Khep's ball breaks up, the kicked one or the one at his side.
-  let owner = UnitId(e.unit)
+  let owner = e.unit
   var b = BallSeen(owner: owner, team: fx.teamOf(owner), at: e.at.at(e.r), r: e.r,
     grownAt: fx.now, ball: initBall(int(e.shot.index)))
   var near: float32 = 6
@@ -200,7 +200,7 @@ proc bursts*(p: var Props; fx: Effects; e: Event) =
 
 proc updateBalls(p: var Props; list: var Posed; fx: Effects; stars: array[MaxHeroes, HeldBall];
     bones: var openArray[Mat4]) =
-  for u in FirstProp..<MaxUnits:
+  for u in FirstProp..MaxUnits - 1:
     let prop = fx.seen.units[u]
     if prop.isSeen and not prop.isPaper and prop.prop in {PropKind.KhepBall, KhepStar}:
       let star = if prop.owner >= 0: stars[prop.owner] else: HeldBall()
@@ -298,7 +298,7 @@ proc sticks(p: var Props; list: var Posed; fx: Effects; i: int; bones: var openA
     list.show fx, p.satellites.items[i], 0, bones
 
 proc updateSatellites(p: var Props; list: var Posed; fx: Effects; bones: var openArray[Mat4]) =
-  for u in FirstProp..<MaxUnits:
+  for u in FirstProp..MaxUnits - 1:
     let prop = fx.seen.units[u]
     if prop.isSeen and not prop.isPaper and
         prop.prop in {PropKind.LaikaSputnik, LaikaEcho}:
@@ -387,7 +387,7 @@ proc tip*(p: var Props; fx: var Effects; i: int; isTorn: bool) =
     delay: if isTorn: 0.48 else: 0.56)
 
 proc updateBoards(p: var Props; list: var Posed; fx: Effects) =
-  for u in FirstProp..<MaxUnits:
+  for u in FirstProp..MaxUnits - 1:
     let prop = fx.seen.units[u]
     if prop.isSeen and not prop.isPaper and prop.prop == ItemCardboard and
         prop.owner >= 0:

@@ -19,7 +19,7 @@ proc newField(foe: Point; p = Start; size: int32 = 0): World =
   result.khep[0].size = size
   result.run 60
 
-func ball(w: World): UnitId = unitOf(w.khep[0].ball)
+func ball(w: World): MaybeUnit = unitOf(w.khep[0].ball)
 
 proc kick(w: var World; aim: Point): int =
   ## Gives the ball after its windup.
@@ -295,8 +295,8 @@ proc testStar() =
   var star = Nobody
   for i in 0..<w.props.top:
     if w.props.place[i] == Used:
-      if w.props.items[i].kind == ItemCardboard: copy = FirstProp + i
-      if w.props.items[i].kind == KhepStar: star = FirstProp + i
+      if w.props.items[i].kind == ItemCardboard: copy = asUnit(FirstProp + i)
+      if w.props.items[i].kind == KhepStar: star = asUnit(FirstProp + i)
   check star != Nobody and near(w.units[star].r, 1.6)
   check distance(w.units[star].p, w.units[copy].p) < 3.2
   w.run 300

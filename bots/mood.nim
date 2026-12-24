@@ -157,7 +157,7 @@ func turnOn(b: var Bot; t: var TeamView; w: World; isEasy: bool) =
     b.bout.step = Lead
     b.bout.at = w.tick
 
-func stepBout(b: var Bot; t: var TeamView; w: World; isEasy: bool; by: UnitId;
+func stepBout(b: var Bot; t: var TeamView; w: World; isEasy: bool; by: MaybeUnit;
     latest: int32) =
   if b.leavesToAnother(t, w):
     b.makePeace
@@ -184,7 +184,7 @@ func stepBout(b: var Bot; t: var TeamView; w: World; isEasy: bool; by: UnitId;
 
 func followBout(b: var Bot; w: World) =
   ## Notes the last blow of a running fight, and ends one that nobody goes on with.
-  let foe = b.bout.foe
+  let foe = asUnit(b.bout.foe)
   let at = max(b.lastBlow(w, foe), w.units[foe].hurtBy[b.me])
   if at > b.bout.last:
     b.bout.last = at
@@ -239,7 +239,7 @@ type Balance = object
   ours, theirs: float32
   closest: float32            ## enemy
 
-func readyKeys(w: World; h: UnitId): float32 =
+func readyKeys(w: World; h: HeroId): float32 =
   result = 0
   for slot in Slot:
     if w.tick >= w.heroes[h].readyAt[slot]: result += 1
@@ -250,7 +250,7 @@ func weighUp(b: Bot; t: TeamView; w: World): Balance =
   let p = w.units[me].p
   result = Balance(ours: w.strength(me, w.units[me].hp + w.shieldOf(me)), closest: Far)
   for i in 0..<b.friends.len:
-    let friend = b.friends.items[i]
+    let friend = asHero(b.friends.items[i])
     if within(w.units[friend].p, p, FightNear) or
         (b.foe != Nobody and within(w.units[friend].p, w.units[b.foe].p, 12)):
       result.ours += w.strength(friend, w.units[friend].hp + w.shieldOf(friend)) * 0.9
