@@ -203,6 +203,11 @@ proc testAdviceIsTrue() =
     if s.lesson == JumpOnMoon: check s.ball.phase == MoonPhase.Play and not s.ball.isHidden
   check {StopMoon, HitMoon, BeatCrab} <= told
 
+proc testLeaveBots() =
+  var b = open(Options(bots: true))
+  b.ask Ask(kind: Leave)
+  check b.d.isClosed and b.g.flow.screen == Play
+
 proc testSameMatch() =
   ## The picture and the interface only look on.
   var b = open(Options(bots: true), 11)
@@ -230,5 +235,6 @@ proc testGame*() =
   testStages()
   testPlayer()
   testAdviceIsTrue()
+  testLeaveBots()
   testSameMatch()
   testNothingAllocated()

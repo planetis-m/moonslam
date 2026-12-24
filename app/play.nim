@@ -187,7 +187,8 @@ proc obey*(g: var Game; p: Picture; ear: nil Ear; d: var Desk) =
       if g.isInMatch and g.isPlayed:
         g.profile.learnt = g.lessons.learnt
         g.keep
-      g.goTitle p, ear, d
+      if g.options.bots: d.isClosed = true # the title is for players
+      else: g.goTitle p, ear, d
     of Quit: d.isClosed = true
     of Open:
       g.flow.open ask.page
