@@ -24,6 +24,8 @@ type
     next: float32             ## seconds until the next trick
     trick: int
     sinceR: float32 = 9       ## since its R struck
+    rides: bool               ## Halley: the trick takes her up on her board
+    h: float32                ## how high she is then
     visit: uint16             ## a new number each time: the picture then starts afresh
 
   Stand* = object
@@ -69,6 +71,14 @@ const
   LeapHigh: float32 = 10
   LeapBack: float32 = 2.5     ## behind the one who lands
   Tricks: array[5, Act] = [Attack, CastQ, Attack, CastSpace, CastR]
+  HalleyTricks: array[2, Act] = [CastSpace, CastR] ## the arm that strikes holds her board
+  RideFor: float32 = 4        ## seconds on her board
+  RideHigh: float32 = 0.4     ## the feet above the ground
+  RideBob: float32 = 0.04     ## up and down twice
+  HopOnFor: float32 = 0.32
+  HopOnPeak: float32 = 0.2
+  HopOffFor: float32 = 0.36
+  HopOffPeak: float32 = 0.15
   HedgeBehind: float32 = 1.8   ## Moss's: behind them and to both sides
   HedgeAside: float32 = 3
   # The podium
@@ -104,7 +114,10 @@ proc start(s: var Showing; act: Act; long: float32) =
   s.actFor = long
 
 proc doTrick(s: var Showing) =
-  let act = Tricks[s.trick mod Tricks.len]
+  # On the podium she has both hands free.
+  let holdsBoard = s.hero == Halley and s.act == Idle
+  let act = if holdsBoard: HalleyTricks[s.trick mod HalleyTricks.len]
+    else: Tricks[s.trick mod Tricks.len]
   let slot = case act
     of CastQ: Slot.Q
     of CastSpace: Space
@@ -113,9 +126,24 @@ proc doTrick(s: var Showing) =
   let def = Heroes[s.hero].abilities[slot]
   let windup = if slot == Basic: Heroes[s.hero].attack.windup else: def.windup
   s.start act, max(0.6'f32, float32(windup + def.recover) / 60 + 0.25)
+  s.rides = holdsBoard and act == CastSpace
   if act == CastR: s.sinceR = -float32(windup) / 60
   s.next = 5 + float32((s.trick * 7) mod 5)
+  if s.rides:
+    s.actFor = RideFor
+    s.next += RideFor
   inc s.trick
+
+func high(s: Showing): float32 =
+  ## Halley hops onto her board, hovers and hops off, already at rest.
+  result = 0
+  if s.rides and s.act == CastSpace:
+    let k = min(1'f32, s.age / HopOnFor)
+    let hovers = max(0'f32, s.age - HopOnFor) / (RideFor - HopOnFor)
+    result = RideHigh * k + HopOnPeak * 4 * k * (1 - k) + RideBob * sin(hovers * 4 * Pi)
+  elif s.rides:
+    let k = min(1'f32, s.age / HopOffFor)
+    result = RideHigh * (1 - k) + HopOffPeak * 4 * k * (1 - k)
 
 proc goOn(s: var Showing; dt: float32; rests: Act) =
   s.age += dt
@@ -123,6 +151,7 @@ proc goOn(s: var Showing; dt: float32; rests: Act) =
   if s.act != rests and s.age >= s.actFor: s.start rests, 0
   s.next -= dt
   if s.next <= 0 and s.act == rests: s.doTrick
+  s.h = s.high
 
 func put(seen: var Snapshot; u: int; s: Showing; team: int8; p, face: Point; h: float32;
     where = Ground) =
@@ -131,6 +160,7 @@ func put(seen: var Snapshot; u: int; s: Showing; team: int8; p, face: Point; h: 
     where: where, handle: Handle(index: int16(u), generation: s.visit), p: p, face: face, h: h,
     r: Heroes[s.hero].radius, size: 1, hp: 1, maxHp: 1, act: s.act, age: s.age,
     actFor: s.actFor)
+  if s.rides and s.act == CastSpace: seen.units[u].look[0] = 1
 
 func clear(seen: var Snapshot) =
   for u in 0..<MaxHeroes: seen.units[u].isSeen = false
@@ -177,7 +207,7 @@ proc putGoing(s: var Stand; dt: float32; face: Point; seen: var Snapshot) =
     if k > 0: s.going.act = Idle
     s.going.age = s.left
     seen.put 1 - s.place, s.going, 0, offset(standsAt(s.going.hero), face, -LeapBack * k), face,
-      LeapHigh * k
+      s.going.h + LeapHigh * k
 
 proc fill*(s: var Stand; dt: float32; seen: var Snapshot) =
   ## Moves them on. After `Views.between`, which writes the stadium.
@@ -190,7 +220,7 @@ proc fill*(s: var Stand; dt: float32; seen: var Snapshot) =
   s.putGoing dt, face, seen
   s.one.goOn dt, Idle
   let k = 1 - (FallFor - s.since) / WholeFall
-  if k >= 1: seen.put s.place, s.one, 0, standsAt(s.one.hero), face, 0
+  if k >= 1: seen.put s.place, s.one, 0, standsAt(s.one.hero), face, s.one.h
   else: seen.put s.place, s.one, 0, standsAt(s.one.hero), face, FallFrom * (1 - k * k * k), Falling
 
 proc point*(s: var Stand; mouse: Vec2; moved, onMenu: bool; room: Room): MaybeUnit =

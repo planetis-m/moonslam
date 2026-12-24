@@ -9,7 +9,12 @@ export HalleyShape, HalleyTemper
 
 const
   ScarfBones = 15
-  BoardAhead: float32 = 0.06
+  BoardAhead: float32 = 0.1
+  Toes = [1.05'f32, 1.35]        ## how far the front and the back foot turn from its nose
+  Stance = [0.23'f32, -0.27]     ## and how far along it they stand
+  AnkleHigh: float32 = 0.195     ## above the deck
+  Tucks: float32 = 1.2           ## the feet go up while the board comes in below
+  ShoeAhead: float32 = 0.09      ## from the ankle to the middle of the shoe
   BoardAside: float32 = 0.60     ## how far out its tail stands
   BoardFront: float32 = 0.075    ## and how far in front of the arm
   BoardLean: float32 = 0.09      ## how far its nose leans away from the head
@@ -94,13 +99,14 @@ proc byHand(p: var Performer; d: var HalleyParts; much: float32) =
   p.rig.turn MittR, 0, 0, -12 * pats(d.held) * holds
 
 func flies(p: Performer): bool =
-  ## Whether she has the front arm free to point where she flies.
+  ## Whether she has the front arm free to point where she flies. In a menu
+  ## she only hovers.
   let e = p.actor
-  result = case p.doing
+  result = e.posing == InPlay and (case p.doing
     of Ride, Jump: true
     of Space: e.at.y > 0.02
     of None: e.at.y > 0.4 and p.puppet.airborne and not p.puppet.helpless
-    else: false
+    else: false)
 
 func thrust(time: float32): float32 =
   ## How far the front arm reaches: it is drawn back, shoots out a little too
@@ -120,16 +126,23 @@ proc punch(p: var Performer; d: var HalleyParts; reach, much: float32) =
   let palm = way * ((arm.upper + arm.fore) * reach) + fingers * arm.palm - back * (arm.hand * 0.55)
   p.grip d.limbs, 0, p.rig.at(UpperL) + palm * p.actor.size, fingers, back, much, 1, elbow = -up
 
-proc underFeet(p: var Performer; much: float32) =
+proc underFeet(p: var Performer; d: var HalleyParts; much: float32) =
+  ## The board goes where the move has the feet, and they stand across it.
   let e = p.actor
   let (l, r) = (p.rig.at(FootL), p.rig.at(FootR))
   let off = l - r
   let slope = clamp(off.y, -0.3, 0.3) / max(0.2'f32, length(off.x, off.z))
   let nose = unit(e.face + vec3(0, slope * (if dot(e.face, off) < 0: -1'f32 else: 1), 0))
   let up = unit(Upright.y.across(nose))
-  let at = (l + r) * 0.5 - up * (0.185 * e.size) + nose * (BoardAhead * e.size) -
-    flat(nose) * (3.2 * (1 - much) * e.size)
-  p.rig.seat BoardDeck, Place(axes: Axes(x: cross(up, nose), y: up, z: nose), at: at), much
+  let right = cross(nose, up)
+  let deck = (l + r) * 0.5 - up * (AnkleHigh * e.size)
+  p.rig.seat BoardDeck, Place(axes: Axes(x: -right, y: up, z: nose),
+    at: deck + (nose * BoardAhead - flat(nose) * (3.2 * (1 - much))) * e.size), much
+  for i in 0..1:
+    let toes = nose * cos(Toes[i]) + right * sin(Toes[i])
+    let ankle = nose * Stance[i] + up * (AnkleHigh + Tucks * (1 - much)) -
+      right * (ShoeAhead * sin(Toes[i]))
+    p.step d.limbs, i, deck + ankle * e.size, toes, up, toes, much
 
 proc halleyParts*(p: var Performer; d: var HalleyParts) =
   let e = p.actor
@@ -139,8 +152,9 @@ proc halleyParts*(p: var Performer; d: var HalleyParts) =
   if holds > 0.001: p.byHand d, holds
   let on = e.where == Ground and (e.values[0] == 1 or
     (e.act == Space and e.values[0] == 0 and e.actT < 0.3 and e.at.y > 0.02))
-  let rides = d.rides.eased(on, e.dt, (if on: 0.13'f32 else: 0.32))
-  if rides > 0.001: p.underFeet rides
+  let rides = d.rides.eased(on, e.dt,
+    (if not on: 0.32'f32 elif e.posing == InPlay: 0.13 else: 0.3))
+  if rides > 0.001: p.underFeet d, rides
   let flies = p.flies
   let punches = d.punches.eased(flies, e.dt, (if flies: 0.1'f32 else: 0.16))
   if punches > 0.001: p.punch d, thrust(d.flown), punches
