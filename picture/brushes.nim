@@ -115,9 +115,21 @@ func hasJustEnded*(fx: Effects; gone: float32): bool = gone > 0 and gone * EndFo
 proc spun*(axis: Vec3; angle: float32): Mat4 = mat4(rotation(axis, angle))
   ## A turn about an axis of length 1.
 
+proc turnColumns(m: var Mat4; a, b: range[0..3]; angle: float32) =
+  ## Turns the axes `a` and `b` of a place, `a` towards `b`.
+  let (c, s) = (cos(angle), sin(angle))
+  for i in 0..2:
+    let (p, q) = (m.m[a][i], m.m[b][i])
+    m.m[a][i] = p * c + q * s
+    m.m[b][i] = q * c - p * s
+
 proc turned*(m: Mat4; x, y, z: float32): Mat4 =
-  ## Turns a model within its place: about its y, then x, then z axis.
-  m * spun(vec3(0, 0, 1), z) * spun(vec3(1, 0, 0), x) * spun(vec3(0, 1, 0), y)
+  ## Turns a model within its place: about its y, then x, then z axis. Mostly
+  ## two of the angles are 0, and there are many such turns in a frame.
+  result = m
+  if z != 0: result.turnColumns 0, 1, z
+  if x != 0: result.turnColumns 1, 2, x
+  if y != 0: result.turnColumns 2, 0, y
 
 proc scaled*(m: Mat4; x, y, z: float32): Mat4 =
   result = m
