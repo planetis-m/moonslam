@@ -12,7 +12,7 @@ import ../../game/[defs, state]
 import ../../picture/figures
 import ../../match/match
 import ../../ui/[canvas, scene, screen]
-import ../../app/[controls, desk, flow, home, main, options, play, profile]
+import ../../app/[controls, desk, flow, main, options, play, profile]
 
 const
   FrameTime: float32 = 1'f32 / 60
@@ -96,7 +96,7 @@ proc options(): Options =
   Options(seed: some(5'u32), fineness: some(Fineness.Fast))
 
 proc open(o: Options): Program {.raises.} =
-  result = openProgram(o, homeFolder())
+  result = openProgram(o)
   check SDL_SetWindowSize(result.desk.window, 960, 600)
   result.turn FrameTime
   check result.ui.canvas.commands.len > 0 # the first picture shows something
@@ -347,13 +347,16 @@ proc playEvening(p: var Program) {.raises.} =
 
 # Files
 
-proc playWithoutFiles() =
+proc playWithoutFiles() {.raises.} =
   ## A missing file is an error, not a crash.
+  let here = paths.getCurrentDir()
+  setCurrentDir path"nimcache"
   var isRaised = false
   try:
-    var p = openProgram(options(), path"nimcache")
+    var p = openProgram(options())
     p.close
   except: isRaised = true
+  setCurrentDir here
   check isRaised
 
 proc damageProfile() {.raises.} =

@@ -71,7 +71,7 @@ nimony c -d:release -p:../kit/src -o:moonslam moonslam.nim
 ./moonslam
 ```
 
-Leave the program in its folder: it looks for `art/` there.
+Start it from this folder: it looks for its files there.
 
 ```sh
 ./moonslam --bots          # watch bots play; they don't mind

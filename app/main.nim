@@ -6,7 +6,7 @@ import kit/sdl
 import ../core/[pools, screens]
 import ../gfx/renderer
 import ../ui/[scene, screen]
-import corewatch, desk, ear, flow, home, options, pace, picture, play, profile, timing
+import corewatch, desk, ear, flow, options, pace, picture, play, profile, timing
 
 const
   LongestFrame: float32 = 0.25
@@ -16,7 +16,6 @@ const
 type
   Program* = object
     options: Options
-    art: Path
     desk*: Desk
     r*: Renderer
     ui*: Interface
@@ -29,16 +28,14 @@ type
 
 func isLoading*(p: Program): bool = p.game.flow.screen == Loading
 
-proc openProgram*(options: Options; home: Path): Program {.raises.} =
-  ## With the game's files from the folder `home`.
+proc openProgram*(options: Options): Program {.raises.} =
   if not SDL_Init(SDL_INIT_VIDEO or SDL_INIT_AUDIO) and not SDL_Init(SDL_INIT_VIDEO):
     raise Failure
-  result = Program(options: options, art: home / path(Art),
-    picture: newPicture(home / path(Art)), times: openTiming(options.timing),
-    desk: openDesk("Moonslam", 1280, 720))
-  result.r = openRenderer(result.desk.window, home / path(Shaders))
+  result = Program(options: options, picture: newPicture(path"art"),
+    times: openTiming(options.timing), desk: openDesk("Moonslam", 1280, 720))
+  result.r = openRenderer(result.desk.window, path"gfx/shaders/spv")
   if options.timing: result.r.vsync false
-  result.ui = openInterface(result.r, result.art, home / path(Drawings))
+  result.ui = openInterface(result.r, path"art", path"ui/drawings.txt")
   var file = none[Path]()
   if not options.bots:
     # Nobody plays then, so nothing is kept.
@@ -64,9 +61,9 @@ proc draw(p: var Program) {.raises.} =
   p.times.shows
 
 proc openNext(p: var Program) {.raises.} =
-  p.picture.openNext p.r, p.art
+  p.picture.openNext p.r, path"art"
   if p.picture.isOpen:
-    p.ear = openEar(p.art)
+    p.ear = openEar(path"art")
     p.game.start p.picture, p.ear, p.desk
     p.times.loads p.r.pipelines.late
 
@@ -117,8 +114,8 @@ proc close*(p: var Program) =
   p.desk.close
   SDL_Quit()
 
-proc run(options: Options; home: Path) {.raises.} =
-  var p = openProgram(options, home)
+proc run(options: Options) {.raises.} =
+  var p = openProgram(options)
   var waited: float32 = 0
   var last = getMonoTime()
   while not p.desk.isClosed:
@@ -139,9 +136,7 @@ proc run(options: Options; home: Path) {.raises.} =
 
 proc main*() =
   let options = readOptions()
-  let home = homeFolder()
-  try: run options, home
+  try: run options
   except ErrorCode as e:
     let why = fromCString(SDL_GetError())
-    quit "Moonslam can't run: " & $e & (if why.len > 0: ". " & why else: "") &
-      "\nIts files are looked for in " & $home
+    quit "Moonslam can't run: " & $e & (if why.len > 0: ". " & why else: "")
