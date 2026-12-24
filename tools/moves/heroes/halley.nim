@@ -120,10 +120,10 @@ let HalleyMoves* = [
       low    .2       firm  | hips down .24 | chest lean 26 | head nod 4 | hands out .3 down .6 back .5 grip 1 | body squash .16 | face happy
       up     .46      snap  | hips up .34 | chest lean -12 | head nod -12 | hands high out .9 grip .2 | leg up .42 back .3 toe 60 | offleg up .3 fwd .2 toe 30 | body spin 180 stretch .18
       down   .74      snap  | hips down .22 | chest lean 22 | head nod -4 | hands out .6 down .2 fwd .5 grip 1 | legs home | body spin 360 squash .16
-      pump   .98      snap  | hips up .06 side .1 tilt 10 | chest tilt -12 lean -6 turn -24 | head tilt 12 nod -8 | hand high out .7 fwd .2 grip 1 | off hip elbow 44 grip 1 | body stretch .12
-      pump2  1.2      snap  | hips down .1 | hand out .7 up .5 fwd .3 | body squash .08
-      pump3  1.42     snap  | hips up .06 | hand high out .7 fwd .2 | body stretch .12
-      dip    1.68     firm  | hips down .24 side 0 tilt 0 | chest lean 26 tilt 0 turn 0 | head nod 4 tilt 0 | hands out .3 down .6 back .5 | body squash .16
+      pump   .98      snap  | hips up .06 side .1 tilt 10 | chest tilt -12 lean -6 turn -24 | head tilt 12 nod -8 | hand out .5 up .95 fwd .25 elbow -50 wrist -10 grip 1 | off hip elbow 44 grip 1 | body stretch .12
+      pump2  1.2      snap  | hips down .1 | hand out .5 up .5 fwd .45 elbow -60 | body squash .08
+      pump3  1.42     snap  | hips up .06 | hand out .5 up .95 fwd .25 elbow -50 | body stretch .12
+      dip    1.68     firm  | hips down .24 side 0 tilt 0 | chest lean 26 tilt 0 turn 0 | head nod 4 tilt 0 | hands out .3 down .6 back .5 elbow 0 wrist 0 | body squash .16
       up2    1.96     snap  | hips up .34 | chest lean -12 | head nod -12 | hands high out .9 grip .2 | leg up .42 back .3 toe 60 | offleg up .3 fwd .2 toe 30 | body spin 540 stretch .18"""),
     says(Land, """
       length .55  hit .03
