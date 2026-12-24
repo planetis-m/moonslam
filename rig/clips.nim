@@ -2,7 +2,7 @@
 ## turned, where the feet stand, and what goes with it. `tools/bake_moves`
 ## writes the files.
 
-import std/[math, paths, syncio]
+import std/[files, math, paths, syncio]
 import figure, maths, moves
 
 const
@@ -125,7 +125,7 @@ proc read(f: var File; c: var Clip) {.raises.} =
 
 proc save*(s: ClipSet; file: Path) {.raises.} =
   var f = default(File)
-  if not open(f, $file, fmWrite): raise IOError
+  if not open(f, file, fmWrite): raise IOError
   for g in GaitKind: f.write s.gaits[g]
   for a in Move: f.write s.moves[a]
   f.close()
@@ -133,7 +133,7 @@ proc save*(s: ClipSet; file: Path) {.raises.} =
 proc loadClips*(file: Path): ClipSet {.raises.} =
   result = ClipSet()
   var f = default(File)
-  if not open(f, $file, fmRead): raise IOError
+  if not open(f, file, fmRead): raise IOError
   for g in GaitKind: f.read result.gaits[g]
   for a in Move: f.read result.moves[a]
   f.close()

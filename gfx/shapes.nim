@@ -10,7 +10,7 @@
 ## for JSON that isn't glTF, and `FormatMismatch` when the parts don't fit
 ## together; `SDL_GetError()` has the reason.
 
-import std/[base64, json, math, opt, paths, strutils, syncio, tables]
+import std/[base64, files, json, math, opt, paths, strutils, syncio, tables]
 import kit/[errors, geometry]
 
 type
@@ -468,7 +468,7 @@ proc parseShape*(bytes: string): Shape {.raises.} =
 proc readBytes(file: Path): string {.raises.} =
   result = ""
   try:
-    result = readFile($file)
+    result = readFile(file)
   except ErrorCode as e:
     fail(e, "read " & $file & ": " & $e)
 

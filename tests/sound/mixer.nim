@@ -1,7 +1,7 @@
 ## The sound system and the tool that bakes its sounds.
 ## Recordings are replaced by made-up ones, so only two tests need the game's own files.
 
-import std/[atomics, dirs, math, os, paths, strutils, syncio]
+import std/[atomics, dirs, files, math, os, paths, strutils, syncio]
 import kit/ffi/[al, sdl_core]
 import ../checks
 import ../../sound/[bank, decks, filters, limiter, mixer, music, names, notes, pieces,
@@ -179,7 +179,7 @@ proc testRender(): Bank {.raises.} =
         fade: 0, fades: 0), samples, made.fade
 
 proc bytesOf(file: Path): seq[uint8] {.raises.} =
-  let text = readFile($file)
+  let text = readFile(file)
   result = newSeq[uint8](text.len)
   for i in 0 ..< text.len: result[i] = uint8(text[i])
 
@@ -218,7 +218,7 @@ proc testBank() {.raises.} =
   except ErrorCode as e: refused = e == IOError
   check refused
   # A file of something else.
-  let f = open($file, fmWrite)
+  let f = open(file, fmWrite)
   f.write "Not a bank, but long enough to hold all seven numbers of its head."
   f.close
   refused = false

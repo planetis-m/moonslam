@@ -2,7 +2,7 @@
 ## (SDL's offscreen one) and the real loop. Needs Vulkan. Keeps its profile in a
 ## folder of its own.
 
-import std/[dirs, envvars, math, opt, paths, strutils, syncio]
+import std/[dirs, envvars, files, math, opt, paths, strutils, syncio]
 from kit/input import Key
 import kit/types
 import kit/ffi/[sdl_core, sdl_video]
@@ -366,7 +366,7 @@ proc playWithoutFiles() {.raises.} =
 proc damageProfile() {.raises.} =
   let file = profileFile()
   for text in ["", "{", "[1, 2]", "{\"hero\": \"Nobody\"}", "\x00\xFF garbage"]:
-    writeFile $file, text
+    writeFile file, text
     let p = openProfile(file)
     check p.hero == Halley and not p.hasPlayed and p.settings.volume == 0.8, text
     check readFile($file & ".damaged") == text

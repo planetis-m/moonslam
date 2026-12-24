@@ -1,7 +1,7 @@
 ## Icons, digits, letters and faces: read once from `drawings.txt`, where they
 ## are SVG paths, and kept as loops of points that the renderer fills.
 
-import std/[math, paths, syncio]
+import std/[files, math, paths, syncio]
 import kit/[errors, types]
 import ../game/defs
 
@@ -278,7 +278,7 @@ proc thin(d: var Drawings; off: float32) =
 proc readNeeded*(file: Path): string {.raises.} =
   ## The whole file. The error's message names it.
   result = ""
-  try: result = readFile($file)
+  try: result = readFile(file)
   except ErrorCode as e: fail(e, "can't read " & $file)
 
 proc readDrawings*(file: Path): Drawings {.raises.} =

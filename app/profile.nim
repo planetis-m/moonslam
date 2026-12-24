@@ -1,7 +1,7 @@
 ## What stays from one run to the next: the settings, the player's name and
 ## favourite hero, first wins and lessons learnt. One JSON file in kit's folder.
 
-import std/[json, jsonfmt, paths, syncio]
+import std/[files, json, jsonfmt, paths, syncio]
 import kit/files
 import ../game/defs
 import ../ui/scene
@@ -79,7 +79,7 @@ proc openProfile*(file: Path): Profile =
   ## kept beside it, since the next `save` writes over it.
   result = Profile()
   var text = ""
-  try: text = readFile($file)
+  try: text = readFile(file)
   except: return
   try: result = profileFrom(text)
   except:
@@ -88,5 +88,5 @@ proc openProfile*(file: Path): Profile =
 
 proc save*(p: Profile; file: Path) =
   ## Without a place to keep it the game goes on.
-  try: writeFile $file, p.toText
+  try: writeFile file, p.toText
   except: discard

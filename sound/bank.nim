@@ -3,7 +3,7 @@
 ## sound, which `loadBank` decodes on several threads. The music stays in files of
 ## its own; the bank knows their names.
 
-import std/[atomics, paths, strutils, syncio]
+import std/[atomics, files, paths, strutils, syncio]
 import kit/thread
 import kit/ffi/al
 import names, notes, pieces
@@ -80,7 +80,7 @@ proc save*(b: Bank; streams: seq[Stream]; data: seq[uint8]; file: Path) {.raises
   var head: array[7, int64] = [int64(Magic), int64(checkOfNames()), int64(b.samples.len),
     int64(b.fades.len), int64(b.takes.len), int64(streams.len), int64(data.len)]
   var f = default(File)
-  if not f.open($file, fmWrite): raise IOError
+  if not f.open(file, fmWrite): raise IOError
   let ok = f.put(addr head[0], head.len) and
     f.put(addr b.fades[0], b.fades.len) and f.put(addr b.takes[0], b.takes.len) and
     f.put(addr b.first[low(SoundName)], b.first.len) and
@@ -145,7 +145,7 @@ proc readPack*(file: Path): Pack {.raises.} =
   ## for another list of sounds.
   result = Pack(bank: newBank())
   var f = default(File)
-  if not f.open($file, fmRead): raise IOError
+  if not f.open(file, fmRead): raise IOError
   var head = default(array[7, int64])
   var ok = f.get(addr head[0], head.len)
   if not ok or head[0] != int64(Magic) or head[1] != int64(checkOfNames()):

@@ -11,7 +11,7 @@
 ## Edges collapse in the order of the error they cause, and in a body only
 ## where the ink stays as it was.
 
-import std/[cmdline, dirs, heapqueue, math, paths, sets, strutils, syncio, tables]
+import std/[cmdline, dirs, files, heapqueue, math, paths, sets, strutils, syncio, tables]
 import kit/[errors, geometry, sdl]
 import shapes
 
@@ -371,7 +371,7 @@ proc reduceFile(file, target: Path; name: string) {.raises.} =
     rough: 0.01 / recipe.big, turn: 0.8, ink: true), recipe)
   let hull = reduce(shape, body, Limits(few: int(6000 * recipe.big),
     fine: 0.0035 / recipe.big, rough: 0.03 / recipe.big, turn: 0.85), recipe)
-  writeFile($target, cutBytes(body, hull))
+  writeFile(target, cutBytes(body, hull))
   echo name, ": ", shape.triangles.len div 3, " -> ", body.len div 3, ", hull ",
     hull.len div 3
 
