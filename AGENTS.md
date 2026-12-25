@@ -29,6 +29,8 @@ how to add some, `STYLE.md` how the interface looks.
   today: look there first, and add it there.
 - One type for one thing. No module-qualified names: rename what clashes. Short
   imports and exports. For the rest, kit's `docs/STYLE.md`.
+- Calls without parentheses put the verb first: `simulate p.game, p.picture, dt`,
+  not `p.game.simulate p.picture, dt`.
 - Speed: measure first. Small gains stay if the code stays plain.
 - No workarounds for Nimony. Write the natural code, mark it `# GAP: <what>,
   because <why>; <issue URL>`. Bugs go to `planetis-m/nimony-bugs-llms`, once
