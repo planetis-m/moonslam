@@ -1,17 +1,17 @@
-## Makes the models that come from code: what the crowd holds, what flies, Halley's
+## Makes the models that come from code: the plants, what the crowd holds, what flies, Halley's
 ## scarf, a lump of stone, the coarsest spectator and the heroes on cardboard, all
 ## in `art/baked`. The scoreboards' lettering goes into the stands' own model. Run
-## it from the repository's root after a change to `models/`, to a hero's body or to
+## it from the repository's root after a change to `models/`, to the arena, to a hero's body or to
 ## how it stands for its picture (`Front`). A new or changed file in `art/models`
 ## needs `tools/reduce` first.
 
 import std/[dirs, files, paths, syncio]
 import kit/[errors, sdl]
 import ../core/kinds
-import ../gfx/shapes
+import ../gfx/[plants, shapes]
 import ../picture/[boards, creases]
 import ../rig/[character, clips]
-import models/[cutting, lettering, modelling, trinkets, writing]
+import models/[cutting, lettering, modelling, planting, trinkets, writing]
 import reduce
 
 const Art = path"art"
@@ -45,6 +45,7 @@ proc main() {.raises.} =
   createDir Art / path"baked"
   let props = propShapes()
   for i, name in ["flag", "hoof", "lantern", "cup", "rest"]: save "crowd_" & name, glb(props[i])
+  save planted(), Art / path"baked/arena.plants"
   save "life", glb(lifeShape())
   save "scarf", glb(scarfShape())
   save "lump", glb(lumpShape())

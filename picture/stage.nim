@@ -12,7 +12,7 @@ import kit/geometry
 import ../core/[points, pools]
 import ../game/[arena, defs, state]
 import ../rig/[maths, springs]
-import ../gfx/[camera, crowd, floorturns, greenery, looks, placing, plan, renderer, shapes, stands]
+import ../gfx/[camera, crowd, floorturns, greenery, looks, placing, plan, plants, renderer, shapes, stands]
 import brushes
 
 type
@@ -267,7 +267,7 @@ proc openStage*(r: var Renderer; art: Path): Stage {.raises.} =
       [readBaked(art, "crowd_flag"), readBaked(art, "crowd_hoof"),
         readBaked(art, "crowd_lantern"), readBaked(art, "crowd_cup"),
         readBaked(art, "crowd_rest")], readScenery(art, "arena_owl"), Riders),
-    greenery: openGreenery(r, readBaked(art, "life")), emblems: emblemsOf(TheArena))
+    greenery: openGreenery(r, loadPlants(art / path"baked/arena.plants"), readBaked(art, "life")), emblems: emblemsOf(TheArena))
   r.prepare(result.floor.look, skinned = false)
   r.fix([result.floor.look, result.pieces.floor, stone.look, result.coil.look, result.slug.look],
     planRows())
