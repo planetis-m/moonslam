@@ -68,7 +68,7 @@ proc leaveRide*(w: var World; h: HeroId; onward = Point()) =
     let ball = w.units[MoonPlace].p
     let dir = w.gloveDir(h, towardCore(ball, other(w.units[h].team)))
     leap w, h, offset(ball, dir, -LeaveMoonFar), LeaveMoonFor, LeaveMoonPeak
-    kickMoon w, h, dir
+    discard w.kickMoon(h, dir)
   else:
     let more = DashLength - distance(p, w.halley[h].rideFrom)
     var goal = p
@@ -128,10 +128,10 @@ proc rideComet(w: var World; h: HeroId) =
 proc throwComet(w: var World; h: HeroId; at: Point; origin: Origin; part, push: float32) =
   let p = w.units[h].p
   let damage = w.damageOf(Heroes[Halley].abilities[Q].damage, origin) * part
-  let comet = w.shoot(Shot(kind: HalleyComet, origin: origin, p: p,
+  let comet = w.keep(Shot(kind: HalleyComet, origin: origin, p: p,
     dir: direction(p, at, w.units[h].face), r: CometRadius, speed: BankSpeed, damage: damage,
     banks: true, push: push))
-  track w, Track(kind: HalleyTrail, affects: Everyone, origin: origin, half: TrailHalf,
+  add w, Track(kind: HalleyTrail, affects: Everyone, origin: origin, half: TrailHalf,
     life: TrailLife, every: TrailEvery, shot: comet)
 
 proc strikeHalley*(w: var World; h: HeroId; target: MaybeUnit; at: Point; origin: Origin) =
@@ -207,8 +207,8 @@ proc catchRide*(w: var World; h: HeroId; aim: Point) =
     w.halley[h].way = w.shots.items[i].dir
     mount w, h, w.shots.items[i].p, RideFor, 1
   else:
-    dash w, h, direction(p, aim, w.units[h].face), DashLength * w.units[h].stats.space, DashFor,
-      peak = DashPeak
+    discard w.dash(h, direction(p, aim, w.units[h].face),
+      DashLength * w.units[h].stats.space, DashFor, peak = DashPeak)
     show w, HalleyDash, p, by = h, dir = w.units[h].face
 
 proc startShower*(w: var World; h: HeroId) =

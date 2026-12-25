@@ -87,12 +87,12 @@ proc testFights() =
 proc play(w: var World; tick: int) =
   ## Kicks, a throw and holes among them, the same in every run.
   if tick mod 200 == 50:
-    kickMoon w, Player, point(1, if tick mod 400 == 50: 1'f32 else: -0.6'f32), 9
-  if tick mod 700 == 300: throwMoon w, Player, point(0.3, 1), 9, ticks(0.8)
+    discard w.kickMoon(Player, point(1, if tick mod 400 == 50: 1'f32 else: -0.6'f32), 9)
+  if tick mod 700 == 300: discard w.throwMoon(Player, point(0.3, 1), 9, ticks(0.8))
   if tick mod 900 == 400: flipMoon w, Rival
   if tick mod 500 == 100: hole w, point(-9, 11), ticks(0.5), ticks(3), Origin(unit: Player)
   if tick mod 500 == 120:
-    zone w, Zone(kind: CoreLanding, origin: Origin(unit: Rival), p: point(-15, 9), r: LandingRadius,
+    add w, Zone(kind: CoreLanding, origin: Origin(unit: Rival), p: point(-15, 9), r: LandingRadius,
       armAt: w.tick + 40, until: w.tick + 40)
   if tick == 100: w.units[CrabPlace].team = 0
 

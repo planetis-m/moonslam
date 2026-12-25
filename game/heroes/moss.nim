@@ -57,7 +57,7 @@ proc plant(w: var World; h: HeroId) =
       oldest = i
   if w.moss[h].flowers.len == w.moss[h].flowers.items.len: wilt w, h, oldest
   let opens = w.tick + FlowerOpensFor
-  let flower = w.zone(Zone(kind: MossFlower, affects: Everyone, origin: Origin(unit: h), p: p,
+  let flower = w.keep(Zone(kind: MossFlower, affects: Everyone, origin: Origin(unit: h), p: p,
     r: FlowerRadius, armAt: opens, until: opens + FlowerFor, every: FlowerTick))
   add w.moss[h].flowers, flower
   w.moss[h].walked = 0
@@ -106,7 +106,7 @@ proc flowerTicks*(w: var World; i: ZoneId; inside: Bits) =
 proc castSeed*(w: var World; h: HeroId; aim: Point; origin: Origin) =
   let p = w.units[h].p
   let damage = w.slotDamage(origin)
-  shoot w, Shot(kind: MossSeed, origin: origin, p: p, dir: direction(p, aim, w.units[h].face),
+  add w, Shot(kind: MossSeed, origin: origin, p: p, dir: direction(p, aim, w.units[h].face),
     r: SeedRadius, speed: BankSpeed, damage: damage, heal: damage, rootFor: TieFor, banks: true)
 
 proc seedHits*(w: var World; i: ShotId; u: UnitId) =
@@ -164,7 +164,7 @@ proc bonk(w: var World; h: HeroId) =
       if w.hurt(Hit(origin: origin, target: u, damage: w.slotDamage(origin), comesFrom: p)):
         let side: float32 = if relative(p, way, w.units[u].p).side < 0: -1 else: 1
         let aside = normalized(perpendicular(way) * side + way * 0.4)
-        shove w, u, aside * SpinAside, SpinAsideFor, origin
+        discard w.shove(u, aside * SpinAside, SpinAsideFor, origin)
         show w, MossBonk, w.units[u].p, by = h, to = u, dir = aside
 
 proc save(w: var World; h: HeroId) =
@@ -246,7 +246,7 @@ proc castHedge*(w: var World; h: HeroId) =
       at += piece
       if rooms[side] - at < HedgeLeast: at = rooms[side]
       let solidAt = int32(born + step + 0.5) + HedgeGrowsFor
-      let wall = w.wall(Wall(kind: MossHedge, owner: h, a: offset(p, dir, first),
+      let wall = w.keep(Wall(kind: MossHedge, owner: h, a: offset(p, dir, first),
         b: offset(p, dir, at), solidAt: solidAt, until: solidAt + HedgeFor))
       if w.walls.has(wall): w.walls.items[wall.index].bornAt = int32(born + 0.5)
       born += step

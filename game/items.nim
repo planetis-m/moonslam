@@ -95,7 +95,7 @@ proc floatDown(w: var World; h: HeroId) =
     let until = w.units[h].motion.until
     buff w, h, Buff(kind: ParachuteFloat, by: h, until: until, flags: {Untouchable})
     show w, ItemParachute, p, by = h, amount = seconds(until - w.tick)
-    zone w, Zone(kind: ItemParachuteSpot, origin: Origin(unit: h), p: goal, r: ParachuteRadius,
+    add w, Zone(kind: ItemParachuteSpot, origin: Origin(unit: h), p: goal, r: ParachuteRadius,
       armAt: until)
 
 proc eatSoup(w: var World; h: HeroId) =
@@ -137,7 +137,7 @@ proc leaveCopy(w: var World; h: HeroId) =
   if frail < 1: stats.armor = (100 + stats.armor) / frail - 100
   let calm = if Invisible in w.units[h].flags: CopyHidesAfter else: 0
   show w, ItemCardboard, p, by = h, dir = way, team = w.units[h].team
-  prop w, Prop(kind: ItemCardboard, owner: h, until: w.tick + CopyFor, isSolid: true,
+  add w, Prop(kind: ItemCardboard, owner: h, until: w.tick + CopyFor, isSolid: true,
       isTarget: true, isDecoy: true, way: way, along: way, calmFor: calm,
       frail: max(1'f32, frail)),
     Unit(p: p, face: way, r: w.units[h].r, hp: w.units[h].hp, stats: stats,
@@ -200,7 +200,7 @@ proc itemsOnShot*(w: var World; i: ShotId) =
   ## Hot trail.
   let origin = w.shots.items[i].origin
   if origin.slot == Q and w.shots.items[i].banks and HotTrail in w.heroes[origin.unit].has:
-    track w, Track(kind: ItemHotTrail, origin: Origin(unit: origin.unit),
+    add w, Track(kind: ItemHotTrail, origin: Origin(unit: origin.unit),
       half: max(HotTrailHalf, w.shots.items[i].r), life: HotTrailFor, every: HotTrailEvery,
       shot: w.shots.handle(i))
 
@@ -229,7 +229,7 @@ proc dropPiano(w: var World; by: HeroId; u: UnitId) =
   if w.isReady(by, Piano) and w.onField(u) and Air in w.units[u].flags and
       w.units[u].airSince < w.tick:
     rest w, by, Piano
-    zone w, Zone(kind: ItemPiano, origin: Origin(unit: by), p: w.units[u].p, r: PianoRadius,
+    add w, Zone(kind: ItemPiano, origin: Origin(unit: by), p: w.units[u].p, r: PianoRadius,
       armAt: w.tick + PianoFallsFor, hitsAir: true, follows: u)
 
 proc pianoArms*(w: var World; i: ZoneId; inside: Bits) =

@@ -83,7 +83,7 @@ proc testDodging() =
     result = 0
     for i in 0..<30:
       f.w.units[0].hp = f.w.units[0].stats.maxHp
-      let wave = f.w.wave(Wave(kind: ThumpTour, origin: Origin(unit: 3, slot: R,
+      let wave = f.w.keep(Wave(kind: ThumpTour, origin: Origin(unit: 3, slot: R,
         press: 1000 + int32(i)), team: East, p: offset(f.w.units[0].p, point(1, 0), 9),
         speed: 8, reach: 20, damage: 10))
       var wasHit = false
@@ -101,7 +101,7 @@ proc testHarmlessTrail() =
   proc dangersOf(kind: TrackKind): int =
     var f = newField(Moss, point(0, 5))
     enter f, 3, Halley, point(25, 24)
-    track f.w, Track(kind: kind, affects: Everyone, origin: Origin(unit: 3), team: East,
+    add f.w, Track(kind: kind, affects: Everyone, origin: Origin(unit: 3), team: East,
       p: point(-5, 5), dir: point(1, 0), head: 10, half: 1.5, life: ticks(4),
       every: ticks(0.25))
     result = f.w.dangers(0).len
@@ -132,7 +132,7 @@ proc walkBeside(a, b: Point): float32 =
   var w = newWorld(5)
   enter w, 3, Halley, point(-20, 5)
   enter w, 0, Moss, point(16.4, 9.1)
-  wall w, Wall(owner: 3, a: a, b: b, half: 0.7, until: 10000)
+  add w, Wall(owner: 3, a: a, b: b, half: 0.7, until: 10000)
   run w, 2
   let goal = point(5.1, 15.5)
   var feet = Feet()

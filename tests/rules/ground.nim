@@ -87,7 +87,7 @@ proc testWallsStop() =
   let p = point(-10, 4)
   put w, 0, p
   put w, 3, point(-16, 4)
-  wall w, Wall(kind: MossHedge, owner: 0, a: point(-13, 0), b: point(-13, 8),
+  add w, Wall(kind: MossHedge, owner: 0, a: point(-13, 0), b: point(-13, 8),
     solidAt: w.tick, until: w.tick + 200)
   step w
   check not w.isClear(point(-16, 4), p, 1) and w.isClear(point(-16, 4), p, 0)
@@ -178,7 +178,7 @@ proc testThrowAndFlip() =
   check near(w.units[MoonPlace].v.x, 5, 0.3)
 
   rollIn w, point(-12, 3), naps = false
-  check w.flipMoon(0)
+  flipMoon w, 0
   let p = w.units[MoonPlace].p
   check p.x > 0 and distance(p, Cores[1]) > MoonFlipGap - 1
   run w, 60
@@ -285,7 +285,7 @@ proc testMoreOfShots() =
   var w = newField()
   put w, 0, point(-6, 0)
   put w, 3, point(4, 0)
-  shoot w, Shot(kind: MossAcorn, origin: Origin(unit: 0, slot: Q, press: 1),
+  add w, Shot(kind: MossAcorn, origin: Origin(unit: 0, slot: Q, press: 1),
     p: point(-5, 0), dir: East, speed: 30, damage: 10, range: 20, stunFor: 40)
   run w, 30
   check Stun in w.units[3].flags and w.stopped.isEmpty
@@ -293,7 +293,7 @@ proc testMoreOfShots() =
   w = newField()
   put w, 0, point(-6, 0)
   put w, 3, point(4, 0)
-  let i = w.shoot(Shot(kind: ThumpRipple, origin: Origin(unit: 0, slot: Q, press: 1),
+  let i = w.keep(Shot(kind: ThumpRipple, origin: Origin(unit: 0, slot: Q, press: 1),
     p: point(3, 0), dir: East, speed: 10, damage: 10, range: 20)).index
   w.heroes[3].hopUntil = w.tick + 30
   letHop w, i
@@ -338,7 +338,7 @@ proc testShots() =
   put w, 0, point(-6, 0)
   put w, 3, point(4, 0)
   let full = w.units[3].hp
-  let shot = w.shoot(Shot(kind: MossAcorn, origin: Origin(unit: 0, slot: Q, press: 1),
+  let shot = w.keep(Shot(kind: MossAcorn, origin: Origin(unit: 0, slot: Q, press: 1),
     p: point(-5, 0), dir: East, speed: 30, damage: 100, range: 20))
   step w
   check w.shots.items[shot.index].flown == 0, "it flies from the next tick on"
@@ -349,7 +349,7 @@ proc testShots() =
   w = newField()
   put w, 0, point(-6, 0)
   put w, 3, point(6, 0)
-  let bank = w.shoot(Shot(kind: MossAcorn, origin: Origin(unit: 0, slot: Q, press: 1),
+  let bank = w.keep(Shot(kind: MossAcorn, origin: Origin(unit: 0, slot: Q, press: 1),
     p: Point(), dir: point(0, -1), speed: BankSpeed, damage: 100, banks: true))
   var bounces = 0
   for i in 0..<60:
@@ -366,7 +366,7 @@ proc testReflect() =
   put w, 3, point(4, 0)
   buff w, 3, Buff(kind: MossSpin, by: 3, until: w.tick + 100, flags: {Reflect})
   let full = w.units[0].hp
-  shoot w, Shot(kind: MossAcorn, origin: Origin(unit: 0, slot: Q, press: 1),
+  add w, Shot(kind: MossAcorn, origin: Origin(unit: 0, slot: Q, press: 1),
     p: point(-5, 0), dir: East, speed: 30, damage: 100, range: 20)
   run w, 60
   check w.units[3].hp == w.units[3].stats.maxHp and w.units[0].hp < full
@@ -376,7 +376,7 @@ proc testWaves() =
   put w, 0, point(-6, 0)
   put w, 3, point(0, 0)
   put w, 4, point(0, 5)
-  let wave = w.wave(Wave(kind: ThumpRing, origin: Origin(unit: 0, slot: Q, press: 1),
+  let wave = w.keep(Wave(kind: ThumpRing, origin: Origin(unit: 0, slot: Q, press: 1),
     p: point(-6, 0), speed: 12, reach: 12, damage: 50))
   run w, 20
   check w.waveComes(3)
@@ -414,7 +414,7 @@ proc testZones() =
   check 3 notin w.inside(strip)
   w.units[3].p = point(-1, 0)
   check 3 notin w.inside(strip)
-  let kept = w.zone(Zone(kind: CoreShadow, origin: Origin(unit: 0), p: Point(), r: 3,
+  let kept = w.keep(Zone(kind: CoreShadow, origin: Origin(unit: 0), p: Point(), r: 3,
     armAt: w.tick + 10, until: w.tick + 40, every: 10))
   run w, 10
   check w.zones.has(kept) and w.zones.items[kept.index].isArmed
@@ -426,9 +426,9 @@ proc testTracks() =
   put w, 0, point(-6, 0)
   put w, 3, point(-20, 8)
   put w, 4, point(-20, -8)
-  let shot = w.shoot(Shot(kind: MossAcorn, origin: Origin(unit: 0, slot: Q, press: 1),
+  let shot = w.keep(Shot(kind: MossAcorn, origin: Origin(unit: 0, slot: Q, press: 1),
     p: point(-5, 0), dir: East, speed: 20, damage: 10, range: 10))
-  let track = w.track(Track(kind: DigbyRidge, origin: Origin(unit: 0), half: 1, life: 30,
+  let track = w.keep(Track(kind: DigbyRidge, origin: Origin(unit: 0), half: 1, life: 30,
     shot: shot))
   run w, 21
   check w.tracks.has(track)
@@ -443,7 +443,7 @@ proc testTracks() =
 
 proc testProps() =
   var w = newField()
-  let prop = w.prop(Prop(kind: LaikaSputnik, owner: 0, until: w.tick + 30, isSolid: true,
+  let prop = w.keep(Prop(kind: LaikaSputnik, owner: 0, until: w.tick + 30, isSolid: true,
     isTarget: true), Unit(p: point(-3, 0), r: 0.6, hp: 40))
   let u = unitOf(prop)
   check w.units[u].team == 0 and w.units[u].alive
@@ -452,7 +452,7 @@ proc testProps() =
   hurt w, blow(3, u, 100)
   check not w.units[u].alive and not w.props.has(prop)
   step w
-  let other = w.prop(Prop(kind: LaikaSputnik, owner: 0, until: w.tick + 5),
+  let other = w.keep(Prop(kind: LaikaSputnik, owner: 0, until: w.tick + 5),
     Unit(p: point(-3, 0)))
   run w, 8
   check not w.props.has(other) and not w.units[unitOf(other)].alive
@@ -524,7 +524,7 @@ proc testVentAndHole() =
   check near(w.units[0].p, goal, 0.05) and distance(goal, vent.p) > 5
 
   put w, 1, point(-8, 5)
-  check w.hole(point(-8, 5), 10, 120, Origin(unit: 0))
+  hole w, point(-8, 5), 10, 120, Origin(unit: 0)
   run w, 13
   check w.units[1].motion.kind == Tunnel
   run w, HoleFor + 2
@@ -617,7 +617,7 @@ proc testDay() =
   let play = w.tick
   while w.moon.phase == Play and not w.moon.isFed: step w
   if w.moon.isFed: check abs(w.tick - play - MoonPatience) <= 1
-  let shot = w.shoot(Shot(kind: MossAcorn, origin: Origin(unit: 0), p: point(0, 6),
+  let shot = w.keep(Shot(kind: MossAcorn, origin: Origin(unit: 0), p: point(0, 6),
     dir: point(0, 1), speed: 0.1, range: 100))
   discard w.runTo(Slam, ticks(20))
   check w.windows[0] + w.windows[1] == 2 * CoreWindows - 1

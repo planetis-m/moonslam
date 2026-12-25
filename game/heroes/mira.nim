@@ -29,7 +29,7 @@ func imageOf(w: World; h: HeroId): MaybeUnit =
 
 proc addImage(w: var World; h: HeroId) =
   let maxHp = w.units[h].stats.maxHp
-  w.mira[h].image = w.prop(Prop(kind: MiraSelf, owner: h, isSolid: true, isTarget: true),
+  w.mira[h].image = w.keep(Prop(kind: MiraSelf, owner: h, isSolid: true, isTarget: true),
     Unit(p: -w.units[h].p, face: -w.units[h].face, r: w.units[h].r, hp: w.units[h].hp,
       stats: Stats(maxHp: maxHp)))
 
@@ -126,7 +126,7 @@ proc strikeMira*(w: var World; h: HeroId; target: MaybeUnit; at: Point; origin: 
     let range = w.units[h].stats.range + BoltFurther
     var copy = origin
     copy.isCopy = true
-    shoot w, Shot(kind: MiraBolt, hurt: Basic, origin: copy, side: 1,
+    add w, Shot(kind: MiraBolt, hurt: Basic, origin: copy, side: 1,
       p: offset(p, dir, BoltAhead), dir: dir, homing: foe, speed: Heroes[Mira].attack.speed,
       r: Heroes[Mira].attack.width, range: range, damage: damage)
 
@@ -138,7 +138,7 @@ proc castShards*(w: var World; h: HeroId; aim: Point; origin: Origin) =
   var shard = Shot(kind: MiraShard, origin: origin, p: p,
     dir: direction(p, aim, w.units[h].face), r: ShardRadius, speed: BankSpeed,
     damage: w.slotDamage(origin), banks: true)
-  shoot w, shard
+  add w, shard
   let image = w.imageOf(h)
   if image != Nobody:
     let q = w.units[image].p
@@ -148,7 +148,7 @@ proc castShards*(w: var World; h: HeroId; aim: Point; origin: Origin) =
     shard.side = 1
     shard.damage *= ImageShare
     shard.origin.isCopy = true
-    shoot w, shard
+    add w, shard
 
 proc shardHits*(w: var World; i: ShotId; u: UnitId) =
   ## Each leaves a crack. One by the other shard from another side shatters.
@@ -232,7 +232,7 @@ proc castFlip*(w: var World; h: HeroId; origin: Origin) =
   let p = w.units[h].p
   w.mira[h].flipAt = armAt
   for side in 0..1:
-    w.mira[h].flips[side] = w.zone(Zone(kind: MiraFlip, origin: origin, affects: Everyone,
+    w.mira[h].flips[side] = w.keep(Zone(kind: MiraFlip, origin: origin, affects: Everyone,
       p: if side == 0: p else: -p, r: Heroes[Mira].abilities[R].radius, armAt: armAt))
   buff w, h, Buff(kind: MiraFlip, by: h, until: armAt, flags: {Hero1})
 

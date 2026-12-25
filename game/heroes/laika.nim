@@ -115,7 +115,7 @@ proc launch(w: var World; h: HeroId; aim, at: Point; height: float32; origin: Or
     # There and back once.
     kind = LaikaEcho
     time = int32((s.pass * 2 - s.clock) * float32(TickRate))
-  result = w.prop(Prop(kind: kind, owner: h, until: w.tick + time + LeaveFor, sight: FlySight,
+  result = w.keep(Prop(kind: kind, owner: h, until: w.tick + time + LeaveFor, sight: FlySight,
     satellite: s), Unit(p: at, h: height, r: Radius, face: dir))
 
 # Attack
@@ -282,7 +282,7 @@ proc castHome*(w: var World; h: HeroId; aim: Point; origin: Origin) =
     excl left, next
     dive w, next, aim, time, DiveArc
     time += CrashEvery
-  zone w, Zone(kind: LaikaCrash, origin: origin, p: aim, r: CrashRadius,
+  add w, Zone(kind: LaikaCrash, origin: origin, p: aim, r: CrashRadius,
     armAt: w.tick + CrashAfter, until: w.tick + CrashAfter + (count - 1) * CrashEvery,
     every: CrashEvery, look: float32(count))
   buff w, h, Buff(kind: LaikaHome, by: h, until: w.tick + CrashAfter, flags: {Hero3})
@@ -302,7 +302,7 @@ proc castJet*(w: var World; h: HeroId; aim: Point; origin: Origin) =
   let p = w.units[h].p
   let dir = direction(p, aim, w.units[h].face)
   leap w, h, offset(p, dir, JetFar * w.units[h].stats.space), JetFor, JetPeak, origin = origin
-  track w, Track(kind: LaikaScorch, origin: origin, half: ScorchHalf, life: ScorchFor,
+  add w, Track(kind: LaikaScorch, origin: origin, half: ScorchHalf, life: ScorchFor,
     every: ScorchEvery, unit: h)
   buff w, h, Buff(kind: LaikaJet, by: h, until: w.units[h].motion.until, flags: {Hero1})
   show w, LaikaJet, p, by = h, dir = dir

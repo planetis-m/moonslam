@@ -39,7 +39,7 @@ proc enterDigby*(w: var World; h: HeroId) =
   let face = w.units[h].face
   w.digby[h].lampYaw = heading(face)
   w.digby[h].lampGoal = w.digby[h].lampYaw
-  w.digby[h].lamp = w.prop(Prop(kind: DigbyBeam, owner: h, isShown: true),
+  w.digby[h].lamp = w.keep(Prop(kind: DigbyBeam, owner: h, isShown: true),
     Unit(p: w.units[h].p, face: face, r: 0.4))
 
 proc cancelDigby*(w: var World; h: HeroId; cut: Cut) =
@@ -87,10 +87,10 @@ func canDrill*(w: World; h: HeroId): bool = w.digby[h].dig == No
 
 proc castDrill*(w: var World; h: HeroId; aim: Point; origin: Origin) =
   let p = w.units[h].p
-  let drill = w.shoot(Shot(kind: DigbyBit, origin: origin, p: p,
+  let drill = w.keep(Shot(kind: DigbyBit, origin: origin, p: p,
     dir: direction(p, aim, w.units[h].face), h: 0, r: DrillRadius, speed: BankSpeed,
     damage: w.slotDamage(origin), airFor: DrillAirFor, banks: true, under: true))
-  track w, Track(kind: DigbyRidge, origin: origin, half: DrillRadius, life: RidgeFor,
+  add w, Track(kind: DigbyRidge, origin: origin, half: DrillRadius, life: RidgeFor,
     shot: drill)
 
 proc drillHits*(w: var World; i: ShotId; u: UnitId) =
@@ -103,7 +103,7 @@ proc drillHits*(w: var World; i: ShotId; u: UnitId) =
   let home = direction(p, Cores[w.units[h].team], dir)
   let way = dir - home * max(0'f32, dir.dot(home))
   let far = PopFar * way.length
-  if way.length < PopLeast: kickMoon w, h, shot.dir
+  if way.length < PopLeast: discard w.kickMoon(h, shot.dir)
   elif w.throwMoon(h, way, far, PopFor, PopPeak):
     w.shots.items[i].spent = true
     show w, DigbyPop, p, by = h, dir = normalized(way), r = far, amount = seconds(PopFor)
@@ -159,7 +159,7 @@ proc turnUp(w: var World; h: HeroId; prey: MaybeUnit) =
   w.digby[h].riseV = v
   closeAgain w, h, Space
   takeOff w, h, Motion(kind: Carried, passes: true, goal: goal, until: outAt)
-  w.digby[h].bulge = w.zone(Zone(kind: DigbyUp, origin: Origin(unit: h, slot: Space), p: goal,
+  w.digby[h].bulge = w.keep(Zone(kind: DigbyUp, origin: Origin(unit: h, slot: Space), p: goal,
     r: DigRadius, armAt: outAt))
   buff w, h, Buff(kind: DigbyDig, by: h, until: w.tick + UnderFor,
     flags: {Under, Untouchable, Ghost, Hero1})
@@ -238,7 +238,7 @@ proc startGrab*(w: var World; h: HeroId; aim: Point; origin: Origin) =
   let p = w.units[h].p
   let dir = direction(p, if u != Nobody: w.units[u].p else: aim, w.units[h].face)
   w.digby[h].grabsMoon = u == MoonPlace
-  w.digby[h].grab = w.zone(w.grasp(h, dir, origin))
+  w.digby[h].grab = w.keep(w.grasp(h, dir, origin))
   w.heroes[h].casting.aim = offset(p, dir, 90)
 
 proc goDown(w: var World; h: HeroId; u: UnitId; origin: Origin) =

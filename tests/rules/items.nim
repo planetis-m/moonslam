@@ -72,7 +72,7 @@ func zoneOf(w: World; kind: ZoneKind): int =
     if w.zones.place[i] in {New, Used} and w.zones.items[i].kind == kind: return i
 
 proc bankShot(w: var World; p, dir: Point; slot = Q; damage: float32 = 0) =
-  shoot w, Shot(kind: HalleyComet, origin: Origin(unit: Me, slot: slot, press: 1), p: p,
+  add w, Shot(kind: HalleyComet, origin: Origin(unit: Me, slot: slot, press: 1), p: p,
     dir: dir, speed: BankSpeed, damage: damage, banks: true)
 
 # Numbers
@@ -196,7 +196,7 @@ proc testPianoOfTheFallen() =
   var w = newField()
   give w, Me, Piano
   run w, 2
-  throwUp w, Foe, 42, Origin(unit: Me, slot: Q, press: 1)
+  discard w.throwUp(Foe, 42, Origin(unit: Me, slot: Q, press: 1))
   run w, 2
   strike w, blow(Me, Foe, 10)
   check w.zoneOf(ItemPiano) >= 0
@@ -226,7 +226,7 @@ proc testDoubleTapStunned() =
   put w, Foe, point(-15, 5)
   w.heroes[Me].input = Input(aim: point(-15, 5), attack: true)
   while w.heroes[Me].strikes < 4: step w
-  stun w, Me, 40, Origin(unit: Foe, slot: Q, press: 1)
+  discard w.stun(Me, 40, Origin(unit: Foe, slot: Q, press: 1))
   check not w.runUntil(ItemDoubleTapHit, 20), "the stunned don't strike again"
 
 proc testEviction() =
@@ -277,12 +277,12 @@ proc testSender() =
   give w, Foe, Sender
   let shot = Shot(kind: LaikaRay, origin: Origin(unit: Me, slot: Q, press: 1),
     p: point(-19, 5), dir: East, speed: 30, range: 12, damage: 100)
-  shoot w, shot
+  add w, shot
   check w.runUntil(ItemSender, 30)
   check w.restOf(Foe, Sender) == 480
   run w, 30
   check near(w.lost(Me), w.through(Me, 100)) and w.lost(Foe) == 0
-  shoot w, shot
+  add w, shot
   run w, 30
   check near(w.lost(Foe), w.through(Foe, 100)), "it rests"
 
@@ -329,7 +329,7 @@ proc testParachute() =
   var w = newField()
   give w, Foe, Parachute
   run w, 2
-  stun w, Foe, 40, Origin(unit: Me, slot: Q, press: 1)
+  discard w.stun(Foe, 40, Origin(unit: Me, slot: Q, press: 1))
   strike w, blow(Me, Foe, 5000, 2)
   check w.heroes[Foe].where == Ground and w.heroes[Foe].score.deaths == 0
   check near(w.units[Foe].hp, 539.7, 0.1), "35 % of 1542"
@@ -392,7 +392,7 @@ proc testSkates() =
   check w.units[Foe].motion.goal.x > w.units[Foe].p.x + 4
   check w.heroes[Me].itemState.skatesFor == 0
   w.heroes[Me].itemState.skatesFor = 200
-  stun w, Me, 30, Origin(unit: Foe, slot: Q, press: 1)
+  discard w.stun(Me, 30, Origin(unit: Foe, slot: Q, press: 1))
   step w
   check w.heroes[Me].itemState.skatesFor == 0, "a stun ends the run"
 
@@ -554,7 +554,7 @@ proc testCutOffAnywhere() =
           w.heroes[h].input = Input(walk: To, way: at, aim: at, attack: true)
           if (i + h * 7) mod 30 == 0: w.heroes[h].input.casts = {Q, Space}
         if i == 50 + first * 3:
-          if cut == Held: stun w, Me, 40, Origin(unit: Foe, slot: R, press: 9999)
+          if cut == Held: discard w.stun(Me, 40, Origin(unit: Foe, slot: R, press: 9999))
           elif cut == Felled: fell w, Me, Hit()
           else: w.moon = Moon(phase: Slam, since: w.tick - 66, until: w.tick + 10)
         step w

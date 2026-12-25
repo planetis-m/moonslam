@@ -109,7 +109,7 @@ func waveComes*(w: World; h: HeroId): bool =
         return true
   result = false
 
-proc hop(w: var World; h: HeroId): bool {.discardable.} =
+proc hop(w: var World; h: HeroId): bool =
   ## A small jump over waves. SPACE hops when it can't do anything else.
   result = w.canHop(h)
   if result:
@@ -211,7 +211,7 @@ proc pressKey(w: var World; h: HeroId; slot: Slot; aim: Point) =
   if slot == Space and w.waveComes(h) and w.hop(h): return
   if not w.canCast(h, slot):
     let wait = w.heroes[h].readyAt[slot] - w.tick
-    if slot == Space and wait >= SoonReady: hop w, h
+    if slot == Space and wait >= SoonReady: discard w.hop(h)
     elif wait < SoonReady:
       w.heroes[h].queued = KeyPress(slot: slot, aim: aim, until: w.tick + QueuedFor)
     return
@@ -395,7 +395,7 @@ proc fallDown(w: var World; h: HeroId) =
   w.units[h].prevH = FallFrom
   takeOff w, h, Motion(kind: Fall, landing: FromSky, passes: true, goal: p,
     until: w.tick + LandingFor)
-  zone w, Zone(kind: CoreLanding, origin: Origin(unit: h), p: p, r: LandingRadius,
+  add w, Zone(kind: CoreLanding, origin: Origin(unit: h), p: p, r: LandingRadius,
     armAt: w.tick + LandingFor)
   tell w, Event(kind: HeroFalling, unit: h, at: p)
 

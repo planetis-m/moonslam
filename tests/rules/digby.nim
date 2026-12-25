@@ -272,8 +272,8 @@ proc testStopped() =
     run w, LookEvery
     press w, R, w.units[3].p
     run w, 10
-    if isShove: shove w, 0, point(0, 1), 10, FromFoe
-    else: stun w, 0, 30, FromFoe
+    if isShove: discard w.shove(0, point(0, 1), 10, FromFoe)
+    else: discard w.stun(0, 30, FromFoe)
     run w, 2
     check w.count(DigbyGrab) == 0 and w.heroes[0].readyAt[R] - w.tick <= ticks(3)
     run w, 60

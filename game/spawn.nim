@@ -1,6 +1,7 @@
 ## Puts things into the world. Callers fill in what is special; the procs add
 ## what follows from it: the team, `bornAt`, a unit direction, the first corner.
-## What is spawned acts from the next tick on.
+## What is spawned acts from the next tick on. `keep` is for who will ask for it
+## again, `add` for all others.
 
 import std/math
 import ../core/[chance, points, pools, ticks]
@@ -55,7 +56,7 @@ func aheadOf(w: World; dir: Point; unit: MaybeUnit): Point =
 
 # Shots
 
-proc shoot*(w: var World; shot: Shot): Handle {.discardable.} =
+proc keep*(w: var World; shot: Shot): Handle =
   ## `origin.unit` shoots from `p` along `dir`. With `banks` it flies
   ## `BankRange`.
   var one = shot
@@ -66,6 +67,8 @@ proc shoot*(w: var World; shot: Shot): Handle {.discardable.} =
   if one.banks: one.range = BankRange
   add one.corners, shot.p
   result = w.shots.keep(one)
+
+proc add*(w: var World; shot: Shot) = discard w.keep(shot)
 
 func swingFx(kind: HeroKind): Fx =
   case kind
@@ -106,7 +109,7 @@ proc swing*(w: var World; h: HeroId; target: MaybeUnit; at: Point; origin: Origi
   else:
     let face = w.units[h].face
     let muzzle = offset(p, direction(p, at, face), Muzzle)
-    shoot w, Shot(kind: attack.shot, hurt: Basic, origin: origin, p: muzzle,
+    add w, Shot(kind: attack.shot, hurt: Basic, origin: origin, p: muzzle,
       dir: direction(muzzle, at, face), speed: attack.speed, r: attack.width, damage: damage,
       range: w.units[h].stats.range + 1.5, homing: target)
 
@@ -163,7 +166,7 @@ proc letHop*(w: var World; i: int) =
 
 # Areas
 
-proc zone*(w: var World; zone: Zone): Handle {.discardable.} =
+proc keep*(w: var World; zone: Zone): Handle =
   ## Acts at `armAt`, and until `until`.
   var one = zone
   one.team = w.teamOf(zone.origin)
@@ -173,7 +176,9 @@ proc zone*(w: var World; zone: Zone): Handle {.discardable.} =
   if one.until < one.armAt: one.until = one.armAt
   result = w.zones.keep(one)
 
-proc wave*(w: var World; wave: Wave): Handle {.discardable.} =
+proc add*(w: var World; zone: Zone) = discard w.keep(zone)
+
+proc keep*(w: var World; wave: Wave): Handle =
   ## Runs from `startAt` on, or at once.
   var one = wave
   one.team = w.teamOf(wave.origin)
@@ -181,7 +186,9 @@ proc wave*(w: var World; wave: Wave): Handle {.discardable.} =
   if one.startAt < w.tick: one.startAt = w.tick
   result = w.waves.keep(one)
 
-proc wall*(w: var World; wall: Wall): Handle {.discardable.} =
+proc add*(w: var World; wave: Wave) = discard w.keep(wave)
+
+proc keep*(w: var World; wall: Wall): Handle =
   ## From `a` to `b`, until `until`. With an owner it lets their team through.
   var one = wall
   one.team = if wall.owner != Nobody: w.units[wall.owner].team else: NoTeam
@@ -189,7 +196,9 @@ proc wall*(w: var World; wall: Wall): Handle {.discardable.} =
   one.bornAt = w.tick
   result = w.walls.keep(one)
 
-proc track*(w: var World; track: Track): Handle {.discardable.} =
+proc add*(w: var World; wall: Wall) = discard w.keep(wall)
+
+proc keep*(w: var World; track: Track): Handle =
   ## Behind `track.shot` or `track.unit`.
   var one = track
   one.team = w.teamOf(track.origin)
@@ -209,7 +218,9 @@ proc track*(w: var World; track: Track): Handle {.discardable.} =
         one.dir)
   result = w.tracks.keep(one)
 
-proc prop*(w: var World; prop: Prop; unit: Unit): Handle {.discardable.} =
+proc add*(w: var World; track: Track) = discard w.keep(track)
+
+proc keep*(w: var World; prop: Prop; unit: Unit): Handle =
   ## `unit` is `World.units[unitOf(handle)]` from now on. Without `until` it
   ## stays until it is removed, dawn included.
   var one = prop
@@ -229,11 +240,7 @@ proc prop*(w: var World; prop: Prop; unit: Unit): Handle {.discardable.} =
     if unit.stats.maxHp < w.units[u].hp: w.units[u].stats.maxHp = w.units[u].hp
     w.units[u].flags = prop.flags
 
-proc remove*(w: var World; prop: Handle) =
-  ## Takes it away without `rules.propEnds`.
-  if w.props.has(prop):
-    w.units[unitOf(prop)].alive = false
-    finish w.props, prop
+proc add*(w: var World; prop: Prop; unit: Unit) = discard w.keep(prop, unit)
 
 proc light*(w: var World; light: Light) =
   ## In place of the owner's of that kind.
@@ -252,12 +259,11 @@ proc darken*(w: var World; team: int8; time: int32) =
 
 # Holes
 
-proc hole*(w: var World; p: Point; opensFor, time: int32; origin: Origin): bool {.discardable.} =
-  ## At `p` and at the mirrored spot. False too near a core.
-  result = canArrive(p, 0) and canArrive(p, 1)
-  if result:
+proc hole*(w: var World; p: Point; opensFor, time: int32; origin: Origin) =
+  ## At `p` and at the mirrored spot, but not too near a core.
+  if canArrive(p, 0) and canArrive(p, 1):
     for q in [p, -p]:
-      zone w, Zone(kind: CoreHole, affects: Everyone, origin: origin, p: q, r: HoleRadius,
+      add w, Zone(kind: CoreHole, affects: Everyone, origin: origin, p: q, r: HoleRadius,
         armAt: w.tick + opensFor, until: w.tick + opensFor + time, every: HoleEvery)
 
 proc holeTicks*(w: var World; i: ZoneId; inside: Bits) =

@@ -137,7 +137,7 @@ proc testSpin() =
   check flight.until - w.tick == ticks(0.5) and w.heroes[0].readyAt[Space] == w.tick + ticks(11)
   check w.units[0].actFor == ticks(0.5)
   # A shot flies back.
-  shoot w, Shot(kind: HalleyBolt, origin: Origin(unit: 3), p: point(-16, 5), dir: point(-1, 0),
+  add w, Shot(kind: HalleyBolt, origin: Origin(unit: 3), p: point(-16, 5), dir: point(-1, 0),
     speed: 30, range: 20, damage: 100)
   var bonks = 0
   for i in 0..<35:
@@ -224,7 +224,7 @@ proc testHedgeMoon() =
   while w.units[MoonPlace].v.x < 0 and w.tick < 200: step w
   check w.moon.owner == 0 and near(w.units[MoonPlace].p.x, -16.5, 0.3)
   check w.walls.alive == count
-  throwMoon w, 3, point(-1, 0), w.units[MoonPlace].p.x + 20, 20, 5, 0
+  discard w.throwMoon(3, point(-1, 0), w.units[MoonPlace].p.x + 20, 20, 5, 0)
   var trampled = 0
   for i in 0..<30:
     step w

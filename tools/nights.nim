@@ -67,11 +67,11 @@ proc main() {.raises.} =
   for t in 0..ticks[ticks.len - 1]:
     step w
     if scene == "day" and t == 60: w.units[CrabPlace].team = 0
-    if scene == "night" and t == 120: kickMoon w, 0, point(0.8, 1), 14
+    if scene == "night" and t == 120: discard w.kickMoon(0, point(0.8, 1), 14)
     if scene == "night" and t == 20:
       hole w, start + point(1, 8), ticks(0.6), ticks(4), Origin(unit: 0)
     if scene == "night" and t == 30:
-      zone w, Zone(kind: CoreLanding, origin: Origin(unit: 3), team: 1, p: start + point(5, 6),
+      add w, Zone(kind: CoreLanding, origin: Origin(unit: 3), team: 1, p: start + point(5, 6),
         r: LandingRadius, armAt: w.tick + 60, until: w.tick + 60)
     take views, w, 0, team
     hear fx, views

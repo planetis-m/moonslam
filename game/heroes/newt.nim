@@ -63,7 +63,7 @@ proc strikeNewt*(w: var World; h: HeroId; target: MaybeUnit; at: Point; origin: 
     inc w.newt[h].hits
     if w.newt[h].hits >= FallEvery:
       w.newt[h].hits = 0
-      zone w, Zone(kind: NewtFall, origin: origin, p: w.placeIn(target, FallAfter),
+      add w, Zone(kind: NewtFall, origin: origin, p: w.placeIn(target, FallAfter),
         r: FallRadius, armAt: w.tick + FallAfter)
 
 proc sink(w: var World; i: ShotId) =
@@ -91,7 +91,7 @@ func timeLeft(shot: Shot): int32 = int32((shot.range - shot.flown) / (shot.speed
 
 proc rollApple*(w: var World; h: HeroId; aim: Point; origin: Origin) =
   let p = w.units[h].p
-  shoot w, Shot(kind: NewtApple, origin: origin, p: p, dir: direction(p, aim, w.units[h].face),
+  add w, Shot(kind: NewtApple, origin: origin, p: p, dir: direction(p, aim, w.units[h].face),
     h: Muzzle + w.units[h].h, r: Heroes[Newt].abilities[Q].width / 2,
     speed: Heroes[Newt].abilities[Q].speed, damage: w.damageOf(AppleRoll, origin),
     boom: w.slotDamage(origin), banks: true, pierces: true)
@@ -99,7 +99,7 @@ proc rollApple*(w: var World; h: HeroId; aim: Point; origin: Origin) =
 proc lightApple(w: var World; i: ShotId) =
   let apple = w.shots.items[i]
   if apple.fuse == Handle():
-    w.shots.items[i].fuse = w.zone(Zone(kind: NewtBoom, origin: apple.origin, p: apple.p,
+    w.shots.items[i].fuse = w.keep(Zone(kind: NewtBoom, origin: apple.origin, p: apple.p,
       r: AppleReach, armAt: w.tick + AppleFuseFor))
     w.shots.items[i].range = max(apple.range, apple.flown + AppleLeast)
 
@@ -223,7 +223,7 @@ proc letGoOfAll*(w: var World; h: HeroId; aim: Point; origin: Origin) =
   let armAt = w.tick + Heroes[Newt].abilities[R].later
   w.newt[h].lifted.len = 0
   w.newt[h].dropped = false
-  zone w, Zone(kind: NewtLetGo, origin: origin, p: aim, r: Heroes[Newt].abilities[R].radius,
+  add w, Zone(kind: NewtLetGo, origin: origin, p: aim, r: Heroes[Newt].abilities[R].radius,
     armAt: armAt, until: armAt + LiftFor + LiftSpare, every: 1)
 
 func fallBlow(w: World; origin: Origin; u: UnitId): Hit =
@@ -292,7 +292,7 @@ proc liftArms*(w: var World; i: ZoneId; inside: Bits) =
   if MoonPlace in inside:
     let core = Cores[other(w.units[h].team)]
     let dir = w.gloveDir(h, direction(w.units[MoonPlace].p, core))
-    throwMoon w, h, dir, MoonFar, LiftFor, MoonOver
+    discard w.throwMoon(h, dir, MoonFar, LiftFor, MoonOver)
   liftTicks w, i, inside
 
 # All of him

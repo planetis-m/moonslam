@@ -57,7 +57,7 @@ proc testBall() =
   w.heroes[0].input = Input(aim: Start)
   run w, 30
   let grown = w.khep[0].grown
-  shove w, 0, point(3, 0), 20, FromFoe
+  discard w.shove(0, point(3, 0), 20, FromFoe)
   run w, 20
   check near(w.khep[0].grown, grown, 0.15)
 

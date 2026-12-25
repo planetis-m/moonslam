@@ -278,7 +278,7 @@ proc leap*(w: var World; u: UnitId; goal: Point; time: int32; peak: float32;
 
 proc dash*(w: var World; u: UnitId; dir: Point; far: float32; time: int32; passes = false;
     peak: float32 = 0; past: set[Past] = {}; landing = Landing.Nothing; origin = Origin()):
-    float32 {.discardable.} =
+    float32 =
   ## Rushes along the ground, and gives how far. Blocked at once, it turns aside.
   let start = w.units[u].p
   let straight = normalized(dir, w.units[u].face)

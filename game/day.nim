@@ -71,7 +71,7 @@ proc moonLands(w: var World; isFirst: bool) =
       let r = w.units[h].r
       if isFirst:
         let far = max(2'f32, MoonRadius + r + 1.5 - distance(p, w.units[h].p))
-        throwUp w, h, MoonAirFor, Origin(), away * far
+        discard w.throwUp(h, MoonAirFor, Origin(), away * far)
       if w.units[h].motion.kind == Free and w.onField(h) and
           within(p, w.units[h].p, MoonRadius + r):
         leap w, h, offset(p, away, MoonRadius + r + 0.4), ticks(0.3), 1.1

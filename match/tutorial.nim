@@ -112,7 +112,7 @@ proc wakeIt(t: var Tutorial; w: var World) =
       w.moon.napUntil = w.tick
       if w.units[MoonPlace].v.dot(way) < KickAbility * 0.9:
         w.units[MoonPlace].v = Point()
-        kickMoon w, h, way
+        discard w.kickMoon(h, way)
       enter t, w, Rolling
 
 proc rollIt(t: Tutorial; w: var World) =

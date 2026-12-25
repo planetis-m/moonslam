@@ -267,7 +267,7 @@ proc addBall(w: var World; h: HeroId; u: UnitId; kind: PropKind; size: int32; r:
   ## In front of `u`.
   let face = w.units[u].face
   let gap = w.units[u].r + BallSizes[size]
-  result = w.prop(Prop(kind: kind, owner: h, isSolid: true, flags: {Untouchable}, size: size,
+  result = w.keep(Prop(kind: kind, owner: h, isSolid: true, flags: {Untouchable}, size: size,
       orbit: Orbit(at: heading(face), gap: gap)),
     Unit(p: putInside(offset(w.units[u].p, face, gap), r), face: face, r: r))
 
@@ -369,7 +369,7 @@ proc kickBall*(w: var World; h: HeroId; aim: Point; origin: Origin) =
   let gap = if isOwn: w.props.items[w.khep[h].ball.index].orbit.gap else: BallSizes[0]
   let muzzle = offset(p, dir, w.shotMeets(p, dir, gap, BankPad, w.units[h].team).d)
   let r = BallSizes[size]
-  let ball = w.shoot(Shot(kind: KhepBall, origin: origin, p: muzzle, dir: dir, h: r,
+  let ball = w.keep(Shot(kind: KhepBall, origin: origin, p: muzzle, dir: dir, h: r,
     r: r, speed: BankSpeed, damage: w.slotDamage(origin), banks: true, pierces: true,
     slow: FlatSlow, slowFor: FlatFor, slowAs: KhepFlat,
     ahead: float32(size) * BankPerBounce, size: size, isOwn: isOwn,
@@ -547,7 +547,7 @@ proc ignite*(w: var World; h: HeroId; origin: Origin) =
   let star = w.star(h)
   finish w.zones, w.khep[h].sun
   shield w, h, SunShield + w.units[h].stats.maxHp * SunShieldPart, SunFor, KhepSun
-  w.khep[h].sun = w.zone(Zone(kind: KhepSun, origin: origin, p: star.p,
+  w.khep[h].sun = w.keep(Zone(kind: KhepSun, origin: origin, p: star.p,
     r: Heroes[Khep].abilities[R].radius, armAt: w.tick + SunWarnFor,
     until: w.tick + SunWarnFor + SunFor, every: SunEvery, look: float32(star.size)))
   show w, KhepIgnite, star.p, by = h, r = BallSizes[star.size], amount = float32(star.size)

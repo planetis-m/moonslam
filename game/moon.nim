@@ -338,8 +338,8 @@ proc strikeMoon(w: var World; by: HeroId; dir: Point; power: float32; isTap: boo
   lookAnew w
   if not isTap: checkSave w, by, before, after
 
-proc kickMoon*(w: var World; by: HeroId; dir: Point; power = KickAbility): bool {.discardable.} =
-  ## From anywhere.
+proc kickMoon*(w: var World; by: HeroId; dir: Point; power = KickAbility): bool =
+  ## From anywhere. False when it can't be moved now, as with `throwMoon`.
   result = w.isLooseMoon and not w.over
   if result: strikeMoon w, by, normalized(dir, w.units[by].face), power, false
 
@@ -385,7 +385,7 @@ proc hitMoon*(w: var World; hit: Hit) =
     strikeMoon w, by, w.gloveDir(by, w.hitDir(hit)), power, isTap
 
 proc throwMoon*(w: var World; by: HeroId; dir: Point; far: float32; time: int32;
-    peak: float32 = 7; onward: float32 = 5): bool {.discardable.} =
+    peak: float32 = 7; onward: float32 = 5): bool =
   ## Through the air; it lands rolling at speed `onward`.
   result = w.isLooseMoon and not w.over
   if result:
@@ -421,10 +421,9 @@ func flipSpot(w: World; by: HeroId): Point =
     turn += 0.04
   result = w.freeSpot(result, MoonRadius, NoTeam, past)
 
-proc flipMoon*(w: var World; by: HeroId): bool {.discardable.} =
+proc flipMoon*(w: var World; by: HeroId) =
   ## Drops it through the floor to the mirrored spot. Walls there break.
-  result = w.isLooseMoon and not w.over
-  if result:
+  if w.isLooseMoon and not w.over:
     touch w, by
     w.moon.napUntil = w.tick + MoonNapFor
     let start = w.units[MoonPlace].p

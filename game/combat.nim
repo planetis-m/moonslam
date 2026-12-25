@@ -225,6 +225,12 @@ proc turnCrab(w: var World; by: MaybeUnit) =
   add w.events, Event(kind: RopeTaken, unit: best, count: int16(team),
     at: w.units[CrabPlace].p, amount: float32(old))
 
+proc remove*(w: var World; prop: Handle) =
+  ## Takes it away without `rules.propEnds`.
+  if w.props.has(prop):
+    w.units[unitOf(prop)].alive = false
+    finish w.props, prop
+
 proc knockOut(w: var World; u: UnitId; hit: Hit): bool =
   ## False when it stays: a parachute has opened, or a crab changed sides.
   result = false
@@ -240,8 +246,7 @@ proc knockOut(w: var World; u: UnitId; hit: Hit): bool =
     if not w.over: turnCrab w, hit.origin.unit
   of PropUnit:
     w.units[u].hp = 0
-    w.units[u].alive = false
-    finish w.props, w.props.handle(u - FirstProp)
+    remove w, w.props.handle(u - FirstProp)
     result = true
   of MoonUnit, LighthouseUnit, CoreUnit: discard
 
@@ -558,31 +563,28 @@ proc speedUp*(w: var World; u: UnitId; share: float32; time: int32; by: MaybeUni
     kind = SpedUp) =
   buff w, u, Buff(kind: kind, by: by, until: w.tick + time, flags: {Fast}, speed: share)
 
-proc stun*(w: var World; u: UnitId; time: int32; origin: Origin): bool {.discardable.} =
+proc stun*(w: var World; u: UnitId; time: int32; origin: Origin): bool =
+  ## Whether it holds.
   result = false
   if w.mayHold(u, origin):
     let holds = w.addHold(u, Stunned, time, origin.unit)
     result = holds > 0
     if result: add w.hits, Hit(origin: origin, target: u, stunFor: holds, secondary: true)
 
-proc root*(w: var World; u: UnitId; time: int32; origin: Origin): bool {.discardable.} =
-  w.mayHold(u, origin) and w.addHold(u, Rooted, time, origin.unit) > 0
-
 proc reveal*(w: var World; u: UnitId; time: int32) =
   buff w, u, Buff(kind: Shown, until: w.tick + time, flags: {Revealed})
 
 proc throwUp*(w: var World; u: UnitId; time: int32; origin: Origin; away = Point();
-    most = AirLongest): bool {.discardable.} =
-  ## Into the air, and `away`.
+    most = AirLongest): bool =
+  ## Into the air, and `away`. Whether it flies.
   result = false
   if w.canThrow(u, most) and w.mayMove(u, origin):
     let flies = w.addThrow(u, time, origin.unit, away, most)
     result = flies > 0
     if result: add w.hits, Hit(origin: origin, target: u, airFor: flies, secondary: true)
 
-proc shove*(w: var World; u: UnitId; away: Point; time: int32; origin: Origin): bool
-    {.discardable.} =
-  ## Slides a hero along the ground.
+proc shove*(w: var World; u: UnitId; away: Point; time: int32; origin: Origin): bool =
+  ## Slides a hero along the ground. Whether it may.
   result = w.units[u].motion.kind in {MotionKind.Free, Knock, Dash} and
     Air notin w.units[u].flags and w.mayMove(u, origin)
   if result:

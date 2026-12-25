@@ -55,8 +55,8 @@ proc warned(first, second: Shot): int =
   ## How many ways are drawn at the most.
   var f = newFight([Halley, Moss, Mira, Newt])
   put f.w, Player, point(-10, 0)
-  shoot f.w, first
-  shoot f.w, second
+  add f.w, first
+  add f.w, second
   result = 0
   for i in 0..<60:
     go f, 1
@@ -71,7 +71,7 @@ proc testThreats() =
   check warned(atMe, past) <= 2, "the other one hits at most after a bounce"
   var f = newFight([Thump, Moss, Thump, Newt])
   for i in 0..3:
-    shoot f.w, shot(point(2 + float32(i) * 0.5, 0), point(-1, 0), 1)
+    add f.w, shot(point(2 + float32(i) * 0.5, 0), point(-1, 0), 1)
   put f.w, Player, point(-10, 0)
   var most = 0
   for i in 0..<30:
@@ -80,7 +80,7 @@ proc testThreats() =
   check most in 1..3, "of four only the two nearest are loud, a third fades"
   # The ring before a wave that nobody can walk around.
   f = newFight([Thump, Moss, Thump, Newt])
-  wave f.w, Wave(kind: ThumpTour, origin: Origin(unit: Rival, slot: R), team: 1,
+  add f.w, Wave(kind: ThumpTour, origin: Origin(unit: Rival, slot: R), team: 1,
     p: point(14, 0), speed: 24, reach: 60, damage: 1)
   var hadRing = false
   for i in 0..<120:
@@ -174,7 +174,7 @@ proc testDanger() =
 
 proc testBetween() =
   var w = newFight([Thump, Thump, Thump, Thump]).w
-  wave w, Wave(kind: ThumpBass, origin: Origin(unit: Player), p: w.units[Player].p, speed: 18, reach: 16)
+  add w, Wave(kind: ThumpBass, origin: Origin(unit: Player), p: w.units[Player].p, speed: 18, reach: 16)
   step w
   var v = Views()
   take v, w, Player, 0

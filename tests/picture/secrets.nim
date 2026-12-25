@@ -91,11 +91,11 @@ proc hide(w: var World; who, rest: UnitId) =
   tell w, Event(kind: UnitHit, unit: Player, other: who, at: point(9, 1), amount: 10)
   show w, ThumpFist, point(9, 1), by = who
   show w, ThumpLand, point(-9, 1), by = who
-  wave w, Wave(kind: ThumpBass, origin: origin, p: point(9, 1), speed: 19, reach: 16)
-  wave w, Wave(kind: ThumpTour, origin: origin, p: point(9, 1), speed: 24, reach: 60,
+  add w, Wave(kind: ThumpBass, origin: origin, p: point(9, 1), speed: 19, reach: 16)
+  add w, Wave(kind: ThumpTour, origin: origin, p: point(9, 1), speed: 24, reach: 60,
     startAt: w.tick + 30)
-  zone w, Zone(kind: ThumpFlop, origin: origin, p: point(2, 1), r: 4, armAt: w.tick + 30)
-  shoot w, Shot(kind: ThumpRipple, origin: origin, p: point(9, 1), dir: point(-1, 0),
+  add w, Zone(kind: ThumpFlop, origin: origin, p: point(2, 1), r: 4, armAt: w.tick + 30)
+  add w, Shot(kind: ThumpRipple, origin: origin, p: point(9, 1), dir: point(-1, 0),
     speed: 26, banks: true, homing: who)
 
 proc testSnapshot() =
@@ -161,7 +161,7 @@ proc testCopy() =
   ## A foe's cardboard copy is a hero, and only a stiff pose gives it away.
   var w = newField()
   w.heroes[Foe3].has = {Straw, Cardboard}
-  prop w, Prop(kind: ItemCardboard, owner: Foe3, until: w.tick + 600, isSolid: true,
+  add w, Prop(kind: ItemCardboard, owner: Foe3, until: w.tick + 600, isSolid: true,
       isTarget: true, isDecoy: true),
     Unit(p: point(2, 1), hp: 700, r: 0.6, stats: w.units[Foe3].stats)
   incl w.known[0], FirstProp

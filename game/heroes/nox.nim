@@ -102,7 +102,7 @@ proc spendAmbush*(w: var World; h: HeroId; hit: Hit) =
 
 proc castCrescent*(w: var World; h: HeroId; aim: Point; origin: Origin) =
   let p = w.units[h].p
-  shoot w, Shot(kind: NoxCrescent, origin: origin, p: p,
+  add w, Shot(kind: NoxCrescent, origin: origin, p: p,
     dir: direction(p, aim, w.units[h].face), r: BladeRadius, speed: BankSpeed,
     damage: w.slotDamage(origin), banks: true)
 
@@ -120,7 +120,7 @@ proc crescentHits*(w: var World; i: ShotId; u: UnitId) =
 proc castPounce*(w: var World; h: HeroId; aim: Point; origin: Origin) =
   leap w, h, aim, LeapFor, LeapPeak, NoxPounce, origin
   let landing = w.units[h].motion.until
-  w.nox[h].leap = w.zone(Zone(kind: NoxPounce, origin: origin, p: w.units[h].motion.goal,
+  w.nox[h].leap = w.keep(Zone(kind: NoxPounce, origin: origin, p: w.units[h].motion.goal,
     dir: w.units[h].face, r: LandRadius, armAt: landing, until: landing))
 
 proc pounceLands*(w: var World; h: HeroId) =

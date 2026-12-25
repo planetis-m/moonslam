@@ -37,7 +37,7 @@ proc testImage() =
   w.heroes[0].input = Input(walk: Along, way: point(0, 1), aim: point(0, 5))
   run w, 20
   check w.units[u].p == -w.units[0].p and w.units[u].face == -w.units[0].face
-  stun w, 0, 30, FromFoe
+  discard w.stun(0, 30, FromFoe)
   run w, 2
   check Stun in w.units[u].flags and Untouchable notin w.units[u].flags
 
@@ -152,7 +152,7 @@ proc testBackfire() =
 proc testTrade() =
   var w = newField(point(-10, 5))
   let u = w.image
-  let shot = w.shoot(Shot(kind: HalleyBolt, origin: Origin(unit: 3), p: point(-10, 5),
+  let shot = w.keep(Shot(kind: HalleyBolt, origin: Origin(unit: 3), p: point(-10, 5),
     dir: point(-1, 0), homing: 0, speed: 1, range: 90, damage: 10))
   press w, Space, w.units[3].p
   check w.units[0].p == point(20, -5) and w.units[u].p == Start
@@ -255,7 +255,7 @@ proc testStopped() =
     var w = newField(point(-17, 5))
     press w, R, Start
     run w, wait
-    stun w, 0, 30, FromFoe
+    discard w.stun(0, 30, FromFoe)
     run w, 150
     check (w.units[3].p == point(-17, 5)) == (wait == 5)
     check (w.count(CoreHole) == 0) == (wait == 5)
