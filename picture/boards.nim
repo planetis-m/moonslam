@@ -11,8 +11,8 @@ const
   Lift*: float32 = 0.13   ## of the picture over the ground
   Lean*: float32 = 0.3
 
-  BoardHeights: array[HeroKind, float32] = [2.555'f32, 3.202, 2.639, 2.787, 3.09, 2.567,
-    2.683, 2.6, 2.728]
+  BoardHeights: array[HeroKind, float32] = [2.596'f32, 3.065, 2.634, 2.442, 3.117, 2.638,
+    2.868, 2.482, 2.487]
     ## How high each hero's picture reaches; `bake_models` measures it.
 
 func foldOf*(hero: HeroKind): float32 = Lift + (BoardHeights[hero] - Lift) * 0.45
