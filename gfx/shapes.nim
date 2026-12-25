@@ -188,7 +188,7 @@ proc parseSource(bytes: string): Source {.raises.} =
     of None: discard
     if bytes.len < buffer.byteLength:
       fail(FormatMismatch, "glTF: buffer is shorter than its byteLength")
-    result.buffers.add bytes
+    add result.buffers, bytes
 
 type
   Elements = object
@@ -270,14 +270,14 @@ proc inkPoints*(s: Shape): seq[InkPoint] =
       if i < s.skinning.len:
         p.joints = s.skinning[i].joints
         p.weights = s.skinning[i].weights
-      result.add p
+      add result, p
 
 proc strokes*(s: Shape; triangles: seq[uint32]): seq[ShapeEdge] =
   ## One stroke per triangle, as hard as its first corner.
   result = newSeqOfCap[ShapeEdge](triangles.len div 3)
   for t in 0 ..< triangles.len div 3:
     let first = triangles[t * 3]
-    result.add ShapeEdge(a: first, b: triangles[t * 3 + 1],
+    add result, ShapeEdge(a: first, b: triangles[t * 3 + 1],
       c: triangles[t * 3 + 2], how: uint32(s.vertices[int(first)].part[2]))
 
 type
@@ -315,8 +315,8 @@ proc findEdges(s: var Shape; normals: seq[Vec3]) =
       if not flat:
         let first = uint32(s.points.len)
         for k in 0..<3:
-          s.points.add inkPoint(p[k], n[k])
-        s.edges.add ShapeEdge(a: first, b: first + 1, c: first + 2, how: Strength)
+          add s.points, inkPoint(p[k], n[k])
+        add s.edges, ShapeEdge(a: first, b: first + 1, c: first + 2, how: Strength)
       for k in 0..<3:
         let (p0, p1) = (p[k], p[(k + 1) mod 3])
         let (a, b) = (spots.mgetOrPut(spot(p0), spots.len),
@@ -327,7 +327,7 @@ proc findEdges(s: var Shape; normals: seq[Vec3]) =
           let known = seams.getOrDefault(key, -1)
           if known < 0:
             seams[key] = found.len
-            found.add Seam(ends: [p0, p1], sides: [side, -side], count: 1)
+            add found, Seam(ends: [p0, p1], sides: [side, -side], count: 1)
           elif found[known].count == 1:
             found[known].sides[1] = side
             found[known].count = 2
@@ -336,10 +336,10 @@ proc findEdges(s: var Shape; normals: seq[Vec3]) =
       if seam.count == 2: dot(seam.sides[0], seam.sides[1]) else: -1
     if turn <= 0.9995:
       let first = uint32(s.points.len)
-      s.points.add inkPoint(seam.ends[0], seam.sides[0])
-      s.points.add inkPoint(seam.ends[1], seam.sides[1])
+      add s.points, inkPoint(seam.ends[0], seam.sides[0])
+      add s.points, inkPoint(seam.ends[1], seam.sides[1])
       let kind: uint32 = if turn > 0.86: 1 else: 2
-      s.edges.add ShapeEdge(a: first, b: first + 1, c: first,
+      add s.edges, ShapeEdge(a: first, b: first + 1, c: first,
         how: Strength + 256 * kind)
 
 # -----------------------------------------------------------------------------
@@ -356,7 +356,7 @@ proc plainShape*(positions, normals: seq[Vec3]; triangles: seq[uint32]):
   for i in 0..<positions.len:
     let (p, n) = (positions[i], normals[i])
     let flat = abs(n.y) > 0.8
-    result.vertices.add Vertex(position: p,
+    add result.vertices, Vertex(position: p,
       normal: [int16(scaled(n.x, 32767)), int16(scaled(n.y, 32767)),
         int16(scaled(n.z, 32767)), 0'i16],
       climb: if flat: [102'i8, 0'i8, 76'i8, 127'i8]
@@ -370,9 +370,9 @@ proc rigid*(s: Shape): Shape =
   result = s
   if s.skinning.len == 0:
     for i in 0..<s.vertices.len:
-      result.skinning.add Skinning(joints: [0'u8, 0'u8, 0'u8, 0'u8],
+      add result.skinning, Skinning(joints: [0'u8, 0'u8, 0'u8, 0'u8],
         weights: [255'u8, 0'u8, 0'u8, 0'u8])
-    result.bones.add ShapeBone(name: "", parent: -1, at: vec3(0, 0, 0))
+    add result.bones, ShapeBone(name: "", parent: -1, at: vec3(0, 0, 0))
 
 proc turned*(s: Shape): Shape =
   ## The same with its triangles the other way round, to be drawn with
@@ -404,7 +404,7 @@ proc parseShape*(bytes: string): Shape {.raises.} =
   let count = positions.count
   var places: seq[Vec3] = @[]
   for i in 0..<count:
-    places.add positions.vector(i)
+    add places, positions.vector(i)
 
   var triangles: seq[uint32] = @[]
   case prim.indices
@@ -419,16 +419,16 @@ proc parseShape*(bytes: string): Shape {.raises.} =
         else: load[uint32](e.bytes, at)
       if int(index) >= count:
         fail(FormatMismatch, &("glTF: no vertex ", index))
-      triangles.add index
+      add triangles, index
   of None:
     for i in 0 ..< count div 3 * 3:
-      triangles.add uint32(i)
+      add triangles, uint32(i)
 
   if not prim.attributes.hasKey("_AX"):
     let e = src.attribute(prim, "NORMAL", count, Float32, 3)
     var normals: seq[Vec3] = @[]
     for i in 0..<count:
-      normals.add e.vector(i)
+      add normals, e.vector(i)
     result = plainShape(places, normals, triangles)
   else:
     let normal = src.attribute(prim, "_AN", count, Int16, 4)
@@ -438,7 +438,7 @@ proc parseShape*(bytes: string): Shape {.raises.} =
     result = Shape(triangles: triangles, hull: triangles)
     result.vertices = newSeqOfCap[Vertex](count)
     for i in 0..<count:
-      result.vertices.add Vertex(position: places[i],
+      add result.vertices, Vertex(position: places[i],
         normal: copyInto[array[4, int16]](normal, i),
         climb: copyInto[array[4, int8]](climb, i),
         ink: vec4(ink.number(i, 0), ink.number(i, 1), ink.number(i, 2),
@@ -451,7 +451,7 @@ proc parseShape*(bytes: string): Shape {.raises.} =
       let bone = node.extras.get(BoneJson())
       if bone.at.len != 3 or bone.parent >= result.bones.len:
         fail(FormatMismatch, "glTF: bone " & node.name & " has no place")
-      result.bones.add ShapeBone(name: node.name, parent: bone.parent,
+      add result.bones, ShapeBone(name: node.name, parent: bone.parent,
         at: vec3(bone.at[0], bone.at[1], bone.at[2]))
     if result.bones.len > MaxBones:
       fail(FormatMismatch, "glTF: more than 256 bones")
@@ -463,7 +463,7 @@ proc parseShape*(bytes: string): Shape {.raises.} =
       for k in 0..<4:
         if skin.weights[k] > 0 and int(skin.joints[k]) >= result.bones.len:
           fail(FormatMismatch, &("glTF: no bone ", int(skin.joints[k])))
-      result.skinning.add skin
+      add result.skinning, skin
 
 proc readBytes(file: Path): string {.raises.} =
   result = ""
@@ -490,10 +490,10 @@ proc keepOnly(s: var Shape; body, hull: seq[uint32]) =
       let i = int(index)
       if place[i] < 0:
         place[i] = vertices.len
-        vertices.add s.vertices[i]
+        add vertices, s.vertices[i]
         if i < s.skinning.len:
-          skinning.add s.skinning[i]
-      result.add uint32(place[i])
+          add skinning, s.skinning[i]
+      add result, uint32(place[i])
   let newBody = moved(body, s, place, vertices, skinning)
   let newHull = moved(hull, s, place, vertices, skinning)
   s.vertices = vertices
@@ -509,8 +509,8 @@ proc only*(s: Shape; triangles: seq[uint32]): Shape =
 proc cutBytes*(body, hull: seq[uint32]): string =
   ## The contents of a `.cut` file.
   var words = @[CutMagic, uint32(body.len), uint32(hull.len)]
-  for index in body: words.add index
-  for index in hull: words.add index
+  for index in body: add words, index
+  for index in hull: add words, index
   result = newString(words.len * 4)
   let p = beginStore(result, result.len)
   copyMem(p, addr words[0], words.len * 4)
@@ -529,7 +529,7 @@ proc applyCut(s: var Shape; bytes: string; near: bool) {.raises.} =
     let index = load[uint32](bytes, HeaderSize + i * 4)
     if int(index) >= s.vertices.len:
       fail(FormatMismatch, "the .cut file belongs to another shape")
-    lists[if i < body: 0 else: 1].add index
+    add lists[if i < body: 0 else: 1], index
   if near:
     s.hull = lists[1]
   else:

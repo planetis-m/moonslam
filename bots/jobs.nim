@@ -146,21 +146,21 @@ func considerCrab(b: var Bot; t: TeamView; w: World; best: var Job; fear: float3
     var worth = KeepWorth
     if b.isRaided(w):
       worth = GuardWorth + (1 - w.share(CrabPlace)) * 20 + w.crabLead(team) * LineWorth
-    b.offer w, best, GuardCrab, worth - fear * 60 - far, crab
+    offer b, w, best, GuardCrab, worth - fear * 60 - far, crab
     return
   let lead = w.crabLead(other(team)) * LineWorth
   let takers = t.countOthers(b.me, TakeCrab)
   if w.tick - w.crab.since < ticks(BackAfter * (0.7 + 0.6 * b.taste)) and
       not w.isLedByPlayer(b.me, crab, 12):
     let nook = b.shelter(t, w)
-    b.offer w, best, TakeCrab, CrabWorth + CrabFreshMore, nook
+    offer b, w, best, TakeCrab, CrabWorth + CrabFreshMore, nook
   else:
-    b.offer w, best, TakeCrab, CrabWorth - float32(takers) * SecondLess +
+    offer b, w, best, TakeCrab, CrabWorth - float32(takers) * SecondLess +
       (if owner == NoTeam: 0'f32 else: lead) - fear * 70 - far, crab
   var cover = CoverWorth - float32(t.countOthers(b.me, GuardCrab)) * 24 - fear * 80 - far
   if t.countNear(w, crab, 13, ticks(3)) > 0: cover += 5 + b.bold * 4 + lead
   if takers == 0: cover -= 12
-  b.offer w, best, GuardCrab, cover, crab
+  offer b, w, best, GuardCrab, cover, crab
 
 func considerJoining(b: Bot; t: TeamView; w: World; best: var Job; fear: float32) =
   let me = b.me
@@ -180,7 +180,7 @@ func considerJoining(b: Bot; t: TeamView; w: World; best: var Job; fear: float32
           (w.share(f) > 0.55 or within(w.units[me].p, p, 7))
         let ours = w.strength(me, w.units[me].hp) + w.strength(f, w.units[f].hp)
         if theirs > 0 and not copes and ours >= theirs * 0.75:
-          b.offer w, best, JoinFriend, JoinWorth + (if isPlayer: 14'f32 else: 0'f32) +
+          offer b, w, best, JoinFriend, JoinWorth + (if isPlayer: 14'f32 else: 0'f32) +
             (if w.share(f) < 0.5: 8'f32 else: 0'f32) + b.bold * 5 - far * 0.75 - fear * 80,
             p, f
 
@@ -210,10 +210,10 @@ func considerHunting(b: Bot; t: TeamView; w: World; best: var Job; fear: float32
       let least: float32 = if isSame: 0.47 elif isNight: 0.52 else: 0.55
       let worn: float32 = if isSame: 0.5 elif isNight: 0.36 else: 0.28
       if isCalled and odds > 0.45 and w.share(me) > 0.4:
-        b.offer w, best, Hunt, RoundWorth - far * 0.7, at, foe
+        offer b, w, best, Hunt, RoundWorth - far * 0.7, at, foe
       elif odds > least and share < worn and
           (isNight or not isSame or w.tick - b.job.since < ticks(5)):
-        b.offer w, best, Hunt, HuntWorth + (1 - share) * 26 + (odds - 0.5) * 34 +
+        offer b, w, best, Hunt, HuntWorth + (1 - share) * 26 + (odds - 0.5) * 34 +
           b.bold * 6 - far * 0.8 - fear * 80, at, foe
 
 func considerRest(b: var Bot; t: TeamView; w: World; best: var Job) =
@@ -229,7 +229,7 @@ func considerRest(b: var Bot; t: TeamView; w: World; best: var Job) =
     let worth = (if isNight: MoonWorth + 14 else: RestWorth) +
       (if rests: 22 + (0.93 - own) * 30 else: (least - own) * 90)
     let nook = b.shelter(t, w)
-    b.offer w, best, Rest, worth, nook
+    offer b, w, best, Rest, worth, nook
 
 func choose(b: var Bot; t: TeamView; w: World): Job =
   ## The job worth most right now.
@@ -240,14 +240,14 @@ func choose(b: var Bot; t: TeamView; w: World): Job =
   if isNight and not w.moon.isFed:
     if w.moon.phase == Play:
       let ball = w.units[MoonPlace].p
-      b.offer w, result, PlayMoon, MoonWorth +
+      offer b, w, result, PlayMoon, MoonWorth +
         (if w.isAlarming(t.team): AlarmWorth else: 0'f32) +
         clamp(-ball.x * ahead(t.team) - 4, 0, 16) - distance(w.units[me].p, ball) * 0.35, ball
-    else: b.offer w, result, AwaitMoon, WaitWorth - fear * 60, b.waitingSpot(w)
-  if not isNight and w.units[CrabPlace].alive: b.considerCrab t, w, result, fear
-  b.considerJoining t, w, result, fear
-  if isNight or not b.isWeak: b.considerHunting t, w, result, fear
-  b.considerRest t, w, result
+    else: offer b, w, result, AwaitMoon, WaitWorth - fear * 60, b.waitingSpot(w)
+  if not isNight and w.units[CrabPlace].alive: considerCrab b, t, w, result, fear
+  considerJoining b, t, w, result, fear
+  if isNight or not b.isWeak: considerHunting b, t, w, result, fear
+  considerRest b, t, w, result
 
 func plan*(b: var Bot; t: var TeamView; w: World) =
   let isAway = b.mood == Flee or b.isLed

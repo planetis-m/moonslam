@@ -55,8 +55,8 @@ proc measure(r, other: var Renderer; show, otherSet: Set; scene: Scene;
     variants: seq[Variant]) {.raises.} =
   var samples = newSeq[Sample](variants.len)
   var stretches = default(array[Stretch, seq[float64]])
-  show.start scene
-  otherSet.start scene
+  start show, scene
+  start otherSet, scene
   var turn = 0
   for frame in 0..<Warmup + Rounds * variants.len:
     let v = if frame < Warmup: frame mod variants.len else: turn
@@ -64,22 +64,22 @@ proc measure(r, other: var Renderer; show, otherSet: Set; scene: Scene;
     let begun = SDL_GetPerformanceCounter()
     var processor = 0.0
     if variants[v].other:
-      otherSet.put other, scene, frame
-      other.finish otherSet.eye, 1 / 60, scene.corner
+      put otherSet, other, scene, frame
+      finish other, otherSet.eye, 1 / 60, scene.corner
       processor = milliseconds(begun)
       other.wait
     else:
       r.skip = variants[v].skip
       r.timed = variants[v].timed
-      show.put r, scene, frame
-      r.finish show.eye, 1 / 60, scene.corner
+      put show, r, scene, frame
+      finish r, show.eye, 1 / 60, scene.corner
       processor = milliseconds(begun)
       r.wait
       if r.timed and frame >= Warmup:
-        for s in Stretch: stretches[s].add r.spent[s]
+        for s in Stretch: add stretches[s], r.spent[s]
     if frame >= Warmup:
-      samples[v].whole.add milliseconds(begun)
-      samples[v].processor.add processor
+      add samples[v].whole, milliseconds(begun)
+      add samples[v].processor, processor
   let base = quartile(samples[0].whole)
   echo scene, ": ", base, " ms, median ", median(samples[0].whole),
     ", processor ", median(samples[0].processor)
@@ -88,7 +88,7 @@ proc measure(r, other: var Renderer; show, otherSet: Set; scene: Scene;
     if variants[v].timed:
       var line = "  "
       for s in Stretch:
-        line.add $s & " " & $quartile(stretches[s]) & "  "
+        add line, $s & " " & $quartile(stretches[s]) & "  "
       echo line
     elif variants[v].other:
       echo "  ", variants[v].name, ": ", time, ", median ",
@@ -114,12 +114,12 @@ proc main() {.raises.} =
     elif word.startsWith("scale="): discard parseFloat(word, scale, 6)
     elif word.find('/') >= 0: folder = word
     for s in Scene:
-      if $s == word: wanted.add s
+      if $s == word: add wanted, s
   if wanted.len == 0:
-    for s in MainScenes: wanted.add s
+    for s in MainScenes: add wanted, s
 
   var r = openRenderer(Width, Height, Shaders)
-  r.apply Middling, scale, 1
+  apply r, Middling, scale, 1
   let begun = SDL_GetPerformanceCounter()
   let show = openSet(r)
   echo "opened in ", rounded(milliseconds(begun)), " ms"
@@ -129,14 +129,14 @@ proc main() {.raises.} =
   echo pipes, " pipelines in ", rounded(milliseconds(piped)), " ms"
 
   var variants = @[Variant(name: "all")]
-  if folder.len > 0: variants.add Variant(name: "with " & folder, other: true)
+  if folder.len > 0: add variants, Variant(name: "with " & folder, other: true)
   if parts:
-    variants.add Variant(name: "stretches", timed: true)
-    for part in Part: variants.add Variant(name: $part, skip: {part})
+    add variants, Variant(name: "stretches", timed: true)
+    for part in Part: add variants, Variant(name: $part, skip: {part})
   var other = openRenderer(if folder.len > 0: Width else: 64,
     if folder.len > 0: Height else: 64,
     if folder.len > 0: path(folder) else: Shaders)
-  other.apply Middling, scale, 1
+  apply other, Middling, scale, 1
   # Without a folder nothing is drawn with it.
   let otherSet = if folder.len > 0: openSet(other) else: show
   if folder.len > 0: other.prepared

@@ -168,17 +168,17 @@ func signParts(sign: Sign): seq[Part] =
       dot(-0.22, 0.24, 0.66), cut([dot(0.06, 0.38, 0.5)]), stroke(0.05, [0.02,
       -0.92, 0.34, 0.74]), stroke(0.05, [0.36, -0.88, 0.68, 0.64])])
     for e in [-0.7, -0.4, -0.1, 0.2, 0.5]:
-      result.add drop(0.06 + (e + 0.7) * 0.193, e, 0.4 + (e + 0.7) * 0.193,
+      add result, drop(0.06 + (e + 0.7) * 0.193, e, 0.4 + (e + 0.7) * 0.193,
         e - 0.02, 0.04)
   of Eye:
     result = all([
       ring(0, -0.62, 1.1, 0.075, 34, 146), ring(0, 0.62, 1.1, 0.075, 214, 326),
       dot(0, 0, 0.3), cut([dot(0.09, 0.1, 0.09)])])
     let lashes = rays(5, 0.68, 0.96, 0.06, 0.03, 90)
-    for i in [0, 1, 4]: result.add lashes[i]
+    for i in [0, 1, 4]: add result, lashes[i]
 
 func add(f: var Floor; finish: Finish; parts: seq[Part]) =
-  f.drawings.add Drawing(finish: finish, parts: parts,
+  add f.drawings, Drawing(finish: finish, parts: parts,
     seed: f.drawings.len + 1)
 
 func put(f: var Floor; finish: Finish; parts: seq[Part]; x, z: float64;
@@ -212,7 +212,7 @@ func grow(parts: var seq[Part]; d: var Dice; x, y, turn, length, r: float64;
     let (toX, toY) = (x + cos(a) * step, y + sin(a) * step)
     let r0 = r * (1 - float64(i) / float64(count))
     let r1 = r * (1 - float64(i + 1) / float64(count))
-    parts.add drop(x, y, toX, toY, r0 + 0.006, r1 + 0.004)
+    add parts, drop(x, y, toX, toY, r0 + 0.006, r1 + 0.004)
     if branches and d.roll() < 0.42 and i > 0 and i < count - 1:
       let side = if d.roll() < 0.5: -1.0 else: 1.0
       let branch = a + side * (0.7 + d.roll() * 0.6)
@@ -263,9 +263,9 @@ func tally(count: int; x, y: float64): seq[Part] =
     let k = i mod 5
     if k < 4:
       let at = left + float64(k) * 0.14
-      result.add drop(at, y - 0.2, at + 0.03, y + 0.22, 0.026)
+      add result, drop(at, y - 0.2, at + 0.03, y + 0.22, 0.026)
     else:
-      result.add drop(left - 0.1, y - 0.12, left + 0.54, y + 0.14, 0.028)
+      add result, drop(left - 0.1, y - 0.12, left + 0.54, y + 0.14, 0.028)
 
 func thick(a, b: Point; r: float32): seq[Part] =
   drop(float64(a.x), float64(a.z), float64(b.x), float64(b.z), float64(r))
@@ -299,7 +299,7 @@ func addGround(f: var Floor) =
   let turns = [0.4, 1.5, 2.3, 3.6, 4.5, 5.6]
   for n in 0..<turns.len:
     let r = 2.9 + float64(n mod 2) * 0.25
-    heap.add dot(cos(turns[n]) * r, sin(turns[n]) * r,
+    add heap, dot(cos(turns[n]) * r, sin(turns[n]) * r,
       0.62 + float64(n mod 3) * 0.12)
   f.add(Sand, heap)
   var scratches: seq[Part] = @[]
@@ -308,7 +308,7 @@ func addGround(f: var Floor) =
     let r = 2.3 + 0.95 * d.roll()
     let o = i + (d.roll() - 0.5) * 0.9
     let (x, z) = (cos(i) * r, sin(i) * r)
-    scratches.add drop(x, z, x + cos(o) * 0.24, z + sin(o) * 0.24, 0.05,
+    add scratches, drop(x, z, x + cos(o) * 0.24, z + sin(o) * 0.24, 0.05,
       0.016)
   f.add(Groove, scratches)
   for v in TheArena.vents:
@@ -320,7 +320,7 @@ func addGround(f: var Floor) =
     for t in 0..2:
       let at = 2.45 + 0.5 * float64(t)
       let h = 0.3 - float64(t) * 0.04
-      arrows.add stroke(0.052 - float64(t) * 0.008,
+      add arrows, stroke(0.052 - float64(t) * 0.008,
         [at - 0.24, h, at, 0.0, at - 0.24, -h])
     f.put(Brass, arrows, x, z, turn)
 
@@ -328,7 +328,7 @@ func addRing(f: var Floor) =
   ## The face, the game's name and the stars around the middle.
   var face: seq[Part] = @[]
   for e in [1.0, -1.0]:
-    face.add all([drop(-0.94 * e, 0.5 * e, -0.24 * e, 0.2 * e, 0.085, 0.05),
+    add face, all([drop(-0.94 * e, 0.5 * e, -0.24 * e, 0.2 * e, 0.085, 0.05),
       drop(0.94 * e, 0.5 * e, 0.24 * e, 0.2 * e, 0.085, 0.05),
       dot(0.5 * e, 0, 0.135),
       ring(0, -1.3 * e, 0.52, 0.045, (if e > 0: 42.0 else: 222.0),
@@ -346,7 +346,7 @@ func addRing(f: var Floor) =
     for t in 0..7:
       let a = float64(t) * PI / 4
       let r = if t mod 2 == 1: 0.16 else: 0.3
-      star.add drop(11.46, 0, 11.46 + r * cos(a), r * sin(a), 0.05, 0.008)
+      add star, drop(11.46, 0, 11.46 + r * cos(a), r * sin(a), 0.05, 0.008)
     f.put(Brass, star, 0, 0, turn)
 
 func addSigns(f: var Floor) =
@@ -387,7 +387,7 @@ func addSigns(f: var Floor) =
   f.put(Slab, box(0, 0, 1.72, 1.24, 0.12), -MapX, -MapZ, 180)
   func small(points: openArray[float64]; side: float64 = 1): seq[float64] =
     result = @[]
-    for i in 0..<points.len: result.add points[i] * side * Small
+    for i in 0..<points.len: add result, points[i] * side * Small
   let map = all([stroke(0.022, small([-41.0, -30.0, 41.0, -30.0, 54.0, -17.0,
       54.0, 17.0, 41.0, 30.0, -41.0, 30.0, -54.0, 17.0, -54.0, -17.0, -41.0,
       -30.0])),
@@ -411,13 +411,13 @@ func addSigns(f: var Floor) =
       for t in 0..11:
         let a = float64(t) * PI / 6
         let r = if t mod 2 == 1: 0.74 else: 0.86
-        sun.add drop(0.48 * cos(a), 0.48 * sin(a), r * cos(a), r * sin(a),
+        add sun, drop(0.48 * cos(a), 0.48 * sin(a), r * cos(a), r * sin(a),
           0.085, 0.012)
       f.put(Clay, sun, 0, z)
     else:
       var flake: seq[Part] = @[]
       for t in 0..5:
-        flake.add placed(all([drop(0, 0, 0.84, 0, 0.045),
+        add flake, placed(all([drop(0, 0, 0.84, 0, 0.045),
           drop(0.42, 0, 0.66, 0.22, 0.036),
           drop(0.42, 0, 0.66, -0.22, 0.036)]), 0, 0, float64(t) * 60)
       f.put(Enamel, flake, 0, z)
@@ -430,7 +430,7 @@ func addSigns(f: var Floor) =
       f.put(Enamel, box(0, 0, 0.74, 0.21, 0.05), x, z, turn)
       var bars: seq[Part] = @[]
       for e in [-0.5, -0.25, 0.0, 0.25, 0.5]:
-        bars.add drop(e, -0.13, e, 0.13, 0.045)
+        add bars, drop(e, -0.13, e, 0.13, 0.045)
       f.put(Worn, bars, x, z, turn)
   let miles = ["V", "IIII", "III", "II", "I"]
   for i in 0..<miles.len:
@@ -480,7 +480,7 @@ func addGames(f: var Floor) =
   let e = [1.74, 1.16, 0.58]
   f.put(Slab, box(0, 0, 2.12, 2.12, 0.14), -40.2, 21.6)
   var board: seq[Part] = @[]
-  for r in e: board.add stroke(0.032, [-r, -r, r, -r, r, r, -r, r, -r, -r])
+  for r in e: add board, stroke(0.032, [-r, -r, r, -r, r, r, -r, r, -r, -r])
   f.put(Worn, board, -40.2, 21.6)
   f.put(Worn, all([stroke(0.032, [e[2], 0.0, e[0], 0.0]),
     stroke(0.032, [0.0, e[2], 0.0, e[0]]),
@@ -495,7 +495,7 @@ func addGames(f: var Floor) =
   # Not a door.
   f.put(Enamel, box(0, 0, 1.42, 1.18, 0.08), 40.2, -21.6, 180)
   var planks: seq[Part] = @[]
-  for x in [-0.7, 0.0, 0.7]: planks.add stroke(0.022, [x, -1.1, x, 1.1])
+  for x in [-0.7, 0.0, 0.7]: add planks, stroke(0.022, [x, -1.1, x, 1.1])
   f.put(Worn, planks, 40.2, -21.6, 180)
   f.put(Brass, outlined(0.1, box(0, 0, 1.52, 1.28, 0.1)), 40.2, -21.6, 180)
   f.put(Brass, all([drop(-1.42, -0.72, -0.4, -0.72, 0.09, 0.05),
@@ -514,8 +514,8 @@ func addGames(f: var Floor) =
   var (boxes, digits) = (newSeq[Part](0), newSeq[Part](0))
   for i in 0..6:
     let (x, y) = (hopX[i] * Step + 0.4, hopY[i] * Step)
-    boxes.add outlined(0.055, box(x, y, Step / 2, Step / 2, 0.03))
-    digits.add moved(lettered($(i + 1), 0.4, 0.03), x, y)
+    add boxes, outlined(0.055, box(x, y, Step / 2, Step / 2, 0.03))
+    add digits, moved(lettered($(i + 1), 0.4, 0.03), x, y)
   f.put(Dust, boxes, -9.7, 26.5)
   f.put(Dust, digits, -9.7, 26.5)
   f.put(Dust, ring(5 * Step, 0, 0.72, 0.028, -90, 90) &
@@ -533,10 +533,10 @@ func addGames(f: var Floor) =
       let x = float64(i mod 3 - 1) * 0.5
       let y = float64(1 - i div 3) * 0.5
       if games[g][i] == 'X':
-        game.add drop(x - 0.14, y - 0.14, x + 0.14, y + 0.14, 0.028)
-        game.add drop(x - 0.14, y + 0.14, x + 0.14, y - 0.14, 0.028)
-      elif games[g][i] == 'O': game.add ring(x, y, 0.15, 0.028)
-    if g == 1: game.add stroke(0.034, [-0.8, 0.52, 0.8, 0.5])
+        add game, drop(x - 0.14, y - 0.14, x + 0.14, y + 0.14, 0.028)
+        add game, drop(x - 0.14, y + 0.14, x + 0.14, y - 0.14, 0.028)
+      elif games[g][i] == 'O': add game, ring(x, y, 0.15, 0.028)
+    if g == 1: add game, stroke(0.034, [-0.8, 0.52, 0.8, 0.5])
     f.put(Dust, game, 5.4 + float64(g) * 1.95, -26.2 - float64(g mod 2) * 0.7,
       180 + turns[g], 0.96)
 
@@ -636,9 +636,9 @@ func addRunes(f: var Floor) =
       if ax == bx and ay == by:
         bx = -ax
         by = ay + 0.13
-      rune.add drop(ax, ay, bx, by, 0.022, 0.018)
+      add rune, drop(ax, ay, bx, by, 0.022, 0.018)
       inc t
-    if d.roll() < 0.3: rune.add ring(0, 0.3, 0.09, 0.018)
+    if d.roll() < 0.3: add rune, ring(0, 0.3, 0.09, 0.018)
     f.put(Worn, rune, x, z, if x < 0: 0.0 else: 180.0)
 
 # -----------------------------------------------------------------------------
@@ -688,7 +688,7 @@ func partsOf(f: Floor; finish: Finish): seq[Nearby] =
   result = @[]
   for d in f.drawings:
     if d.finish == finish:
-      for p in d.parts: result.add Nearby(part: p, bounds: bounds(p))
+      for p in d.parts: add result, Nearby(part: p, bounds: bounds(p))
 
 func nearest(parts: seq[Nearby]; x, z: float64): float64 =
   result = 9
@@ -717,7 +717,7 @@ proc plants(f: Floor): (seq[Spot], seq[Spot]) =
       if r < 0.12 or foot < -r or nearest(sand, x, z) < 0 or
           nearest(beds, x, z) < 0.3 - r: continue
       inCell[column * 1000 + row] = cushions.len
-      cushions.add Spot(at: place(x, z), r: r, kind: 0.955 +
+      add cushions, Spot(at: place(x, z), r: r, kind: 0.955 +
         0.035 * floor(u[2] * 3) + 0.03 * u[0] + (if u[1] > 0.55: 2.0 else: 0.0),
         order: u[3])
   var flowers: seq[Spot] = @[]
@@ -739,7 +739,7 @@ proc plants(f: Floor): (seq[Spot], seq[Spot]) =
       if depth < -0.12:
         let kind = if float64(hash(int(floor(x / 7)) + 3, int(floor(z / 7)) +
           3)) * StepSize > 0.5: 1.0 else: 0.0
-        flowers.add Spot(at: place(x, z), r: 0.13 + 0.06 * n[2], kind: kind,
+        add flowers, Spot(at: place(x, z), r: 0.13 + 0.06 * n[2], kind: kind,
           order: 0)
   sort(cushions, func (a, b: Spot): int =
     if a.order > b.order: -1 elif a.order < b.order: 1 else: 0)
@@ -795,7 +795,7 @@ proc planRows*(): seq[Vec4] =
   for i in 0..<Cells: counts[i] = [0, 0, 0]
   func enter(entries: var seq[Entry]; counts: var seq[array[3, int]];
       cell, list, item, size: int) =
-    entries.add Entry(cell: cell, list: list, item: item)
+    add entries, Entry(cell: cell, list: list, item: item)
     counts[cell][list] += size
 
   var last = newSeq[int](Cells)
@@ -811,8 +811,8 @@ proc planRows*(): seq[Vec4] =
       else: 0.13
     for p in d.parts:
       let first = parts.len
-      parts.add rowsOf(p, ord(d.finish), d.seed, true)
-      parts.add rowsOf(p, ord(d.finish), d.seed, false)
+      add parts, rowsOf(p, ord(d.finish), d.seed, true)
+      add parts, rowsOf(p, ord(d.finish), d.seed, false)
       for (cell, x, z) in squares(bounds(p), reach):
         if distance(p, x, z) >= HalfSquare + reach: continue
         let opens = last[cell] != t
@@ -832,7 +832,7 @@ proc planRows*(): seq[Vec4] =
   for sign in Sign:
     let drawn = signParts(sign)
     for r in 0..<drawn.len:
-      parts.add rowsOf(drawn[r], 0, ord(sign), r == 0)
+      add parts, rowsOf(drawn[r], 0, ord(sign), r == 0)
       enter(entries, counts, Squares + ord(sign), 0, parts.len - 1, 2)
 
   var starts = newSeq[array[3, int]](Cells)

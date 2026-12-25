@@ -55,9 +55,9 @@ func add*(b: var Bank; name: SoundName; made: Made) =
   let scale = 32767 / peak
   var samples: seq[int16] = @[]
   for i in 0 ..< made.left.len:
-    samples.add int16(made.left[i] * scale)
-    if stereo: samples.add int16(made.right[i] * scale)
-  b.add name, Take(frames: int32(made.left.len), channels: if stereo: 2 else: 1,
+    add samples, int16(made.left[i] * scale)
+    if stereo: add samples, int16(made.right[i] * scale)
+  add b, name, Take(frames: int32(made.left.len), channels: if stereo: 2 else: 1,
     rate: if made.half: 0.5 else: 1, gain: float32(made.gain) / scale), samples, made.fade
 
 func addPadded(b: var Bank; plain: Bank; take: Take; loops: bool) =
@@ -73,8 +73,8 @@ func addPadded(b: var Bank; plain: Bank; take: Take; loops: bool) =
       let x =
         if isIn or loops: plain.samples[int(take.first) + (i + frames) mod frames * channels + ch]
         else: 0'i16
-      b.samples.add int16(float32(x) * Headroom)
-  b.takes.add t
+      add b.samples, int16(float32(x) * Headroom)
+  add b.takes, t
 
 func longestFirst*(streams: var seq[Stream]) =
   for i in 1 ..< streams.len:
@@ -95,18 +95,18 @@ proc pack*(plain: Bank; scratch: Path): tuple[bank: Bank, streams: seq[Stream],
     var first = result.bank.samples.len
     for i in int(plain.first[name])..last:
       let take = plain.takes[i]
-      result.bank.addPadded plain, take, Specs[name].loop > 0
+      addPadded result.bank, plain, take, Specs[name].loop > 0
       # Takes of a sound share a stream, if they are of one kind.
       if i == last or plain.takes[i + 1].channels != take.channels or
           plain.takes[i + 1].rate != take.rate:
         let values = result.bank.samples.len - first
-        all.add encoded(result.bank.samples.toOpenArray(first, first + values - 1),
+        add all, encoded(result.bank.samples.toOpenArray(first, first + values - 1),
           int(take.channels), int(48000 * take.rate), scratch)
-        result.streams.add Stream(first: first, values: values, at: all.len - 1,
+        add result.streams, Stream(first: first, values: values, at: all.len - 1,
           size: all[all.len - 1].len, channels: take.channels)
         first += values
   result.streams.longestFirst
   for s in mitems(result.streams):
     let one = int(s.at)
     s.at = result.data.len
-    for x in all[one]: result.data.add x
+    for x in all[one]: add result.data, x

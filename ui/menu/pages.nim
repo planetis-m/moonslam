@@ -28,8 +28,8 @@ proc heading(ui: var Ui; text: string; wide: float32) =
 
 proc back(ui: var Ui; y: float32) =
   if ui.row(Back, "Back", Margin * ui.u, y, "Esc"):
-    ui.ask Close
-    ui.play UiBack
+    ask ui, Close
+    play ui, UiBack
 
 proc drawPause*(ui: var Ui) =
   let u = ui.u
@@ -37,10 +37,10 @@ proc drawPause*(ui: var Ui) =
   ui.heading("Paused", 108)
   if ui.mainButton(Resume, "Back to the match", "Esc",
       rect(x - 4 * u, 33 * u, 92 * u, 14.5 * u)):
-    ui.ask Close
-  if ui.row(How, "How it works", x, 58 * u): ui.open How
-  if ui.row(Settings, "Settings", x, 67.5 * u): ui.open Settings
-  if ui.row(Leave, "Leave", x, 77 * u): ui.ask Leave
+    ask ui, Close
+  if ui.row(How, "How it works", x, 58 * u): open ui, How
+  if ui.row(Settings, "Settings", x, 67.5 * u): open ui, Settings
+  if ui.row(Leave, "Leave", x, 77 * u): ask ui, Leave
 
 proc label(ui: var Ui; text: string; y: float32) =
   ui.canvas.text(text, Margin * ui.u, y, Normal * ui.u, Shade)
@@ -82,30 +82,30 @@ proc drawSettings*(p: var Pages; ui: var Ui; s: Scene) =
   ui.heading("Settings", 222)
   var y = 34 * u
   var next = s.settings
-  ui.label "Name", y
+  label ui, "Name", y
   ui.nameField(s.name, x, y, 64 * u)
   y += Step * u
-  ui.label "Sounds", y
+  label ui, "Sounds", y
   next.volume = ui.slider(Volume, next.volume, x, y, 60 * u)
   if next.volume != s.settings.volume and ui.now - p.heardAt > 0.12:
     p.heardAt = ui.now
-    ui.play UiClick
+    play ui, UiClick
   y += Step * u
-  ui.label "Music", y
+  label ui, "Music", y
   next.music = ui.slider(Music, next.music, x, y, 60 * u)
   y += Step * u
-  ui.label "Band", y
+  label ui, "Band", y
   next.band = Style(ui.choice(Band, ["Brass", "Ska", "Breaks"], ord(next.band), x, y))
   y += Step * u
-  ui.label "Picture", y
+  label ui, "Picture", y
   next.fineness = Fineness(ui.choice(Wid.Picture, ["Automatic", "Fast", "Good", "Best"],
     ord(next.fineness), x, y))
   y += Step * u
-  ui.label "Walk with", y
+  label ui, "Walk with", y
   next.scheme = Scheme(ui.choice(Wid.Walk, ["Keyboard", "Mouse"], ord(next.scheme), x, y))
   y += Step * u
   template onOff(id: Wid; name, no, yes: string; field: untyped) =
-    ui.label name, y
+    label ui, name, y
     field = ui.choice(id, [no, yes], (if field: 1 else: 0), x, y) == 1
     y += Step * u
   onOff Cast, "Abilities act", "On release", "On press", next.castOnPress
@@ -113,10 +113,10 @@ proc drawSettings*(p: var Pages; ui: var Ui; s: Scene) =
   onOff Warnings, "Danger arrows", "Off", "On", next.edgeWarnings
   onOff Calm, "Movement", "Full", "Less", next.isCalm
   if not isSame(next, s.settings):
-    ui.answer.asks.add Ask(kind: Change, settings: next)
+    add ui.answer.asks, Ask(kind: Change, settings: next)
   ui.keys(s, 136 * u)
-  if ui.row(Credits, "Credits", Margin * u, y + 5 * u): ui.open Credits
-  ui.back y + 14.5 * u
+  if ui.row(Credits, "Credits", Margin * u, y + 5 * u): open ui, Credits
+  back ui, y + 14.5 * u
 
 # Credits
 
@@ -166,4 +166,4 @@ proc drawCredits*(p: var Pages; ui: var Ui) =
     let share = high / (y - start)
     let bar = rect(196 * u, top + p.scroll / (y - start) * high, 0.9 * u, high * share)
     ui.canvas.fill(bar, Shade.fade(0.6))
-  ui.back ui.canvas.height - 11 * u
+  back ui, ui.canvas.height - 11 * u

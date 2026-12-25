@@ -57,8 +57,8 @@ func meets(fx: Effects; flying: Flying; p, dir: Point; far: float32): RayHit =
 
 func wayOf(fx: Effects; flying: Flying): List[6, Point] =
   result = List[6, Point]()
-  result.add flying.p
-  if flying.isUnder: result.add offset(flying.p, flying.dir, flying.range)
+  add result, flying.p
+  if flying.isUnder: add result, offset(flying.p, flying.dir, flying.range)
   else:
     var p = flying.p
     var dir = flying.dir
@@ -67,7 +67,7 @@ func wayOf(fx: Effects; flying: Flying): List[6, Point] =
     while bounces >= 0 and left > 0.001:
       let hit = fx.meets(flying, p, dir, left)
       p = offset(p, dir, hit.d)
-      result.add p
+      add result, p
       if not hit.hit: return
       left -= hit.d
       dir = reflected(dir, hit.normal)
@@ -101,7 +101,7 @@ proc ask(fx: var Effects; way: Way) =
   ## Shows a warning in this frame.
   let i = fx.find(way.key)
   if i < 0:
-    fx.threats.ways.add way
+    add fx.threats.ways, way
     if fx.threats.ways.len > 0 and fx.find(way.key) >= 0:
       fx.threats.ways.items[fx.find(way.key)].isOn = true
   else:
@@ -119,8 +119,8 @@ proc warnOf(fx: var Effects; flying: Flying; key, dangerKey: int32) =
   if fx.danger(dangerKey, met.eta) <= 0.5: return
   var shown = Way(key: key, p: way.items[met.leg - 1], dir: met.dir, along: met.along,
     wide: flying.r + 0.1, soon: 1 - met.eta / Drawn, most: 5)
-  for i in 0..<met.leg: shown.corners.add way.items[i]
-  fx.ask shown
+  for i in 0..<met.leg: add shown.corners, way.items[i]
+  ask fx, shown
 
 # What threatens
 
@@ -146,10 +146,10 @@ proc seeShot(fx: var Effects; shot: ShotSeen) =
       if fx.danger(keyOf(2, shot.handle), far / shot.speed) > 0.5:
         var way = Way(key: key, p: shot.p, dir: shot.dir, along: far, wide: shot.r + 0.1,
           soon: 1 - far / shot.speed / Drawn, most: 5)
-        way.corners.add shot.p
-        fx.ask way
+        add way.corners, shot.p
+        ask fx, way
       return
-  fx.warnOf flying, key, key
+  warnOf fx, flying, key, key
 
 proc seeAim(fx: var Effects; u: MaybeUnit) =
   ## Before a foe lets go.
@@ -162,7 +162,7 @@ proc seeAim(fx: var Effects; u: MaybeUnit) =
     let def = Heroes[hero.hero].abilities[Q]
     let speed = if def.speed > 0: def.speed else: BankSpeed
     let key = keyOf(AimKey, Handle(index: int16(u)))
-    fx.warnOf Flying(p: hero.p, dir: direction(hero.p, aimed.to, hero.face), r: def.width / 2,
+    warnOf fx, Flying(p: hero.p, dir: direction(hero.p, aimed.to, hero.face), r: def.width / 2,
       speed: speed, range: Soon * speed + 2, bounces: BankBounces, team: hero.team,
       isUnder: def.under, wait: max(0'f32, wait)), key, key
 
@@ -172,7 +172,7 @@ proc seeWave(fx: var Effects; wave: WaveSeen) =
   let eta = fx.timeUntil(wave)
   if eta <= WaveSoon and fx.danger(keyOf(0, wave.handle), eta) > 0.5:
     # Half the hop goes by before the middle of the wave is there.
-    fx.ask Way(key: keyOf(0, wave.handle), isWave: true, p: fx.ears,
+    ask fx, Way(key: keyOf(0, wave.handle), isWave: true, p: fx.ears,
       along: eta - (wave.thick + HeroRadius) / 2 / wave.speed - float32(HopFor) * TickTime / 2)
 
 proc seeMoon(fx: var Effects) =
@@ -191,8 +191,8 @@ proc seeMoon(fx: var Effects) =
     let start = offset(moon.p, dir, MoonRadius * 0.8)
     var way = Way(key: keyOf(MoonKey, Handle()), p: start, dir: dir, wide: MoonRadius,
       along: max(0'f32, near.along - MoonRadius * 0.8), soon: 1 - eta / 1.1, most: 12)
-    way.corners.add start
-    fx.ask way
+    add way.corners, start
+    ask fx, way
 
 # Drawings
 
@@ -204,16 +204,16 @@ proc drawWay(fx: var Effects; way: Way; k: float32) =
   let strip = Area(shape: Strip, p: offset(way.p, way.dir, way.along - long),
     dir: way.dir, r: long + 1.7, w: way.wide * (0.6 + 0.4 * k))
   var line = way.corners
-  line.add strip.p
-  fx.path line.items.toOpenArray(0, line.len - 1), Route(ink: ink.light, width: 0.055 * k,
+  add line, strip.p
+  path fx, line.items.toOpenArray(0, line.len - 1), Route(ink: ink.light, width: 0.055 * k,
     dash: 1.1, on: 0.55, run: 1.1 * fraction(fx.now * 16 / 1.1), dark: 0.7, k: 0.85,
     rank: Danger)
-  fx.fill strip, Hatch(ink: ink.light, wash: ink.shade, angle: 0, rank: Fill,
+  fill fx, strip, Hatch(ink: ink.light, wash: ink.shade, angle: 0, rank: Fill,
     tint: (if isGreat: 0.08 + 0.12 * way.soon else: 0.12 + 0.2 * way.soon) * k,
     lines: if isGreat: 0.4 * k else: 0'f32, coast: if isGreat: 0.9'f32 else: 0'f32,
     inner: (if isGreat: 0.2 + 0.25 * way.soon else: 0.25 + 0.4 * way.soon) * k,
     front: clamp((long - way.wide) * way.soon / strip.r, 0.001, 0.999))
-  fx.edge strip, Line(ink: ink.light, width: (0.06 + 0.06 * way.soon) * k,
+  edge fx, strip, Line(ink: ink.light, width: (0.06 + 0.06 * way.soon) * k,
     least: 3 + 1.2 * way.soon, rank: Danger)
 
 proc drawJump(fx: var Effects; way: Way; k: float32) =
@@ -223,15 +223,15 @@ proc drawJump(fx: var Effects; way: Way; k: float32) =
   let r = Body + left * 5.2
   let near = max(0'f32, 1 - left / 1.1)
   let red = fx.inkFor(Foe).light
-  fx.edge circle(way.p, r + 0.06), Line(ink: if isNow: White else: red, least: 3.4 * k,
+  edge fx, circle(way.p, r + 0.06), Line(ink: if isNow: White else: red, least: 3.4 * k,
     width: (0.07 + 0.09 * near) * k, rank: Aim)
   if not isNow:
-    fx.chevrons circle(way.p, r - 0.1), Chevrons(ink: red, every: 2, size: 0.4 * k, reach: 0.9,
+    chevrons fx, circle(way.p, r - 0.1), Chevrons(ink: red, every: 2, size: 0.4 * k, reach: 0.9,
       at: fraction(fx.now * 2.2), rank: Danger)
   let c = unit(1 - (way.along - 0.05) / 0.35) * k
   if c > 0:
     for side in [-1.35'f32, 1.35]:
-      fx.sign Sign(kind: Chevron, ink: White, shade: Foe, size: 0.42 * c, least: 9 * c,
+      sign fx, Sign(kind: Chevron, ink: White, shade: Foe, size: 0.42 * c, least: 9 * c,
         at: way.p.at(0.9 + 1.1 * c + 0.12 * sin(fx.now * 22)), dx: side, pull: 1.5)
 
 proc threatsHear*(fx: var Effects; e: Event) =
@@ -253,11 +253,11 @@ proc drawThreats*(fx: var Effects) =
   if fx.listens:
     for i in 0..<fx.seen.shots.len:
       let shot = fx.seen.shots.items[i]
-      fx.seeShot shot
-    for u in 0..<MaxHeroes: fx.seeAim u
+      seeShot fx, shot
+    for u in 0..<MaxHeroes: seeAim fx, u
     for i in 0..<fx.seen.waves.len:
       let wave = fx.seen.waves.items[i]
-      fx.seeWave wave
+      seeWave fx, wave
     fx.seeMoon
   for i in countdown(fx.threats.ways.len - 1, 0):
     let isOn = fx.threats.ways.items[i].isOn
@@ -265,6 +265,6 @@ proc drawThreats*(fx: var Effects) =
     fx.threats.ways.items[i].k = k
     fx.threats.ways.items[i].isOn = false
     let way = fx.threats.ways.items[i]
-    if k == 0: fx.threats.ways.remove i
-    elif way.isWave: fx.drawJump way, smooth(k)
-    else: fx.drawWay way, smooth(k)
+    if k == 0: remove fx.threats.ways, i
+    elif way.isWave: drawJump fx, way, smooth(k)
+    else: drawWay fx, way, smooth(k)

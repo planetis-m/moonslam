@@ -192,11 +192,11 @@ func close(s: var Search; bar: Solid; start: Cell; reach: float32) =
 func closeBarred(s: var Search; w: World; start, goal: Cell; team: int8) =
   ## Cells at the moon and at the enemy's walls.
   let ball = w.units[MoonPlace].p
-  if w.moonBlocks: s.close Solid(a: ball, b: ball), start, MoonRadius + 1.1
+  if w.moonBlocks: close s, Solid(a: ball, b: ball), start, MoonRadius + 1.1
   for i in 0..<w.walls.top:
     if w.stands(i) and w.walls.items[i].stops(team):
       let wall = w.walls.items[i]
-      s.close Solid(a: wall.a, b: wall.b), start, wall.half + Beside
+      close s, Solid(a: wall.a, b: wall.b), start, wall.half + Beside
   s.isClosed[goal] = false
 
 func widen(s: var Search; cell, goal: Cell) =
@@ -220,7 +220,7 @@ func widen(s: var Search; cell, goal: Cell) =
             if s.sums[next] == 0 or sum < s.sums[next]:
               s.sums[next] = sum
               s.before[next] = SmallCell(cell)
-              s.heap.add Open(cost: sum + guess(next, goal), cell: SmallCell(next))
+              add s.heap, Open(cost: sum + guess(next, goal), cell: SmallCell(next))
 
 func findWay(w: World; a, b: Point; team: int8): Way =
   ## The first points to walk through from `a` to `b`; none when there is no way.
@@ -229,24 +229,24 @@ func findWay(w: World; a, b: Point; team: int8): Way =
   let goal = openCell(b)
   if start < 0 or goal < 0: return
   if start == goal:
-    result.add b
+    add result, b
     return
   var s = Search()
   # From the goal, so that the way can be read off forward.
-  s.closeBarred w, start, goal, team
-  s.heap.add Open(cost: guess(goal, start), cell: SmallCell(goal))
+  closeBarred s, w, start, goal, team
+  add s.heap, Open(cost: guess(goal, start), cell: SmallCell(goal))
   s.sums[goal] = 0.0001
   while s.heap.len > 0 and not s.isClosed[start]:
     let cell = s.heap.takeFirst
     if not s.isClosed[cell]:
       s.isClosed[cell] = true
-      if cell != start: s.widen cell, start
+      if cell != start: widen s, cell, start
   if s.isClosed[start]:
     var cell = Cell(s.before[start])
     while cell != goal and result.len < WayKept:
-      result.add cellPoint(cell)
+      add result, cellPoint(cell)
       cell = Cell(s.before[cell])
-    if result.len < WayKept: result.add b
+    if result.len < WayKept: add result, b
 
 func isStraight(w: World; p, q: Point; team: int8; slack, r: float32): bool =
   let far = distance(p, q)
@@ -264,7 +264,7 @@ func shortCut(way: var Way; w: World; p: Point; team: int8) =
   if skip > 0:
     let all = way
     way.len = 0
-    for i in skip..<all.len: way.add all.items[i]
+    for i in skip..<all.len: add way, all.items[i]
 
 func forget*(feet: var Feet) = feet.way.len = 0
 
@@ -283,6 +283,6 @@ func toward*(feet: var Feet; w: World; p, goal: Point; team: int8; near: float32
         feet.goal = goal
         feet.madeAt = w.tick
       if feet.way.len > 0:
-        feet.way.shortCut w, p, team
+        shortCut feet.way, w, p, team
         result = direction(p, feet.way.items[0], result)
       elif w.meetsWall(p, offset(p, result, 0.5), team, Beside): result = Point()

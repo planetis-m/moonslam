@@ -89,7 +89,7 @@ proc neighbours(m: Mesh; spot: int): seq[int] =
   for f in m.around[spot]:
     for s in m.faces[f]:
       if s != spot and s notin result:
-        result.add s
+        add result, s
 
 proc error(m: Mesh; gone, kept: int): float64 =
   let p = m.place[kept]
@@ -122,9 +122,9 @@ proc openMesh(shape: Shape; triangles: seq[uint32]; apart: bool): Mesh =
         spot = known
     if spot < 0:
       spot = result.vertices.len
-      result.vertices.add @[]
-      spots.mgetOrPut(key, @[]).add spot
-    result.vertices[spot].add i
+      add result.vertices, @[]
+      add spots.mgetOrPut(key, @[]), spot
+    add result.vertices[spot], i
     result.spotOf[i] = spot
   for own in result.vertices:
     var n: Dir = [0.0, 0.0, 0.0]
@@ -133,12 +133,12 @@ proc openMesh(shape: Shape; triangles: seq[uint32]; apart: bool): Mesh =
     let size = sqrt(dotOf(n, n))
     if size > 0:
       for k in 0..<3: n[k] = n[k] / size
-    result.normal.add n
-    result.place.add dirOf(shape.vertices[own[0]].position)
-    result.quadric.add default(Quadric)
-    result.weight.add 0
-    result.version.add 0
-    result.around.add @[]
+    add result.normal, n
+    add result.place, dirOf(shape.vertices[own[0]].position)
+    add result.quadric, default(Quadric)
+    add result.weight, 0
+    add result.version, 0
+    add result.around, @[]
   var borders = initTable[(int, int), int]()
   for t in 0 ..< triangles.len div 3:
     let c: Triple = [int(triangles[t * 3]), int(triangles[t * 3 + 1]),
@@ -147,11 +147,11 @@ proc openMesh(shape: Shape; triangles: seq[uint32]; apart: bool): Mesh =
       result.spotOf[c[2]]]
     if f[0] != f[1] and f[1] != f[2] and f[0] != f[2]:
       let face = result.faces.len
-      result.faces.add f
-      result.corners.add c
-      result.alive.add true
+      add result.faces, f
+      add result.corners, c
+      add result.alive, true
       inc result.left
-      for s in f: result.around[s].add face
+      for s in f: add result.around[s], face
       let (n, area) = plane(result.place[f[0]], result.place[f[1]],
         result.place[f[2]])
       if area > 0:
@@ -259,7 +259,7 @@ proc reduce*(shape: Shape; triangles: seq[uint32]; limits: Limits;
     let e = minus(m.place[gone], m.place[kept])
     let part = m.shape.vertices[m.vertices[gone][0]].part[1]
     let dear = if isHull and part in recipe.round: 9.0 else: 1.0
-    queue.push Collapse(cost: (error(m, gone, kept) + dotOf(e, e) * 2e-4) *
+    push queue, Collapse(cost: (error(m, gone, kept) + dotOf(e, e) * 2e-4) *
       dear, gone: gone, kept: kept, version: m.version[gone] + m.version[kept])
   for spot in 0..<m.around.len:
     for other in m.neighbours(spot):
@@ -318,12 +318,12 @@ proc reduce*(shape: Shape; triangles: seq[uint32]; limits: Limits;
           for s in m.faces[f]:
             if s != gone:
               let at = m.around[s].find(f)
-              if at >= 0: m.around[s].delete at
+              if at >= 0: delete m.around[s], at
         else:
           m.faces[f][i] = kept
           if limits.ink:
             m.corners[f][i] = heir.getOrDefault(m.corners[f][i], 0)
-          m.around[kept].add f
+          add m.around[kept], f
       m.around[gone] = @[]
       for i in 0..<10: m.quadric[kept][i] += m.quadric[gone][i]
       m.weight[kept] += m.weight[gone]
@@ -337,7 +337,7 @@ proc reduce*(shape: Shape; triangles: seq[uint32]; limits: Limits;
   for f in 0..<m.faces.len:
     if m.alive[f]:
       if limits.ink:
-        for v in m.corners[f]: result.add uint32(v)
+        for v in m.corners[f]: add result, uint32(v)
       else:
         # Of a spot's vertices, the one that looks the way the face does.
         let t = m.faces[f]
@@ -348,7 +348,7 @@ proc reduce*(shape: Shape; triangles: seq[uint32]; limits: Limits;
             let q = shape.vertices[v].normal
             let d = dotOf(n, [float64(q[0]), float64(q[1]), float64(q[2])])
             if d > best: (best, vertex) = (d, v)
-          result.add uint32(vertex)
+          add result, uint32(vertex)
 
 func recipeOf(name: string): Recipe =
   ## What some shapes ask for; the others need nothing.

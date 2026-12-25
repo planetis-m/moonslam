@@ -35,13 +35,13 @@ proc rings(rows: openArray[Vec3]; normals: openArray[Vec3]): Shape =
   var triangles: seq[uint32] = @[]
   for k in 0..<rows.len:
     for i in 0..Around:
-      places.add vec3(float32(i), rows[k].y, rows[k].z)
-      ways.add normals[k]
+      add places, vec3(float32(i), rows[k].y, rows[k].z)
+      add ways, normals[k]
   for k in 0..<rows.len div 2:
     for i in 0..<Around:
       let a = uint32(k * 2 * (Around + 1) + i)
       let b = a + uint32(Around + 1)
-      for n in [a, b, b + 1, a, b + 1, a + 1]: triangles.add n
+      for n in [a, b, b + 1, a, b + 1, a + 1]: add triangles, n
   result = plainShape(places, ways, triangles)
 
 proc openFloorPieces*(r: var Renderer): FloorPieces {.raises.} =
@@ -124,5 +124,5 @@ proc draw*(r: var Renderer; pieces: FloorPieces; turns: openArray[FloorTurn];
         let (a, b) = (offset(t.p, ways[i], inner), offset(t.p, ways[i + 1], inner))
         let (c, d) = (offset(t.p, ways[i], reaches[i]),
           offset(t.p, ways[i + 1], reaches[i + 1]))
-        r.openFloor a, c, d
-        r.openFloor a, d, b
+        openFloor r, a, c, d
+        openFloor r, a, d, b

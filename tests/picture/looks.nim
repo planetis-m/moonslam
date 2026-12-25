@@ -11,7 +11,7 @@ proc ends(f: Fight; what: string) =
   ## Looks on until nothing is alive any more.
   var frames = 0
   while f.fx.lasting > 0:
-    f.goQuietly 1
+    goQuietly f, 1
     inc frames
     check frames < 720, "doesn't end: " & what
 
@@ -20,7 +20,7 @@ proc startQuiet(): Fight =
   result = newFight([Halley, Moss, Mira, Newt])
   result.w.moon = Moon(phase: Up, until: Never)
   result.w.units[MoonPlace].alive = false
-  result.go 30
+  go result, 30
   check result.fx.lasting == 0, "it begins with nothing"
   result.w.events.len = 0
 
@@ -31,21 +31,21 @@ proc testEach() =
     for (by, to) in [(Player, Rival), (Rival, Player), (Nobody, Nobody)]:
       for dir in [point(1, 0), Point()]:
         f.w.events.len = 0
-        f.w.show fx, point(-3, 0), by = by, to = to, dir = dir, r = 4, amount = 1
+        show f.w, fx, point(-3, 0), by = by, to = to, dir = dir, r = 4, amount = 1
         f.look
         if by == Player and fx != MiraTurn: check f.fx.lasting > 0, "shows nothing: " & $fx
-        f.ends $fx
+        ends f, $fx
 
 proc testHits() =
   ## A blow, a block, a heal, a fall and dawn each show and end.
   let f = startQuiet()
   for kind in [UnitHit, HitBlocked, Healed, HeroKilled, DawnBroke]:
     f.w.events.len = 0
-    f.w.tell Event(kind: kind, unit: Player, other: Rival, at: f.w.units[Rival].p,
+    tell f.w, Event(kind: kind, unit: Player, other: Rival, at: f.w.units[Rival].p,
       dir: point(1, 0), amount: 200, hurt: Ability)
     f.look
     check f.fx.lasting > 0, "shows nothing: " & $kind
-    f.ends $kind
+    ends f, $kind
 
 proc shot(p, dir: Point; team: int8): Shot =
   Shot(kind: HalleyComet, origin: Origin(unit: if team == 0: Player + 1 else: Rival,
@@ -54,12 +54,12 @@ proc shot(p, dir: Point; team: int8): Shot =
 proc warned(first, second: Shot): int =
   ## How many ways are drawn at the most.
   var f = newFight([Halley, Moss, Mira, Newt])
-  f.w.put Player, point(-10, 0)
-  f.w.shoot first
-  f.w.shoot second
+  put f.w, Player, point(-10, 0)
+  shoot f.w, first
+  shoot f.w, second
   result = 0
   for i in 0..<60:
-    f.go 1
+    go f, 1
     result = max(result, f.fx.threats.ways.len)
 
 proc testThreats() =
@@ -71,20 +71,20 @@ proc testThreats() =
   check warned(atMe, past) <= 2, "the other one hits at most after a bounce"
   var f = newFight([Thump, Moss, Thump, Newt])
   for i in 0..3:
-    f.w.shoot shot(point(2 + float32(i) * 0.5, 0), point(-1, 0), 1)
-  f.w.put Player, point(-10, 0)
+    shoot f.w, shot(point(2 + float32(i) * 0.5, 0), point(-1, 0), 1)
+  put f.w, Player, point(-10, 0)
   var most = 0
   for i in 0..<30:
-    f.go 1
+    go f, 1
     most = max(most, f.fx.threats.ways.len)
   check most in 1..3, "of four only the two nearest are loud, a third fades"
   # The ring before a wave that nobody can walk around.
   f = newFight([Thump, Moss, Thump, Newt])
-  f.w.wave Wave(kind: ThumpTour, origin: Origin(unit: Rival, slot: R), team: 1,
+  wave f.w, Wave(kind: ThumpTour, origin: Origin(unit: Rival, slot: R), team: 1,
     p: point(14, 0), speed: 24, reach: 60, damage: 1)
   var hadRing = false
   for i in 0..<120:
-    f.go 1
+    go f, 1
     for j in 0..<f.fx.threats.ways.len:
       if f.fx.threats.ways.items[j].isWave: hadRing = true
   check hadRing, "the ring closes in"
@@ -92,7 +92,7 @@ proc testThreats() =
 
 proc testFollow() =
   var f = newFight([Halley, Moss, Mira, Newt])
-  f.go 120
+  go f, 120
   check f.fx.night > 0.95, "it is night while the moon plays"
   check within(f.fx.focus, f.w.units[Player].p, 12), "it follows the player"
   f.w.moon.phase = Slam
@@ -113,17 +113,17 @@ proc testTrip(me: MaybeUnit) =
   ## Through a tunnel to the other side: the picture goes along with the player,
   ## or with whom a spectator follows, without a jump, higher on the way.
   var f = newFight([Digby, Moss, Digby, Newt])
-  f.w.put Player, point(-32, 6)
-  f.w.put Rival, point(-30, 0)
+  put f.w, Player, point(-32, 6)
+  put f.w, Rival, point(-30, 0)
   f.me = me
   f.follow = newFollow(0, 16'f32 / 9, isSpectator = me == Nobody)
   f.follow.watched = Player
   for i in 0..<120:
     f.w.step
-    f.look 2
+    look f, 2
   let low = f.fx.eye.at.y
-  f.w.tunnel Player, 60, IntoHole
-  f.w.tunnel Rival, 60, IntoHole
+  tunnel f.w, Player, 60, IntoHole
+  tunnel f.w, Rival, 60, IntoHole
   var highest = low
   var farthest: float32 = 0
   var fastest: float32 = 0
@@ -141,7 +141,7 @@ proc testTrip(me: MaybeUnit) =
   check farthest < 14, "the picture stays with them"
   check fastest < 4, "without a jump"
   check highest > low + 8, "from higher up"
-  f.go 60
+  go f, 60
   check f.fx.seen.units[Player].trip < 0
   check abs(f.fx.eye.at.y - low) < 1, "and comes down again"
 
@@ -156,11 +156,11 @@ proc testFinale() =
     f.w.windows[1 - team] = 0
     var most = 0
     for tick in 0..<600:
-      f.goQuietly 1
+      goQuietly f, 1
       most = max(most, f.fx.lasting)
     if team == 0: check most > 100, "the winners celebrate"
     else: check most == 0, "the losers don't"
-    f.goQuietly 2400
+    goQuietly f, 2400
     check f.fx.lasting == 0, "it ends"
 
 proc testDanger() =
@@ -174,22 +174,22 @@ proc testDanger() =
 
 proc testBetween() =
   var w = newFight([Thump, Thump, Thump, Thump]).w
-  w.wave Wave(kind: ThumpBass, origin: Origin(unit: Player), p: w.units[Player].p, speed: 18, reach: 16)
+  wave w, Wave(kind: ThumpBass, origin: Origin(unit: Player), p: w.units[Player].p, speed: 18, reach: 16)
   w.step
   var v = Views()
-  v.take w, Player, 0
+  take v, w, Player, 0
   w.units[Player].prev = point(-4, 0)
   w.step
   w.units[Player].prev = point(-4, 0)
   w.units[Player].p = point(-3, 0)
-  v.take w, Player, 0
+  take v, w, Player, 0
   var fx = Effects()
-  v.between 0.5, fx.seen
+  between v, 0.5, fx.seen
   check abs(fx.seen.units[Player].p.x + 3.5) < 0.001, "half the way"
   check abs(fx.seen.waves.items[0].front - 0.15) < 0.001, "the wave too"
   w.units[Player].p = point(9, 0)
-  v.take w, Player, 0
-  v.between 0.5, fx.seen
+  take v, w, Player, 0
+  between v, 0.5, fx.seen
   check fx.seen.units[Player].p.x == 9, "a jump isn't drawn between"
 
 proc testLooks*() =

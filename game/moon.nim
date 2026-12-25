@@ -149,7 +149,7 @@ func rollOn(w: World; ahead: var Forecast; start: Ball; most: int32) =
   const mark = float32(ForecastStep) * TickTime
   var t = ahead.waitFor
   while t < most:
-    ahead.way.add ball.p
+    add ahead.way, ball.p
     if goal == NoTeam and t >= patience and abs(ball.p.x) > 0.3: goal = sideOf(ball.p.x)
     let awake = w.tick + t - awakeAt
     let speed = ball.v.length
@@ -182,13 +182,13 @@ func foresee(w: World; ahead: var Forecast) =
     let flight = w.units[MoonPlace].motion
     ahead.waitFor = max(flight.until - w.tick, 0)
     ball = Ball(p: flight.goal, v: direction(flight.start, flight.goal) * w.moon.onward)
-  w.rollOn ahead, ball, ForecastFor
+  rollOn w, ahead, ball, ForecastFor
 
 func scores*(w: World; p, v: Point; time: int32): int8 =
   ## The team whose core it would reach within `time` ticks if it rolled on
   ## from `p` at speed `v` now, or `NoTeam`. As slow as a new forecast.
   var ahead = Forecast()
-  w.rollOn ahead, Ball(p: p, v: v), min(time, ForecastFor)
+  rollOn w, ahead, Ball(p: p, v: v), min(time, ForecastFor)
   result = if ahead.hitsAt - w.tick <= time: ahead.side else: NoTeam
 
 proc lookAhead*(w: var World) =
@@ -199,7 +199,7 @@ proc lookAhead*(w: var World) =
   elif not w.stillHolds:
     # A copy, since `foresee` reads the world while it writes.
     var ahead = w.moon.ahead
-    w.foresee ahead
+    foresee w, ahead
     w.moon.ahead = ahead
 
 proc lookAnew(w: var World) =
@@ -259,7 +259,7 @@ proc credit(w: var World; by: MaybeUnit; dx: float32) =
 
 proc creditSpeed(w: var World; h: HeroId; before: Point) =
   ## Books how much further the change of speed will carry it.
-  w.credit h, (w.units[MoonPlace].v.x - before.x) * MoonGlide
+  credit w, h, (w.units[MoonPlace].v.x - before.x) * MoonGlide
 
 proc touch(w: var World; h: HeroId; isStruck = true) =
   ## The moon now belongs to this hero's team.
@@ -282,7 +282,7 @@ proc checkSave(w: var World; h: HeroId; before, after: Point) =
     let home = direction(p, core)
     if before.dot(home) > 1 and after.dot(home) < 0.5:
       w.moon.savedAt = w.tick
-      w.events.add Event(kind: GoalSaved, unit: h, at: p)
+      add w.events, Event(kind: GoalSaved, unit: h, at: p)
 
 func isKnocked*(w: World; team: int8): bool =
   ## Whether the enemies of `team` have hit it a moment ago.
@@ -328,20 +328,20 @@ proc strikeMoon(w: var World; by: HeroId; dir: Point; power: float32; isTap: boo
   let team = w.units[by].team
   if isTap: w.moon.last[team] = by
   else:
-    w.touch by
+    touch w, by
     w.moon.looseUntil = w.tick + MoonLooseFor
   let after = w.kicked(team, dir, power)
   w.units[MoonPlace].v = after
-  w.events.add Event(kind: MoonHit, unit: by, amount: power,
+  add w.events, Event(kind: MoonHit, unit: by, amount: power,
     at: w.units[MoonPlace].p, dir: after - before)
-  w.creditSpeed by, before
+  creditSpeed w, by, before
   w.lookAnew
-  if not isTap: w.checkSave by, before, after
+  if not isTap: checkSave w, by, before, after
 
 proc kickMoon*(w: var World; by: HeroId; dir: Point; power = KickAbility): bool {.discardable.} =
   ## From anywhere.
   result = w.isLooseMoon and not w.over
-  if result: w.strikeMoon by, normalized(dir, w.units[by].face), power, false
+  if result: strikeMoon w, by, normalized(dir, w.units[by].face), power, false
 
 func sendDir*(w: World; team: int8; start, ahead: Point; isShot: bool): Point =
   ## Which way a blow of `team` from `start` sends it: away from there, a shot's
@@ -382,7 +382,7 @@ proc hitMoon*(w: var World; hit: Hit) =
       if w.shots.has(hit.shot):
         power *= 1 + bankBonus(w.shots.items[hit.shot.index])
   if power > 0:
-    w.strikeMoon by, w.gloveDir(by, w.hitDir(hit)), power, isTap
+    strikeMoon w, by, w.gloveDir(by, w.hitDir(hit)), power, isTap
 
 proc throwMoon*(w: var World; by: HeroId; dir: Point; far: float32; time: int32;
     peak: float32 = 7; onward: float32 = 5): bool {.discardable.} =
@@ -393,12 +393,12 @@ proc throwMoon*(w: var World; by: HeroId; dir: Point; far: float32; time: int32;
     let way = normalized(dir)
     let goal = w.freeSpot(offset(start, way, far), MoonRadius, NoTeam,
       {TheMoon, LowCover, Hedges})
-    w.touch by
-    w.checkSave by, w.units[MoonPlace].v, way * (far / (float32(time) * TickTime))
+    touch w, by
+    checkSave w, by, w.units[MoonPlace].v, way * (far / (float32(time) * TickTime))
     w.moon.onward = onward
     w.takeOff(MoonPlace, Motion(kind: Leap, passes: true, goal: goal, peak: peak,
       until: w.tick + time))
-    w.credit by, goal.x + direction(start, goal, way).x * onward * MoonGlide - w.moon.rollsTo
+    credit w, by, goal.x + direction(start, goal, way).x * onward * MoonGlide - w.moon.rollsTo
     w.lookAnew
 
 func flipSpot(w: World; by: HeroId): Point =
@@ -425,7 +425,7 @@ proc flipMoon*(w: var World; by: HeroId): bool {.discardable.} =
   ## Drops it through the floor to the mirrored spot. Walls there break.
   result = w.isLooseMoon and not w.over
   if result:
-    w.touch by
+    touch w, by
     w.moon.napUntil = w.tick + MoonNapFor
     let start = w.units[MoonPlace].p
     let spot = w.flipSpot(by)
@@ -434,9 +434,9 @@ proc flipMoon*(w: var World; by: HeroId): bool {.discardable.} =
         w.walls.place[i] = Done
     w.units[MoonPlace].p = spot
     w.units[MoonPlace].v = Point()
-    w.credit by, spot.x - w.moon.rollsTo
+    credit w, by, spot.x - w.moon.rollsTo
     w.lookAnew
-    w.events.add Event(kind: MoonFlipped, unit: by, at: start, dir: spot - start)
+    add w.events, Event(kind: MoonFlipped, unit: by, at: start, dir: spot - start)
 
 # Khep rolls it by walking into it
 
@@ -478,16 +478,16 @@ proc rollBy(w: var World) =
       if first == Nobody: first = h
       elif w.units[h].team != w.units[first].team: isShared = true
       sum += push
-      pushers.incl h
+      incl pushers, h
   let whole = sum.length
   if not first.isHero or whole < 0.1: return
   let p = w.units[MoonPlace].p
   let before = w.units[MoonPlace].v
   for h in 0..<MaxHeroes:
-    if h in pushers: w.grip h
+    if h in pushers: grip w, h
   if not isShared and
       (w.moon.owner != w.units[first].team or w.tick - w.moon.touchedAt > ticks(1)):
-    w.touch first, false
+    touch w, first, false
   var go = sum * (min(whole, MoonWalk) / whole)
   # Not into a wall, but along it.
   var wall = firstHit(p, normalized(go), 0.5, MoonRadius)
@@ -505,10 +505,10 @@ proc rollBy(w: var World) =
   var by: HeroId = first
   for h in countdown(MaxHeroes - 1, 0):
     if h in pushers and w.units[h].team == side: by = h
-  w.creditSpeed by, before
+  creditSpeed w, by, before
   w.keepLooking
   for h in 0..<MaxHeroes:
-    if h in pushers: w.checkSave h, w.moon.grips[h].was, w.units[MoonPlace].v
+    if h in pushers: checkSave w, h, w.moon.grips[h].was, w.units[MoonPlace].v
 
 # A tick
 
@@ -517,21 +517,21 @@ proc tellBounce(w: var World; knock: Knock; solid: Solid; onSolid: bool; before:
     # It has turned at something that a hero put up.
     let h = solid.owner
     let home = direction(w.units[MoonPlace].p, Cores[w.units[h].team])
-    if w.units[MoonPlace].v.dot(home) < 1: w.touch h, false
-    w.creditSpeed h, before
-    w.checkSave h, before, w.units[MoonPlace].v
+    if w.units[MoonPlace].v.dot(home) < 1: touch w, h, false
+    creditSpeed w, h, before
+    checkSave w, h, before, w.units[MoonPlace].v
   if knock.speed > 3:
-    w.events.add Event(kind: MoonThudded, amount: knock.speed, dir: knock.normal,
+    add w.events, Event(kind: MoonThudded, amount: knock.speed, dir: knock.normal,
       at: offset(w.units[MoonPlace].p, knock.normal, -MoonRadius))
   if knock.speed > 4 and onSolid and solid.kind == Gong and abs(solid.a.z) < 0.01:
-    w.events.add Event(kind: PostRung, count: int16(sideOf(solid.a.x)), at: solid.a)
+    add w.events, Event(kind: PostRung, count: int16(sideOf(solid.a.x)), at: solid.a)
 
 proc bounce(w: var World; solid: Solid; before: Point) =
   var ball = Ball(p: w.units[MoonPlace].p, v: w.units[MoonPlace].v)
   let knock = ball.bounceOff(solid)
   w.units[MoonPlace].p = ball.p
   w.units[MoonPlace].v = ball.v
-  if knock.speed > 0: w.tellBounce knock, solid, true, before
+  if knock.speed > 0: tellBounce w, knock, solid, true, before
 
 proc rollMoon*(w: var World): int8 =
   ## Rolls or flies it, with the heroes who push it. Gives the team whose core
@@ -548,7 +548,7 @@ proc rollMoon*(w: var World): int8 =
       w.units[MoonPlace].v = direction(flight.start, flight.goal) * w.moon.onward
     return
   var ball = Ball(p: w.units[MoonPlace].p, v: w.units[MoonPlace].v)
-  ball.roll TickTime, w.slope, if w.moon.isFed: w.moon.goal else: NoTeam
+  roll ball, TickTime, w.slope, if w.moon.isFed: w.moon.goal else: NoTeam
   w.units[MoonPlace].v = ball.v
   if not w.over:
     let team = sideOf(ball.p.x)
@@ -562,16 +562,16 @@ proc rollMoon*(w: var World): int8 =
   let p = offset(ball.p, before, TickTime)
   w.units[MoonPlace].p = p
   if not isRoomy(p):
-    for i in 0..<TallSolids: w.bounce Solids.items[i], before
+    for i in 0..<TallSolids: bounce w, Solids.items[i], before
     for i in 0..<8:
       ball = Ball(p: w.units[MoonPlace].p, v: w.units[MoonPlace].v)
       let knock = ball.bounceOffEdge(TheArena.edges[i])
       w.units[MoonPlace].p = ball.p
       w.units[MoonPlace].v = ball.v
-      if knock.speed > 0: w.tellBounce knock, Solid(), false, before
+      if knock.speed > 0: tellBounce w, knock, Solid(), false, before
   for i in 0..<w.walls.top:
-    if w.stands(i): w.bounce asSolid(w.walls.items[i]), before
-  w.credit Nobody, w.units[MoonPlace].p.x + w.units[MoonPlace].v.x * MoonGlide - w.moon.rollsTo
+    if w.stands(i): bounce w, asSolid(w.walls.items[i]), before
+  credit w, Nobody, w.units[MoonPlace].p.x + w.units[MoonPlace].v.x * MoonGlide - w.moon.rollsTo
   w.lookAhead
 
 func mark*(w: World): Point =

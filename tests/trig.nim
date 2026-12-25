@@ -35,7 +35,7 @@ const
 proc restIsIdentity(model: Model) =
   let p = initPuppet(model, 1)
   var bones = newSeq[Mat4](p.rig.skeleton.order.len)
-  p.rig.write bones
+  write p.rig, bones
   for m in bones:
     for c in 0..3:
       for r in 0..3: check abs(m.m[c][r] - one(c == r)) < 1e-5
@@ -43,7 +43,7 @@ proc restIsIdentity(model: Model) =
 proc filesKeepClips(model: Model) {.raises.} =
   let file = path"nimcache/trig.clips"
   createDir path"nimcache"
-  model.clips.save file
+  save model.clips, file
   let read = loadClips(file)
   removeFile file
   for g in GaitKind:
@@ -113,13 +113,13 @@ proc chainsSettle(hero: HeroKind; model: Model) =
   let rest = initRig(b.skeleton).joints
   var loose = initLoose(b)
   var before = rest
-  loose.place before
+  place loose, before
   for i in 0..<int(5 / ChainStep):
     let t = float32(i) * ChainStep
     var now = rest
     for bone in Trunk: now[bone].at += vec3(0.4 * smooth(t / 0.15), 5, 0)
-    loose.tick b, now, Seconds(t), 0
-    loose.draw b, now, 0
+    tick loose, b, now, Seconds(t), 0
+    draw loose, b, now, 0
     if t > 4:
       for shape in b.shape.chains:
         if shape.root > 0:
@@ -151,7 +151,7 @@ proc walks(hero: HeroKind; model: Model) =
     s.time = 1 + float64(i) * float64(Step)
     s.v.z = if i > 60 and i < 420: 4 else: 0
     s.at.z += s.v.z * Step
-    p.update s
+    update p, s
     var low: float32 = 9
     for foot in [FootL, FootR]:
       low = min(low, p.rig.at(foot).y)
@@ -196,7 +196,7 @@ proc acts(hero: HeroKind; model: Model) =
       check still.update(e, bones)
     check apart(c, still, All) == 0
     if act == Attack: c.performer.onAttack
-    else: c.performer.onCast act
+    else: onCast c.performer, act
     var most, first: float32 = 0
     for i in 0..<720:
       var a = e
@@ -233,7 +233,7 @@ proc randomLife(hero: HeroKind; model: Model) =
       e.face = heading(r.roll * Tau)
       e.flags = {}
       for t in Flag:
-        if r.roll < 0.1: e.flags.incl t
+        if r.roll < 0.1: incl e.flags, t
       e.at.y = if Air in e.flags: r.roll * 3 else: 0
       for k in 0..<4: e.values[k] = r.roll
       e.dt = if r.roll < 0.1: 0.05 else: Step
@@ -242,8 +242,8 @@ proc randomLife(hero: HeroKind; model: Model) =
         a.performer.onAttack
         b.performer.onAttack
       elif e.act in {Q, Space, R}:
-        a.performer.onCast e.act
-        b.performer.onCast e.act
+        onCast a.performer, e.act
+        onCast b.performer, e.act
       if hit: e.hp = max(100'f32, e.hp - 150) else: e.hp = 1000
     e.actT += e.dt
     e.at = e.at + e.v * e.dt
@@ -284,7 +284,7 @@ proc mirrors(model: Model) =
     check length(sum) < 1e-4
   let there = at(twin, Head)
   e = mirrored(e)
-  c.jump twin, e.at
+  jump c, twin, e.at
   check c.update(e, bones)
   check length(at(c, Head) - there) < 0.3
   check twin.updateReflection(c, mirrored(e), true, others)
@@ -293,7 +293,7 @@ proc mirrors(model: Model) =
 proc springsSettle() =
   for damp in [0.2'f32, 0.6, 1]:
     var s = Swing(x: 3, v: -20)
-    for i in 0..<1200: s.follow 1, 10, damp, Step
+    for i in 0..<1200: follow s, 1, 10, damp, Step
     check abs(s.x - 1) < 1e-5
     check abs(s.v) < 1e-5
 
@@ -301,7 +301,7 @@ proc moonRolls() =
   var m = initMoon(1)
   var roll = MoonRoll()
   let eye = vec3(0, 20, 30)
-  roll.face unit(eye)
+  face roll, unit(eye)
   var bones = newSeq[Mat4](MoonBones)
   var x: float32 = 0
   var r = Chance(seed: 3)
@@ -309,14 +309,14 @@ proc moonRolls() =
   for i in 0..<3600:
     if i mod 50 == 0:
       mood = MoonMood(int(r.roll * 30))
-      m.dent.hit vec3(1, 0, 0), r.roll * 0.3
+      hit m.dent, vec3(1, 0, 0), r.roll * 0.3
     let v: float32 = if i < 1800: 8 * sin(float32(i) / 90) else: 0
     x += v * Step
     let at = vec3(x, MoonRadius, 0)
     let to = unit(eye - at)
-    roll.step Step, vec3(v * Step, 0, 0), vec3(v, 0, 0), to, to, one(v == 0)
-    m.face.go mood, default(FaceParts), 1, Step
-    m.update MoonView(dt: Step, at: at, turn: roll.q, look: eye, full: 1, legs: r.roll,
+    step roll, Step, vec3(v * Step, 0, 0), vec3(v, 0, 0), to, to, one(v == 0)
+    go m.face, mood, default(FaceParts), 1, Step
+    update m, MoonView(dt: Step, at: at, turn: roll.q, look: eye, full: 1, legs: r.roll,
       eye: eye, right: vec3(1, 0, 0)), bones
     allFinite bones
     let q = roll.q
@@ -328,25 +328,25 @@ proc moonFeels() =
   var m = initMind(3)
   let heroes = [MoonHero(id: 1, at: vec3(3, 0, 4), ground: true)]
   var e = Plight(phase: Play, at: vec3(0, 2.8, 0), you: vec3(0, 20, 30), ahead: vec3(9, 2.8, 0))
-  m.step e, heroes, Step
+  step m, e, heroes, Step
   check m.mood == Bound
   e.wall = 0.2
-  m.step e, heroes, Step
+  step m, e, heroes, Step
   check m.mood == Brace
-  m.feel Wince, 0.5, 2
-  m.feel Laugh, 0.5, 1                    # of a lower rank
-  m.step e, heroes, Step
+  feel m, Wince, 0.5, 2
+  feel m, Laugh, 0.5, 1                    # of a lower rank
+  step m, e, heroes, Step
   check m.mood == Wince
   e.phase = Drop
   e.age = 1
-  m.step e, heroes, Step
+  step m, e, heroes, Step
   check m.mood == Scream
   check m.look == e.ahead
   for phase in MoonPhase:
     e.phase = phase
     for i in 0..<900:
       e.age = float32(i) * Step
-      m.step e, heroes, Step
+      step m, e, heroes, Step
       check length(m.look) < 100
 
 proc crabWorks() =
@@ -374,14 +374,14 @@ proc carriedThings() =
   var ball = initBall(5)
   var bones = newSeq[Mat4](BallBones)
   for i in 0..<300:
-    ball.roll vec3(0.1, 0, 0.05), 1
-    ball.pose BallLook(at: vec3(0, 1, 0), r: 0.3 + float32(i) * 0.008,
+    roll ball, vec3(0.1, 0, 0.05), 1
+    pose ball, BallLook(at: vec3(0, 1, 0), r: 0.3 + float32(i) * 0.008,
       burst: float32(i mod 50) / 50, camera: vec3(0, 20, 20)), float64(i) / 60, bones
     allFinite bones
   var satellite = initSputnik(5)
   var parts = newSeq[Mat4](SputnikBones)
   for i in 0..<600:
-    satellite.pose SputnikLook(dt: Step, at: vec3(0, 2, float32(i) * 0.05), yaw: float32(i) * 0.1,
+    pose satellite, SputnikLook(dt: Step, at: vec3(0, 2, float32(i) * 0.05), yaw: float32(i) * 0.1,
       open: float32(i div 100 mod 2), falling: i > 400, fall: vec3(0, -1, 0)), float64(i) / 60,
       parts
     allFinite parts

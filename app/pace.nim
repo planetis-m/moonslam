@@ -32,17 +32,17 @@ proc settle*(p: var Pace; r: var Renderer; d: Desk; wanted: Fineness) =
     p.density = d.density
     r.pixelsPerPoint = d.density
     if wanted == Automatic:
-      p.tempo.turn choices(d)
-      r.apply p.tempo.step.quality, p.tempo.step.scale, float64(d.density)
+      turn p.tempo, choices(d)
+      apply r, p.tempo.step.quality, p.tempo.step.scale, float64(d.density)
     else:
-      r.apply p.quality, fixedScale(p.quality, float64(d.density), float64(d.width * d.height)),
+      apply r, p.quality, fixedScale(p.quality, float64(d.density), float64(d.width * d.height)),
         float64(d.density)
 
 proc judge*(p: var Pace; r: var Renderer; d: Desk; took, worked: float32) =
   ## After each frame: a step coarser or finer if it asks for that.
   if p.wanted == Automatic and
       p.tempo.frame(float64(took), float64(d.refresh), float64(worked)):
-    r.apply p.tempo.step.quality, p.tempo.step.scale, float64(d.density)
+    apply r, p.tempo.step.quality, p.tempo.step.scale, float64(d.density)
 
 func every*(p: Pace): int =
   ## Refreshes of the screen for each picture.

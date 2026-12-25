@@ -27,7 +27,7 @@ proc reset*(p: var Play) =
 
 proc show(p: var Play; ui: var Ui; s: Scene) =
   p.marks.draw(ui, s)
-  ui.drawInset s
+  drawInset ui, s
   if s.me != Nobody and not s.isSpectator and not (s.you.where == Sky and s.you.hand.len > 0):
     p.corner.draw(ui, s)
   if s.showsTable: p.table.draw(ui, s, ui.canvas.width / 2)

@@ -57,10 +57,10 @@ proc box(w, h, d: float32): Shape =
         p[(axis + 1) mod 3] = a * s
         p[(axis + 2) mod 3] = b
         n[axis] = s
-        positions.add vec3(p[0] * w, (p[1] + 1) * h, p[2] * d)
-        normals.add vec3(n[0], n[1], n[2])
+        add positions, vec3(p[0] * w, (p[1] + 1) * h, p[2] * d)
+        add normals, vec3(n[0], n[1], n[2])
       for i in [0'u32, 1'u32, 2'u32, 0'u32, 2'u32, 3'u32]:
-        triangles.add first + i
+        add triangles, first + i
   result = plainShape(positions, normals, triangles)
 
 proc floorTestShape(): Shape =
@@ -214,7 +214,7 @@ proc checkEffects(r: var Renderer) {.raises.} =
   let pop = r.openEffect("pop", 6)
   let red = float32(0xFF0000)
   r.begin()
-  r.addEffect Air, pop, [vec4(0, 1, 0, 0), vec4(0, 0, 0, 0), vec4(0, 0, 0, 0),
+  addEffect r, Air, pop, [vec4(0, 1, 0, 0), vec4(0, 0, 0, 0), vec4(0, 0, 0, 0),
     vec4(1.5, 0, 0.3, 8), vec4(0, 1, 0.1, 0), vec4(red, red, red, red)]
   check differing(empty, r.finishAndRead(eye, 0.016)) > 100
 
@@ -300,7 +300,7 @@ proc checkHudShapes(r: var Renderer) {.raises.} =
     vec2(110, 30), vec2(130, 30), vec2(130, 50), vec2(110, 50)]
   r.addShape(hud, ring, Green, [4, 8], EvenOdd)
   var beside: seq[Vec2] = @[]
-  for p in ring: beside.add vec2(p.x + 60, p.y)
+  for p in ring: add beside, vec2(p.x + 60, p.y)
   r.addShape(hud, beside, Green, [4, 8], NonZero)
   # A quarter of a ring, from the top to the right.
   r.addArc(hud, vec2(260, 40), 10, 20, 0, 0.25, Green)
@@ -439,7 +439,7 @@ proc checkOpenFloor(r: var Renderer) {.raises.} =
       r.openFloor(point(3, 0), 3)
     elif k == 2: r.openFloor(point(-6, 0), point(1, 0), 0, 6, 3)
     elif k == 3: r.openFloor(point(-6, -3), point(0, -3), point(-6, 3))
-    pictures.add r.finishAndRead(eye, 0.016)
+    add pictures, r.finishAndRead(eye, 0.016)
   proc isOrange(c: array[3, int]): bool = c[0] > c[2] + 60
   for x in [-3'f32, 3'f32]:
     check pictures[0].pixelAt(eye, vec3(x, -1, 0)) != pictures[1].pixelAt(eye, vec3(x, -1, 0))
@@ -579,7 +579,7 @@ proc checkSoftWalls(r: var Renderer) {.raises.} =
   for i in 0..1:
     r.lighting.light(Sky(now: 1, dt: 0.016))
     r.begin()
-    r.hide Blocker(a: point(0, 0), b: point(0, 0), radius: 1, height: 2,
+    hide r, Blocker(a: point(0, 0), b: point(0, 0), radius: 1, height: 2,
       group: 7, soft: i == 0)
     r.draw(Figure(shape: figure, look: look, place: moved(0, 0.5, 0),
       outline: true, group: if i == 0: 7 else: 8, team: Color(0xFF5A4EFF'u32)))
@@ -657,7 +657,7 @@ proc checkStage(r: var Renderer) {.raises.} =
     var triangles: seq[int] = @[]
     for detail in [1'f32, 0.35'f32]:
       s.detail = detail
-      fx.begin 5, 0.016
+      begin fx, 5, 0.016
       s.update(r, fx, Watched(now: 5, dt: 0.016, night: float64(night)), [],
         Scoreboard(homeward: 12, isFriendly: true))
       r.lighting.light(Sky(now: 5, dt: 0.016, night: float64(night), far: 1))
@@ -665,7 +665,7 @@ proc checkStage(r: var Renderer) {.raises.} =
       s.draw(r)
       discard r.finishAndRead(cam.eye, 0.016)
       check r.counts.figures > 1000
-      triangles.add r.counts.triangles
+      add triangles, r.counts.triangles
     check triangles[1] <= triangles[0]
 
 proc main() {.raises.} =

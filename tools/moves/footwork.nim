@@ -46,8 +46,8 @@ proc hipsOf(c: Clip; b: Body; leg: int): seq[Vec3] =
   result = @[]
   for i in 0..<c.frames:
     var m = default(Motion)
-    c.sample float32(i) / FrameRate, b, m
-    result.add m.extra.hips + axesOf(m.turns[0]) * b.joint(b.legs[leg].first, Hips)
+    sample c, float32(i) / FrameRate, b, m
+    add result, m.extra.hips + axesOf(m.turns[0]) * b.joint(b.legs[leg].first, Hips)
 
 proc reaches(b: Body; leg: int; hip, ball: Vec3; heel: float32): bool =
   ## Whether the leg gets a foot there without stretching much.

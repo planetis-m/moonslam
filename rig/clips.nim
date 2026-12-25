@@ -61,9 +61,9 @@ func boneAt*(i: int): Bone =
 proc add*(c: var Clip; m: Motion; b: Body) =
   for i in 0..<b.turnsOf:
     let q = m.turns[i]
-    c.quats.add [int16(q.x * 32767), int16(q.y * 32767), int16(q.z * 32767), int16(q.w * 32767)]
-  for i in 0..<b.legs.len: c.legs.add m.legs[i]
-  c.extras.add m.extra
+    add c.quats, [int16(q.x * 32767), int16(q.y * 32767), int16(q.z * 32767), int16(q.w * 32767)]
+  for i in 0..<b.legs.len: add c.legs, m.legs[i]
+  add c.extras, m.extra
   inc c.frames
 
 proc mix*(a, b: LegPose; share: float32): LegPose =
@@ -110,30 +110,30 @@ proc write(f: var File; c: Clip) =
     cycle: c.cycle, lands: c.lands, turns: c.turns, frames: int32(c.frames),
     quats: int32(c.quats.len), legs: int32(c.legs.len))
   discard f.writeBuffer(addr h, sizeof(Header))
-  f.put c.quats
-  f.put c.legs
-  f.put c.extras
+  put f, c.quats
+  put f, c.legs
+  put f, c.extras
 
 proc read(f: var File; c: var Clip) {.raises.} =
   var h = default(Header)
   if f.readBuffer(addr h, sizeof(Header)) != sizeof(Header): raise ValueError
   c = Clip(length: h.length, hit: h.hit, repeats: h.repeats, lands: h.lands, turns: h.turns,
     speed: h.speed, phase: h.phase, cycle: h.cycle, frames: int(h.frames))
-  f.get c.quats, int(h.quats)
-  f.get c.legs, int(h.legs)
-  f.get c.extras, c.frames
+  get f, c.quats, int(h.quats)
+  get f, c.legs, int(h.legs)
+  get f, c.extras, c.frames
 
 proc save*(s: ClipSet; file: Path) {.raises.} =
   var f = default(File)
   if not open(f, file, fmWrite): raise IOError
-  for g in GaitKind: f.write s.gaits[g]
-  for a in Move: f.write s.moves[a]
+  for g in GaitKind: write f, s.gaits[g]
+  for a in Move: write f, s.moves[a]
   f.close()
 
 proc loadClips*(file: Path): ClipSet {.raises.} =
   result = ClipSet()
   var f = default(File)
   if not open(f, file, fmRead): raise IOError
-  for g in GaitKind: f.read result.gaits[g]
-  for a in Move: f.read result.moves[a]
+  for g in GaitKind: read f, result.gaits[g]
+  for a in Move: read f, result.moves[a]
   f.close()

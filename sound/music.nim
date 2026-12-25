@@ -72,7 +72,7 @@ func chordsOf(text: string): Chords {.raises.} =
       result.walls[result.count] = chordWall(chord)
       inc result.count
       chord = ""
-    else: chord.add text[i]
+    else: add chord, text[i]
 
 proc newBand*(mixer: Mixer; style: Style; seed: uint32): Band {.raises.} =
   ## `seed` picks the day pieces' turn.
@@ -124,20 +124,20 @@ func levelOf(style: Style; part: Part; level: float64): float32 =
 proc glide(b: var Band; vol: float32; ease: float64; at: int64) =
   b.lead.vol = vol
   if b.lead.deck >= 0:
-    b.mixer.send Command(kind: DeckGain, target: b.lead.deck, value: vol, at: at,
+    send b.mixer, Command(kind: DeckGain, target: b.lead.deck, value: vol, at: at,
       time: samples(ease * 3))
 
 proc open(b: var Band; hertz, ease: float64; at: int64) =
   b.lead.tone = octaves(hertz)
   if b.lead.deck >= 0:
-    b.mixer.send Command(kind: DeckTone, target: b.lead.deck, value: b.lead.tone,
+    send b.mixer, Command(kind: DeckTone, target: b.lead.deck, value: b.lead.tone,
       at: at, time: samples(ease * 3))
 
 proc leave(b: var Band; at: int64; seconds: float64) =
   ## Fades the lead out; its deck is free afterwards.
   if b.lead.deck >= 0:
     let time = samples(seconds)
-    b.mixer.send Command(kind: DeckStop, target: b.lead.deck, at: at,
+    send b.mixer, Command(kind: DeckStop, target: b.lead.deck, at: at,
       time: time)
     # Two blocks more, as the mixer works in blocks.
     b.busy[b.lead.deck] = max(at, b.now) + time + 2 * BlockLen
@@ -147,17 +147,17 @@ proc leave(b: var Band; at: int64; seconds: float64) =
 proc runDown(b: var Band) =
   ## Slows the lead to a halt, like a record.
   if b.lead.deck >= 0:
-    b.mixer.send Command(kind: DeckRate, target: b.lead.deck, value: 0.25,
+    send b.mixer, Command(kind: DeckRate, target: b.lead.deck, value: 0.25,
       at: b.now, time: samples(RunDown))
-  b.leave b.now, RunDown
+  leave b, b.now, RunDown
 
 proc rise(b: var Band; at: int64) =
   ## Opens the tone up to the moment the moon falls.
   let until = max(at + Rate, if b.dusk > at: b.dusk else: at + 12 * Rate)
   let r = max(0.0, min(1.0, float64(at - b.lead.at) / float64(max(Rate, until - b.lead.at))))
-  b.open DuskFrom * pow(DuskTo / DuskFrom, r), 0, at
+  open b, DuskFrom * pow(DuskTo / DuskFrom, r), 0, at
   if b.lead.deck >= 0:
-    b.mixer.send Command(kind: DeckTone, target: b.lead.deck,
+    send b.mixer, Command(kind: DeckTone, target: b.lead.deck,
       value: octaves(DuskTo), at: at, time: until - at)
 
 proc order(b: Band; deck: int): int = atomicLoad(b.mixer.reader.reels[deck].order)
@@ -178,7 +178,7 @@ proc wantOnDeck(b: var Band; style: Style; part: Part; start: int64) =
     var free = -1
     for i in 0 ..< DeckCount:
       if b.busy[i] < b.now and b.order(i) != Wanted: free = i
-    if free >= 0: b.mixer.reader.want free, style, part, start
+    if free >= 0: want b.mixer.reader, free, style, part, start
 
 proc enter(b: var Band) =
   ## Starts the lead on a deck as soon as one is ready, in time with the clock.
@@ -191,14 +191,14 @@ proc enter(b: var Band) =
       b.lead.entry = b.line(b.now + samples(Opening), 4)
     start = samples(b.lead.place(b.lead.entry))
   let deck = b.deckWith(b.lead.style, b.lead.part, start)
-  if deck < 0: b.wantOnDeck b.lead.style, b.lead.part, start
+  if deck < 0: wantOnDeck b, b.lead.style, b.lead.part, start
   elif b.order(deck) == Broken: b.lead.isMute = true
   elif b.order(deck) == Ready:
     b.lead.deck = deck
     b.busy[deck] = Forever
-    b.mixer.send Command(kind: DeckStart, target: deck, at: b.lead.entry,
+    send b.mixer, Command(kind: DeckStart, target: deck, at: b.lead.entry,
       value: b.lead.vol, pitch: b.lead.tone, fadeIn: if start > 0: Rate div 100 else: 0)
-    if b.scene == Dusk: b.rise b.lead.entry
+    if b.scene == Dusk: rise b, b.lead.entry
 
 proc put(b: var Band; style: Style; part: Part; at: int64; level, hertz: float64) =
   ## Makes a piece the lead.
@@ -231,19 +231,19 @@ proc start(b: var Band; scene: Scene; at: int64) =
     let day = scene == Day
     let ease = if day: 0.03 else: 0.5
     let since = if day: at else: b.now
-    b.glide levelOf(b.style, part, Levels[scene]), ease, since
-    b.open (if scene == Sky: FarTone else: OpenTone), ease, since
+    glide b, levelOf(b.style, part, Levels[scene]), ease, since
+    open b, (if scene == Sky: FarTone else: OpenTone), ease, since
     if day: b.used = true
   else:
     if scene == Dusk: b.runDown
-    else: b.leave at, 0.15
+    else: leave b, at, 0.15
     # `part` was chosen before the turn moves on.
     if scene == Day: b.used = true
     elif scene != Sky and b.used:
       b.used = false
       inc b.morning
     b.hot = -1
-    b.put b.style, part, at, Levels[scene],
+    put b, b.style, part, at, Levels[scene],
       (case scene
       of Sky: FarTone
       of Dusk: DuskFrom
@@ -251,36 +251,36 @@ proc start(b: var Band; scene: Scene; at: int64) =
 
 proc go*(b: var Band; scene: Scene; delay = 0.06) =
   ## Changes the scene after exactly `delay` seconds.
-  b.start scene, b.now + samples(delay)
+  start b, scene, b.now + samples(delay)
 
 proc want*(b: var Band; scene: Scene) =
   ## Changes the scene on the next bar line, once its piece can start. Call it as
   ## often as you like.
   b.wish = if scene == b.scene: Off else: scene
-  if b.wish != Off and b.scene == Off: b.go scene
+  if b.wish != Off and b.scene == Off: go b, scene
 
 proc hush*(b: var Band; ease = 0.02) =
   ## Fades everything out.
-  b.leave b.now, ease * 3
+  leave b, b.now, ease * 3
   b.wish = Off
   b.scene = Off
 
 proc moonFalls*(b: var Band; delay: float64) =
   ## Tells the dusk music in how many seconds the moon falls.
   b.dusk = b.now + samples(delay)
-  if b.scene == Dusk and b.playing: b.rise b.now
+  if b.scene == Dusk and b.playing: rise b, b.now
 
 proc pick*(b: var Band; style: Style) =
   ## Changes the band.
   if style != b.style:
     b.style = style
-    if b.scene != Off: b.go b.scene
+    if b.scene != Off: go b, b.scene
 
 proc listen*(b: var Band; heard: bool) =
   ## With false, stops playing and reading until the music is wanted again.
   if b.heard and not heard and b.playing:
     let lead = b.lead
-    b.leave b.now, 0.1
+    leave b, b.now, 0.1
     b.playing = true            # goes on in silence
     b.lead = lead
     b.lead.deck = -1
@@ -297,26 +297,26 @@ proc canStart(b: Band; part: Part): bool =
 proc turn(b: var Band) =
   ## Makes the wished change once its piece is ready and a bar line is near.
   if not b.heard or b.goesOn(b.wish) or b.canStart(b.partOf(b.wish)):
-    if b.wish == Dusk: b.start b.wish, b.now + samples(RunDown + 0.2)
+    if b.wish == Dusk: start b, b.wish, b.now + samples(RunDown + 0.2)
     else:
       let at = b.line(b.now + samples(FirstBeat + 0.05))
-      if at < b.now + samples(FirstBeat + Soonest): b.start b.wish, at
+      if at < b.now + samples(FirstBeat + Soonest): start b, b.wish, at
 
 proc burn(b: var Band) =
   ## Louder and brighter the closer the moon is to a core.
   let heat = float64(roundHalfUp(10 * max(0.0, min(1.0, b.heat)))) / 10
   if heat != b.hot and b.playing:
     b.hot = heat
-    b.glide levelOf(b.lead.style, b.lead.part, Levels[Moon] + HeatBoost * heat), 0.25,
+    glide b, levelOf(b.lead.style, b.lead.part, Levels[Moon] + HeatBoost * heat), 0.25,
       b.now
-    b.open CoolTone * pow(OpenTone / CoolTone, heat), 0.25, b.now
+    open b, CoolTone * pow(OpenTone / CoolTone, heat), 0.25, b.now
 
 proc prime(b: var Band) =
   ## Puts the piece that comes next on the free deck.
   const Next: array[Scene, Scene] = [Title, Title, Sky, Day,
     Moon, Moon, Sky, Title, Title]
   let next = if b.wish != Off: b.wish else: Next[b.last]
-  if not b.goesOn(next): b.wantOnDeck b.style, b.partOf(next), 0
+  if not b.goesOn(next): wantOnDeck b, b.style, b.partOf(next), 0
 
 proc update*(b: var Band) =
   ## Enters, changes and prepares pieces.
@@ -328,6 +328,6 @@ proc update*(b: var Band) =
       b.lead.part == b.partOf(b.scene):
     let piece = Pieces[b.lead.style][b.lead.part]
     if b.now > b.lead.at + samples(float64(piece.bars) * piece.bar + 0.6):
-      b.leave b.now, 0.3
-      b.put b.style, Part.Title, b.now + samples(0.1), Levels[Select], OpenTone
+      leave b, b.now, 0.3
+      put b, b.style, Part.Title, b.now + samples(0.1), Levels[Select], OpenTone
   if b.scene == Moon: b.burn

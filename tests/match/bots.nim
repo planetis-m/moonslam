@@ -13,7 +13,7 @@ type Field = object
 
 proc enter(f: var Field; h: HeroId; kind: HeroKind; p: Point) =
   ## On the ground, and without a will of its own.
-  f.w.enter h, kind, p
+  enter f.w, h, kind, p
   f.w.heroes[h].isHuman = true
 
 proc newField(kind: HeroKind; p: Point; skill: float32 = 1; seed: uint32 = 5): Field =
@@ -21,13 +21,13 @@ proc newField(kind: HeroKind; p: Point; skill: float32 = 1; seed: uint32 = 5): F
   result = Field(w: newWorld(seed),
     bots: newBots(seed, [skill, skill, skill, skill, skill, skill]))
   result.w.isSandbox = true
-  result.enter 0, kind, p
+  enter result, 0, kind, p
   result.w.heroes[0].isHuman = false
 
 proc step(f: var Field) =
   var inputs = default(array[MaxHeroes, Input])
   for h in 0..<MaxHeroes: inputs[h] = f.w.heroes[h].input
-  f.bots.decide f.w, inputs
+  decide f.bots, f.w, inputs
   for h in 0..<MaxHeroes: f.w.heroes[h].input = inputs[h]
   f.w.step
 
@@ -37,10 +37,10 @@ proc run(f: var Field; count: int32) =
 proc moodAgainst(own, foe, far: float32): Mood =
   var f = newField(Digby, point(0, 5))
   if far > 0:
-    f.enter 3, Thump, point(far, 5)
+    enter f, 3, Thump, point(far, 5)
     f.w.units[3].hp = f.w.units[3].stats.maxHp * foe
   f.w.units[0].hp = f.w.units[0].stats.maxHp * own
-  f.run 30
+  run f, 30
   result = f.bots.bots[0].mood
 
 proc testMoods() =
@@ -50,9 +50,9 @@ proc testMoods() =
 
 proc testFleeing() =
   var f = newField(Halley, point(0, 5))
-  f.enter 3, Thump, point(6, 5)
+  enter f, 3, Thump, point(6, 5)
   f.w.units[0].hp = 150
-  f.run 60
+  run f, 60
   check distance(f.w.units[0].p, f.w.units[3].p) > 9
 
 proc testSaving() =
@@ -62,7 +62,7 @@ proc testSaving() =
     ## Ticks until it slams.
     var f = newField(kind, point(-34, (if isIdle: 20'f32 else: 0'f32)), 1, seed)
     f.w.heroes[0].isHuman = isIdle
-    f.w.rollIn point(-22, 3), point(-9, 0), naps = false
+    rollIn f.w, point(-22, 3), point(-9, 0), naps = false
     while f.w.moon.phase == Play and f.w.tick < ticks(30): f.step
     result = f.w.tick
   let alone = holds(Digby, 1, true)
@@ -79,7 +79,7 @@ proc testDodging() =
   ## A good bot hops over most waves, one of skill 0 over few.
   proc hitsAt(skill: float32): int =
     var f = newField(Moss, point(0, 5), skill)
-    f.enter 3, Thump, point(25, 24)
+    enter f, 3, Thump, point(25, 24)
     result = 0
     for i in 0..<30:
       f.w.units[0].hp = f.w.units[0].stats.maxHp
@@ -100,8 +100,8 @@ proc testHarmlessTrail() =
   ## Only what hurts is a danger: not Halley's trail, but Laika's fire.
   proc dangersOf(kind: TrackKind): int =
     var f = newField(Moss, point(0, 5))
-    f.enter 3, Halley, point(25, 24)
-    f.w.track Track(kind: kind, affects: Everyone, origin: Origin(unit: 3), team: East,
+    enter f, 3, Halley, point(25, 24)
+    track f.w, Track(kind: kind, affects: Everyone, origin: Origin(unit: 3), team: East,
       p: point(-5, 5), dir: point(1, 0), head: 10, half: 1.5, life: ticks(4),
       every: ticks(0.25))
     result = f.w.dangers(0).len
@@ -114,7 +114,7 @@ proc testHauling() =
   f.w.moon.phase = Up
   f.w.moon.since = 0
   f.w.moon.until = ticks(90)
-  f.run 2
+  run f, 2
   check f.w.units[CrabPlace].alive and f.w.units[CrabPlace].team == NoTeam
   var count = 0
   while f.w.units[CrabPlace].team != 0 and count < ticks(25):
@@ -122,7 +122,7 @@ proc testHauling() =
     inc count
   check f.w.units[CrabPlace].team == 0
   let x = f.w.units[CrabPlace].p.x
-  f.run ticks(4)
+  run f, ticks(4)
   check abs(f.w.units[CrabPlace].p.x - x) > 1
   check within(f.w.units[0].p, f.w.units[CrabPlace].p, HaulReach + 4)
 
@@ -130,16 +130,16 @@ proc walkBeside(a, b: Point): float32 =
   ## Starts at an enemy's wall from `a` to `b` and wants to get behind it.
   ## How far away it is in the end.
   var w = newWorld(5)
-  w.enter 3, Halley, point(-20, 5)
-  w.enter 0, Moss, point(16.4, 9.1)
-  w.wall Wall(owner: 3, a: a, b: b, half: 0.7, until: 10000)
-  w.run 2
+  enter w, 3, Halley, point(-20, 5)
+  enter w, 0, Moss, point(16.4, 9.1)
+  wall w, Wall(owner: 3, a: a, b: b, half: 0.7, until: 10000)
+  run w, 2
   let goal = point(5.1, 15.5)
   var feet = Feet()
   for i in 0..<400:
     let way = feet.toward(w, w.units[0].p, goal, 0, 1)
     if way != Point(): w.units[0].p = offset(w.units[0].p, way, 0.09)
-    w.pushOut 0
+    pushOut w, 0
     w.step
   check feet.toward(w, w.units[0].p, goal, 0, 1) == Point(), "it still walks"
   result = distance(w.units[0].p, goal)
@@ -157,7 +157,7 @@ proc testAimError() =
     for seed in 1'u32..40:
       let f = newField(Mira, point(-5, 5), skill, seed)
       var b = f.bots.bots[0]
-      b.press f.w, Q, point(15, 5)
+      press b, f.w, Q, point(15, 5)
       let error = abs(turnAngle(b.presses.items[0].aim - f.w.units[0].p, point(1, 0)))
       check error <= 2.445 * most + 0.001
       result += error / 40
@@ -169,15 +169,15 @@ proc testAimError() =
 proc testAimFollows() =
   ## Between the decision and the press the aim goes along with the moon.
   var f = newField(Mira, point(-5, 5), 1.6)
-  f.w.rollIn point(5, 5)
+  rollIn f.w, point(5, 5)
   f.bots.bots[0].landedAt = 0
   f.bots.bots[0].thinkAt = 10000
-  f.bots.bots[0].pressOnMoon f.w, R
+  pressOnMoon f.bots.bots[0], f.w, R
   let aim = f.bots.bots[0].presses.items[0].aim
   f.bots.bots[0].presses.items[0].at = f.w.tick
   f.w.units[MoonPlace].p += point(0, 3)
   var inputs = default(array[MaxHeroes, Input])
-  f.bots.decide f.w, inputs
+  decide f.bots, f.w, inputs
   check R in inputs[0].casts
   check near(inputs[0].aim.x, aim.x) and near(inputs[0].aim.z, aim.z + 3)
 

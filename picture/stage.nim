@@ -183,15 +183,15 @@ proc seatRiders(): seq[Rider] =
       elif dice > 0.9: hold = Cup
       elif dice > 0.7 and dice < 0.84: hold = Hold.Flag
       let across = if n < 4: float64(k - 1) else: float64(k) - 0.5
-      result.add Rider(bone: Ferry, x: across * 1.05, y: 0.56, z: Benches[n] + 0.02,
+      add result, Rider(bone: Ferry, x: across * 1.05, y: 0.56, z: Benches[n] + 0.02,
         yaw: -0.75 + (hash(i + 0.5) - 0.5) * 0.9, size: 0.9 + 0.2 * hash(i + 0.3),
         side: if dice < 0.42: 0 elif dice < 0.84: 1 else: 2, hold: hold,
         warm: 0.75 - float64(n) * 0.07, lampZ: -2.6)
-  result.add Rider(bone: Ferry, y: 0.62, z: -4.1, size: 1.12, side: 2)
-  result.add Rider(bone: FirstRock + 1, x: 0.2, y: 0.12, z: 0.95, size: 1.05, side: 2,
+  add result, Rider(bone: Ferry, y: 0.62, z: -4.1, size: 1.12, side: 2)
+  add result, Rider(bone: FirstRock + 1, x: 0.2, y: 0.12, z: 0.95, size: 1.05, side: 2,
     hold: Lantern, warm: 1, lampX: 2, lampZ: 2)
-  result.add Rider(x: 2.6, y: 7, z: -2.3, yaw: 0.1, size: 1.15, hold: Flag)
-  result.add Rider(x: 3.75, y: 6.4, z: -1.6, yaw: -0.1, size: 1.1)
+  add result, Rider(x: 2.6, y: 7, z: -2.3, yaw: 0.1, size: 1.15, hold: Flag)
+  add result, Rider(x: 3.75, y: 6.4, z: -1.6, yaw: -0.1, size: 1.1)
 
 let Riders: seq[Rider] = seatRiders()
 
@@ -199,13 +199,13 @@ proc floorShape(): Shape =
   var positions: seq[Vec3] = @[]
   var normals: seq[Vec3] = @[]
   for i in 0..<TheArena.edges.len:
-    positions.add TheArena.edges[i].a.at
-    normals.add vec3(0, 1, 0)
+    add positions, TheArena.edges[i].a.at
+    add normals, vec3(0, 1, 0)
   var triangles: seq[uint32] = @[]
   for i in 1'u32..6'u32:
-    triangles.add 0'u32
-    triangles.add i + 1
-    triangles.add i
+    add triangles, 0'u32
+    add triangles, i + 1
+    add triangles, i
   result = plainShape(positions, normals, triangles)
 
 func emblemsOf(arena: Arena): array[24, Vec4] =
@@ -231,7 +231,7 @@ proc readModel(art: Path; name: string; isNear = false): Shape {.raises.} =
 proc open(r: var Renderer; shape: Shape; look: LookId): Model {.raises.} =
   result = Model(shape: r.openShape(shape), look: look, bones: @[])
   if shape.skinning.len > 0:
-    for i in 0..<shape.bones.len: result.bones.add Mat4Identity
+    for i in 0..<shape.bones.len: add result.bones, Mat4Identity
   r.prepare(look, skinned = shape.skinning.len > 0)
 
 proc open(r: var Renderer; art: Path; name: string; look: LookId): Model {.raises.} =
@@ -272,11 +272,11 @@ proc openStage*(r: var Renderer; art: Path): Stage {.raises.} =
   for i in 0..<8:
     result.domes[i] = startAt(float32(arctan2(-StandSides[i].nx, -StandSides[i].nz)) +
       float32(i mod 3) * 0.5 - 0.5)
-  result.rest 0
+  rest result, 0
 
 proc rest*(s: var Stage; night: float32; seed = 0) =
   ## Before a new match: no cracks or tracks. `seed` picks where the snail starts.
-  s.crowd.rest float64(night)
+  rest s.crowd, float64(night)
   s.greenery.rest()
   for i in 0..<s.rings.len: s.rings[i] = vec(0, 1, 99, 0)
   for i in 0..<s.vents.len: s.vents[i] = vec(99, 99, s.vents[i].z, 0)
@@ -328,8 +328,8 @@ proc bounce*(s: var Stage; p: Point; times: int) =
     s.hits[s.nextHit] = vec(p.x, p.z, 0, min(2'f32, 0.9 + 0.3 * float32(times)))
     s.hitOn[s.nextHit] = wallAt(p)
     s.nextHit = (s.nextHit + 1) mod s.hits.len
-  s.crowd.react Bounce, true, p
-  s.crowd.scare p, 3.6
+  react s.crowd, Bounce, true, p
+  scare s.crowd, p, 3.6
 
 proc thud*(s: var Stage; p: Point; hard: float32) =
   ## The moon ran into a stone, which cracks.
@@ -338,8 +338,8 @@ proc thud*(s: var Stage; p: Point; hard: float32) =
     if wall >= 0:
       s.thuds[s.nextThud] = vec(p.x, p.z, 0, wall)
       s.nextThud = (s.nextThud + 1) mod s.thuds.len
-  s.crowd.react Thud, true, p, float64(hard)
-  s.crowd.scare p, 6
+  react s.crowd, Thud, true, p, float64(hard)
+  scare s.crowd, p, 6
 
 proc post*(s: var Stage; half: int; moon: Point) =
   ## The moon hit the post of the half with x below (0) or above (1) zero.
@@ -358,7 +358,7 @@ proc blow*(s: var Stage; p: Point) =
 
 proc shock*(s: var Stage; p: Point; hard: float32) =
   ## A blow that spreads through the grass and lets the gongs hum.
-  s.greenery.shake p, float64(hard)
+  shake s.greenery, p, float64(hard)
   s.shockAt = p
   s.shockR = 0
   s.shockHard = hard * 0.45
@@ -377,22 +377,22 @@ proc scar*(s: var Stage; p: Point; r, stay: float32; isHot = false) =
     if not s.wounds[i].isOpen: place = i
     if s.wounds[i].stay - s.wounds[i].age <= s.wounds[soonest].stay - s.wounds[soonest].age:
       soonest = i
-  if place >= 0: s.wound place, p, r, stay, isHot
+  if place >= 0: wound s, place, p, r, stay, isHot
   else: s.wounds[soonest].stay = min(s.wounds[soonest].stay, s.wounds[soonest].age)
 
 proc moonFell*(s: var Stage; p: Point) =
   ## A crater for the rest of the match, and a shock.
-  s.wound s.falls mod 3, p, 5.6, Far
+  wound s, s.falls mod 3, p, 5.6, Far
   inc s.falls
-  s.shock p, 1
+  shock s, p, 1
 
 proc moonSlammed*(s: var Stage; p: Point) =
   ## Into a core. The hole there grows each time.
   let i = if p.x > 0: 4 else: 3
   let r = if s.wounds[i].isOpen: s.wounds[i].r else: 4.2'f32
-  s.wound i, p, min(8'f32, r + 1.2), Far
-  s.shock p, 1.2
-  s.crowd.scare p, 200, 1
+  wound s, i, p, min(8'f32, r + 1.2), Far
+  shock s, p, 1.2
+  scare s.crowd, p, 200, 1
 
 # Moving parts
 
@@ -406,7 +406,7 @@ proc update(l: var Latch; dt: float32; isShut: bool) =
   l.since += dt
   let r = l.since / Whole
   if not l.isShut:
-    l.open.follow 0, 0.7, dt
+    follow l.open, 0, 0.7, dt
     l.x = l.open.x
   elif r < 1: l.x = l.start + (1 - l.start) * r * r * (1.3 - 0.3 * r)
   else:
@@ -420,12 +420,12 @@ proc moveDomes(s: var Stage; dt: float32) =
   for i in 0..<8:
     let p = StandSides[i].corner(TowerOut)
     let goal = heading(ball - p) + 0.18 * sin(s.now * 0.21 + float32(i) * 1.7)
-    s.domes[i].follow s.domes[i].x + angleDelta(s.domes[i].x, goal),
+    follow s.domes[i], s.domes[i].x + angleDelta(s.domes[i].x, goal),
       0.55 + float32(i mod 4) * 0.07, dt
     s.works.bones[i] = placed(p.at(bowed(10.4, s.bowOf(p.z)) + 0.02), headingDir(s.domes[i].x))
 
 proc moveHoops(s: var Stage; dt: float32) =
-  s.latch.update dt, s.crowd.shut
+  update s.latch, dt, s.crowd.shut
   let t = s.now
   let shut = s.latch.x
   let leans: array[3, float32] = [0.32 + 0.07 * sin(t * 0.071), 0.52 + 0.1 * sin(t * 0.053 + 2),
@@ -519,8 +519,8 @@ proc moveAround(s: var Stage) =
       headingDir(it.yaw + 0.05 * sin(phase * 0.31)), it.size)
       .turned(0.02 * sin(phase * 0.7 + 1), 0, 0).turned(0, 0, 0.024 * sin(phase * 0.53))
       .mirrored(s.mirror)
-  s.moveFerry t
-  for i in 0..<Riders.len: s.crowd.place Riders[i], i, s.around.bones[Riders[i].bone]
+  moveFerry s, t
+  for i in 0..<Riders.len: place s.crowd, Riders[i], i, s.around.bones[Riders[i].bone]
 
 func crept(s: Snail): float32 = 0.026 * s.since / (1 + 0.0017 * s.since)
   ## Metres since the match began: it tires.
@@ -535,7 +535,7 @@ proc moveSnail(s: var Stage; fx: Effects) =
   var isNear = false
   for u in 0..<MaxHeroes:
     if fx.heroAt(u) and within(fx.seen.units[u].p, s.snail.at, 3.4): isNear = true
-  s.snail.shy.follow if isNear: 1'f32 else: 0'f32, if isNear: 13'f32 else: 2.2'f32, fx.dt
+  follow s.snail.shy, if isNear: 1'f32 else: 0'f32, if isNear: 13'f32 else: 2.2'f32, fx.dt
   s.snail.since += fx.dt * (1 - min(1'f32, s.snail.shy.x * 1.5))
 
 func ticking(t: float32): float32 =
@@ -544,7 +544,7 @@ func ticking(t: float32): float32 =
   result = whole - smoother((whole - t - 0.7) / 0.3)
 
 func shown(e: var Ease; goal, pace, dt: float32): float32 =
-  e.follow goal, pace, dt
+  follow e, goal, pace, dt
   result = e.x
 
 proc update(d: var Display; b: Scoreboard; dt: float32) =
@@ -588,8 +588,8 @@ func nearestTremors(fx: Effects): List[8, Tremor] =
         best = i
         least = far
     if best >= 0:
-      used.incl best
-      result.add fx.frame.tremors.items[best]
+      incl used, best
+      add result, fx.frame.tremors.items[best]
 
 proc moveFloor(s: var Stage; fx: Effects) =
   ## The waves that run through it, and the discs that Mira turns over.
@@ -602,10 +602,10 @@ proc moveFloor(s: var Stage; fx: Effects) =
       if one.high >= 0.01 and one.front > 0:
         s.tremors[i] = vec(one.p.x, one.p.z, one.front, one.high)
         s.tremorWays[i] = vec(one.dir.x, one.dir.z, one.half, one.wide)
-  s.turns.shrink 0
+  shrink s.turns, 0
   for i in 0..<fx.frame.discs.len:
     let disc = fx.frame.discs.items[i]
-    s.turns.add FloorTurn(p: disc.p, r: disc.r, inner: disc.inner,
+    add s.turns, FloorTurn(p: disc.p, r: disc.r, inner: disc.inner,
       angle: disc.angle, over: disc.isOver, color: disc.color)
   for i in 0..<s.wounds.len:
     if s.wounds[i].isOpen:
@@ -661,18 +661,18 @@ proc update*(s: var Stage; r: var Renderer; fx: Effects; watched: Watched;
   # The near stand bows when the camera comes close to it.
   s.bow = smoother((fx.eye.at.z * s.mirror - 28.5) / 8)
   s.standsShow = s.anyStandShows
-  s.display.update board, dt
+  update s.display, board, dt
   s.moveAround
-  s.crowd.update r, watched, float64(s.bow)
-  s.moveDomes dt
-  s.moveHoops dt
+  update s.crowd, r, watched, float64(s.bow)
+  moveDomes s, dt
+  moveHoops s, dt
   s.moveClocks
-  s.moveSnail fx
-  s.moveFloor fx
-  s.moveShock dt
-  s.ageMarks dt
-  s.greenery.update r, float64(s.now), float64(dt), float64(s.night), walkers, s.vents
-  r.share s.petal.look, [s.vents[0], s.vents[1], s.vents[2], s.vents[3],
+  moveSnail s, fx
+  moveFloor s, fx
+  moveShock s, dt
+  ageMarks s, dt
+  update s.greenery, r, float64(s.now), float64(dt), float64(s.night), walkers, s.vents
+  share r, s.petal.look, [s.vents[0], s.vents[1], s.vents[2], s.vents[3],
     vec(s.now mod 200, 0, 0, 0)]
 
 # Drawing
@@ -734,9 +734,9 @@ func anyIslandShows(s: Stage): bool =
 
 proc drawStands(s: Stage; r: var Renderer; bend, lamps: Vec4) {.raises.} =
   let beat = vec(float32(s.crowd.beats), 0, 0, 0)
-  r.draw Figure(shape: s.stands.shape, look: s.stands.look, shadow: false), s.stands.bones,
+  draw r, Figure(shape: s.stands.shape, look: s.stands.look, shadow: false), s.stands.bones,
     [bend, lamps, s.display.shown[0], s.display.shown[1], s.display.shown[2]]
-  r.draw Figure(shape: s.sails.shape, look: s.sails.look, shadow: false), s.sails.bones,
+  draw r, Figure(shape: s.sails.shape, look: s.sails.look, shadow: false), s.sails.bones,
     [bend, beat, vec(max(0'f32, float32(s.crowd.shake[0].x)),
       max(0'f32, float32(s.crowd.shake[1].x)), 0, 0), lamps, beat]
 
@@ -746,10 +746,10 @@ proc drawSnail(s: Stage; r: var Renderer; stones: openArray[Vec4]) {.raises.} =
   if s.sees(p.at(0.5), 1.5):
     let shy = s.snail.shy.x
     let crawl = s.snail.since * 2.6
-    r.draw Figure(shape: s.slug.shape, look: s.slug.look, shadow: false,
+    draw r, Figure(shape: s.slug.shape, look: s.slug.look, shadow: false,
       place: placed(p.at, face).scaled(1 - 0.15 * shy, 1 - 0.35 * shy,
         (1 + 0.06 * sin(crawl)) * (1 - 0.6 * shy))), s.slug.bones, stones
-    r.draw Figure(shape: s.coil.shape, look: s.coil.look,
+    draw r, Figure(shape: s.coil.shape, look: s.coil.look,
       place: placed(offset(p, face, 0.035 * sin(crawl - 1)).at(-0.07 * shy), face)),
       s.coil.bones, stones
 
@@ -758,34 +758,34 @@ proc draw*(s: var Stage; r: var Renderer) {.raises.} =
   let lamps = vec(float32(s.crowd.lamps), 0, 0, 0)
   let floorNumbers = s.floorNumbers
   let stones = s.stoneNumbers
-  r.draw Figure(shape: s.floor.shape, look: s.floor.look, shadow: false), [], floorNumbers
-  r.draw s.pieces, s.turns, floorNumbers
+  draw r, Figure(shape: s.floor.shape, look: s.floor.look, shadow: false), [], floorNumbers
+  draw r, s.pieces, s.turns, floorNumbers
   for i in 0..2:
     if s.isInView(float32(i - 1) * 36):
-      r.draw Figure(shape: s.stones[i].shape, look: s.stones[i].look), [], stones
-  if s.standsShow: s.drawStands r, vec(s.mirror, s.bow, 0, 0), lamps
+      draw r, Figure(shape: s.stones[i].shape, look: s.stones[i].look), [], stones
+  if s.standsShow: drawStands s, r, vec(s.mirror, s.bow, 0, 0), lamps
   if s.standsShow or s.anyHoopShows:
-    r.draw Figure(shape: s.works.shape, look: s.works.look, shadow: false), s.works.bones, [lamps]
+    draw r, Figure(shape: s.works.shape, look: s.works.look, shadow: false), s.works.bones, [lamps]
   if s.anyIslandShows:
-    r.draw Figure(shape: s.around.shape, look: s.around.look, shadow: false), s.around.bones,
+    draw r, Figure(shape: s.around.shape, look: s.around.look, shadow: false), s.around.bones,
       [lamps]
   for i in 0..<TheArena.gongs.len:
     let gong = TheArena.gongs[i]
-    r.draw Figure(shape: s.gong.shape, look: s.gong.look,
+    draw r, Figure(shape: s.gong.shape, look: s.gong.look,
       place: placed(gong.a.at, point(0, 1)).scaled(gong.r, 1, gong.r)), [], [s.rings[i]]
   for i in 0..<TheArena.vents.len:
     for k in 0..7:
-      r.draw Figure(shape: s.petal.shape, look: s.petal.look,
+      draw r, Figure(shape: s.petal.shape, look: s.petal.look,
         place: placed(TheArena.vents[i].p.at, headingDir((float32(k) + 0.5) * Pi / 4)))
-  s.greenery.draw r, s.sight, float64(s.night), float64(min(1'f32, 0.4 + 0.6 * s.detail))
-  s.drawSnail r, stones
+  draw s.greenery, r, s.sight, float64(s.night), float64(min(1'f32, 0.4 + 0.6 * s.detail))
+  drawSnail s, r, stones
   let coarser = if s.detail > 0.9: 0 elif s.detail > 0.5: 1 else: 2
-  s.crowd.draw r, s.eye, s.sight, float64(s.bow), s.standsShow, r.pictureHeight, coarser
+  draw s.crowd, r, s.eye, s.sight, float64(s.bow), s.standsShow, r.pictureHeight, coarser
 
 proc draw*(s: Stage; r: var Renderer; what: BuildingModel; p: Point; color: Color;
     bones: openArray[Mat4]; numbers: openArray[Vec4]; flash: float32 = 0) {.raises.} =
   ## A building, turned as the player's team looks at the stadium.
-  r.draw Figure(shape: s.buildings[what].shape, look: s.buildings[what].look,
+  draw r, Figure(shape: s.buildings[what].shape, look: s.buildings[what].look,
     place: placed(p.at, point(0, s.mirror)), clear: Lamp, team: color, flash: flash),
     bones, numbers
 
@@ -811,14 +811,14 @@ proc paintIn*(s: Stage; r: var Renderer; age: float32): bool =
     s.sails.look]
   let leaves = s.greenery.looks
   let people = s.crowd.looks
-  for i in 0..<leaves.len: looks.add leaves[i]
-  for i in 0..<people.len: looks.add people[i]
-  looks.add s.petal.look
-  looks.add s.coil.look
-  looks.add s.slug.look
-  r.paintSkyIn wetAt(age, 0.42, middle)
+  for i in 0..<leaves.len: add looks, leaves[i]
+  for i in 0..<people.len: add looks, people[i]
+  add looks, s.petal.look
+  add looks, s.coil.look
+  add looks, s.slug.look
+  paintSkyIn r, wetAt(age, 0.42, middle)
   result = false
   for i in 0..<looks.len:
     let wet = wetAt(age, 0.42 + 0.1 * float32(i + 1), middle)
     if wet.y < 9: result = true
-    r.paintIn looks[i], wet, clamp(age / 0.7, 0, 1)
+    paintIn r, looks[i], wet, clamp(age / 0.7, 0, 1)

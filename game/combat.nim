@@ -35,17 +35,17 @@ proc buff*(w: var World; u: UnitId; buff: Buff) =
     if w.units[u].buffs.items[i].kind == buff.kind and w.units[u].buffs.items[i].by == buff.by:
       at = i
   if at >= 0: w.units[u].buffs.items[at] = buff
-  else: w.units[u].buffs.add buff
+  else: add w.units[u].buffs, buff
   w.units[u].flags = w.units[u].flags + buff.flags
-  if u.isHero and (buff.speed != 0 or buff.haste != 0): w.restat u
+  if u.isHero and (buff.speed != 0 or buff.haste != 0): restat w, u
 
 proc reflag(w: var World; u: UnitId) =
   var flags: set[Flag] = {}
   for i in 0..<w.units[u].buffs.len: flags = flags + w.units[u].buffs.items[i].flags
   for kind in ShieldKind:
-    if w.units[u].shields[kind].amount > 0: flags.incl Shielded
-  if w.tick < w.units[u].airUntil: flags.incl Air
-  if u.isHero and w.tick < w.heroes[u].hopUntil: flags.incl Hop
+    if w.units[u].shields[kind].amount > 0: incl flags, Shielded
+  if w.tick < w.units[u].airUntil: incl flags, Air
+  if u.isHero and w.tick < w.heroes[u].hopUntil: incl flags, Hop
   if u >= FirstProp: flags = flags + w.props.items[u - FirstProp].flags
   w.units[u].flags = flags
 
@@ -54,15 +54,15 @@ proc unbuff*(w: var World; u: UnitId; kind: BuffKind; by = Nobody) =
   for i in countdown(w.units[u].buffs.len - 1, 0):
     if w.units[u].buffs.items[i].kind == kind and
         (by == Nobody or w.units[u].buffs.items[i].by == by):
-      w.units[u].buffs.remove i
+      remove w.units[u].buffs, i
       isGone = true
   if isGone:
-    w.reflag u
-    if u.isHero: w.restat u
+    reflag w, u
+    if u.isHero: restat w, u
 
 proc shield*(w: var World; u: UnitId; amount: float32; time: int32; kind = Plain) =
   w.units[u].shields[kind] = Shield(amount: amount, until: w.tick + time)
-  w.units[u].flags.incl Shielded
+  incl w.units[u].flags, Shielded
 
 func shieldOf*(w: World; u: UnitId): float32 =
   ## All its shields together.
@@ -72,13 +72,13 @@ func shieldOf*(w: World; u: UnitId): float32 =
 proc refresh*(w: var World; u: UnitId) =
   ## Ends buffs and shields, then works out flags and numbers.
   for i in countdown(w.units[u].buffs.len - 1, 0):
-    if w.tick >= w.units[u].buffs.items[i].until: w.units[u].buffs.remove i
+    if w.tick >= w.units[u].buffs.items[i].until: remove w.units[u].buffs, i
   for kind in ShieldKind:
     if w.tick >= w.units[u].shields[kind].until: w.units[u].shields[kind].amount = 0
-  w.reflag u
+  reflag w, u
   if u.isHero:
     w.heroes[u].drift = Point()
-    w.restat u
+    restat w, u
 
 # Keys
 
@@ -123,7 +123,7 @@ proc toSky*(w: var World; h: HeroId; felled: bool) =
   w.heroes[h].skyUntil = if felled: w.tick + FelledFor else: w.downAt
   w.heroes[h].hasLand = false
   w.heroes[h].pickedLand = false
-  w.stopped.excl h
+  excl w.stopped, h
   w.heroes[h].casting = Casting()
   w.heroes[h].strike = Strike()
   w.heroes[h].queued = KeyPress()
@@ -133,23 +133,23 @@ proc toSky*(w: var World; h: HeroId; felled: bool) =
   w.heroes[h].canActCarried = false
   w.heroes[h].hopUntil = Never
   w.heroes[h].clearUntil = Never
-  w.reflag h
-  w.restat h
+  reflag w, h
+  restat w, h
 
 proc openParachute(w: var World; h: HeroId) =
   ## Untouchable for a moment; `items` then lets the hero float down.
-  w.interrupt h
+  interrupt w, h
   w.heroes[h].itemState.readyAt[Parachute] = w.tick + Items[Parachute].rest
   w.units[h].hp = w.units[h].stats.maxHp * ParachuteHealth
   for i in countdown(w.units[h].buffs.len - 1, 0):
     if w.units[h].buffs.items[i].flags * {Stun, Root, Slow, Burning} != {}:
-      w.units[h].buffs.remove i
+      remove w.units[h].buffs, i
   w.units[h].motion = Motion()
   w.units[h].airUntil = Never
-  w.units[h].buffs.add Buff(kind: ParachuteFloat, by: h, until: w.tick + 2,
+  add w.units[h].buffs, Buff(kind: ParachuteFloat, by: h, until: w.tick + 2,
     flags: {Untouchable})
-  w.reflag h
-  w.restat h
+  reflag w, h
+  restat w, h
 
 proc knockOutHero(w: var World; h: HeroId; hit: Hit) =
   var killer = hit.origin.unit
@@ -165,7 +165,7 @@ proc knockOutHero(w: var World; h: HeroId; hit: Hit) =
   for i in 0..<MaxHeroes:
     if i != killer and w.tick - w.units[h].hurtBy[i] < HelpFor and
         w.units[i].team == other(w.units[h].team):
-      helpers.incl i
+      incl helpers, i
       inc w.heroes[i].score.kills
   var streak: int32 = 0
   if killer != Nobody:
@@ -186,14 +186,14 @@ proc knockOutHero(w: var World; h: HeroId; hit: Hit) =
     w.knockOuts[h].offMoon = w.shots.items[i].offMoon
     if w.shots.items[i].banks:
       w.knockOuts[h].way = w.shots.items[i].corners
-      w.knockOuts[h].way.add w.shots.items[i].p
+      add w.knockOuts[h].way, w.shots.items[i].p
   inc w.heroes[h].score.deaths
   if w.tick >= w.heroes[h].readyAt[Space] or w.tick >= w.heroes[h].readyAt[R]:
     inc w.heroes[h].unused
-  w.events.add Event(kind: HeroKilled, unit: killer, other: h,
+  add w.events, Event(kind: HeroKilled, unit: killer, other: h,
     at: w.units[h].p, count: int16(streak))
   w.units[h].hp = 0
-  w.toSky h, true
+  toSky w, h, true
 
 proc turnCrab(w: var World; by: MaybeUnit) =
   ## A beaten crab changes sides instead of dying.
@@ -222,7 +222,7 @@ proc turnCrab(w: var World; by: MaybeUnit) =
   w.crab.target = Nobody
   w.crab.share = [0, 0]
   w.crab.share[team] = full
-  w.events.add Event(kind: RopeTaken, unit: best, count: int16(team),
+  add w.events, Event(kind: RopeTaken, unit: best, count: int16(team),
     at: w.units[CrabPlace].p, amount: float32(old))
 
 proc knockOut(w: var World; u: UnitId; hit: Hit): bool =
@@ -232,16 +232,16 @@ proc knockOut(w: var World; u: UnitId; hit: Hit): bool =
   of HeroUnit:
     if not w.over:
       let h = asHero(u)
-      if w.opensParachute(h): w.openParachute h
+      if w.opensParachute(h): openParachute w, h
       else:
-        w.knockOutHero h, hit
+        knockOutHero w, h, hit
         result = true
   of CrabUnit:
-    if not w.over: w.turnCrab hit.origin.unit
+    if not w.over: turnCrab w, hit.origin.unit
   of PropUnit:
     w.units[u].hp = 0
     w.units[u].alive = false
-    w.props.finish w.props.handle(u - FirstProp)
+    finish w.props, w.props.handle(u - FirstProp)
     result = true
   of MoonUnit, LighthouseUnit, CoreUnit: discard
 
@@ -251,7 +251,7 @@ proc fell*(w: var World; u: UnitId; hit: Hit) =
     var last = hit
     last.target = u
     last.felled = w.knockOut(u, last)
-    if last.felled: w.hits.add last
+    if last.felled: add w.hits, last
 
 # Damage
 
@@ -268,7 +268,7 @@ proc heal*(w: var World; by: MaybeUnit; u: UnitId; amount: float32; isQuiet = fa
     w.units[u].hp = min(w.units[u].stats.maxHp, before + amount)
     let gain = w.units[u].hp - before
     if gain >= 1 and not isQuiet:
-      w.events.add Event(kind: Healed, unit: by, other: u, amount: gain,
+      add w.events, Event(kind: Healed, unit: by, other: u, amount: gain,
         at: w.units[u].p)
 
 func isGuarded(w: World; u: UnitId): bool = w.tick < w.units[u].guardUntil
@@ -294,13 +294,13 @@ proc isBlocked(w: var World; u: UnitId; origin: Origin; isQuiet: bool): bool =
     if w.heroes[u].itemState.blockedPress != origin.press:
       w.heroes[u].itemState.blockedPress = origin.press
       w.heroes[u].itemState.readyAt[Umbrella] = w.tick + Items[Umbrella].rest
-      w.unbuff u, UmbrellaOpen
-      w.events.add Event(kind: FxShown, fx: ItemUmbrella, unit: u,
+      unbuff w, u, UmbrellaOpen
+      add w.events, Event(kind: FxShown, fx: ItemUmbrella, unit: u,
         other: origin.unit, at: w.units[u].p,
         dir: direction(w.units[origin.unit].p, w.units[u].p))
-      w.events.add Event(kind: HitBlocked, other: u, unit: origin.unit)
+      add w.events, Event(kind: HitBlocked, other: u, unit: origin.unit)
     elif not isQuiet:
-      w.events.add Event(kind: HitBlocked, other: u, unit: origin.unit)
+      add w.events, Event(kind: HitBlocked, other: u, unit: origin.unit)
 
 func isHauling*(w: World): bool =
   ## Whether the crab still has way to go for its team.
@@ -344,21 +344,21 @@ func origins(w: World; hit: Hit): Point =
 proc tellHit(w: var World; hit: Hit; soaked: float32) =
   let u = hit.target
   var marks: set[EventMark] = {}
-  if hit.isDot: marks.incl Dot
-  if soaked > hit.done - soaked: marks.incl Shielded
+  if hit.isDot: incl marks, Dot
+  if soaked > hit.done - soaked: incl marks, Shielded
   var bounces: int32 = 0
   var dir = direction(w.origins(hit), w.units[u].p, Point())
   if w.shots.has(hit.shot):
     let i = hit.shot.index
     dir = w.shots.items[i].dir
     if w.shots.items[i].banks: bounces = w.shots.items[i].bounces
-    if w.shots.items[i].offMoon: marks.incl OffMoon
-  if bounces > 0: marks.incl Banked
-  w.events.add Event(kind: UnitHit, hurt: hit.kind, slot: hit.origin.slot, marks: marks,
+    if w.shots.items[i].offMoon: incl marks, OffMoon
+  if bounces > 0: incl marks, Banked
+  add w.events, Event(kind: UnitHit, hurt: hit.kind, slot: hit.origin.slot, marks: marks,
     unit: hit.origin.unit, other: u, at: w.units[u].p, dir: dir,
     amount: hit.done, shot: hit.shot, count: int16(bounces))
   if bounces > 0 and u.isHero and hit.done > 0:
-    w.events.add Event(kind: ShotBanked, unit: hit.origin.unit, other: u,
+    add w.events, Event(kind: ShotBanked, unit: hit.origin.unit, other: u,
       count: int16(bounces), at: w.units[u].p, shot: hit.shot, marks: marks)
 
 proc wound(w: var World; hit: var Hit; amount: float32) =
@@ -376,7 +376,7 @@ proc wound(w: var World; hit: var Hit; amount: float32) =
     # Only she herself can be knocked out.
     w.units[u].hp = max(1'f32, w.units[u].hp)
   hit.done = amount - left + before - w.units[u].hp
-  if u == CrabPlace and by.isHero: w.countWork by, hit.done
+  if u == CrabPlace and by.isHero: countWork w, by, hit.done
   if not hit.isDot or by != Nobody:
     w.units[u].foughtAt = w.tick
     w.units[u].hurtAt = w.tick
@@ -385,12 +385,12 @@ proc wound(w: var World; hit: var Hit; amount: float32) =
     w.units[u].hurtBy[by] = w.tick
     if not hit.isDot:
       w.units[by].revealUntil = max(w.units[by].revealUntil, w.tick + RevealFor)
-  w.tellHit hit, amount - left
+  tellHit w, hit, amount - left
   if by.isHero and w.units[by].stats.lifesteal > 0:
     var share = w.units[by].stats.lifesteal
     if u >= MaxHeroes: share /= 3
     if hit.secondary or hit.isDot: share *= DotShare
-    w.heal by, by, hit.done * share, true
+    heal w, by, by, hit.done * share, true
 
 # Holding and throwing. The ones that others call ask `mayHold` or `mayMove`,
 # so callers needn't. They add a hit without damage, so that `rules.settle` cuts
@@ -410,8 +410,8 @@ proc standsFast(w: var World; u: UnitId; by: MaybeUnit; start: Point): bool =
   result = w.isFoe(u, by) and LeadBoots in w.heroes[u].has
   if result and w.tick - w.heroes[u].itemState.leadenAt >= LeadShownEvery:
     w.heroes[u].itemState.leadenAt = w.tick
-    w.events.add Event(kind: HitBlocked, other: u, unit: by)
-    w.events.add Event(kind: FxShown, fx: ItemLeadBoots, unit: u, at: w.units[u].p,
+    add w.events, Event(kind: HitBlocked, other: u, unit: by)
+    add w.events, Event(kind: FxShown, fx: ItemLeadBoots, unit: u, at: w.units[u].p,
       dir: direction(start, w.units[u].p, -w.units[u].face))
 
 proc mayHold(w: var World; u: UnitId; origin: Origin): bool =
@@ -432,12 +432,12 @@ proc interrupt*(w: var World; u: UnitId) =
   ## Stops a cast and an attack; an ability not yet fired comes back soon.
   ## `rules` then cancels what else the hero was doing.
   if u.isHero:
-    w.stopped.incl u
+    incl w.stopped, u
     let slot = w.heroes[u].casting.slot
     if slot != Basic and not w.heroes[u].casting.fired:
       let whole = Heroes[w.heroes[u].kind].abilities[slot].cooldown
-      w.cool u, slot, min(CastBackFor, whole)
-      w.events.add Event(kind: CastStopped, unit: u, slot: slot, at: w.units[u].p)
+      cool w, u, slot, min(CastBackFor, whole)
+      add w.events, Event(kind: CastStopped, unit: u, slot: slot, at: w.units[u].p)
     w.heroes[u].casting = Casting()
     w.heroes[u].strike = Strike()
     w.heroes[u].queued = KeyPress()
@@ -457,14 +457,14 @@ proc addHold(w: var World; u: UnitId; kind: BuffKind; time: int32; by: MaybeUnit
   ## How long it holds, or 0.
   result = w.weaken(u, min(time, HoldLongest))
   if result > HoldLeast:
-    w.buff u, Buff(kind: kind, by: by, until: w.tick + result,
+    buff w, u, Buff(kind: kind, by: by, until: w.tick + result,
       flags: if kind == Stunned: {Stun} else: {Root})
-    if kind == Stunned: w.interrupt u
+    if kind == Stunned: interrupt w, u
   else: result = 0
 
 proc addSlow(w: var World; u: UnitId; share: float32; time: int32; by: MaybeUnit;
     kind: BuffKind) =
-  w.buff u, Buff(kind: kind, by: by, until: w.tick + time, flags: {Slow}, speed: -abs(share))
+  buff w, u, Buff(kind: kind, by: by, until: w.tick + time, flags: {Slow}, speed: -abs(share))
 
 func softPeak(height: float32; time: int32): float32 =
   ## As gravity has it, but no higher than one can fall from in time.
@@ -491,15 +491,15 @@ proc addThrow(w: var World; u: UnitId; time: int32; by: MaybeUnit; away: Point; 
   if result > HoldLeast:
     w.units[u].airUntil = until
     w.units[u].airAgainAt = until + AirPause
-    w.interrupt u
+    interrupt w, u
     let p = w.units[u].p
     var far = away.length * min(1'f32, float32(result) / float32(time))
     let dir = normalized(away, w.units[u].face)
     if far > 0: far = w.slideLength(u, p, dir, far)
-    w.takeOff u, Motion(kind: Knock, eases: true, goal: offset(p, dir, far),
+    takeOff w, u, Motion(kind: Knock, eases: true, goal: offset(p, dir, far),
       peak: softPeak(w.units[u].h, result), until: until)
-    w.units[u].flags.incl Air
-    w.events.add Event(kind: Airborne, unit: by, other: u, at: p)
+    incl w.units[u].flags, Air
+    add w.events, Event(kind: Airborne, unit: by, other: u, at: p)
   else: result = 0
 
 proc addRiders(w: var World; hit: var Hit) =
@@ -507,7 +507,7 @@ proc addRiders(w: var World; hit: var Hit) =
   let u = hit.target
   let by = hit.origin.unit
   let canHold = w.canHold(u, by)
-  if hit.slowFor > 0 and canHold: w.addSlow u, hit.slow, hit.slowFor, by, hit.slowAs
+  if hit.slowFor > 0 and canHold: addSlow w, u, hit.slow, hit.slowFor, by, hit.slowAs
   if hit.rootFor > 0:
     hit.rootFor = if canHold: w.addHold(u, Rooted, hit.rootFor, by) else: 0
   if hit.airFor > 0:
@@ -527,49 +527,49 @@ proc hurt*(w: var World; hit: Hit): bool {.discardable.} =
   let by = hit.origin.unit
   if u == MoonPlace:
     result = by != Nobody and w.units[u].motion.kind == Free
-    if result: w.hitMoon hit
+    if result: hitMoon w, hit
     return
   var blow = hit
   if by.isHero and not blow.secondary:
-    w.itemsBeforeHit by, blow
-    w.heroBeforeHit by, blow
+    itemsBeforeHit w, by, blow
+    heroBeforeHit w, by, blow
   blow.damage *= max(0.1'f32, 1 + blow.bonus)
   if blow.kind == Ability and w.isBlocked(u, blow.origin, blow.isDot): return false
-  if u.isHero and w.heroes[u].kind == Mira: w.mira[u].miraTakes blow, w.tick
+  if u.isHero and w.heroes[u].kind == Mira: miraTakes w.mira[u], blow, w.tick
   var amount = blow.damage * 100 / (100 + max(0'f32, w.units[u].stats.armor))
   if u == CrabPlace: amount = w.crabTakes(by, amount)
-  if amount > 0: w.wound blow, amount
+  if amount > 0: wound w, blow, amount
   if w.units[u].hp <= 0: blow.felled = w.knockOut(u, blow)
-  if w.units[u].alive: w.addRiders blow
-  w.hits.add blow
+  if w.units[u].alive: addRiders w, blow
+  add w.hits, blow
 
 proc hurtAll*(w: var World; units: Bits; hit: Hit) =
   ## The same hit for each of them.
   for u in units:
     var each = hit
     each.target = u
-    w.hurt each
+    hurt w, each
 
 proc slow*(w: var World; u: UnitId; share: float32; time: int32; origin: Origin;
     kind = Slowed) =
-  if w.mayHold(u, origin): w.addSlow u, share, time, origin.unit, kind
+  if w.mayHold(u, origin): addSlow w, u, share, time, origin.unit, kind
 
 proc speedUp*(w: var World; u: UnitId; share: float32; time: int32; by: MaybeUnit;
     kind = SpedUp) =
-  w.buff u, Buff(kind: kind, by: by, until: w.tick + time, flags: {Fast}, speed: share)
+  buff w, u, Buff(kind: kind, by: by, until: w.tick + time, flags: {Fast}, speed: share)
 
 proc stun*(w: var World; u: UnitId; time: int32; origin: Origin): bool {.discardable.} =
   result = false
   if w.mayHold(u, origin):
     let holds = w.addHold(u, Stunned, time, origin.unit)
     result = holds > 0
-    if result: w.hits.add Hit(origin: origin, target: u, stunFor: holds, secondary: true)
+    if result: add w.hits, Hit(origin: origin, target: u, stunFor: holds, secondary: true)
 
 proc root*(w: var World; u: UnitId; time: int32; origin: Origin): bool {.discardable.} =
   w.mayHold(u, origin) and w.addHold(u, Rooted, time, origin.unit) > 0
 
 proc reveal*(w: var World; u: UnitId; time: int32) =
-  w.buff u, Buff(kind: Shown, until: w.tick + time, flags: {Revealed})
+  buff w, u, Buff(kind: Shown, until: w.tick + time, flags: {Revealed})
 
 proc throwUp*(w: var World; u: UnitId; time: int32; origin: Origin; away = Point();
     most = AirLongest): bool {.discardable.} =
@@ -578,7 +578,7 @@ proc throwUp*(w: var World; u: UnitId; time: int32; origin: Origin; away = Point
   if w.canThrow(u, most) and w.mayMove(u, origin):
     let flies = w.addThrow(u, time, origin.unit, away, most)
     result = flies > 0
-    if result: w.hits.add Hit(origin: origin, target: u, airFor: flies, secondary: true)
+    if result: add w.hits, Hit(origin: origin, target: u, airFor: flies, secondary: true)
 
 proc shove*(w: var World; u: UnitId; away: Point; time: int32; origin: Origin): bool
     {.discardable.} =
@@ -589,8 +589,8 @@ proc shove*(w: var World; u: UnitId; away: Point; time: int32; origin: Origin): 
     let p = w.units[u].p
     let dir = normalized(away, w.units[u].face)
     let far = w.slideLength(u, p, dir, away.length)
-    w.interrupt u
-    w.takeOff u, Motion(kind: Knock, eases: true, goal: offset(p, dir, far),
+    interrupt w, u
+    takeOff w, u, Motion(kind: Knock, eases: true, goal: offset(p, dir, far),
       until: w.tick + time)
 
 proc drag*(w: var World; u: UnitId; goal: Point; speed: float32; origin: Origin) =

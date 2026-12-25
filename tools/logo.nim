@@ -35,7 +35,7 @@ proc shoot(r: var Renderer; p: var Painter; c: var Canvas; ground: Color;
           letters = Night, face = Night)
     c.logo(x, y, wide)
     r.begin
-    p.show r, c
+    show p, r, c
     result = r.finishAndRead(eye, 0.016)
 
 proc main() {.raises.} =

@@ -79,7 +79,7 @@ proc main() =
       for y in 0..<size:
         for x in 0..<size:
           let color = uint32(colorOf(kind, x, y, scale))
-          for i in 0..3: pixels.add uint8((color shr (24 - 8 * i)) and 0xFF)
+          for i in 0..3: add pixels, uint8((color shr (24 - 8 * i)) and 0xFF)
       save fileOf(kind, scale), pixels, size, size
 
 main()

@@ -18,7 +18,7 @@ proc scarfShape*(): Shape =
     Vec3(x: float32(i) / float32(Across - 1) * 2 - 1,
       y: float32(k) / float32(Down - 1), z: 0)
   proc put(m: var Modeller; p, n: Vec3; pen = 0.5'f32): uint32 =
-    m.add SurfacePoint(p: p, n: n, grain: vec3(0, 1, 0), h: p.y,
+    add m, SurfacePoint(p: p, n: n, grain: vec3(0, 1, 0), h: p.y,
       u: p.x * 0.5 + 0.5, v: p.y)
   for side in [1'f32, -1'f32]:
     let first = uint32(m.shape.vertices.len)
@@ -36,15 +36,15 @@ proc scarfShape*(): Shape =
   var ends: array[2, seq[Vec3]] = [@[], @[]]
   var sides: array[2, seq[Vec3]] = [@[], @[]]
   for i in 0..<Across:
-    ends[0].add spot(i, 0)
-    ends[1].add spot(i, Down - 1)
+    add ends[0], spot(i, 0)
+    add ends[1], spot(i, Down - 1)
   for k in 0..<Down:
-    sides[0].add spot(0, k)
-    sides[1].add spot(Across - 1, k)
-  m.hem ends[0], vec3(0, -1, 0), false
-  m.hem ends[1], vec3(0, 1, 0), true
-  m.hem sides[0], vec3(-1, 0, 0), true
-  m.hem sides[1], vec3(1, 0, 0), false
+    add sides[0], spot(0, k)
+    add sides[1], spot(Across - 1, k)
+  hem m, ends[0], vec3(0, -1, 0), false
+  hem m, ends[1], vec3(0, 1, 0), true
+  hem m, sides[0], vec3(-1, 0, 0), true
+  hem m, sides[1], vec3(1, 0, 0), false
   result = m.shape
   result.hull = result.triangles
 

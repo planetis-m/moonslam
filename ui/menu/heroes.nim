@@ -96,9 +96,9 @@ proc drawHeroes*(h: var HeroMenu; ui: var Ui; s: Scene) =
   let u = ui.u
   ui.info(s, ui.pointed(s.hero))
   let next = h.tiles(ui, s, s.hero, {low(HeroKind)..high(HeroKind)}, false)
-  if next != s.hero: ui.answer.asks.add Ask(kind: ChooseHero, hero: next)
+  if next != s.hero: add ui.answer.asks, Ask(kind: ChooseHero, hero: next)
   if ui.mainButton(Back, "Done", "Enter",
-      rect((Margin + 9 * TileStep + 6) * u, ui.rowTop + u, 62 * u, 14.5 * u)): ui.ask Close
+      rect((Margin + 9 * TileStep + 6) * u, ui.rowTop + u, 62 * u, 14.5 * u)): ask ui, Close
 
 proc team(ui: var Ui; s: Scene) =
   let u = ui.u
@@ -136,9 +136,9 @@ proc drawSelect*(h: var HeroMenu; ui: var Ui; s: Scene) =
   if s.me != Nobody: mine = s.picks[int(s.me)]
   let chosen = if mine.hasHero: mine.hero else: s.hero
   ui.info(s, ui.pointed(chosen))
-  ui.team s
+  team ui, s
   let next = h.tiles(ui, s, chosen, s.canPick, mine.isLocked)
-  if next != chosen: ui.answer.asks.add Ask(kind: PickHero, hero: next)
+  if next != chosen: add ui.answer.asks, Ask(kind: PickHero, hero: next)
   for seat in 0..<MaxHeroes:
     # Who has taken a face.
     let p = s.picks[seat]
@@ -156,12 +156,12 @@ proc drawSelect*(h: var HeroMenu; ui: var Ui; s: Scene) =
       ui.canvas.text("Waiting for", x + 7 * u, y - 2.6 * u, Small * u, Shade)
       ui.canvas.text(name, x + 7 * u, y + 2.6 * u, Normal * u, Paper, Left, Bold)
   elif ui.mainButton(Lock, "Play", "Enter", box):
-    ui.ask Lock
-    ui.play UiLock
+    ask ui, Lock
+    play ui, UiLock
   let seconds = int(ceil(max(0'f32, s.selectLeft)))
   ui.canvas.number(seconds, x + 74 * u, box.y + box.h / 2, 7 * u,
     if seconds <= 5: Paper else: Shade, Center)
-  if seconds != h.counted and seconds in 1..3 and not mine.isLocked: ui.play UiCount
+  if seconds != h.counted and seconds in 1..3 and not mine.isLocked: play ui, UiCount
   h.counted = seconds
   if ui.row(Leave, "Leave", max(x + 88 * u, s.width - 30 * u),
-      box.y + box.h / 2, size = Normal): ui.ask Leave
+      box.y + box.h / 2, size = Normal): ask ui, Leave

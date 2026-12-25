@@ -22,7 +22,7 @@ func madeUp(): Bank =
   for i in 0 ..< noise.len: noise[i] = int16((i * 7919) mod 20000 - 10000)
   for name in SoundName:
     let frames = if Specs[name].loop > 0: Rate else: Rate div 10
-    result.add name, Take(first: 0, frames: int32(frames), channels: 1, rate: 1,
+    add result, name, Take(first: 0, frames: int32(frames), channels: 1, rate: 1,
       gain: 1 / 32768, fade: 0, fades: 0), noise.toOpenArray(0, frames - 1),
       newSeq[float32](20)
 
@@ -45,19 +45,19 @@ proc newStage(): Stage {.raises.} =
     result.v.now.units[u] = UnitSeen(kind: HeroUnit, isSeen: true, alive: true, hp: 1000,
       maxHp: 1000, team: if u == Foe: 1 else: 0, where: Ground,
       hero: if u == Foe: Nox else: Halley, p: point(float32(u), 0))
-  result.d.show result.s, Play
+  show result.d, result.s, Play
 
 proc tick(g: var Stage) =
   ## The next tick, with the events that have been added to `now`.
   g.v.now.tick = g.v.was.tick + 1
-  g.d.hear g.s, g.v, Point()
+  hear g.d, g.s, g.v, Point()
   g.v.was = g.v.now
   g.v.now.events.len = 0
 
 proc frame(g: var Stage) =
   var mix = default(Stereo)
-  g.d.update g.s, g.v, SoundFrame(), [], Frame
-  for i in 0..1: g.s.mixBlock mix
+  update g.d, g.s, g.v, SoundFrame(), [], Frame
+  for i in 0..1: mixBlock g.s, mix
 
 proc settled(): Stage {.raises.} =
   ## Hellos are over and forgotten.
@@ -65,7 +65,7 @@ proc settled(): Stage {.raises.} =
   for i in 0 ..< 200:
     result.tick
     result.frame
-  result.s.requests.shrink 0
+  shrink result.s.requests, 0
 
 proc calmDown(g: var Stage; empty: Snapshot) =
   ## For the next event: nobody does anything for a while.
@@ -76,7 +76,7 @@ proc calmDown(g: var Stage; empty: Snapshot) =
   for i in 0 ..< 40:
     g.tick
     g.frame
-  g.s.requests.shrink 0
+  shrink g.s.requests, 0
 
 func hears(g: Stage; name: SoundName; isLoop = false): bool =
   result = false
@@ -90,8 +90,8 @@ proc testEvents() {.raises.} =
   var g = settled()
   let empty = g.v.now
   for kind in EventKind:
-    g.calmDown empty
-    g.s.band.go Sky
+    calmDown g, empty
+    go g.s.band, Sky
     var e = Event(kind: kind, unit: Foe, other: Friend, at: point(2, 0), amount: 9,
       slot: Q, fx: ThumpLand)
     case kind
@@ -101,10 +101,10 @@ proc testEvents() {.raises.} =
     of ShotEnded:
       e.shot = Handle(index: 3, generation: 1)
       e.fate = Struck
-      g.v.was.shots.add ShotSeen(handle: e.shot, kind: HalleyComet)
+      add g.v.was.shots, ShotSeen(handle: e.shot, kind: HalleyComet)
     else: discard
     let before = g.s.voices.count
-    g.v.now.events.add e
+    add g.v.now.events, e
     g.tick
     if kind == HeroFalling: check g.s.band.scene == Day, "falling"
     elif kind == ShotBounced:
@@ -116,14 +116,14 @@ proc testEffects() {.raises.} =
   var g = settled()
   let empty = g.v.now
   for fx in Fx:
-    g.calmDown empty
-    g.v.now.events.add Event(kind: FxShown, fx: fx, unit: Foe, at: point(2, 0))
+    calmDown g, empty
+    add g.v.now.events, Event(kind: FxShown, fx: fx, unit: Foe, at: point(2, 0))
     g.tick
     case soundOf(fx)
     of Some(name): check g.hears(name) and g.s.requests.len == 1, $fx
     of None(): check g.s.requests.len == 0, $fx
-  g.calmDown empty
-  g.v.now.events.add Event(kind: FxShown, fx: NoxClaw, unit: Foe, count: 1)
+  calmDown g, empty
+  add g.v.now.events, Event(kind: FxShown, fx: NoxClaw, unit: Foe, count: 1)
   g.tick
   check g.hears(NoxAmbush)
 
@@ -137,16 +137,16 @@ proc testLoops() {.raises.} =
     ItemHottrailLoop, CrabLoop, ItemSkatesLoop, MoonRollLoop]
   let empty = g.v.now
   for kind in ShotKind:
-    g.v.now.shots.add ShotSeen(handle: Handle(index: int16(ord(kind)), generation: 1),
+    add g.v.now.shots, ShotSeen(handle: Handle(index: int16(ord(kind)), generation: 1),
       kind: kind, by: Foe, team: 1)
     case flightOf(kind)
-    of Some(name): expected.add name
+    of Some(name): add expected, name
     of None(): discard
   let one = Handle(index: 1, generation: 1)
-  g.v.now.zones.add ZoneSeen(handle: one, kind: KhepSun, by: Foe, team: 1, r: 3)
-  g.v.now.waves.add WaveSeen(handle: one, kind: ThumpBass, by: Foe, front: 2,
+  add g.v.now.zones, ZoneSeen(handle: one, kind: KhepSun, by: Foe, team: 1, r: 3)
+  add g.v.now.waves, WaveSeen(handle: one, kind: ThumpBass, by: Foe, front: 2,
     strength: 1)
-  g.v.now.tracks.add TrackSeen(handle: one, kind: ItemHotTrail, by: Foe, grows: true)
+  add g.v.now.tracks, TrackSeen(handle: one, kind: ItemHotTrail, by: Foe, grows: true)
   g.v.now.units[FirstProp] = UnitSeen(kind: PropUnit, isSeen: true, alive: true,
     prop: LaikaSputnik, handle: one, owner: Foe)
   g.v.now.units[CrabPlace] = UnitSeen(kind: CrabUnit, isSeen: true, alive: true)
@@ -166,7 +166,7 @@ proc testLoops() {.raises.} =
   g.v.now = empty
   g.v.was = empty
   g.v.was.tick = tick
-  g.s.requests.shrink 0
+  shrink g.s.requests, 0
   for i in 0 ..< 400:
     g.tick
     g.frame
@@ -180,7 +180,7 @@ proc testZones() {.raises.} =
     let empty = g.v.now.zones
     var zone = ZoneSeen(handle: Handle(index: 1, generation: 1), kind: KhepSun, r: 3, team: 1,
       by: Foe, wait: 0.5)
-    g.v.now.zones.add zone
+    add g.v.now.zones, zone
     g.tick
     check g.hears(KhepSunWarn) and not g.hears(KhepSunGo)
     if isCalledOff: g.v.now.zones = empty
@@ -194,7 +194,7 @@ proc testSteps() {.raises.} =
   var g = settled()
   let treads = [Tread(unit: Me, speed: 5, feet: 2, landed: [true, false, false, false]),
     Tread(unit: Friend, speed: 5, feet: 2, landed: [false, true, false, false])]
-  g.d.update g.s, g.v, SoundFrame(), treads, Frame
+  update g.d, g.s, g.v, SoundFrame(), treads, Frame
   var steps = 0
   for i in 0 ..< g.s.requests.len:
     if g.s.requests[i].name in {StepHalley, StepGrass}: inc steps
@@ -204,8 +204,8 @@ proc testSteps() {.raises.} =
     g.tick
     g.frame
   check g.hears(MeHide)
-  g.s.requests.shrink 0
-  g.d.update g.s, g.v, SoundFrame(), treads, Frame
+  shrink g.s.requests, 0
+  update g.d, g.s, g.v, SoundFrame(), treads, Frame
   steps = 0
   for i in 0 ..< g.s.requests.len:
     if g.s.requests[i].name in {StepHalley, StepGrass}: inc steps
@@ -217,9 +217,9 @@ proc testHiding() {.raises.} =
   g.v.now.units[Me].flags = {Invisible}
   g.tick
   check g.hears(MeHide)
-  g.v.now.events.add Event(kind: Attacked, unit: Me, other: Nobody)
+  add g.v.now.events, Event(kind: Attacked, unit: Me, other: Nobody)
   g.tick
-  g.s.requests.shrink 0
+  shrink g.s.requests, 0
   for i in 0 ..< 240:
     g.tick
     g.frame
@@ -231,7 +231,7 @@ proc testHiding() {.raises.} =
   for i in 0 ..< 240:
     g.tick
     g.frame
-  g.s.requests.shrink 0
+  shrink g.s.requests, 0
   g.v.now.isNoticed = true
   g.tick
   check g.hears(MeSeen)
@@ -240,12 +240,12 @@ proc testThreats() {.raises.} =
   ## One sound for each way that is shown, though the aim becomes a shot.
   var g = settled()
   var view = SoundFrame()
-  view.ways.add Way(key: 7, wide: 0.5, soon: 0.2)
+  add view.ways, Way(key: 7, wide: 0.5, soon: 0.2)
   for i in 0 ..< 40:
     if i == 10: view.ways.items[0].key = 3
-    g.d.update g.s, g.v, view, [], Frame
+    update g.d, g.s, g.v, view, [], Frame
   view.ways.items[0] = Way(key: 1, isWave: true, along: 1)
-  g.d.update g.s, g.v, view, [], Frame
+  update g.d, g.s, g.v, view, [], Frame
   var shots, waves = 0
   for i in 0 ..< g.s.requests.len:
     if g.s.requests[i].name == CoreIncoming: inc shots
@@ -263,8 +263,8 @@ proc testPause() {.raises.} =
   let voices = g.s.voices.count
   var mix = default(Stereo)
   for i in 0 ..< 60:
-    g.d.update g.s, g.v, SoundFrame(isPaused: true), [], Frame
-    for k in 0..1: g.s.mixBlock mix
+    update g.d, g.s, g.v, SoundFrame(isPaused: true), [], Frame
+    for k in 0..1: mixBlock g.s, mix
   check g.s.voices.count < voices and g.s.now > before
 
 proc testNight() {.raises.} =
@@ -274,13 +274,13 @@ proc testNight() {.raises.} =
   g.v.now.windows = [2, 1]
   g.v.now.moon.warned = true
   g.v.now.moon.left = 5
-  g.v.now.events.add Event(kind: MoonSoon, count: 1)
+  add g.v.now.events, Event(kind: MoonSoon, count: 1)
   for i in 0 ..< 180:
     g.tick
     g.frame
   check g.s.band.scene == Scene.Dusk and g.s.band.final
   g.v.now.moon.phase = MoonPhase.Drop
-  g.v.now.events.add Event(kind: MoonTurned, unit: Nobody,
+  add g.v.now.events, Event(kind: MoonTurned, unit: Nobody,
     count: int16(ord(MoonPhase.Drop)))
   for i in 0 ..< 120:
     g.tick
@@ -317,8 +317,8 @@ proc testNight() {.raises.} =
 
 proc testVerdict() {.raises.} =
   var g = settled()
-  g.v.now.events.add Event(kind: CoreSlammed, unit: Me, other: 10, count: 0)
-  g.v.now.events.add Event(kind: MatchOver, count: 0)
+  add g.v.now.events, Event(kind: CoreSlammed, unit: Me, other: 10, count: 0)
+  add g.v.now.events, Event(kind: MatchOver, count: 0)
   g.tick
   check g.hears(Slam) and g.hears(SlamGood) and g.hears(UiWin) and not g.hears(UiLose)
   var strokes = 0
@@ -326,11 +326,11 @@ proc testVerdict() {.raises.} =
     if g.s.requests[i].name == SlamCount: inc strokes
   check strokes == CoreWindows
   # Another match may follow, whose ticks start anew.
-  g.d.show g.s, Title
-  g.d.show g.s, Play
-  g.s.requests.shrink 0
+  show g.d, g.s, Title
+  show g.d, g.s, Play
+  shrink g.s.requests, 0
   g.v.was.tick = 0
-  g.v.now.events.add Event(kind: HeroKilled, unit: Me, other: Foe, count: 2)
+  add g.v.now.events, Event(kind: HeroKilled, unit: Me, other: Foe, count: 2)
   g.tick
   check g.hears(Kill) and g.hears(Streak2)
 
@@ -355,14 +355,14 @@ proc testSpectator() {.raises.} =
   var played = newMatch(botMatch())
   var g = Stage(s: newSounds(madeUp()), d: newDirector(), v: Views())
   g.s.noting = true
-  g.d.show g.s, Play
+  show g.d, g.s, Play
   var heard: array[6, int] = [0, 0, 0, 0, 0, 0]
   for i in 0 ..< 1500:
     played.decide
     played.stepMatch
-    g.v.take played.world, Nobody, NoTeam
-    g.s.requests.shrink 0
-    g.d.hear g.s, g.v, Point()
+    take g.v, played.world, Nobody, NoTeam
+    shrink g.s.requests, 0
+    hear g.d, g.s, g.v, Point()
     g.frame
     for k in 0 ..< g.s.requests.len:
       let by = g.s.requests[k].options.by
@@ -378,7 +378,7 @@ proc testMatch() {.raises.} =
   var alone = newMatch(botMatch())
   var g = Stage(s: newSounds(madeUp()), d: newDirector(), v: Views())
   g.s.requests = newSeqOfCap[Request](4096)
-  g.d.show g.s, Play
+  show g.d, g.s, Play
   var mix = default(Stereo)
   var heard = 0
   var grown: int64 = 0
@@ -387,14 +387,14 @@ proc testMatch() {.raises.} =
     played.stepMatch
     alone.decide
     alone.stepMatch
-    g.v.take played.world, Me, 0
+    take g.v, played.world, Me, 0
     g.s.noting = i mod 2 == 0
-    g.s.requests.shrink 0
+    shrink g.s.requests, 0
     let memory = getOccupiedMem()
-    g.d.hear g.s, g.v, g.v.now.units[Me].p
-    g.d.update g.s, g.v, SoundFrame(focus: g.v.now.units[Me].p), [], Frame
+    hear g.d, g.s, g.v, g.v.now.units[Me].p
+    update g.d, g.s, g.v, SoundFrame(focus: g.v.now.units[Me].p), [], Frame
     if i > 600 and not g.s.noting: grown += getOccupiedMem() - memory
-    for k in 0..1: g.s.mixBlock mix
+    for k in 0..1: mixBlock g.s, mix
     for k in 0 ..< g.s.requests.len:
       let by = g.s.requests[k].options.by
       inc heard

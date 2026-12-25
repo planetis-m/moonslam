@@ -120,7 +120,7 @@ func trade(b: var Bot; w: World; isEasy: bool; latest: int32) =
     b.bout.at = w.tick
     b.bout.isLost = not w.isMoonTime and
       (w.share(b.me) < theirs - 0.05 or b.odds < 0.45 or b.isWeak)
-    if b.bout.isLost: b.giveUp w
+    if b.bout.isLost: giveUp b, w
 
 func answerChaser(b: var Bot; t: var TeamView; w: World) =
   ## They still come after it: turn on them with friends, or lead them there.
@@ -136,7 +136,7 @@ func answerChaser(b: var Bot; t: var TeamView; w: World) =
   let turns = not b.isWeak and (b.odds > 0.6 or (fit > 0 and b.odds + away * 0.16 >= 0.5))
   b.bout.step = if turns: Turn else: Lead
   b.bout.at = w.tick
-  if not turns: b.giveUp w
+  if not turns: giveUp b, w
 
 func hasHelp(b: Bot; w: World): bool =
   result = false
@@ -151,7 +151,7 @@ func turnOn(b: var Bot; t: var TeamView; w: World; isEasy: bool) =
   let isGone = b.foe == Nobody or
     not within(w.units[b.foe].p, w.units[b.me].p, w.units[b.me].stats.range + 5)
   if not isEasy and w.tick - b.bout.last > ticks(1.5) and isGone:
-    b.part w
+    part b, w
     b.makePeace
   elif w.tick - b.bout.at > ticks(4) and b.odds < 0.38:
     b.bout.step = Lead
@@ -162,15 +162,15 @@ func stepBout(b: var Bot; t: var TeamView; w: World; isEasy: bool; by: MaybeUnit
   if b.leavesToAnother(t, w):
     b.makePeace
     return
-  if b.bout.step == Trade: b.trade w, isEasy, latest
+  if b.bout.step == Trade: trade b, w, isEasy, latest
   if b.bout.step == Done:
     if by != b.bout.foe or latest < b.bout.at + ticks(1.8):
       if b.bout.isLost or w.tick - latest > ticks(0.7): b.makePeace
       return
-    b.answerChaser t, w
+    answerChaser b, t, w
   if b.bout.step == Lead:
     if w.tick - latest > ticks(3):
-      b.part w
+      part b, w
       b.makePeace
       return
     if b.hasHelp(w) or w.tick - b.bout.at > ticks(9):
@@ -180,7 +180,7 @@ func stepBout(b: var Bot; t: var TeamView; w: World; isEasy: bool; by: MaybeUnit
       b.isLed = true
       b.makePeace
       return
-  if b.bout.step == Turn: b.turnOn t, w, isEasy
+  if b.bout.step == Turn: turnOn b, t, w, isEasy
 
 func followBout(b: var Bot; w: World) =
   ## Notes the last blow of a running fight, and ends one that nobody goes on with.
@@ -191,7 +191,7 @@ func followBout(b: var Bot; w: World) =
     if b.bout.since == Never: b.bout.since = w.tick
   let quiet = w.tick - max(b.bout.last, b.bout.at)
   if not w.onField(foe) or quiet > (if b.bout.step == Done: ticks(2.5) else: ticks(4)):
-    b.part w
+    part b, w
 
 func mindManners(b: var Bot; t: var TeamView; w: World) =
   ## Whether to go on with a fight, start one or keep the peace.
@@ -208,7 +208,7 @@ func mindManners(b: var Bot; t: var TeamView; w: World) =
       latest = at
       hitter = b.foes.items[i]
       by = w.heroOf(hitter)
-  if b.bout.foe != Nobody: b.followBout w
+  if b.bout.foe != Nobody: followBout b, w
   if b.bout.foe == Nobody:
     if latest > b.soreAt:
       let isAgain = by == b.soreBy and latest - b.soreAt < ticks(2)
@@ -231,7 +231,7 @@ func mindManners(b: var Bot; t: var TeamView; w: World) =
         t.hounds[by] > w.tick):
       b.bout.step = Done
       b.bout.at = w.tick - ticks(1)
-  b.stepBout t, w, isEasy, by, latest
+  stepBout b, t, w, isEasy, by, latest
 
 # The mood
 
@@ -282,7 +282,7 @@ func wantsToRun(b: Bot; w: World; closest: float32): bool =
 func judge*(b: var Bot; t: var TeamView; w: World) =
   ## Picks the foe, weighs both sides and settles the mood.
   let me = b.me
-  b.chooseFoe w
+  chooseFoe b, w
   let sides = b.weighUp(t, w)
   b.odds = if sides.theirs > 0: sides.ours / (sides.ours + sides.theirs) else: 1
   var heat = (if b.isHot: 0.42'f32 else: 0.5'f32) - b.bold * 0.08
@@ -300,4 +300,4 @@ func judge*(b: var Bot; t: var TeamView; w: World) =
     let isWinning = w.share(b.foe) < 0.33 and w.share(me) > 0.3 and b.odds > 0.45
     b.mood = if isWinning: Chase else: Fight
   else: b.mood = if b.target != Nobody: Push else: Walk
-  b.mindManners t, w
+  mindManners b, t, w

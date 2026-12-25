@@ -293,7 +293,7 @@ type Choices = List[7, (Spot, float32)]
 
 func listed(spots: openArray[(Spot, float32)]): Choices =
   result = Choices()
-  for i in 0..<spots.len: result.add spots[i]
+  for i in 0..<spots.len: add result, spots[i]
 
 func choices(want: Want): Choices =
   ## The places an item takes, its own first, and how much it minds each.
@@ -390,16 +390,16 @@ proc tries(s: var Search; at: int; cost: float32) =
           # Digby's drill is on that shoulder
           let more = if s.hero == Digby and spot == ShoulderR: 2'f32 else: 0
           let before = s.taken.len
-          s.taken.add spot
-          s.tries at + 1, cost + much + more
+          add s.taken, spot
+          tries s, at + 1, cost + much + more
           s.taken.len = before
 
 proc spotsFor(hero: HeroKind; items: openArray[ItemKind]): List[MostWorn, Spot] =
   ## The places that suit the items best together. Empty when there is no room
   ## for all.
   var s = Search(hero: hero, cost: NoRoom)
-  for item in items: s.wants.add Wants[item]
-  s.tries 0, 0
+  for item in items: add s.wants, Wants[item]
+  tries s, 0, 0
   result = s.best
 
 proc seatsAt(hero: HeroKind; want: Want; spot: Spot; rest: Skeleton): List[MostSeats, WornSeat] =
@@ -413,8 +413,8 @@ proc seatsAt(hero: HeroKind; want: Want; spot: Spot; rest: Skeleton): List[MostS
     for i in 0..<(if hero == Moss: 2 else: 1):
       let foot = if i == 0: seatAt(hero, Feet) else: HindFoot
       let other = otherSide(foot)
-      result.add sits(spot, foot.bone, foot.place, false, Plain, rest)
-      result.add sits(spot, other.bone, other.place, true, Plain, rest)
+      add result, sits(spot, foot.bone, foot.place, false, Plain, rest)
+      add result, sits(spot, other.bone, other.place, true, Plain, rest)
   else:
     let s = seatAt(hero, spot)
     let p = s.place
@@ -426,7 +426,7 @@ proc seatsAt(hero: HeroKind; want: Want; spot: Spot; rest: Skeleton): List[MostS
       for i in 0..1:
         let at = p * Place(axes: aboutAxis(Upright.z, Rolls[i] * Degree) *
           aboutAxis(Upright.y, Yaws[i] * Degree), at: Hung[i] - vec3(0, hookOf(spot), 0))
-        result.add sits(spot, s.bone, at.grown(0.85), i > 0, Plain, rest)
+        add result, sits(spot, s.bone, at.grown(0.85), i > 0, Plain, rest)
     else:
       let own = Rooms[choices(want).items[0][0]]
       let room = Rooms[spot]
@@ -439,7 +439,7 @@ proc seatsAt(hero: HeroKind; want: Want; spot: Spot; rest: Skeleton): List[MostS
       if s.girth.x > 0:
         fit = vec4(s.girth.x, s.girth.y, s.girth.z,
           clamp(sqrt((s.girth.x + s.girth.z) / 0.72), 0.7, 1.7))
-      result.add sits(spot, s.bone, at, want == InHand and s.at.x < 0, fit, rest)
+      add result, sits(spot, s.bone, at, want == InHand and s.at.x < 0, fit, rest)
 
 proc initWornSet*(hero: HeroKind): WornSet =
   WornSet(hero: hero, first: true)
@@ -452,7 +452,7 @@ proc dress*(w: var WornSet; body: Performer; items: openArray[ItemKind]; parts: 
     if same: same = items[i] == w.was.items[i]
   if not same:
     w.was.len = 0
-    for item in items: w.was.add item
+    for item in items: add w.was, item
     let spots = spotsFor(w.hero, items)
     var now = List[MostWorn, WornThing]()
     for i in 0..<spots.len:
@@ -463,9 +463,9 @@ proc dress*(w: var WornSet; body: Performer; items: openArray[ItemKind]; parts: 
         if w.things.items[old].kind == items[i]: thing = w.things.items[old]
       thing.seats = seatsAt(w.hero, Wants[items[i]], spots.items[i], body.rig.skeleton)
       thing.parts.len = 0
-      for part in parts[items[i]]: thing.parts.add part
-      if thing.parts.len == 0: thing.parts.add ItemPart(parent: -1)
-      now.add thing
+      for part in parts[items[i]]: add thing.parts, part
+      if thing.parts.len == 0: add thing.parts, ItemPart(parent: -1)
+      add now, thing
     w.things = now
     if now.len > 0: w.first = false
 
@@ -516,7 +516,7 @@ proc pointUp(e: var WornThing; part: int; way: Vec3; share: float32 = 1) =
   ## Turns the part's y axis from the thing's towards a way in the world.
   let v = unit(way).seenFrom(e.world[0].axes) * (1 / length(e.world[0].axes.y))
   let k = share / Degree
-  e.turn part, arctan2(v.z, v.y) * k, 0, -arcsin(clamp(v.x, -1, 1)) * k
+  turn e, part, arctan2(v.z, v.y) * k, 0, -arcsin(clamp(v.x, -1, 1)) * k
 
 proc begin(e: var WornThing; told: WornTold; actor: Actor) =
   e.dt = actor.dt
@@ -535,20 +535,20 @@ proc begin(e: var WornThing; told: WornTold; actor: Actor) =
     e.born = true
     e.full = startAt(goal)
     e.pace = startAt(speed)
-  e.full.follow goal, 22, e.dt
+  follow e.full, goal, 22, e.dt
   e.ready = e.full.x
-  e.pace.follow speed, 14, e.dt
+  follow e.pace, speed, 14, e.dt
   e.speed = e.pace.x
-  e.size.follow 1, 16, e.dt
+  follow e.size, 1, 16, e.dt
   for i in 0..<e.poses.len: e.poses[i] = PartPose(turn: Zero, move: Zero, grow: vec3(1, 1, 1))
-  e.show 0
+  show e, 0
 
 proc moonboots(e: var WornThing; told: WornTold) =
   let since = told.used
   let bounce = if since < 0.6: sin(since * (5 * Tau / 2)) * (1 - since / 0.6) else: 0'f32
-  e.show e.ease(Ready, told.canJump)
-  e.grow 1, 1, 1 + 0.5 * bounce, 1
-  e.move 1, 0, -0.05 * max(0'f32, bounce)
+  show e, e.ease(Ready, told.canJump)
+  grow e, 1, 1, 1 + 0.5 * bounce, 1
+  move e, 1, 0, -0.05 * max(0'f32, bounce)
 
 proc skates(e: var WornThing; told: WornTold; p: Performer;
     flames: var List[MostSeats, JetFlame]; sparks: var List[2, Vec3]) =
@@ -572,14 +572,14 @@ proc skates(e: var WornThing; told: WornTold; p: Performer;
     (1 + 0.1 * e.sways(47) + 0.06 * e.sways(71))
   let straight = e.ease(Straight, told.rocket)
   let free = told.rocket or straight > 0.03
-  if burn > 0.03 and not free: e.grow 1, wide, wide, long
-  else: e.grow 1, 0
-  e.show burn, one(told.rocket), e.roll
+  if burn > 0.03 and not free: grow e, 1, wide, wide, long
+  else: grow e, 1, 0
+  show e, burn, one(told.rocket), e.roll
   if e.run > 0.1 and e.run < 1.5:
     e.next -= e.dt
     if e.next < 0:
       e.next = 0.11
-      sparks.add e.world[0] * vec3(0.3, 0.03, -0.14)
+      add sparks, e.world[0] * vec3(0.3, 0.03, -0.14)
   let face = flat(n.face)
   e.behind -= (face + e.behind) * (1 - exp(-e.dt * 16))
   e.dark = clamp(e.dark + e.dt * (if told.unseen: 6'f32 else: -5), 0, 1)
@@ -587,7 +587,7 @@ proc skates(e: var WornThing; told: WornTold; p: Performer;
   if told.rocket and e.dark > 0.4:
     # in the dark only the flames are seen
     for side in [-1'f32, 1]:
-      flames.add JetFlame(at: n.at + vec3(0, 0.4, 0) +
+      add flames, JetFlame(at: n.at + vec3(0, 0.4, 0) +
         (vec3(face.z, 0, -face.x) * (side * 0.6) - face * 0.3) * n.size,
         way: unit(e.behind + aside * side), wide: 0.94 * wide * n.size, long: 0.59 * long * n.size)
   elif free and burn > 0.03:
@@ -600,7 +600,7 @@ proc skates(e: var WornThing; told: WornTold; p: Performer;
       at.y += (n.at.y + 0.2 * n.size - at.y) * 0.7 * straight
       let way = unit(ahead) * (straight - 1) +
         (e.behind + aside * side + vec3(0, 0.05, 0)) * straight
-      flames.add JetFlame(at: at, way: unit(way), wide: 0.94 * wide * size,
+      add flames, JetFlame(at: at, way: unit(way), wide: 0.94 * wide * size,
         long: 0.59 * long * size)
 
 proc glove(e: var WornThing; hero: HeroKind; p: Performer) =
@@ -613,71 +613,71 @@ proc glove(e: var WornThing; hero: HeroKind; p: Performer) =
   let goal = quatOf(Axes(x: across, y: cross(ahead, across), z: ahead))
   let now = quatOf(Axes(x: unit(hand.x), y: unit(hand.y), z: unit(hand.z)))
   let turn = anglesOf(slerp(QuatIdentity, inverse(now) * goal, 0.88))
-  e.turn 0, turn.x, side * turn.y, side * turn.z
-  e.grow 0, min(1'f32, sqrt(1.15 / length(rel.x))) * (if hero == Moss: 0.8'f32 else: 1)
+  turn e, 0, turn.x, side * turn.y, side * turn.z
+  grow e, 0, min(1'f32, sqrt(1.15 / length(rel.x))) * (if hero == Moss: 0.8'f32 else: 1)
 
 proc soup(e: var WornThing) =
   let full = e.ease(Full, (if e.left > 0: 0.85 * e.charge else: 1.1'f32), 0.3)
   let t = e.ready
-  e.show full, float32(e.t)
-  e.turn 1, 5 * e.sways(0.9) * t, 0, 5 * e.sways(0.9, Tau / 4) * t + 34 * (1 - t)
+  show e, full, float32(e.t)
+  turn e, 1, 5 * e.sways(0.9) * t, 0, 5 * e.sways(0.9, Tau / 4) * t + 34 * (1 - t)
   let steam = if t < 0.05: 0'f32 else: t * (0.9 + 0.1 * e.sways(1.3))
-  e.grow 2, steam, t * (0.88 + 0.14 * e.sways(0.9)), steam
-  e.turn 2, 0, float32(e.t * 40), 5 * e.sways(1.3)
+  grow e, 2, steam, t * (0.88 + 0.14 * e.sways(0.9)), steam
+  turn e, 2, 0, float32(e.t * 40), 5 * e.sways(1.3)
 
 proc cardboard(e: var WornThing; id: int) =
   let up = e.ready
   let down = 80 * (1 - up)
   let blinks = wrap(float32(e.t) + float32(id) * 1.3, 3.7) < 0.13
-  e.show e.ease(Eyes, not blinks and up > 0.5, 0.06)
-  e.turn 1, 0, 0, down - 28 * up - 3 * e.sways(1.3)
-  e.turn 2, 0, 0, 28 * up - down + 3 * e.sways(1.3, 1)
-  e.turn 3, 62 * up - down + 3 * e.sways(1.3, 2)
-  e.turn 4, down - 30 * up
+  show e, e.ease(Eyes, not blinks and up > 0.5, 0.06)
+  turn e, 1, 0, 0, down - 28 * up - 3 * e.sways(1.3)
+  turn e, 2, 0, 0, 28 * up - down + 3 * e.sways(1.3, 1)
+  turn e, 3, 62 * up - down + 3 * e.sways(1.3, 2)
+  turn e, 4, down - 30 * up
   let kick = 26 * e.sways(7) * min(1'f32, e.speed / 4)
-  e.turn 5, kick
-  e.turn 6, -kick
-  for leg in 5..6: e.grow leg, (if up < 0.05: 0'f32 else: up)
-  e.grow AllParts, 1, 1, 0.22 + 0.78 * up
+  turn e, 5, kick
+  turn e, 6, -kick
+  for leg in 5..6: grow e, leg, (if up < 0.05: 0'f32 else: up)
+  grow e, AllParts, 1, 1, 0.22 + 0.78 * up
 
 proc backfire(e: var WornThing; told: WornTold) =
   let since = told.used
   let kick = if since < 1: 20 * exp(-8 * since) * sin(50 * since) else: 0'f32
   let shake = 0.096 * e.speed * e.sways(31)
-  e.turn 1, shake - kick, 0.6 * kick
-  e.turn 2, -shake - kick, -0.6 * kick
+  turn e, 1, shake - kick, 0.6 * kick
+  turn e, 2, -shake - kick, -0.6 * kick
   if since < 0.4:
     let size = 1 + 0.22 * exp(-10 * since)
-    e.grow 1, size
-    e.grow 2, size
-  e.show (if since < 3: min(1'f32, since * 20) * exp(-1.6 * since) else: 0)
+    grow e, 1, size
+    grow e, 2, size
+  show e, (if since < 3: min(1'f32, since * 20) * exp(-1.6 * since) else: 0)
 
 proc superball(e: var WornThing; told: WornTold) =
   let since = told.used
   if since < 0.7:
     let squash = 0.34 * exp(-6 * since) * sin(26 * since)
-    e.grow 1, 1 + squash, 1 - squash, 1 + squash
+    grow e, 1, 1 + squash, 1 - squash, 1 + squash
 
 proc hotTrail(e: var WornThing; told: WornTold) =
   ## The torch's flame burns upwards in the picture.
   let flare = exp(-2.2 * told.used)
   let size = 1 + 0.07 * e.sways(11)
-  e.pointUp 1, told.cameraUp * 0.5 + vec3(0, 0.75, 0)
-  e.grow 1, size + 0.5 * flare, size + 0.8 * flare, size + 0.5 * flare
-  e.show flare, min(1'f32, e.speed / 9)
+  pointUp e, 1, told.cameraUp * 0.5 + vec3(0, 0.75, 0)
+  grow e, 1, size + 0.5 * flare, size + 0.8 * flare, size + 0.5 * flare
+  show e, flare, min(1'f32, e.speed / 9)
 
 proc piano(e: var WornThing) =
   let back = e.ease(Back, e.left <= 0.4, 0.45)
   let gone = 1 - back
-  if back < 0.02: e.grow 1, 0
+  if back < 0.02: grow e, 1, 0
   else:
-    e.move 1, 0, 1.6 * gone * gone, 0.25 * gone
-    e.grow 1, 0.5 + 0.5 * back
-    e.turn 1, 0, 0, 14 * gone
-  if back > 0.98: e.grow 2, 0
+    move e, 1, 0, 1.6 * gone * gone, 0.25 * gone
+    grow e, 1, 0.5 + 0.5 * back
+    turn e, 1, 0, 0, 14 * gone
+  if back > 0.98: grow e, 2, 0
   else:
-    e.turn 2, -7 * e.sways(2.3) - 2 * e.speed, 0, 5 * e.sways(1.7)
-    e.grow 2, 1 - back * back
+    turn e, 2, -7 * e.sways(2.3) - 2 * e.speed, 0, 5 * e.sways(1.7)
+    grow e, 2, 1 - back * back
 
 proc doubleTap(e: var WornThing; told: WornTold) =
   ## A boxing glove on a spring.
@@ -687,26 +687,26 @@ proc doubleTap(e: var WornThing; told: WornTold) =
   let hits = if since < 0.26: smooth(since / 0.05) * (1 - smooth((since - 0.09) / 0.17)) else: 0'f32
   let waits = up * (1 - hits)
   var long: float32 = 3
-  e.turn 1, -16 * waits
-  e.grow 1, 1 + 0.18 * up
+  turn e, 1, -16 * waits
+  grow e, 1, 1 + 0.18 * up
   if hits > 0 and told.hasAim:
     let way = told.aim - e.world[0].at
-    e.pointUp 1, way, hits
+    pointUp e, 1, way, hits
     let far = (length(way) - 0.4) / (1.18 * length(e.world[0].axes.y))
     long = clamp((far - 0.345) / 0.3 - 1, 0.2, 5)
   let down = 1 - up
-  e.show side * (2.1 * down + 0.12 * down * e.sways(3.1, e.speed) +
+  show e, side * (2.1 * down + 0.12 * down * e.sways(3.1, e.speed) +
     waits * (0.5 + 0.05 * e.sways(47))), 1 + 0.12 * down * e.sways(4.3) - 0.42 * waits + long * hits
 
 proc eviction(e: var WornThing; told: WornTold) =
   ## The sheet turns towards the camera.
   let back = e.ease(Back, told.used >= 1.1, 0.35)
   if back < 0.02:
-    e.grow 1, 0
-    e.grow 2, 0
+    grow e, 1, 0
+    grow e, 2, 0
   else:
-    e.grow 1, back
-    e.turn 1, 40 * (1 - back) + min(6'f32, 0.7 * e.speed) * (0.6 + 0.4 * e.sways(9)), 0,
+    grow e, 1, back
+    turn e, 1, 40 * (1 - back) + min(6'f32, 0.7 * e.speed) * (0.6 + 0.4 * e.sways(9)), 0,
       3 * e.sways(1.3)
     let own = e.world[0].axes
     let front = unit(vec3(0, 0.88, -0.47))
@@ -715,13 +715,13 @@ proc eviction(e: var WornThing; told: WornTold) =
     let up = unit(across(unit(told.cameraUp.seenFrom(own)) * 1.5 + Upright.y, to))
     let turn = anglesOf(quatOf(Axes(x: cross(up, to), y: up, z: to) * sheet.transposed))
     let side = if e.seats.items[0].mirrored: -1'f32 else: 1
-    e.turn 2, turn.x, side * turn.y, side * turn.z
+    turn e, 2, turn.x, side * turn.y, side * turn.z
 
 proc straw(e: var WornThing; told: WornTold) =
   let since = told.used - 0.2
   if since > 0 and since < 0.5:
     let stretch = 0.09 * exp(-7 * since) * sin(30 * since)
-    e.grow 0, 1 - stretch, 1 + 1.5 * stretch, 1 - stretch
+    grow e, 0, 1 - stretch, 1 + 1.5 * stretch, 1 - stretch
 
 proc umbrella(e: var WornThing; hero: HeroKind; told: WornTold; gleams: var List[2, Vec3]) =
   ## Closed, on a strap; the open one is an effect.
@@ -736,17 +736,17 @@ proc umbrella(e: var WornThing; hero: HeroKind; told: WornTold; gleams: var List
     of Nox: (0.3'f32, 18'f32)
     of Newt: (0.14'f32, 0'f32)
     else: (0'f32, 0'f32)
-  e.turn AllParts, 0, 0, -tilt
-  e.move 0, 0, shift
+  turn e, AllParts, 0, 0, -tilt
+  move e, 0, 0, shift
   let wide = 0.6 + 0.4 * there
-  e.grow 1, wide, there, wide
-  e.turn 1, 0, 220 * (1 - there)
-  e.grow 2, strap
-  e.turn 2, 5 * shakes * e.sways(5.1), 7 * shakes * e.sways(3.3, 1), 4 * shakes * e.sways(7.7)
-  e.grow 3, max(there, strap)
-  e.turn 3, 0, 0, 180 * (1 - there)
+  grow e, 1, wide, there, wide
+  turn e, 1, 0, 220 * (1 - there)
+  grow e, 2, strap
+  turn e, 2, 5 * shakes * e.sways(5.1), 7 * shakes * e.sways(3.3, 1), 4 * shakes * e.sways(7.7)
+  grow e, 3, max(there, strap)
+  turn e, 3, 0, 0, 180 * (1 - there)
   if e.wasReady < 0.9 and e.ready >= 0.9 and told.onGround and told.itself:
-    gleams.add e.world[3] * vec3(0.15, 0.9, 0.17)
+    add gleams, e.world[3] * vec3(0.15, 0.9, 0.17)
   e.wasReady = e.ready
 
 proc parachute(e: var WornThing; hero: HeroKind; told: WornTold) =
@@ -760,18 +760,18 @@ proc parachute(e: var WornThing; hero: HeroKind; told: WornTold) =
     let open = if since < 1: 1 - exp(-since * 13) * cos(since * 21)
       else: 1 - smooth(packs * 2.2 - Late[flap])
     let turn = Open[flap] * open * (1 + 0.03 * e.sways(2.1 + n * 0.4, n * 2) * clamp(open, 0, 1))
-    if flap < 2: e.turn 1 + flap, turn
-    else: e.turn 1 + flap, 0, turn
+    if flap < 2: turn e, 1 + flap, turn
+    else: turn e, 1 + flap, 0, turn
   let pack = e.world[0]
   let closed = smooth(packs * 3 - 2)
   let tilt: float32 = if hero == Halley: 54 elif hero == Newt: 60 else: 0
-  e.grow 5, closed
-  e.turn 5, arctan2(pack.axes.z.y, pack.axes.y.y) / Degree + 6 * e.sways(2.3) + 2.2 * e.speed,
+  grow e, 5, closed
+  turn e, 5, arctan2(pack.axes.z.y, pack.axes.y.y) / Degree + 6 * e.sways(2.3) + 2.2 * e.speed,
     14 * e.sways(1.1), tilt + 7 * e.sways(1.7, 1)
-  e.grow 7, closed
-  e.turn 7, 0, 0, 9 * e.sways(3.1)
+  grow e, 7, closed
+  turn e, 7, 0, 0, 9 * e.sways(3.1)
   let cloth = (1 - smooth(packs * 2.4)) * smooth((since - told.chute - 0.35) / 0.3)
-  e.grow 6, cloth
+  grow e, 6, cloth
   if cloth > 0:
     # the cloth trails on the ground
     let size = max(1e-6'f32, length(pack.axes.x))
@@ -781,15 +781,15 @@ proc parachute(e: var WornThing; hero: HeroKind; told: WornTold) =
     let turn = clamp(arctan2(dot(drag, aside), dot(drag, away)), -1.2, 1.2)
     e.canopy = flat(pack.at) + (away * cos(turn) + aside * sin(turn)) * (1.4 * size)
     e.drags = true
-    e.show pack.axes.x.y / size, pack.axes.z.y / size, pack.at.y / size, turn
+    show e, pack.axes.x.y / size, pack.axes.z.y / size, pack.at.y / size, turn
 
 proc sender(e: var WornThing; told: WornTold) =
   let since = told.used
   let there = if since < 1: 0'f32 else: smooth(e.ready)
   let swung = if since < 1: springy(since / 0.16) else: 1 - there
-  e.turn 0, 4 * swung - 38
-  e.turn 1, -168 * swung + 5 * swung * e.sways(2.2, min(6'f32, e.speed) * 2)
-  e.grow 0, 1, 1, 0.3 + 0.7 * max(there, 1 - since / 0.9)
+  turn e, 0, 4 * swung - 38
+  turn e, 1, -168 * swung + 5 * swung * e.sways(2.2, min(6'f32, e.speed) * 2)
+  grow e, 0, 1, 1, 0.3 + 0.7 * max(there, 1 - since / 0.9)
 
 proc cactus(e: var WornThing; hero: HeroKind; told: WornTold) =
   const Order: array[HeroKind, float32] = [0, 1, 2, 3, 4, 5, 6, 7, 8]
@@ -802,9 +802,9 @@ proc cactus(e: var WornThing; hero: HeroKind; told: WornTold) =
     shake = 9 * shoots * sin(since * 40)
     let aim = flat(told.aim)
     if shoots > 0: yaw = arctan2(dot(aim, e.world[0].axes.x), dot(aim, e.world[0].axes.z))
-  e.show yaw, 1.25 * shoots, Order[hero]
-  e.turn 1, 2.5 * e.sways(1.9), 0, 3 * e.sways(1.3, 2) + shake
-  e.turn 2, 2.5 * e.sways(1.7, 1), 0, 3 * e.sways(1.5) - shake
+  show e, yaw, 1.25 * shoots, Order[hero]
+  turn e, 1, 2.5 * e.sways(1.9), 0, 3 * e.sways(1.3, 2) + shake
+  turn e, 2, 2.5 * e.sways(1.7, 1), 0, 3 * e.sways(1.5) - shake
 
 proc leadBoots(e: var WornThing; hero: HeroKind; told: WornTold; p: Performer) =
   let size = case hero
@@ -814,8 +814,8 @@ proc leadBoots(e: var WornThing; hero: HeroKind; told: WornTold; p: Performer) =
     of Laika: vec3(1.35, 1.25, 1.35)
     of Mira: vec3(1.4, 1.3, 1.4)
     else: vec3(1.25, 1.2, 1.25)
-  e.grow AllParts, size.x, size.y, size.z
-  e.move AllParts, 0.07, 0
+  grow e, AllParts, size.x, size.y, size.z
+  move e, AllParts, 0.07, 0
   let since = told.used
   let clonk = if since < 0.6: (1 - exp(-since * 60)) * exp(-since * 7) else: 0'f32
   let open = if since < 1: max(0'f32, springy((since - 0.16) / 0.2)) else: 1 - smooth(e.ready)
@@ -826,10 +826,10 @@ proc leadBoots(e: var WornThing; hero: HeroKind; told: WornTold; p: Performer) =
   steps *= min(1'f32, e.speed / 3)
   let wide = 1 + 0.32 * clonk + 0.24 * steps
   let turn = open * (88 + 8 * min(1'f32, e.speed / 6) * e.sways(11))
-  e.turn 1, -turn
-  e.show turn * Degree
-  e.grow 2, (if open > 0: min(1'f32, 0.4 + open) else: 0)
-  e.grow 0, wide, 1 - 0.18 * clonk - 0.3 * steps, wide
+  turn e, 1, -turn
+  show e, turn * Degree
+  grow e, 2, (if open > 0: min(1'f32, 0.4 + open) else: 0)
+  grow e, 0, wide, 1 - 0.18 * clonk - 0.3 * steps, wide
 
 proc bigLunch(e: var WornThing) =
   ## The burger's layers slide about.
@@ -837,35 +837,35 @@ proc bigLunch(e: var WornThing) =
   var up: float32 = 0.09
   for layer in 0..<5:
     let n = float32(layer)
-    e.move 2 + layer, 0.018 * sin(n * 2.6) + up * 0.02 * tilt, up, 0.014 * cos(n * 4.1)
-    e.turn 2 + layer, 0, 0, -tilt * n * 0.5
+    move e, 2 + layer, 0.018 * sin(n * 2.6) + up * 0.02 * tilt, up, 0.014 * cos(n * 4.1)
+    turn e, 2 + layer, 0, 0, -tilt * n * 0.5
     up += 0.105
-  e.move 1, up * 0.02 * tilt, up
-  e.turn 1, 0, 0, -tilt * 1.4
+  move e, 1, up * 0.02 * tilt, up
+  turn e, 1, 0, 0, -tilt * 1.4
 
 proc live*(w: var WornSet; i: int; body: Performer; id: int; told: WornTold) =
   ## Moves the parts of thing `i`. `id` is the hero who has it.
   template e: untyped = w.things.items[i]
   let hero = w.hero
-  e.begin told, body.actor
+  begin e, told, body.actor
   case e.kind
-  of Moonboots: e.moonboots told
-  of Skates: e.skates told, body, w.flames, w.sparks
-  of Glove: e.glove hero, body
+  of Moonboots: moonboots e, told
+  of Skates: skates e, told, body, w.flames, w.sparks
+  of Glove: glove e, hero, body
   of Soup: e.soup
-  of Cardboard: e.cardboard id
-  of Backfire: e.backfire told
-  of Superball: e.superball told
-  of HotTrail: e.hotTrail told
+  of Cardboard: cardboard e, id
+  of Backfire: backfire e, told
+  of Superball: superball e, told
+  of HotTrail: hotTrail e, told
   of Piano: e.piano
-  of DoubleTap: e.doubleTap told
-  of Eviction: e.eviction told
-  of Straw: e.straw told
-  of Umbrella: e.umbrella hero, told, w.gleams
-  of Parachute: e.parachute hero, told
-  of Sender: e.sender told
-  of Cactus: e.cactus hero, told
-  of LeadBoots: e.leadBoots hero, told, body
+  of DoubleTap: doubleTap e, told
+  of Eviction: eviction e, told
+  of Straw: straw e, told
+  of Umbrella: umbrella e, hero, told, w.gleams
+  of Parachute: parachute e, hero, told
+  of Sender: sender e, told
+  of Cactus: cactus e, hero, told
+  of LeadBoots: leadBoots e, hero, told, body
   of BigLunch: e.bigLunch
 
 # -----------------------------------------------------------------------------

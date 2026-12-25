@@ -154,7 +154,7 @@ proc say(d: var Director; s: var Sounds; v: Snapshot; who: MaybeUnit; line: Line
       o.spot = spot(p)
     let voice = s.play(Lines[v.units[who].hero][line], o)
     if voice.isSome:
-      s.voices.hush d.voice, 0.08
+      hush s.voices, d.voice, 0.08
       d.voice = voice
       d.talksUntil = at + TalkAll
       if line == Hurt: d.people[who].criedAt = at
@@ -173,7 +173,7 @@ proc ache(d: var Director; s: var Sounds; v: Snapshot; who: MaybeUnit; share: fl
   let cries =
     if v.isMe(who): pain > MuchPain or isLow
     else: isLow and (v.isMe(by) or within(v.units[who].p, focus, 14))
-  if cries: d.say s, v, who, Hurt, v.units[who].p, 0.06
+  if cries: say d, s, v, who, Hurt, v.units[who].p, 0.06
 
 # Hits
 
@@ -182,7 +182,7 @@ proc heroHit(d: var Director; s: var Sounds; v: Snapshot; e: Event; focus: Point
   let share = if v.units[u].maxHp > 0: e.amount / v.units[u].maxHp else: 0'f32
   let isDot = Dot in e.marks
   let isShielded = Shielded in e.marks
-  if u < MaxHeroes and v.units[u].isSeen and not isShielded: d.ache s, v, u, share, e.unit, focus
+  if u < MaxHeroes and v.units[u].isSeen and not isShielded: ache d, s, v, u, share, e.unit, focus
   let near =
     if v.isMe(u) or v.isMe(e.unit): 0.12
     elif within(e.at, focus, 16): 0.05
@@ -190,62 +190,62 @@ proc heroHit(d: var Director; s: var Sounds; v: Snapshot; e: Event; focus: Point
   d.hot = min(1.3, d.hot + near * (if isDot: 0.2 else: 1 + 2 * float64(share)))
   if v.isMe(u):
     if isDot:
-      if s.gate("tick", 0.5): s.play HitTick, PlayOptions(vol: 1.5)
-    elif isShielded: s.play HitShield, PlayOptions(vol: 1.3)
+      if s.gate("tick", 0.5): play s, HitTick, PlayOptions(vol: 1.5)
+    elif isShielded: play s, HitShield, PlayOptions(vol: 1.3)
     elif share > 0.17 and s.gate("me", 0.12):
-      s.play MeBig, PlayOptions(vol: min(1.15'f32, 0.55 + share * 1.4))
+      play s, MeBig, PlayOptions(vol: min(1.15'f32, 0.55 + share * 1.4))
     elif (share > 0.03 or s.gate("scratch", 1)) and s.gate("me", 0.08):
-      s.play MeHit, PlayOptions(vol: min(1.1'f32, 0.5 + share * 5))
+      play s, MeHit, PlayOptions(vol: min(1.1'f32, 0.5 + share * 5))
   elif isDot:
-    if s.gate("tick", 0.5, u + 1): s.play HitTick, at(e.at, maker(e.unit))
-  elif isShielded: s.play HitShield, at(e.at, maker(e.unit))
+    if s.gate("tick", 0.5, u + 1): play s, HitTick, at(e.at, maker(e.unit))
+  elif isShielded: play s, HitShield, at(e.at, maker(e.unit))
   else:
     var name = if share > 0.1: HitHeavy else: HitLight
     if e.hurt == Basic and e.unit.isHero:
       name = Blows[v.units[e.unit].hero]
-    s.play name, at(e.at, maker(e.unit),
+    play s, name, at(e.at, maker(e.unit),
       min(1.15, 0.65 + float64(share) * 2.4) * (if v.isMe(e.unit): 1.25 else: 1.0))
 
 proc unitHit(d: var Director; s: var Sounds; v: Snapshot; e: Event; focus: Point) =
   if e.other == Nobody: return # the player can't tell whom
   let by = maker(e.unit)
   case v.units[e.other].kind
-  of HeroUnit: d.heroHit s, v, e, focus
+  of HeroUnit: heroHit d, s, v, e, focus
   of LighthouseUnit, CoreUnit:
     if e.unit != Nobody and s.now >= s.gateOpens("slam"):
-      s.play HitBuild, at(e.at, by, clamped(0.6 + e.amount / 250))
+      play s, HitBuild, at(e.at, by, clamped(0.6 + e.amount / 250))
   of CrabUnit:
     if e.unit != Nobody and s.gate("crab hit", if v.isMe(e.unit): 0.8 else: 1.4):
-      s.play CrabHit, at(e.at, by, clamped(0.65 + e.amount / 300))
+      play s, CrabHit, at(e.at, by, clamped(0.65 + e.amount / 300))
   of PropUnit, MoonUnit:
-    if e.unit != Nobody: s.play HitLight, at(e.at, by, clamped(0.65 + e.amount / 300))
+    if e.unit != Nobody: play s, HitLight, at(e.at, by, clamped(0.65 + e.amount / 300))
 
 proc heroKilled(d: var Director; s: var Sounds; v: Snapshot; e: Event) =
   let fallen = e.other
   let isOurs = v.units[fallen].team != v.ourTeam
   let out1 = v.knockOuts[fallen]
   let isMine = v.me != Nobody and (v.isMe(e.unit) or v.me in out1.helpers)
-  s.play Flung, (if v.isMe(fallen): at(e.at, vol = 0.7) else: at(e.at, fallen))
-  s.play CoreTwinkle, PlayOptions(vol: 0.5, delay: TwinkleAfter)
+  play s, Flung, (if v.isMe(fallen): at(e.at, vol = 0.7) else: at(e.at, fallen))
+  play s, CoreTwinkle, PlayOptions(vol: 0.5, delay: TwinkleAfter)
   d.stands = 1
   if d.isOver: return
-  if isMine: d.say s, v, v.me, Glad, v.units[v.me].p, 0.9
-  else: d.say s, v, fallen, Down, e.at
+  if isMine: say d, s, v, v.me, Glad, v.units[v.me].p, 0.9
+  else: say d, s, v, fallen, Down, e.at
   if v.me == Nobody:
-    s.play KillOurs, at(e.at, vol = 0.8)
-    s.crowd Ohh, 0.7, 0.1
+    play s, KillOurs, at(e.at, vol = 0.8)
+    crowd s, Ohh, 0.7, 0.1
   elif v.isMe(fallen):
-    s.play MeDead
-    s.voices.dip Music, 0.85, 1.6
-    s.crowd Ohh, 0.8, 0.1
+    play s, MeDead
+    dip s.voices, Music, 0.85, 1.6
+    crowd s, Ohh, 0.8, 0.1
   else:
     s.play(if isMine: Kill elif isOurs: KillOurs else: KillTheirs)
     if e.count > 1:
-      s.play SoundName(ord(Streak2) + min(5, int(e.count)) - 2), PlayOptions(delay: 0.55,
+      play s, SoundName(ord(Streak2) + min(5, int(e.count)) - 2), PlayOptions(delay: 0.55,
         vol: if v.isMe(e.unit): 1 elif isOurs: 0.75 else: 0.5)
     # The way has a corner for each bounce between its two ends.
     let isGreat = isOurs and (out1.offMoon or out1.way.len > 3 or e.count > 2)
-    s.crowd (if isOurs: Cheer else: Groan),
+    crowd s, (if isOurs: Cheer else: Groan),
       (if isMine: 0.9 else: 0.6) * (if isGreat: 1.4 else: 1.0), if isMine: 0.42 else: 0.12
 
 # The moon
@@ -254,84 +254,84 @@ proc moonSoon(s: var Sounds; v: Snapshot) =
   const Aside: array[3, float32] = [0, -14, 14]
   let ears = s.voices.ears
   for i in 0..2:
-    s.play LightsOut, PlayOptions(placed: true,
+    play s, LightsOut, PlayOptions(placed: true,
       spot: (x: ears.x + Aside[i] * ears.side, z: ears.z), delay: float32(i) * 0.5,
       vol: if i > 0: 0.7 else: 1)
-  s.signal 3, Siren, 2, 0.12
-  s.crowd Ohh, 0.8, 2
-  s.band.want Dusk
-  s.band.moonFalls float64(v.moon.left)
+  signal s, 3, Siren, 2, 0.12
+  crowd s, Ohh, 0.8, 2
+  want s.band, Dusk
+  moonFalls s.band, float64(v.moon.left)
 
 proc moonTurned(d: var Director; s: var Sounds; v: Snapshot; phase: MoonPhase) =
   case phase
   of Drop:
     let lands = float64(v.moon.lands)
-    s.play MoonFall, PlayOptions(ends: float32(lands - 0.07))
-    s.signal 3, MoonLand, 1, lands
-    s.holdGate "land", s.now + lands + 0.6
-    s.band.hush 0.2
-    s.band.go Moon, lands
+    play s, MoonFall, PlayOptions(ends: float32(lands - 0.07))
+    signal s, 3, MoonLand, 1, lands
+    holdGate s, "land", s.now + lands + 0.6
+    hush s.band, 0.2
+    go s.band, Moon, lands
     d.heldUntil = s.now + lands
   of Back:
     if not d.isOver:
-      s.band.go Sky, 1.9
+      go s.band, Sky, 1.9
       d.heldUntil = 0
   of Up, Play, Slam: discard
 
 proc moonHit(d: var Director; s: var Sounds; v: Snapshot; e: Event) =
   if e.amount < TapBelow:
     if (if v.isMe(e.unit): s.gate("my tap", 0.12) else: s.gate("tap", 1.6)):
-      s.play MoonTap, at(e.at, maker(e.unit))
+      play s, MoonTap, at(e.at, maker(e.unit))
   elif s.gate("blow", 0.06):
-    if s.isYoung(d.blow, 1.2): s.voices.hush d.blow, 0.15
+    if s.isYoung(d.blow, 1.2): hush s.voices, d.blow, 0.15
     var o = at(e.at, maker(e.unit), clamped(0.7 + e.amount / 20, 0, 1.3) *
       (if s.signalEnds > s.now: 0.7 else: 1.0))
     o.pitch = float32(s.rallyPitch)
     d.blow = s.play(MoonBlow, o)
-  d.excite 0.5
+  excite d, 0.5
 
 proc goalSaved(d: var Director; s: var Sounds; v: Snapshot; e: Event) =
   let isOurs = e.unit != Nobody and v.units[e.unit].team == v.ourTeam
-  if s.isYoung(d.blow, 0.1): s.voices.hush d.blow, 0.01
-  if s.isYoung(d.beat, 0.1): s.voices.hush d.beat, 0.01
+  if s.isYoung(d.blow, 0.1): hush s.voices, d.blow, 0.01
+  if s.isYoung(d.beat, 0.1): hush s.voices, d.beat, 0.01
   let name = if isOurs: MoonSaveGood else: MoonSaveBad
-  s.play name
-  s.holdSignal 2, name, 0.7
-  s.crowd (if isOurs: Cheer else: Groan), 0.9, 0.5
-  if v.isMe(e.unit): d.say s, v, v.me, Glad, e.at, 1
+  play s, name
+  holdSignal s, 2, name, 0.7
+  crowd s, (if isOurs: Cheer else: Groan), 0.9, 0.5
+  if v.isMe(e.unit): say d, s, v, v.me, Glad, e.at, 1
 
 proc coreSlammed(d: var Director; s: var Sounds; v: Snapshot; e: Event) =
   let side = v.lastSlam.team
   let isBad = side == v.team
-  s.holdGate "slam", s.now + 0.4
+  holdGate s, "slam", s.now + 0.4
   d.stands = 1
-  s.voices.silence 0.03, {UiOver..UiLose}
-  s.voices.dip Crowd, 1, 0.12
-  s.play Slam, PlayOptions(vol: 1.35)
-  s.crowd (if isBad: Sigh else: Roar), 1, 0.35
-  s.band.hush 0.03
+  silence s.voices, 0.03, {UiOver..UiLose}
+  dip s.voices, Crowd, 1, 0.12
+  play s, Slam, PlayOptions(vol: 1.35)
+  crowd s, (if isBad: Sigh else: Roar), 1, 0.35
+  hush s.band, 0.03
   d.heldUntil = s.now + 12
-  s.signal 4, (if isBad: SlamBad else: SlamGood), 3, SignAfterSlam
+  signal s, 4, (if isBad: SlamBad else: SlamGood), 3, SignAfterSlam
   # A stroke for each window that the core has lost.
   for i in 0 ..< max(1, int(CoreWindows) - int(e.count)):
-    s.play SlamCount, PlayOptions(delay: float32(TollAfterSlam + float64(i) * TollEvery))
-  s.voices.dip Crowd, 0.45, 2.75, SignAfterSlam
+    play s, SlamCount, PlayOptions(delay: float32(TollAfterSlam + float64(i) * TollEvery))
+  dip s.voices, Crowd, 0.45, 2.75, SignAfterSlam
   if v.me != Nobody and not v.lastSlam.isOwn and
       (v.lastSlam.by == v.me or v.me in v.lastSlam.helpers):
-    d.say s, v, v.me, Glad, v.units[v.me].p, EndAfter
+    say d, s, v, v.me, Glad, v.units[v.me].p, EndAfter
 
 proc matchOver(d: var Director; s: var Sounds; v: Snapshot; winner: int8) =
   ## Quiet, then the band plays for the winner or the loser.
   if d.isOver: return
   let hasWon = v.team == NoTeam or v.team == winner
   d.isOver = true
-  s.play DownCore, PlayOptions(delay: 0.45)
-  s.voices.cut Rumours + VoiceSounds
+  play s, DownCore, PlayOptions(delay: 0.45)
+  cut s.voices, Rumours + VoiceSounds
   d.verdict = s.play(if hasWon: UiWin else: UiLose, PlayOptions(delay: float32(EndAfter)))
   d.heldUntil = s.now + EndAfter + MusicAfterEnd
-  s.band.hush 0.3
-  s.band.go (if hasWon: Scene.Win else: Scene.Lose), EndAfter + MusicAfterEnd
-  s.crowd (if hasWon: Roar else: Sigh), 1, 1.35
+  hush s.band, 0.3
+  go s.band, (if hasWon: Scene.Win else: Scene.Lose), EndAfter + MusicAfterEnd
+  crowd s, (if hasWon: Roar else: Sigh), 1, 1.35
 
 # Events
 
@@ -345,20 +345,20 @@ proc shown(s: var Sounds; v: Snapshot; e: Event) =
   # The end of the moon's fall has its own sound.
   let isLate = e.fx == CoreMoonDrop and not s.gate("land", 0.5)
   if not isLate and (gap == 0 or s.gate("fx", gap, ord(e.fx) * 64 + int(e.unit) + 1)):
-    s.play soundOf(e.fx), (if e.fx == CoreMoonDrop: PlayOptions()
+    play s, soundOf(e.fx), (if e.fx == CoreMoonDrop: PlayOptions()
       else: at(e.at, maker(e.unit), yours = v.isMe(e.other)))
   # A blow out of the shade.
-  if e.fx == NoxClaw and e.count == 1: s.play NoxAmbush, at(e.at, maker(e.unit))
+  if e.fx == NoxClaw and e.count == 1: play s, NoxAmbush, at(e.at, maker(e.unit))
 
 proc shotEnded(s: var Sounds; v: Views; e: Event) =
   let i = find(v.was.shots, e.shot)
   if i < 0: return
   let shot = v.was.shots.items[i]
   case e.fate
-  of Struck: s.play strikeOf(shot.kind), at(e.at, maker(shot.by))
+  of Struck: play s, strikeOf(shot.kind), at(e.at, maker(shot.by))
   of AtWall:
-    if shot.banks: s.play WallKnock, at(e.at, maker(shot.by), 0.5)
-    if isGong(e.at, 0.6): s.play CoreGong, at(e.at, maker(shot.by), 0.4)
+    if shot.banks: play s, WallKnock, at(e.at, maker(shot.by), 0.5)
+    if isGong(e.at, 0.6): play s, CoreGong, at(e.at, maker(shot.by), 0.4)
   of OutOfRange, Gone, Home: discard
 
 proc happens(d: var Director; s: var Sounds; v: Views; e: Event; focus: Point) =
@@ -369,65 +369,65 @@ proc happens(d: var Director; s: var Sounds; v: Views; e: Event; focus: Point) =
     elif e.kind == UnitHit and Dot notin e.marks:
       d.bareUntil = max(d.bareUntil, s.now + float64(seconds(RevealFor)))
   case e.kind
-  of FxShown: s.shown v.now, e
+  of FxShown: shown s, v.now, e
   of HasCast:
     let hero = v.now.units[by].hero
     let name = if Repeated in e.marks: castAgain(hero, e.slot) else: Casts[hero][e.slot]
-    s.play name, at(v.placeOf(by), by, yours = v.now.isAimedAtMe(by, e.at))
+    play s, name, at(v.placeOf(by), by, yours = v.now.isAimedAtMe(by, e.at))
     if e.slot == R:
-      d.excite 0.7
+      excite d, 0.7
       d.people[by].ultimateAt = s.now
   of Attacked:
     var o = at(v.placeOf(by), by, yours = v.now.isMe(e.other))
     o.delay = e.amount
-    s.play Casts[v.now.units[by].hero][Slot.Basic], o
+    play s, Casts[v.now.units[by].hero][Slot.Basic], o
   of CastStopped:
-    s.voices.cut CastSounds, by = by, within = 0.8
-    s.play Fizzle, at(e.at, by)
-  of UnitHit: d.unitHit s, v.now, e, focus
+    cut s.voices, CastSounds, by = by, within = 0.8
+    play s, Fizzle, at(e.at, by)
+  of UnitHit: unitHit d, s, v.now, e, focus
   of HitBlocked:
-    s.play Block, at(v.placeOf(e.other), int(e.other))
+    play s, Block, at(v.placeOf(e.other), int(e.other))
   of Healed:
     if s.gate("heal", 1.1, int(e.other)):
-      s.play Heal, at(e.at, int(e.other), clamped(0.5 + e.amount / 120))
+      play s, Heal, at(e.at, int(e.other), clamped(0.5 + e.amount / 120))
   of ShotBounced:
-    s.bounce int(e.count), spot(e.at), maker(e.unit), e.other == Nobody and isGong(e.at, 1.6)
+    bounce s, int(e.count), spot(e.at), maker(e.unit), e.other == Nobody and isGong(e.at, 1.6)
   of ShotBanked:
     if e.other != Nobody:
       let level = s.bank(int(e.count), spot(e.at), maker(e.unit),
         involved = v.now.isMe(e.unit) or v.now.isMe(e.other), near = within(e.at, focus, 26))
-      d.excite 0.25 * float64(level)
-  of ShotEnded: s.shotEnded v, e
+      excite d, 0.25 * float64(level)
+  of ShotEnded: shotEnded s, v, e
   of Airborne:
-    s.play SoundName.Air, (if v.now.isMe(e.other): PlayOptions() else: at(e.at, int(e.other)))
-  of Teleported: s.play Tp, at(e.at, by)
+    play s, SoundName.Air, (if v.now.isMe(e.other): PlayOptions() else: at(e.at, int(e.other)))
+  of Teleported: play s, Tp, at(e.at, by)
   of WaveCleared:
-    s.play Cleared, (if v.now.isMe(by): PlayOptions() else: at(e.at, by, 0.7))
-  of Hopped: s.play Hop, at(e.at, by)
+    play s, Cleared, (if v.now.isMe(by): PlayOptions() else: at(e.at, by, 0.7))
+  of Hopped: play s, Hop, at(e.at, by)
   of HeroFalling:
     if v.now.isMe(by) and (s.band.scene == Sky or s.band.scene == Select):
-      s.band.go Day, float64(seconds(LandingFor))
-  of HeroKilled: d.heroKilled s, v.now, e
+      go s.band, Day, float64(seconds(LandingFor))
+  of HeroKilled: heroKilled d, s, v.now, e
   of RopeTaken:
-    s.signal 1, (if e.count == int16(v.now.ourTeam): CrabOurs else: CrabTheirs), 0.7
-    if v.now.isMe(by): d.say s, v.now, by, Glad, v.now.units[by].p, 1
-  of MoonSoon: s.moonSoon v.now
-  of MoonTurned: d.moonTurned s, v.now, MoonPhase(e.count)
-  of MoonHit: d.moonHit s, v.now, e
+    signal s, 1, (if e.count == int16(v.now.ourTeam): CrabOurs else: CrabTheirs), 0.7
+    if v.now.isMe(by): say d, s, v.now, by, Glad, v.now.units[by].p, 1
+  of MoonSoon: moonSoon s, v.now
+  of MoonTurned: moonTurned d, s, v.now, MoonPhase(e.count)
+  of MoonHit: moonHit d, s, v.now, e
   of MoonThudded:
     if e.amount > 5.5: d.thud = s.play(MoonWall, at(e.at, vol = clamped(0.3 + e.amount / 14)))
   of PostRung:
-    if s.isYoung(d.thud, 0.1): s.voices.hush d.thud, 0.01
+    if s.isYoung(d.thud, 0.1): hush s.voices, d.thud, 0.01
     let isFresh = s.gate("post", 7)
-    s.play MoonPost, PlayOptions(vol: if isFresh: 1 else: 0.6)
-    s.holdSignal 2, MoonPost, 0.6
-    if isFresh: s.crowd Ohh, 1, 0.5
-  of GoalSaved: d.goalSaved s, v.now, e
+    play s, MoonPost, PlayOptions(vol: if isFresh: 1 else: 0.6)
+    holdSignal s, 2, MoonPost, 0.6
+    if isFresh: crowd s, Ohh, 1, 0.5
+  of GoalSaved: goalSaved d, s, v.now, e
   of Squeezed:
-    s.play MoonSqueeze, at(e.at, by)
-    s.crowd Laugh, 0.9, 0.35
-  of CoreSlammed: d.coreSlammed s, v.now, e
-  of MatchOver: d.matchOver s, v.now, int8(e.count)
+    play s, MoonSqueeze, at(e.at, by)
+    crowd s, Laugh, 0.9, 0.35
+  of CoreSlammed: coreSlammed d, s, v.now, e
+  of MatchOver: matchOver d, s, v.now, int8(e.count)
   # The interface answers the player's keys and cards; the rest is only seen.
   of CastRefused, CardTaken, CrabsTurned, MoonFlipped, MoonFedUp, DawnBroke: discard
 
@@ -444,17 +444,17 @@ proc hearZones(d: var Director; s: var Sounds; v: Views) =
   for i in 0..<v.now.zones.len:
     let zone = v.now.zones.items[i]
     let j = find(v.was.zones, zone.handle)
-    if j < 0: d.zoneCame s, v.now, zone
+    if j < 0: zoneCame d, s, v.now, zone
     if zone.wait <= 0 and (j < 0 or v.was.zones.items[j].wait > 0):
-      s.play strikeOf(zone.kind), at(zone.p, maker(zone.by), yours = v.now.isUnder(zone))
+      play s, strikeOf(zone.kind), at(zone.p, maker(zone.by), yours = v.now.isUnder(zone))
   for i in 0..<v.was.zones.len:
     let zone = v.was.zones.items[i]
     if find(v.now.zones, zone.handle) < 0:
       # Some strike in the tick in which they end.
-      if zone.wait > 1.5 * TickTime: s.voices.hush d.warnings[zone.handle.index], 0.15
+      if zone.wait > 1.5 * TickTime: hush s.voices, d.warnings[zone.handle.index], 0.15
       elif zone.wait > 0:
-        s.play strikeOf(zone.kind), at(zone.p, maker(zone.by), yours = v.now.isUnder(zone))
-      if zone.kind == KhepSun: s.play KhepSunGone, at(zone.p, maker(zone.by))
+        play s, strikeOf(zone.kind), at(zone.p, maker(zone.by), yours = v.now.isUnder(zone))
+      if zone.kind == KhepSun: play s, KhepSunGone, at(zone.p, maker(zone.by))
 
 proc hearWaves(s: var Sounds; v: Views) =
   for i in 0..<v.now.waves.len:
@@ -463,7 +463,7 @@ proc hearWaves(s: var Sounds; v: Views) =
     if wave.wait <= 0 and (j < 0 or v.was.waves.items[j].wait > 0):
       var o = at(wave.p, maker(wave.by), clamped(wave.strength, 0.3, 1.4))
       if wave.strength < 1: o.far = 0.6
-      s.play soundOf(wave.kind), o
+      play s, soundOf(wave.kind), o
 
 proc hearHeroes(s: var Sounds; v: Views) =
   ## What starts on a hero without an event.
@@ -472,15 +472,15 @@ proc hearHeroes(s: var Sounds; v: Views) =
         v.was.units[u].handle == v.now.units[u].handle:
       let fresh = v.now.units[u].flags - v.was.units[u].flags
       let o = at(v.now.units[u].p, if v.now.isMe(u): Nobody else: u)
-      if Stun in fresh: s.play SoundName.Stun, o
-      if Root in fresh: s.play SoundName.Root, o
-      if UmbrellaUp in fresh: s.play ItemUmbrellaReady, at(v.now.units[u].p, u)
+      if Stun in fresh: play s, SoundName.Stun, o
+      if Root in fresh: play s, SoundName.Root, o
+      if UmbrellaUp in fresh: play s, ItemUmbrellaReady, at(v.now.units[u].p, u)
   if v.now.amIn and v.now.units[v.now.me].hero == Nox:
     let was = v.was.units[v.now.me].look
     let look = v.now.units[v.now.me].look
-    if look[3] > 0.5 and was[3] <= 0.5 and s.gate("nox again", 0.4): s.play NoxAgain
-    if look[0] > 0.5 and was[0] <= 0.5 and s.gate("nox hide", 5): s.play NoxHide
-    if look[2] <= 0 and was[2] > 0 and s.gate("nox dawn", 0.4): s.play NoxDawn
+    if look[3] > 0.5 and was[3] <= 0.5 and s.gate("nox again", 0.4): play s, NoxAgain
+    if look[0] > 0.5 and was[0] <= 0.5 and s.gate("nox hide", 5): play s, NoxHide
+    if look[2] <= 0 and was[2] > 0 and s.gate("nox dawn", 0.4): play s, NoxDawn
 
 proc greet(d: var Director; s: var Sounds; v: Snapshot) =
   ## The player's hero says hello on landing, the others after it.
@@ -507,11 +507,11 @@ proc hide(d: var Director; s: var Sounds; v: Snapshot) =
   let found = s.now < d.foundUntil
   let hidden = isCovered and not isFound and not found and s.now >= d.bareUntil
   if hidden and not d.isHidden:
-    s.play MeHide, PlayOptions(vol: if s.gate("hide", 2.5): 1 else: 0.5)
+    play s, MeHide, PlayOptions(vol: if s.gate("hide", 2.5): 1 else: 0.5)
   elif found and not d.wasFound:
-    s.play MeSeen, PlayOptions(vol: if s.gate("seen", 2.5): 1 else: 0.5)
+    play s, MeSeen, PlayOptions(vol: if s.gate("seen", 2.5): 1 else: 0.5)
   elif not isCovered and d.isHidden:
-    s.play MeLeave, PlayOptions(vol: if s.gate("leave", 2.5): 1 else: 0.5)
+    play s, MeLeave, PlayOptions(vol: if s.gate("leave", 2.5): 1 else: 0.5)
   d.isHidden = hidden
   d.wasFound = found
 
@@ -530,17 +530,17 @@ proc begin(d: var Director; s: var Sounds) =
 
 proc hear*(d: var Director; s: var Sounds; v: Views; focus: Point) =
   ## After each tick; `focus` is the middle of the picture.
-  if v.now.tick <= d.tick or d.tick == 0: d.begin s
+  if v.now.tick <= d.tick or d.tick == 0: begin d, s
   d.tick = v.now.tick
   s.voices.me = v.now.me
-  for i in 0..<v.now.events.len: d.happens s, v, v.now.events.items[i], focus
+  for i in 0..<v.now.events.len: happens d, s, v, v.now.events.items[i], focus
   if v.was.tick > 0:
     if not d.isOver:
-      d.hearZones s, v
-      s.hearWaves v
-    s.hearHeroes v
-  d.greet s, v.now
-  d.hide s, v.now
+      hearZones d, s, v
+      hearWaves s, v
+    hearHeroes s, v
+  greet d, s, v.now
+  hide d, s, v.now
 
 proc show*(d: var Director; s: var Sounds; screen: Screen) =
   ## Which screen is on, as often as you like.
@@ -549,22 +549,22 @@ proc show*(d: var Director; s: var Sounds; screen: Screen) =
     d.screen = screen
     case screen
     of Title:
-      s.voices.silence 0.4, {UiOver..UiLose}
-      s.voices.hush d.verdict, 0.2
-      if was in {Screen.Play, Verdict, Podium}: s.band.go Title, 0.4
-      else: s.band.want Title
-    of Select: s.band.want Select
+      silence s.voices, 0.4, {UiOver..UiLose}
+      hush s.voices, d.verdict, 0.2
+      if was in {Screen.Play, Verdict, Podium}: go s.band, Title, 0.4
+      else: want s.band, Title
+    of Select: want s.band, Select
     of Play:
       # The next match counts its ticks from the start.
       d.tick = 0
       d.heldUntil = 0
-      s.band.want Sky
+      want s.band, Sky
     of Loading, Verdict, Podium: discard
 
 proc introduce*(d: var Director; s: var Sounds; hero: HeroKind) =
   ## The player points at a hero in select, who says hello, but not again soon.
   if not d.hasGuest or d.guest != hero:
-    s.voices.hush d.hello, 0.1
+    hush s.voices, d.hello, 0.1
     d.hasGuest = true
     d.guest = hero
     d.guestAt = s.now + 0.25
@@ -586,25 +586,25 @@ proc keepThings(s: var Sounds; v: Snapshot) =
     of Some(name):
       var o = at(shot.p, maker(shot.by), 1 + 0.15 * float64(shot.bounces))
       o.pitch = float32(pow(2, Steps[min(3, int(shot.bounces))] / 12))
-      s.loop name, keyOf(shot.handle), o
+      loop s, name, keyOf(shot.handle), o
     of None(): discard
   for i in 0..<v.zones.len:
     let zone = v.zones.items[i]
     if zone.kind == KhepSun and zone.wait <= 0:
-      s.loop KhepSunLoop, keyOf(zone.handle), at(zone.p, maker(zone.by))
+      loop s, KhepSunLoop, keyOf(zone.handle), at(zone.p, maker(zone.by))
   for i in 0..<v.waves.len:
     let wave = v.waves.items[i]
     if wave.kind == ThumpBass and wave.wait <= 0:
       # It is heard from its nearest point.
       let ears = point(s.voices.ears.x, s.voices.ears.z)
       let p = offset(wave.p, direction(wave.p, ears), min(wave.front, distance(wave.p, ears)))
-      s.loop ThumpBassWave, keyOf(wave.handle), at(p, maker(wave.by))
+      loop s, ThumpBassWave, keyOf(wave.handle), at(p, maker(wave.by))
   for i in 0..<v.tracks.len:
     let track = v.tracks.items[i]
     if track.grows:
       case loopOf(track.kind)
       of Some(name):
-        s.loop name, keyOf(track.handle),
+        loop s, name, keyOf(track.handle),
           at(offset(track.p, track.dir, track.head), maker(track.by))
       of None(): discard
 
@@ -615,24 +615,24 @@ proc keepUnits(s: var Sounds; v: Snapshot) =
     case unit.kind
     of HeroUnit:
       if unit.isStanding:
-        if Rocket in unit.flags: s.loop ItemSkatesLoop, u, at(unit.p, u)
-        if unit.hero == Digby and Under in unit.flags: s.loop DigbyBurrow, u, at(unit.p, u)
+        if Rocket in unit.flags: loop s, ItemSkatesLoop, u, at(unit.p, u)
+        if unit.hero == Digby and Under in unit.flags: loop s, DigbyBurrow, u, at(unit.p, u)
         if unit.hero == Khep and not unit.isPaper:
           if Hero1 in unit.flags:
             var o = at(unit.p, u)
             o.pitch = Pitches[max(0, min(3, int(unit.look[0])))]
-            s.loop SoundName.KhepRide, u, o
+            loop s, SoundName.KhepRide, u, o
           if Hero2 in unit.flags:
-            s.loop KhepPush, u, at(v.units[MoonPlace].p, u,
+            loop s, KhepPush, u, at(v.units[MoonPlace].p, u,
               clamped(v.units[MoonPlace].v.length / 7, 0.3))
     of PropUnit:
       if unit.isSeen and unit.alive:
         case loopOf(unit.prop)
-        of Some(name): s.loop name, keyOf(unit.handle), at(unit.p, maker(unit.owner))
+        of Some(name): loop s, name, keyOf(unit.handle), at(unit.p, maker(unit.owner))
         of None(): discard
     of CrabUnit:
       if unit.alive and v.crab.hauls:
-        s.loop CrabLoop, 0, at(unit.p, vol = clamped(0.6 + unit.v.length / 2))
+        loop s, CrabLoop, 0, at(unit.p, vol = clamped(0.6 + unit.v.length / 2))
     of MoonUnit, LighthouseUnit, CoreUnit: discard
 
 func side(v: Snapshot): int8 =
@@ -646,7 +646,7 @@ proc keepMoon(d: var Director; s: var Sounds; v: Snapshot) =
     let share = clamped(speed / 13)
     var o = at(v.units[MoonPlace].p, vol = 0.25 + 0.85 * pow(share, 0.7))
     o.pitch = float32(0.85 + 0.35 * share)
-    s.loop MoonRollLoop, 0, o
+    loop s, MoonRollLoop, 0, o
   let left = int(ceil(v.moon.hitsIn))
   if v.side != d.aimSide:
     d.aimSide = v.side
@@ -667,7 +667,7 @@ proc keepSelf(d: var Director; s: var Sounds; v: Snapshot) =
       let beat = s.band.nextBeat(if isDying: 8.0 else: 16.0)
       if beat > d.beatAt + (if isDying: 0.7 else: 1.3) and beat - s.now < 0.12:
         d.beatAt = beat
-        s.play MeHeart, PlayOptions(delay: float32(beat - s.now),
+        play s, MeHeart, PlayOptions(delay: float32(beat - s.now),
           vol: float32(0.6 + 0.5 * (1 - health / 0.3)))
 
 proc feel(d: var Director; s: var Sounds; v: Snapshot; view: SoundFrame; dt: float64) =
@@ -701,14 +701,14 @@ proc feel(d: var Director; s: var Sounds; v: Snapshot; view: SoundFrame; dt: flo
   let roar = clamped(max(max(d.stands, d.mood * 0.6),
     if v.moon.phase == Play: 0.4 + 0.5 * heat else: 0.0))
   let hush = if isSoon: 0.4 else: 1.0
-  s.loop CrowdMurmurLoop, 0, PlayOptions(vol: float32(hush * (1 - 0.4 * roar)))
-  s.loop CrowdBuzzLoop, 0, PlayOptions(vol: float32(hush * pow(roar, 1.4) * 1.3))
+  loop s, CrowdMurmurLoop, 0, PlayOptions(vol: float32(hush * (1 - 0.4 * roar)))
+  loop s, CrowdBuzzLoop, 0, PlayOptions(vol: float32(hush * pow(roar, 1.4) * 1.3))
   if isFinal and not d.isOver and ((isSoon and s.band.scene == Dusk) or
       (v.moon.phase == Play and s.band.scene == Moon)):
     let beat = s.band.nextBeat(8)
     if beat > d.stampAt + 0.4 and beat - s.now < 0.12:
       d.stampAt = beat
-      s.play CrowdStamp, PlayOptions(delay: float32(beat - s.now))
+      play s, CrowdStamp, PlayOptions(delay: float32(beat - s.now))
 
 func quiet(vol: float64): PlayOptions = PlayOptions(vol: if vol < 0.03: 0'f32 else: float32(vol))
 
@@ -719,9 +719,9 @@ proc keepAir(d: var Director; s: var Sounds; v: Snapshot; night, dt: float64) =
     else: 0.0
   d.high += (goal - d.high) * (1 - exp(-dt / 0.6))
   let low = sqrt(max(0.0, 1 - d.high))
-  s.loop AirDayLoop, 0, quiet(low * sqrt(clamped(1 - night)))
-  s.loop AirNightLoop, 0, quiet(low * sqrt(clamped(night)))
-  s.loop AirSkyLoop, 0, quiet(sqrt(clamped(d.high)))
+  loop s, AirDayLoop, 0, quiet(low * sqrt(clamped(1 - night)))
+  loop s, AirNightLoop, 0, quiet(low * sqrt(clamped(night)))
+  loop s, AirSkyLoop, 0, quiet(sqrt(clamped(d.high)))
 
 proc setLevels(d: Director; s: var Sounds; v: Snapshot; view: SoundFrame) =
   ## How loud the world is from where the player is.
@@ -732,9 +732,9 @@ proc setLevels(d: Director; s: var Sounds; v: Snapshot; view: SoundFrame) =
     elif d.isOver: (if s.now > d.heldUntil: 0.4 else: 1.0)
     elif isAway: 0.8
     else: 1.0
-  s.voices.level World, world, ease
-  s.voices.level Signs, (if isAway and not view.isPaused: 1.0 else: world), ease
-  s.voices.level Crowd, (if isAway: 0.7 else: 1.0) * (1 - 0.6 * float64(view.eclipse)) *
+  level s.voices, World, world, ease
+  level s.voices, Signs, (if isAway and not view.isPaused: 1.0 else: world), ease
+  level s.voices, Crowd, (if isAway: 0.7 else: 1.0) * (1 - 0.6 * float64(view.eclipse)) *
     (if view.isPaused: 0.3 else: 1.0)
   s.voices.veil(if d.isHidden: 1.0 else: 0.0)
 
@@ -755,7 +755,7 @@ proc walk(d: var Director; s: var Sounds; v: Snapshot; treads: openArray[Tread])
         (isMine or s.now - d.otherStepAt >= StepGapOthers):
       if not isMine: d.otherStepAt = s.now
       let p = v.units[tread.unit].p
-      s.play (if isInGrass: some(StepGrass) else: stepOf(v.units[tread.unit].hero)),
+      play s, (if isInGrass: some(StepGrass) else: stepOf(v.units[tread.unit].hero)),
         at(p, tread.unit, (0.5 + 0.5 * clamped(tread.speed / 5)) *
           (if foot mod 2 == 1: 0.75 else: 1.0) * (if isMine: 1.0 else: 0.8))
 
@@ -768,13 +768,13 @@ proc warn(d: var Director; s: var Sounds; ways: List[6, Way]) =
     for k in 0..<d.warned.len:
       if d.warned.items[k] == way.key: isKnown = true
     if not isKnown and s.gate("threat", WaysFor, ord(way.isWave)):
-      if way.isWave: s.play CoreRumble, PlayOptions(ends: max(0.1'f32, way.along))
+      if way.isWave: play s, CoreRumble, PlayOptions(ends: max(0.1'f32, way.along))
       else:
         var o = at(way.p)
         o.ends = max(0.1'f32, (1 - way.soon) * WaysFor)
-        s.play CoreIncoming, o
+        play s, CoreIncoming, o
   d.warned.len = 0
-  for i in 0..<ways.len: d.warned.add ways.items[i].key
+  for i in 0..<ways.len: add d.warned, ways.items[i].key
 
 proc update*(d: var Director; s: var Sounds; v: Views; view: SoundFrame; treads: openArray[Tread];
     dt: float32) =
@@ -785,11 +785,11 @@ proc update*(d: var Director; s: var Sounds; v: Views; view: SoundFrame; treads:
     if s.band.scene == Off:
       s.band.go(if d.screen == Select: Scene.Select else: Title)
     let world = if d.screen == Select: 0.16 else: 0.34
-    s.voices.level World, world
-    s.voices.level Signs, world
-    s.voices.level Crowd, 0.35
-    s.voices.veil 0
-    s.loop CrowdMurmurLoop, 0
+    level s.voices, World, world
+    level s.voices, Signs, world
+    level s.voices, Crowd, 0.35
+    veil s.voices, 0
+    loop s, CrowdMurmurLoop, 0
   of Loading: discard
   of Play, Verdict, Podium:
     if d.tick > 0:
@@ -798,14 +798,14 @@ proc update*(d: var Director; s: var Sounds; v: Views; view: SoundFrame; treads:
         wide: max(1'f32, min(3.5'f32, view.height / 29.5)))
       if not view.isPaused:
         if not d.isOver:
-          s.keepThings v.now
-          s.keepUnits v.now
-        d.keepMoon s, v.now
-        d.keepSelf s, v.now
-        d.keepAir s, v.now, float64(view.night), time
-        d.walk s, v.now, treads
-        d.warn s, view.ways
-      d.feel s, v.now, view, (if view.isPaused: 0.0 else: time)
-      d.setLevels s, v.now, view
-  d.greetGuest s
+          keepThings s, v.now
+          keepUnits s, v.now
+        keepMoon d, s, v.now
+        keepSelf d, s, v.now
+        keepAir d, s, v.now, float64(view.night), time
+        walk d, s, v.now, treads
+        warn d, s, view.ways
+      feel d, s, v.now, view, (if view.isPaused: 0.0 else: time)
+      setLevels d, s, v.now, view
+  greetGuest d, s
   s.update

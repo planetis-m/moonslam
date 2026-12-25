@@ -33,7 +33,7 @@ proc feed(userdata: nil pointer; stream: ptr SDL_AudioStream;
   var left = int(additional)
   var blocks = 0
   while left > 0:
-    p.mixer.mixBlock p.mix
+    mixBlock p.mixer, p.mix
     for i in 0 ..< BlockLen:
       p.samples[2 * i] = p.mix[0][i]
       p.samples[2 * i + 1] = p.mix[1][i]

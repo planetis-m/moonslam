@@ -178,8 +178,8 @@ proc runAt(p: Puppet; clip, speed: float32; into: var Motion) =
   let (a, b, share) = p.between(speed)
   template time(k: GaitKind): float32 = clip * float32(p.model.gaits[k].frames - 1) / FrameRate
   var other = default(Motion)
-  p.model.gaits[a].sample time(a), p.model.body, into
-  p.model.gaits[b].sample time(b), p.model.body, other
+  sample p.model.gaits[a], time(a), p.model.body, into
+  sample p.model.gaits[b], time(b), p.model.body, other
   for i in 0..<p.model.body.turnsOf: into.turns[i] = nlerp(into.turns[i], other.turns[i], share)
   for i in 0..<p.feet.n: into.legs[i] = mix(into.legs[i], other.legs[i], share)
   into.extra = mix(into.extra, other.extra, share)
@@ -194,7 +194,7 @@ proc setsOff(p: var Puppet; e: Snapshot; speed: float32) =
   for n in 0..<32:
     let clip = float32(n) / 32
     var m = default(Motion)
-    p.runAt clip, speed, m
+    runAt p, clip, speed, m
     var off: float32 = 0
     for i in 0..<p.feet.n:
       let to = p.world(e, m.legs[i].ball)
@@ -210,11 +210,11 @@ func idleStart(p: Puppet): float32 =
 proc gaitNow(p: var Puppet; e: Snapshot; speed, dt: float32; sets: bool; into: var Motion) =
   if abs(speed) < Stands:
     p.idle = wrap(p.idle + dt, p.model.gaits[Idle].length)
-    p.model.gaits[Idle].sample p.idle, p.model.body, into
+    sample p.model.gaits[Idle], p.idle, p.model.body, into
     p.feet.rate = 0
   else:
     p.idle = p.idleStart
-    if sets: p.setsOff e, speed
+    if sets: setsOff p, e, speed
     let (a, b, share) = p.between(speed)
     template stride(k: GaitKind): float32 = abs(p.model.gaits[k].speed) * p.model.gaits[k].length
     # nobody strides while standing still
@@ -223,7 +223,7 @@ proc gaitNow(p: var Puppet; e: Snapshot; speed, dt: float32; sets: bool; into: v
     p.feet.clip = fraction(p.feet.clip + p.feet.rate * dt)
     p.feet.phase = fraction(p.feet.clip + p.model.gaits[b].phase)
     p.feet.cycle = fraction(p.feet.clip + p.model.gaits[b].cycle)
-    p.runAt p.feet.clip, speed, into
+    runAt p, p.feet.clip, speed, into
 
 proc playClip(p: Puppet; act: Move; t, hit, dur: float32; mirrored: bool; into: var Motion) =
   ## The act at `t`, its wind-up stretched so that the blow falls at `hit`.
@@ -233,7 +233,7 @@ proc playClip(p: Puppet; act: Move; t, hit, dur: float32; mirrored: bool; into: 
     at = if t < hit: t * c.hit / hit
       else: c.hit + (t - hit) * (c.length - c.hit) / max(0.05'f32, dur - hit)
   if c.repeats >= 0 and at > c.repeats: at = c.repeats + wrap(at - c.repeats, c.length - c.repeats)
-  c.sample at, p.model.body, into
+  sample c, at, p.model.body, into
   if mirrored:
     let m = into
     proc mirror(q: Quat): Quat {.nimcall.} = Quat(x: q.x, y: -q.y, z: -q.z, w: q.w)
@@ -253,20 +253,20 @@ proc mixture(p: var Puppet; e: Snapshot; dt: float32; sets: bool): Motion =
   ## The pose as the clips have it, before anything of its own.
   result = default(Motion)
   case p.source
-  of InAir: p.model.gaits[Air].sample 0, p.model.body, result
-  of Tumbling: p.playClip Tumble, p.since, 0, 0, false, result
-  of Lying: p.playClip Flat, p.since, 0, 0, false, result
-  of Rising: p.playClip Getup, p.since, 0, 0, false, result
-  of Gaits: p.gaitNow e, p.pace.x, dt, sets, result
+  of InAir: sample p.model.gaits[Air], 0, p.model.body, result
+  of Tumbling: playClip p, Tumble, p.since, 0, 0, false, result
+  of Lying: playClip p, Flat, p.since, 0, 0, false, result
+  of Rising: playClip p, Getup, p.since, 0, 0, false, result
+  of Gaits: gaitNow p, e, p.pace.x, dt, sets, result
   of AnAct:
     # the act's legs stand still, so who runs has those of the gait
     let whole = p.airborne or p.rides or p.feet.n == 0 or abs(p.pace.x) < 0.3
-    if whole: p.playClip p.act, p.since, p.hit, p.dur, p.mirrored, result
+    if whole: playClip p, p.act, p.since, p.hit, p.dur, p.mirrored, result
     else:
       let low = 1 - smooth((abs(p.pace.x) - 0.3) / 1.5)
       var act = default(Motion)
-      p.gaitNow e, p.pace.x, dt, sets, result
-      p.playClip p.act, p.since, p.hit, p.dur, p.mirrored, act
+      gaitNow p, e, p.pace.x, dt, sets, result
+      playClip p, p.act, p.since, p.hit, p.dur, p.mirrored, act
       let chest = act.turns[0] * act.turns[1] * act.turns[2]
       result.turns[0] = nlerp(result.turns[0], act.turns[0], low)
       for i in 3..<p.model.body.turnsOf: result.turns[i] = act.turns[i]
@@ -316,14 +316,14 @@ proc fadesIn(p: var Puppet; m: var Motion; cut: bool; dt: float32) =
     f.hips = p.last.extra.hips - m.extra.hips
     f.hipsV = (p.last.extra.hips - p.before.extra.hips) * k
   for i in 0..<turns:
-    f.turns[i].fades f.turnsV[i], Cut, dt
+    fades f.turns[i], f.turnsV[i], Cut, dt
     m.turns[i] = quatFrom(f.turns[i]) * m.turns[i]
   for i in 0..<p.feet.n:
-    for k in 0..<3: f.legs[i][k].fades f.legsV[i][k], Cut, dt
+    for k in 0..<3: fades f.legs[i][k], f.legsV[i][k], Cut, dt
     m.legs[i].knee += f.legs[i][0]
     m.legs[i].foot = quatFrom(f.legs[i][1]) * m.legs[i].foot
     m.legs[i].toe = quatFrom(f.legs[i][2]) * m.legs[i].toe
-  f.hips.fades f.hipsV, Cut, dt
+  fades f.hips, f.hipsV, Cut, dt
   m.extra.hips += f.hips
   p.before = p.last
   p.last = m
@@ -384,7 +384,7 @@ proc goes(p: var Puppet; i: int; e: Snapshot; goal: LegPose; cut: bool;
         f.since = 0
         f.landed = true
   else:
-    f.off.fades f.offV, FootCut, dt
+    fades f.off, f.offV, FootCut, dt
     f.turn *= exp(-14 * dt)
   result = (goal.ball + f.off + vec3(0, lift, 0), f.turn)
   if not p.airborne: result[0].y = max(result[0].y, ground)
@@ -454,7 +454,7 @@ proc bones(p: var Puppet; e: Snapshot; m: Motion; balls: array[4, Vec3]; turns: 
     j(first).at = j(Hips).at + j(Hips).axes * times(b.joint(first, Hips), j(Hips).size)
     let turn = aboutAxis(Upright.y, turns[i])
     let foot = turn * axesOf(m.legs[i].foot)
-    p.reachLeg first, balls[i] - foot * b.joint(first + 3, first + 2), turn * m.legs[i].knee, foot,
+    reachLeg p, first, balls[i] - foot * b.joint(first + 3, first + 2), turn * m.legs[i].knee, foot,
       axesOf(m.legs[i].toe)
 
 proc sway(p: var Puppet; e: Snapshot; dt: float32) =
@@ -472,14 +472,14 @@ proc sway(p: var Puppet; e: Snapshot; dt: float32) =
     for part in Hips..Head: between part
     for i in 0..<b.arms.len:
       for part in 0..5: between b.arms[i].first + part
-    p.loose.tick b, ends, e.time - p.late, 0.5 + 0.4 * wave(e.time, 0.7, float32(p.seedling))
-  p.loose.draw b, p.rig.joints, p.late
+    tick p.loose, b, ends, e.time - p.late, 0.5 + 0.4 * wave(e.time, 0.7, float32(p.seedling))
+  draw p.loose, b, p.rig.joints, p.late
 
 # -----------------------------------------------------------------------------
 # The body's own motion
 
 proc turnsRound(p: var Puppet; e: Snapshot; dt: float32) =
-  p.chest.follow p.chest.x + wrapAngle(e.aim - p.chest.x), 24, 0.74, dt
+  follow p.chest, p.chest.x + wrapAngle(e.aim - p.chest.x), 24, 0.74, dt
   var turn: float32 = 0
   if length(e.v) > 0.45 and not p.airborne:
     turn = wrapAngle(yawOf(e.v) - e.aim)
@@ -488,7 +488,7 @@ proc turnsRound(p: var Puppet; e: Snapshot; dt: float32) =
     if p.backwards: turn = wrapAngle(turn + Pi)
     turn *= 0.8
   else: p.backwards = false
-  p.hips.follow p.hips.x + wrapAngle(e.aim + turn - p.hips.x), 21, 0.8, dt
+  follow p.hips, p.hips.x + wrapAngle(e.aim + turn - p.hips.x), 21, 0.8, dt
 
 proc gives(p: var Puppet; e: Snapshot; climb, dt: float32) =
   ## Takes blows, starts, stops and landings.
@@ -506,13 +506,13 @@ proc gives(p: var Puppet; e: Snapshot; climb, dt: float32) =
   p.waiting = Zero
   let jolt = climb - p.climb
   if abs(jolt) > 2: p.lag[1].v -= clamp(jolt, -9, 30) * 1.1
-  p.give.follow 0, 16, 0.66, dt
-  p.giveZ.follow 0, 16, 0.66, dt
-  p.push.follow 0, 19, 0.6, dt
-  p.pushZ.follow 0, 19, 0.6, dt
-  p.lag[0].follow 0, 18, 0.66, dt
-  p.lag[1].follow 0, 17, 0.5, dt
-  p.lag[2].follow 0, 18, 0.66, dt
+  follow p.give, 0, 16, 0.66, dt
+  follow p.giveZ, 0, 16, 0.66, dt
+  follow p.push, 0, 19, 0.6, dt
+  follow p.pushZ, 0, 19, 0.6, dt
+  follow p.lag[0], 0, 18, 0.66, dt
+  follow p.lag[1], 0, 17, 0.5, dt
+  follow p.lag[2], 0, 18, 0.66, dt
 
 proc turnsOver(p: var Puppet; e: Snapshot; climb, dt: float32) =
   ## Goes head over heels, so as to come down flat.
@@ -566,27 +566,27 @@ proc pose(p: var Puppet; asked: Snapshot; dt: float32) =
     p.chest.x = p.flipWay + wrapAngle(p.chest.x - p.flipWay)
   p.helpless = p.source in {Tumbling, Lying}
   if p.source != AnAct: p.since += dt
-  p.turnsRound e, dt
+  turnsRound p, e, dt
   let climb = if dt > 0: (e.at.y - p.now.at.y) / dt else: 0'f32
-  p.gives e, climb, dt
-  p.turnsOver e, climb, dt
+  gives p, e, climb, dt
+  turnsOver p, e, climb, dt
   p.climb = climb
   # a start, a stop and a turn right round are cuts, too
   if p.backwards != wasBack: p.pace = startAt(-p.pace.x)
   let speed = if p.airborne: 0'f32 elif p.backwards: -length(e.v) else: length(e.v)
-  p.pace.follow speed, 26, dt
+  follow p.pace, speed, 26, dt
   let runs = abs(p.pace.x) >= Stands
   let sets = runs and (abs(ran) < Stands or p.backwards != wasBack)
   if sets or (abs(ran) >= Stands and not runs): cut = true
   var m = p.mixture(e, dt, sets)
-  p.intoWorld e, m
+  intoWorld p, e, m
   var balls = default(array[4, Vec3])
   var turns = default(array[4, float32])
   for i in 0..<p.feet.n: (balls[i], turns[i]) = p.goes(i, e, m.legs[i], cut, dt)
-  p.fadesIn m, cut, dt
-  p.bones e, m, balls, turns
+  fadesIn p, m, cut, dt
+  bones p, e, m, balls, turns
   let posed = p.rig.joints
-  if p.born and dt > 0: p.sway e, dt
+  if p.born and dt > 0: sway p, e, dt
   p.posed = posed
   p.now = e
   p.hipYaw = p.hips.x
@@ -603,8 +603,8 @@ proc update*(p: var Puppet; e: Snapshot) =
     p.pace = startAt(length(e.v))
     p.now = e
     p.idle = p.idleStart
-    p.pose e, 0
-    p.loose.place p.rig.joints
+    pose p, e, 0
+    place p.loose, p.rig.joints
     p.born = true
-  p.pose e, dt
+  pose p, e, dt
   p.time = e.time

@@ -38,11 +38,11 @@ proc lap*(t: var Timing; span: Span) =
   ## What has passed since the last mark went into `span`.
   if t.isOn:
     let now = getMonoTime()
-    t.times[span].add milliseconds(now - t.mark)
+    add t.times[span], milliseconds(now - t.mark)
     t.mark = now
 
 proc finish*(t: var Timing) =
-  if t.isOn: t.times[Frame].add milliseconds(getMonoTime() - t.start)
+  if t.isOn: add t.times[Frame], milliseconds(getMonoTime() - t.start)
 
 proc report*(t: var Timing; late: int) =
   ## `late`: see `loads`, now at the end.

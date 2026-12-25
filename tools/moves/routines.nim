@@ -302,16 +302,16 @@ proc putHand(c: var Compiling; s: Script; i, hand: int; body: Body; before: Pose
     for round in 0..<4:
       swing = swingsTo(arm, axes, spot, (handDrop(hand1, palm, slope) - height) / long)
       (wrist, slope) = flatHand(arm, axes, swing, twist, asks)
-    c.put i, first + Wrist, wrist
+    put c, i, first + Wrist, wrist
   elif hand < 2:
     swing = clearSwings(body, arm, c.now, side, swing, twist, c.now[first + Wrist], hand1, palm)
-  c.put i, first + SwingA, swing.x
-  c.put i, first + SwingB, swing.y
-  c.put i, first + Bend, swing.z
-  if c.asked(i, first + Twist) == Nothing: c.put i, first + Twist, 0
+  put c, i, first + SwingA, swing.x
+  put c, i, first + SwingB, swing.y
+  put c, i, first + Bend, swing.z
+  if c.asked(i, first + Twist) == Nothing: put c, i, first + Twist, 0
   if c.asked(i, first + Palm) == Nothing:
     # a hand that trails turns its palm down, or its fingers would curl up
-    c.put i, first + Palm, mix(c.rest[first + Palm], TrailingPalm, smooth(-spot.z / 0.4))
+    put c, i, first + Palm, mix(c.rest[first + Palm], TrailingPalm, smooth(-spot.z / 0.4))
 
 proc echoArm(c: var Compiling; s: Script; i, hand: int) =
   ## A second pair of arms does a little of what the first does.
@@ -324,7 +324,7 @@ proc echoArm(c: var Compiling; s: Script; i, hand: int) =
         c.move.beats[i].says[c.there(mine)] = Leave
       else:
         let x = c.move.beats[i].goal[c.there(first)]
-        c.put i, mine, c.rest[mine] + Echoes[part] * (x - c.rest[first])
+        put c, i, mine, c.rest[mine] + Echoes[part] * (x - c.rest[first])
       c.move.beats[i].feel[c.there(mine)] = c.move.beats[i].feel[c.there(first)]
 
 proc compile*(s: Script; act: Move; body: Body; mirrored: bool; ease: Pose): Routine =
@@ -340,7 +340,7 @@ proc compile*(s: Script; act: Move; body: Body; mirrored: bool; ease: Pose): Rou
   for i in 0..<s.beats.len:
     let beat = s.beats[i]
     let before = c.now
-    c.move.beats.add Beat(whenHit: beat.whenHit, whenEnd: beat.whenEnd, when0: beat.when0,
+    add c.move.beats, Beat(whenHit: beat.whenHit, whenEnd: beat.whenEnd, when0: beat.when0,
       lifted: (if mirrored: ((beat.lifted and 5) shl 1) or ((beat.lifted and 10) shr 1)
         else: beat.lifted))
     if beat.home: c.now = c.rest
@@ -354,8 +354,8 @@ proc compile*(s: Script; act: Move; body: Body; mirrored: bool; ease: Pose): Rou
         if e in [HipSide, HipUp, HipAhead]: x *= size
         elif e == Drop: x *= body.skeleton.rest[Hips].y / 0.83
         elif e == Flip: c.move.flips = true
-        c.put i, e, x
+        put c, i, e, x
     for hand in 0..<body.arms.len:
-      if beat.hands[hand].given: c.putHand s, i, hand, body, before
-    for hand in 2..<body.arms.len: c.echoArm s, i, hand
+      if beat.hands[hand].given: putHand c, s, i, hand, body, before
+    for hand in 2..<body.arms.len: echoArm c, s, i, hand
   result = c.move

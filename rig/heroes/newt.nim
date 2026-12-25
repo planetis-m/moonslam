@@ -112,10 +112,10 @@ proc bonk(p: var Performer; d: var NewtParts) =
       at = d.under + e.face * far
       at.y = AppleRests + max(0'f32, if rolls < 0: high + 2 * since - pull * since * since
         else: 2.2 * rolls * (1 - rolls / Hops))
-    p.rig.scale AppleA0, 1 + 0.3 * share
+    scale p.rig, AppleA0, 1 + 0.3 * share
     let turn = aboutAxis(Upright.y, yawOf(e.face)) *
       aboutAxis(Upright.x, -1.2 * share - 3 * clamp(since, 0, 1.2))
-    p.rig.put AppleA0, Place(axes: turn, at: at + turn.y * (Apple * 1.3))
+    put p.rig, AppleA0, Place(axes: turn, at: at + turn.y * (Apple * 1.3))
 
 proc apples(p: var Performer; d: var NewtParts) =
   ## Picks one from the tree and throws it.
@@ -126,18 +126,18 @@ proc apples(p: var Performer; d: var NewtParts) =
   let grabs = d.grabs.eased(throws and now > hit * 0.3 and now < hit, e.dt, 0.06)
   let ripe = d.ripe.eased(not gone and not (throws and now >= hit and now < hit + 0.5), e.dt,
     (if gone or throws: 0.05'f32 else: 1.2))
-  p.rig.scale AppleE0, ripe * (1 + 1.1 * grabs)
+  scale p.rig, AppleE0, ripe * (1 + 1.1 * grabs)
   if grabs > 0.001:
-    p.rig.put AppleE0, Place(axes: p.rig.place(AppleE0).axes, at: p.palm + vec3(0, 0.2, 0)), grabs
+    put p.rig, AppleE0, Place(axes: p.rig.place(AppleE0).axes, at: p.palm + vec3(0, 0.2, 0)), grabs
   # the big one hangs loose when it is ready
   let loose = d.loose.eased((if e.values[1] > 1.5: 1'f32 elif e.values[1] > 0.5: 0.3 else: 0), e.dt,
     0.5)
   if loose > 0.001:
-    p.rig.scale AppleG0, 1 + 0.7 * loose
+    scale p.rig, AppleG0, 1 + 0.7 * loose
     var at = p.rig.place(AppleG0)
     at.at.y += (0.42 + 0.06 * wave(p.t, 2.3)) * loose * e.size
-    p.rig.put AppleG0, at
-  if p.doing == Lose: p.bonk d
+    put p.rig, AppleG0, at
+  if p.doing == Lose: bonk p, d
 
 proc orbit(p: var Performer; d: var NewtParts; lit: bool) =
   ## What goes round them trails behind.
@@ -146,13 +146,13 @@ proc orbit(p: var Performer; d: var NewtParts; lit: bool) =
   let now = p.now.t
   let shows = e.posing == Portrait
   let hips = p.rig.at(Hips)
-  if d.born and shows: p.feels Surprised, 0.48, 9
+  if d.born and shows: feels p, Surprised, 0.48, 9
   if d.born or length(d.ring[0].x - hips.x, d.ring[2].x - hips.z) > 5:
     d.ring = [startAt(hips.x), startAt(hips.y), startAt(hips.z)]
     d.born = false
-  d.ring[0].follow hips.x, 20, e.dt
-  d.ring[1].follow hips.y, 13, e.dt
-  d.ring[2].follow hips.z, 20, e.dt
+  follow d.ring[0], hips.x, 20, e.dt
+  follow d.ring[1], hips.y, 13, e.dt
+  follow d.ring[2], hips.z, 20, e.dt
   d.ring[1].x = clamp(d.ring[1].x, hips.y - 0.5, hips.y + 1.6)
   let middle = vec3(d.ring[0].x, d.ring[1].x, d.ring[2].x)
   let stunned = Stun in e.flags
@@ -179,18 +179,18 @@ proc orbit(p: var Performer; d: var NewtParts; lit: bool) =
     let turn = if i == 1: turnXYZ(0.14 * wave(p.t, 1.1), angle + 1.2,
       0.14 * wave(p.t, 0.9, Tau / 4))
       else: turnXYZ(turning(0.5 + 0.2 * n), turning(0.7), n)
-    p.rig.scale Moons[i], (if shows: 0'f32 else: Sizes[i])
-    p.rig.put Moons[i], Place(axes: turn.axes, at: at)
+    scale p.rig, Moons[i], (if shows: 0'f32 else: Sizes[i])
+    put p.rig, Moons[i], Place(axes: turn.axes, at: at)
   # the free hand holds the cup while the other one strikes, and in a landing
   let holds = act in {Attack, Land, Fall}
   let serves = d.serves.eased(holds, e.dt, (if holds: 0.15'f32 else: 0.7))
   if serves > 0.001:
-    p.rig.put Cup, Place(axes: aboutAxis(Upright.y, yawOf(e.face)),
+    put p.rig, Cup, Place(axes: aboutAxis(Upright.y, yawOf(e.face)),
       at: p.rig.at(MittL, 0, -0.12, 0) + vec3(0, 0.1 * e.size, 0)), serves
   let tea = d.tea.eased(act == Tea and now > 0.55 and now < 4.5, e.dt, 0.45)
   if tea > 0.001:
     let sips = d.sips.eased(now > 1.8 and now < 3, e.dt, 0.5)
-    p.rig.put Cup, Place(axes: aboutAxis(Upright.y, yawOf(e.face)) *
+    put p.rig, Cup, Place(axes: aboutAxis(Upright.y, yawOf(e.face)) *
       aboutAxis(Upright.x, -0.75 * sips), at: p.palm + vec3(0, 0.1 * e.size, 0)), tea
 
 proc holdsWorld(p: var Performer; d: var NewtParts) =
@@ -205,7 +205,7 @@ proc holdsWorld(p: var Performer; d: var NewtParts) =
     act notin {Q, R, Tea, Lose, DropBlow} and
     (if act == Attack: p.now.t < p.now.hit else: open > 0.4)
   let level = d.level.eased(holds and not (act == Attack and p.now.t > 0.6 * p.now.hit), e.dt, 0.25)
-  p.rig.aim HandR, p.rig.at(HandR) + Upright.y, palm, level
+  aim p.rig, HandR, p.rig.at(HandR) + Upright.y, palm, level
   let size = d.world.eased((if not holds: 0'f32 elif still: 0.7 else: 0.42), e.dt,
     (if holds: 0.4'f32 else: 0.07))
   d.pellet.shown = size > 0.01
@@ -229,18 +229,18 @@ proc pushesGlasses(p: var Performer; d: var NewtParts) =
   let reaches = d.reaches.eased(now < 1.05, e.dt, 0.6)
   let near = d.near.eased(now > 0.35 and now < 0.95, e.dt, 0.35)
   let nods = d.nods.eased((if now < 0.5: 1'f32 elif now < 1.05: -1 else: 0), e.dt, 0.4)
-  p.rig.turn Head, 7 * nods, 16 * reaches, 0      # and it turns to the hand
+  turn p.rig, Head, 7 * nods, 16 * reaches, 0      # and it turns to the hand
   let slid = d.slid.eased(now > 0.6 and now < 1.6, e.dt, (if now < 1.6: 0.2'f32 else: 3))
-  p.rig.move Glasses, p.rig.place(Head).axes.y * (0.03 * slid * e.size)
+  move p.rig, Glasses, p.rig.place(Head).axes.y * (0.03 * slid * e.size)
   let axes = p.rig.place(Glasses).axes
   # the hand comes from below and the side, past the jaw and the gills
   let fingers = unit(mix(vec3(0.6, 0.3, 0.75), Pushing, near))
   let palm = Rim - Pushing * 0.3 + vec3(0.1, -0.26, 0.1) * (1 - near)
-  p.grip d.limbs, 0, p.rig.at(Glasses, palm), axes * fingers,
+  grip p, d.limbs, 0, p.rig.at(Glasses, palm), axes * fingers,
     axes * unit(vec3(0.9, 0, 0.45).across(fingers)), reaches
   # fingers straight, the thumb beside them
-  p.rig.put MittL, Place(axes: p.rig.place(HandL).axes, at: p.rig.at(MittL)), reaches
-  p.rig.aim ThumbL, p.rig.at(ThumbL) + p.rig.place(HandL).axes * vec3(0.7, -0.7, 0), Thumb, reaches
+  put p.rig, MittL, Place(axes: p.rig.place(HandL).axes, at: p.rig.at(MittL)), reaches
+  aim p.rig, ThumbL, p.rig.at(ThumbL) + p.rig.place(HandL).axes * vec3(0.7, -0.7, 0), Thumb, reaches
 
 proc newtParts*(p: var Performer; d: var NewtParts) =
   let e = p.actor
@@ -254,26 +254,26 @@ proc newtParts*(p: var Performer; d: var NewtParts) =
   let under = 0.55 * e.size + e.at.y - top.y
   if under > 0:
     top.y += under * under / (under + 0.12)
-    p.rig.aim Tree, top, unit(TreeTop)
+    aim p.rig, Tree, top, unit(TreeTop)
   let over = d.over.eased(above and e.values[0] < 0.74, e.dt, 0.35)
   let way = 1 - 2 * over
   let sits = if act == Win: 0.9 + 0.1 * wave(p.t, 1.9)
     elif act == PoseStill: 0.05 + 0.035 * wave(p.t, 1.5)
     else: 0'f32
-  p.rig.move Hips, vec3(0, 0.34 * light + d.sits.eased(sits, e.dt, 0.5) +
+  move p.rig, Hips, vec3(0, 0.34 * light + d.sits.eased(sits, e.dt, 0.5) +
     0.12 * way * d.kick.eased(act == Attack and now > hit and now < hit + 0.2, e.dt, 0.22) +
     0.34 * way * d.hangs.eased(act == DropBlow and now > hit + 0.08 and now < hit + 0.34, e.dt,
     0.21), 0)
-  p.apples d
-  p.orbit d, light > 0.5
+  apples p, d
+  orbit p, d, light > 0.5
   # the glasses lift when the head drops
   let y = p.rig.at(Head).y
   if abs(d.peek.x - y) > 3: d.peek = startAt(y)
-  d.peek.follow y, 26, e.dt
+  follow d.peek, y, 26, e.dt
   let drop = max(0'f32, d.peek.x - y)
   let lift = min(0.2'f32, drop * drop * 1.7 / (drop + 0.05)) +
     d.float1.eased((if above: 0.15'f32 elif light > 0.5: 0.12 else: 0), e.dt, 0.4)
-  p.rig.move Glasses, vec3(0, lift + 0.008 * wave(p.t, 1.7), 0.25 * lift)
-  p.pushesGlasses d
-  p.holdsWorld d
-  if over > 5e-4: p.rig.whole p.tip(180 * over, 0, 1.1 - (p.shift.y - e.at.y))
+  move p.rig, Glasses, vec3(0, lift + 0.008 * wave(p.t, 1.7), 0.25 * lift)
+  pushesGlasses p, d
+  holdsWorld p, d
+  if over > 5e-4: whole p.rig, p.tip(180 * over, 0, 1.1 - (p.shift.y - e.at.y))

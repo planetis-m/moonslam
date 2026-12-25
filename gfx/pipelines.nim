@@ -89,8 +89,8 @@ proc keyOf(look: PipelineLook): string =
       int(look.depth), ord(look.writesDepth), int(look.stencil.test),
       int(look.stencil.pass), int(look.stencil.mask), int(look.stencil.writes),
       int(look.colorFormat), int(look.depthFormat), int(look.samples)]:
-    result.add " "
-    result.add $n
+    add result, " "
+    add result, $n
 
 proc shaderOf(p: var Pipelines; device: GpuDevice; use: ShaderUse;
     stage: SDL_GPUShaderStage): nil ptr SDL_GPUShader {.raises.} =

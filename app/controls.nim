@@ -66,47 +66,47 @@ proc forget*(c: var Controls) =
   c.casts.len = 0
 
 proc press(c: var Controls; control: Control; now: float32; castsOnPress: bool) =
-  c.held.incl control
-  c.taps.incl control
+  incl c.held, control
+  incl c.taps, control
   case control
   of Q, R:
     let slot = if control == Q: Slot.Q else: R
-    if castsOnPress: c.casts.add Asked(slot: slot, wasTapped: true)
+    if castsOnPress: add c.casts, Asked(slot: slot, wasTapped: true)
     else:
       c.aiming = slot
       c.aimedAt = now
-  of Space: c.casts.add Asked(slot: Space)
+  of Space: add c.casts, Asked(slot: Space)
   of Attack: c.aiming = Basic              # changes their mind
   else: discard
 
 proc release(c: var Controls; control: Control; now: float32) =
-  c.held.excl control
+  excl c.held, control
   if (control == Q and c.aiming == Q) or (control == R and c.aiming == R):
-    c.casts.add Asked(slot: c.aiming, wasTapped: now - c.aimedAt <= TapFor)
+    add c.casts, Asked(slot: c.aiming, wasTapped: now - c.aimedAt <= TapFor)
     c.aiming = Basic
 
 proc press*(c: var Controls; key: Key; now: float32; settings: Settings) =
   var control = Control.Up
-  if controlOf(key, settings.scheme, control): c.press control, now, settings.castOnPress
+  if controlOf(key, settings.scheme, control): press c, control, now, settings.castOnPress
 
 proc release*(c: var Controls; key: Key; now: float32; settings: Settings) =
   var control = Control.Up
-  if controlOf(key, settings.scheme, control): c.release control, now
+  if controlOf(key, settings.scheme, control): release c, control, now
 
 proc press*(c: var Controls; button: MouseButton; now: float32; settings: Settings) =
   case button
-  of MouseButton.Left: c.press Attack, now, settings.castOnPress
+  of MouseButton.Left: press c, Attack, now, settings.castOnPress
   of MouseButton.Right:
     if settings.scheme == Mouse: c.walks = true
-    else: c.press Q, now, settings.castOnPress
+    else: press c, Q, now, settings.castOnPress
   else: discard
 
 proc release*(c: var Controls; button: MouseButton; now: float32; settings: Settings) =
   case button
-  of MouseButton.Left: c.release Attack, now
+  of MouseButton.Left: release c, Attack, now
   of MouseButton.Right:
     c.walks = false
-    if settings.scheme == Keyboard: c.release Q, now
+    if settings.scheme == Keyboard: release c, Q, now
   else: discard
 
 func isAiming*(c: Controls; now: float32): bool =

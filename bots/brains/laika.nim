@@ -79,12 +79,12 @@ func fly(b: var Bot; w: World): bool =
   result = false
   if (b.mood == Flee and far < 9) or
       (b.skill > 0.7 and b.mood != Walk and b.isInDanger(w, ticks(0.4))):
-    b.press w, Space, b.wayOut(w, Jet.range)
+    press b, w, Space, b.wayOut(w, Jet.range)
     result = true
   elif foe != Nobody:
     let to = w.units[foe].p
     if b.mood == Chase and far > 7 and far < 13:
-      b.press w, Space, to
+      press b, w, Space, to
       result = true
     elif b.skill > 1 and b.mood == Fight and far > 6 and w.share(me) > 0.6:
       for i in 0..<w.props.top:
@@ -94,7 +94,7 @@ func fly(b: var Bot; w: World): bool =
           let jump = distance(at, w.units[me].p)
           let gap = distance(at, to)
           if jump > 5 and jump < 9.5 and gap > 4 and gap < 13:
-            b.press w, Space, at
+            press b, w, Space, at
             return true
 
 # R
@@ -105,14 +105,14 @@ func findTargets(b: Bot; w: World): Targets =
   ## Good bots also count those who are about to land: their marks show.
   result = Targets()
   let wait = seconds(HomeWait)
-  for i in 0..<b.foes.len: result.foes.add b.foes.items[i]
+  for i in 0..<b.foes.len: add result.foes, b.foes.items[i]
   if b.skill > 0.6:
     for h in 0..<MaxHeroes:
-      if w.units[h].team == other(w.units[b.me].team) and w.isFalling(h): result.foes.add h
+      if w.units[h].team == other(w.units[b.me].team) and w.isFalling(h): add result.foes, h
   for i in 0..<result.foes.len:
     let u = result.foes.items[i]
-    if w.isFalling(u): result.spots.add w.units[u].motion.goal
-    else: result.spots.add w.ahead(u, wait + w.reaction(u))
+    if w.isFalling(u): add result.spots, w.units[u].motion.goal
+    else: add result.spots, w.ahead(u, wait + w.reaction(u))
 
 func bombMoon(b: var Bot; w: World): bool =
   ## Behind it, if that sends it into the core.
@@ -126,7 +126,7 @@ func bombMoon(b: var Bot; w: World): bool =
     within(w.units[me].p, behind, Home.range) and
     w.units[MoonPlace].v.dot(direction(w.units[MoonPlace].p, goal)) < 3 and
     not firstHit(ball, way, max(0'f32, gap), MoonRadius * 0.9).hit
-  if result: b.press w, R, behind
+  if result: press b, w, R, behind
 
 func bringHome(b: var Bot; w: World; count: int): bool =
   let me = b.me
@@ -157,7 +157,7 @@ func bringHome(b: var Bot; w: World; count: int): bool =
         best = sum
         pick = k
   result = pick >= 0
-  if result: b.press w, R, all.spots.items[pick]
+  if result: press b, w, R, all.spots.items[pick]
   else: result = b.bombMoon(w)
 
 # Q
@@ -188,9 +188,9 @@ func launch(b: var Bot; w: World; count: int) =
   let goal = Cores[other(w.units[me].team)]
   var ways = List[MostWays, Point]()
   let foe = b.rival
-  if foe != Nobody: ways.add direction(p, b.lead(w, foe, Speed, Launch.windup), face)
-  for i in 0..<b.foes.len: ways.add direction(p, w.units[b.foes.items[i]].p, face)
-  if w.isLooseMoon: ways.add direction(p, w.units[MoonPlace].p, face)
+  if foe != Nobody: add ways, direction(p, b.lead(w, foe, Speed, Launch.windup), face)
+  for i in 0..<b.foes.len: add ways, direction(p, w.units[b.foes.items[i]].p, face)
+  if w.isLooseMoon: add ways, direction(p, w.units[MoonPlace].p, face)
   var best: float32 = 0.8
   var way = Point()
   for i in 0..<ways.len:
@@ -202,10 +202,10 @@ func launch(b: var Bot; w: World; count: int) =
   if way == Point() and b.skill > 0.6 and b.mood in {Mood.Walk, Ball} and count < 2 and
       not within(p, goal, 10):
     way = direction(p, goal, face)
-  if way != Point(): b.press w, Q, offset(p, way, 10)
+  if way != Point(): press b, w, Q, offset(p, way, 10)
 
 func thinkLaika*(b: var Bot; w: World) =
   let count = w.satellites(b.me)
   if b.isReady(w, Space) and b.fly(w): return
   if b.isReady(w, R) and b.bringHome(w, count): return
-  if b.isReady(w, Q): b.launch w, count
+  if b.isReady(w, Q): launch b, w, count

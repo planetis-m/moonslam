@@ -47,7 +47,7 @@ func eased(k: float32): float32 = 1 - (1 - k) * (1 - k)
 # Pieces
 
 proc disc(fx: var Effects; p: Point; r: float32; ink: Color) =
-  fx.fill circle(p, r), Hatch(ink: ink, wash: ink, tint: 1, rank: Aim)
+  fill fx, circle(p, r), Hatch(ink: ink, wash: ink, tint: 1, rank: Aim)
 
 proc drawWay(fx: var Effects; way: Corners; ink: Color; k, width: float32) =
   ## With a dot at every bounce.
@@ -56,30 +56,30 @@ proc drawWay(fx: var Effects; way: Corners; ink: Color; k, width: float32) =
   var line = way
   line.items[0] = offset(way.items[0], direction(way.items[0], way.items[1]),
     min(FromFeet, distance(way.items[0], way.items[1]) / 2))
-  fx.path line.items.toOpenArray(0, last), Route(ink: ink, width: width * k, dash: 0.95,
+  path fx, line.items.toOpenArray(0, last), Route(ink: ink, width: width * k, dash: 0.95,
     on: 0.64 * k, run: 0.95 * fraction(fx.now * 6), dark: 0.7, rank: Aim)
-  for i in 1..<last: fx.disc way.items[i], 0.2 * k, ink
+  for i in 1..<last: disc fx, way.items[i], 0.2 * k, ink
 
 proc drawZone(fx: var Effects; a: Area; ink: Color; k: float32; isReady: bool) =
   if isReady:
-    fx.fill a, Hatch(ink: ink, tint: 0.17 * k, lines: 0.13 * k, rank: Fill)
-  fx.edge a, Line(ink: ink, width: 0.07 * k, least: 2.8, dash: if isReady: 0'f32 else: 0.7'f32,
+    fill fx, a, Hatch(ink: ink, tint: 0.17 * k, lines: 0.13 * k, rank: Fill)
+  edge fx, a, Line(ink: ink, width: 0.07 * k, least: 2.8, dash: if isReady: 0'f32 else: 0.7'f32,
     rank: Aim)
 
 proc drawLanding(fx: var Effects; p, dir: Point; ink: Color; k: float32) =
   ## Where the hero comes to stand, and which way it looks.
   let r = 0.95 * (1.5 - 0.5 * k)
-  fx.fill circle(p, r), Hatch(ink: ink, tint: 0.3 * k, rank: Fill)
-  fx.edge circle(p, r), Line(ink: ink, width: 0.08 * k, least: 3.6, rank: Aim)
-  fx.fill Area(shape: Cone, p: offset(p, dir, r + 0.38), dir: -dir, r: 0.34 * k, w: 0.58),
+  fill fx, circle(p, r), Hatch(ink: ink, tint: 0.3 * k, rank: Fill)
+  edge fx, circle(p, r), Line(ink: ink, width: 0.08 * k, least: 3.6, rank: Aim)
+  fill fx, Area(shape: Cone, p: offset(p, dir, r + 0.38), dir: -dir, r: 0.34 * k, w: 0.58),
     Hatch(ink: ink, wash: ink, tint: 1, rank: Aim)
 
 func bankWay(w: World; p, dir: Point; far: float32; team: int8; bounces: int; isUnder: bool):
     Corners =
   if isUnder:
     result = Corners()
-    result.add p
-    result.add offset(p, dir, min(far, edgeDistance(p, dir, 0)))
+    add result, p
+    add result, offset(p, dir, min(far, edgeDistance(p, dir, 0)))
   else: result = w.bouncePath(p, dir, far, BankPad, team, bounces)
 
 # The cast that is being aimed
@@ -96,33 +96,33 @@ proc drawCast(fx: var Effects; w: World; me: HeroId; slot: Slot; aim: Point; ink
   case def.aiming
   of Line:
     case def.reach
-    of Bank: fx.drawWay w.bankWay(p, dir, BankRange, team, int(BankBounces), def.under), ink, k,
+    of Bank: drawWay fx, w.bankWay(p, dir, BankRange, team, int(BankBounces), def.under), ink, k,
       0.12
     of Edge:
       let along = if def.across: perpendicular(dir) else: dir
       let a = offset(p, along, -edgeDistance(p, -along, 0))
       let b = offset(p, along, edgeDistance(p, along, 0))
-      fx.path [a, b], Route(ink: ink, width: def.width, k: 0.5 * k, tint: 0.2, dash: 1,
+      path fx, [a, b], Route(ink: ink, width: def.width, k: 0.5 * k, tint: 0.2, dash: 1,
         isBand: true, rank: Fill)
     of Fixed:
       let gone = if kind in {Laika, Khep}: w.jumpLength(me, p, dir, far)
         else: w.slideLength(me, p, dir, far)
       if gone > 0.4:
-        fx.path [offset(p, dir, min(1.2, gone / 2)), offset(p, dir, gone)], Route(ink: ink,
+        path fx, [offset(p, dir, min(1.2, gone / 2)), offset(p, dir, gone)], Route(ink: ink,
           width: max(0.9, def.width) * k, dash: 1.3, run: 1.3 * fraction(fx.now * 7 / 1.3),
           arrows: if isReady: 0.34 else: 0.15, tint: 0.2 * k, k: 0.9, isBand: true,
           rank: Fill)
-      fx.drawLanding offset(p, dir, gone), dir, ink, k
+      drawLanding fx, offset(p, dir, gone), dir, ink, k
   of Cone:
-    fx.drawZone Area(shape: Cone, p: p, dir: dir, r: far, w: def.half), ink, k, isReady
-  of Myself: fx.drawZone circle(p, def.radius), ink, k, isReady
+    drawZone fx, Area(shape: Cone, p: p, dir: dir, r: far, w: def.half), ink, k, isReady
+  of Myself: drawZone fx, circle(p, def.radius), ink, k, isReady
   of Circle:
     let at = if within(p, aim, far): aim else: putInside(offset(p, dir, far), 0)
     if far < 26:
-      fx.edge circle(p, far * (0.94 + 0.06 * k)), Line(ink: ink, width: 0.04 * k, least: 1.8,
+      edge fx, circle(p, far * (0.94 + 0.06 * k)), Line(ink: ink, width: 0.04 * k, least: 1.8,
         dash: 0.8, on: 0.5 * k, dark: 0.45, k: 0.85, rank: Ours)
-    fx.drawZone circle(at, def.radius), ink, k, isReady
-    if slot == Space: fx.drawLanding at, dir, ink, k
+    drawZone fx, circle(at, def.radius), ink, k, isReady
+    if slot == Space: drawLanding fx, at, dir, ink, k
 
 # Whom a bank shot would hit
 
@@ -156,8 +156,8 @@ proc leadOf(w: World; fx: Effects; me: HeroId; aim: Point): Lead =
     if result.foe != Nobody:
       if i == 1 or not fx.isInPicture(fx.seen.units[result.foe].p, 0.97, 0.95): result = Lead()
       else:
-        for n in 0..<i: result.corners.add way.items[n]
-        result.corners.add fx.seen.units[result.foe].p
+        for n in 0..<i: add result.corners, way.items[n]
+        add result.corners, fx.seen.units[result.foe].p
       return
     gone += long
 
@@ -183,9 +183,9 @@ proc drawLead(g: var Guides; fx: var Effects; w: World; me: HeroId; aim: Point; 
     way.items[0] = fx.seen.units[me].p
     way.items[last] = offset(p, direction(p, way.items[last - 1]),
       min(reach, distance(p, way.items[last - 1]) * 0.8))
-    fx.drawWay way, ink, k, 0.075
+    drawWay fx, way, ink, k, 0.075
     let around = 2 * Pi * reach
-    fx.edge circle(p, reach + 0.9 * (1 - k)), Line(ink: ink, width: 0.13 * k, least: 3.4,
+    edge fx, circle(p, reach + 0.9 * (1 - k)), Line(ink: ink, width: 0.13 * k, least: 3.4,
       dash: around / 4, on: 0.34, dark: 0.7, rank: Aim)
 
 func isLeading*(g: Guides): bool = g.left > 0
@@ -196,7 +196,7 @@ func isLeading*(g: Guides): bool = g.left > 0
 func rollWay(p, v: Point): Corners =
   ## Where the moon rolls if nobody touches it, until it is slow.
   result = Corners()
-  result.add p
+  add result, p
   let speed = v.length
   let slow = MoonDrag * MoonGlide
   var left = MoonGlide * (speed - slow * ln(1 + speed / slow))
@@ -205,7 +205,7 @@ func rollWay(p, v: Point): Corners =
   for i in 0..KickBounces:
     let hit = firstHit(at, dir, left, MoonRadius)
     at = offset(at, dir, hit.d)
-    result.add at
+    add result, at
     if not hit.hit or (hit.onSolid and hit.solid.kind == Building): return
     left -= hit.d
     dir = reflected(dir, hit.normal)
@@ -251,10 +251,10 @@ proc drawKick(g: Guides; fx: var Effects) =
   let tip = offset(way.items[last], back, -MoonRadius)
   let head = min(width * 1.5, distance(tip, way.items[last - 1]) * 0.8)
   way.items[last] = offset(tip, back, head * 0.93)
-  fx.path way.items.toOpenArray(0, last), Route(ink: ink, width: width * k, dash: 1.5,
+  path fx, way.items.toOpenArray(0, last), Route(ink: ink, width: width * k, dash: 1.5,
     run: 1.5 * fraction(fx.now * 4), arrows: 0.5 * k, tint: 0.3 * k, isBand: true,
     rank: Fill)
-  fx.fill Area(shape: Cone, p: tip, dir: back, r: head / cos(0.62'f32), w: 0.62 * k),
+  fill fx, Area(shape: Cone, p: tip, dir: back, r: head / cos(0.62'f32), w: 0.62 * k),
     Hatch(ink: ink, wash: ink, tint: 1, rank: Aim)
 
 # Each frame
@@ -267,15 +267,15 @@ proc draw*(g: var Guides; fx: var Effects; w: World; aim: Point; aiming: Slot;
   let isDown = fx.heroAt(me) and isOn and not w.over
   let shows = isDown and g.findKick(w, fx, asHero(me), aim) and ready != {}
   g.kick = step(g.kick, shows, fx.dt)
-  if g.kick > 0 and g.way.len >= 2: g.drawKick fx
+  if g.kick > 0 and g.way.len >= 2: drawKick g, fx
   let isAiming = isDown and aiming != Basic
   if isAiming: g.slot = aiming
   g.held = step(g.held, isAiming, fx.dt)
   if g.held > 0 and fx.heroAt(me):
     let isReady = g.slot in ready
     let ink = fx.inkFor(if isReady: White else: Shy).light
-    fx.drawCast w, asHero(me), g.slot, aim, ink, eased(g.held), isReady
+    drawCast fx, w, asHero(me), g.slot, aim, ink, eased(g.held), isReady
   if fx.heroAt(me):
     let q = Heroes[w.heroes[me].kind].abilities[Q]
-    g.drawLead fx, w, asHero(me), aim, isDown and not isAiming and aimLine and Q in ready and
+    drawLead g, fx, w, asHero(me), aim, isDown and not isAiming and aimLine and Q in ready and
       q.aiming == Line and q.reach == Bank and distance(fx.seen.units[me].p, aim) > 1

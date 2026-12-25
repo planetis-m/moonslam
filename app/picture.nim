@@ -64,7 +64,7 @@ proc restart*(p: Picture; me: MaybeUnit; team: int8; aspect: float32; seed: uint
   p.follow.camera.reduceMotion = isCalm
   p.follow.shakes = not isCalm
   if p.isOpen:
-    p.stage.rest 0, int(seed mod 1000)
+    rest p.stage, 0, int(seed mod 1000)
     p.bodies = openBodies(p.figures)
 
 # Opening
@@ -82,7 +82,7 @@ proc openNext*(p: Picture; r: var Renderer; art: Path) {.raises.} =
   of Figures:
     isDone = not p.figures.openNext(r)
     if isDone:
-      p.figures.prepare r
+      prepare p.figures, r
       p.pipelines = r.toPrepare
   of Pipelines:
     # Up to a few hundred milliseconds each on a computer's first run.
@@ -104,11 +104,11 @@ proc progress*(p: Picture; r: Renderer): float32 =
 
 proc take*(p: Picture; w: World; me: MaybeUnit; team: int8) =
   ## After each tick.
-  p.views.take w, me, team
-  if p.isOpen: p.bodies.hear p.fx[], p.views
-  p.fx[].hear p.views
-  p.buildings.hear p.views.now.events
-  if p.isOpen: p.stadium.hear p.stage, p.fx[], p.views.now.events
+  take p.views, w, me, team
+  if p.isOpen: hear p.bodies, p.fx[], p.views
+  hear p.fx[], p.views
+  hear p.buildings, p.views.now.events
+  if p.isOpen: hear p.stadium, p.stage, p.fx[], p.views.now.events
 
 proc takeNobody*(p: Picture; loser = NoTeam) =
   ## After `restart` for the quiet stadium; the core of `loser` is gone.
@@ -118,14 +118,14 @@ proc takeNobody*(p: Picture; loser = NoTeam) =
     w.units[coreOf(loser)].alive = false
     w.units[coreOf(loser)].hp = 0
   # The picture lies between two ticks.
-  for tick in 0..1: p.take w, Nobody, NoTeam
+  for tick in 0..1: take p, w, Nobody, NoTeam
 
 proc begin*(p: Picture; share, dt: float32; cursor: Cursor) =
   ## The moment `share` of a tick after the last but one; `dt` seconds have
   ## passed since the last picture. Until `finish`, more can be put into `fx`.
-  p.views.between share, p.fx.seen
-  p.follow.follow p.fx[], dt, cursor
-  p.fx[].begin p.fx.now + dt, dt
+  between p.views, share, p.fx.seen
+  follow p.follow, p.fx[], dt, cursor
+  begin p.fx[], p.fx.now + dt, dt
   p.isShown = true
 
 proc hold*(p: Picture; aspect: float32) =
@@ -138,28 +138,28 @@ proc hold*(p: Picture; aspect: float32) =
 proc beginStill*(p: Picture; dt: float32) =
   ## The same for the quiet stadium. The caller adds who stands there to
   ## `fx.seen`, and says with `fx.eye` and `fx.focus` from where it is seen.
-  p.views.between 1, p.fx.seen
+  between p.views, 1, p.fx.seen
   p.fx.night = 0
-  p.fx[].begin p.fx.now + dt, dt
+  begin p.fx[], p.fx.now + dt, dt
 
 proc finish*(p: Picture; r: var Renderer; finest: Quality) =
-  p.buildings.update p.fx[]
-  if p.isOpen: p.bodies.update p.fx[]
+  update p.buildings, p.fx[]
+  if p.isOpen: update p.bodies, p.fx[]
   p.fx[].draw
   if p.isOpen:
     p.openFor += p.fx.dt
     let goal = float32(Detail[finest])
     let step = 0.12 * p.fx.dt
     p.stage.detail += clamp(goal - p.stage.detail, -step, step)
-    p.stadium.update p.stage, r, p.fx[]
-  p.follow.lightSky p.fx[]
+    update p.stadium, p.stage, r, p.fx[]
+  lightSky p.follow, p.fx[]
 
 proc draw*(p: Picture; r: var Renderer) {.raises.} =
   ## Between the renderer's `begin` and `finish`.
   if p.isWet:
     p.isWet = p.stage.paintIn(r, p.openFor)
-  p.stage.draw r
-  p.buildings.draw p.stage, r, p.fx[]
-  p.figures.draw r, p.bodies.posed
-  p.painter.paint r, p.fx[]
-  r.lighting.light p.follow.sky
+  draw p.stage, r
+  draw p.buildings, p.stage, r, p.fx[]
+  draw p.figures, r, p.bodies.posed
+  paint p.painter, r, p.fx[]
+  light r.lighting, p.follow.sky

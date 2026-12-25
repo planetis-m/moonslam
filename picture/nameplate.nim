@@ -41,7 +41,7 @@ func corner(l: var Letter; x, y: float32): int =
     if abs(l.corners[i].x - x) < 0.01 and abs(l.corners[i].y - y) < 0.01:
       return i
   result = l.corners.len
-  l.corners.add Spot(x: x, y: y)
+  add l.corners, Spot(x: x, y: y)
 
 func triangle(l: var Letter; a, b, c: int) =
   ## Leaves out those without a surface; the others all turn the same way.
@@ -49,9 +49,9 @@ func triangle(l: var Letter; a, b, c: int) =
   let area = (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x)
   if abs(area) > 0.01:
     let (second, third) = if area < 0: (b, c) else: (c, b)
-    l.triangles.add a
-    l.triangles.add second
-    l.triangles.add third
+    add l.triangles, a
+    add l.triangles, second
+    add l.triangles, third
 
 func strip(l: var Letter; rungs: openArray[array[4, float32]]; left: float32) =
   ## A band between pairs of corners.
@@ -61,8 +61,8 @@ func strip(l: var Letter; rungs: openArray[array[4, float32]]; left: float32) =
     let b = l.corner(p[2] + left, p[3])
     let c = l.corner(q[2] + left, q[3])
     let d = l.corner(q[0] + left, q[1])
-    l.triangle a, b, c
-    l.triangle a, c, d
+    triangle l, a, b, c
+    triangle l, a, c, d
 
 func stroke(l: var Letter; line: openArray[float64]; half, left, top: float32) =
   ## A line `2 * half` thick with butt ends.
@@ -74,17 +74,17 @@ func stroke(l: var Letter; line: openArray[float64]; half, left, top: float32) =
       float32(line[b * 2 + 1] - line[a * 2 + 1]))
     let k = half / sqrt(dx * dx + dy * dy)
     let (x, y) = (float32(line[i * 2]), float32(line[i * 2 + 1]) + top)
-    rungs.add [x - dy * k, y + dx * k, x + dy * k, y - dx * k]
-  l.strip rungs, left
+    add rungs, [x - dy * k, y + dx * k, x + dy * k, y - dx * k]
+  strip l, rungs, left
 
 func round(l: var Letter; x, y, inner, outer: float32) =
   const Sides = 32
   var rungs: seq[array[4, float32]] = @[]
   for i in 0..Sides:
     let a = float32(i) / float32(Sides) * float32(2 * PI)
-    rungs.add [x + sin(a) * outer, y + cos(a) * outer, x + sin(a) * inner,
+    add rungs, [x + sin(a) * outer, y + cos(a) * outer, x + sin(a) * inner,
       y + cos(a) * inner]
-  l.strip rungs, 0
+  strip l, rungs, 0
 
 proc stand(m: var Modeller; l: Letter; back, front, turn: float32) =
   ## Stands the letter up between `back` and `front`; a `turn` of -1 faces it
@@ -94,8 +94,8 @@ proc stand(m: var Modeller; l: Letter; back, front, turn: float32) =
   let first = uint32(m.shape.vertices.len)
   for spot in l.corners:
     let p = placed(spot, front, turn)
-    m.add SurfacePoint(p: p, n: vec3(0, 0, turn), h: p.y, seam: 0.3, u: p.x, v: p.y)
-  for i in l.triangles: m.shape.triangles.add first + uint32(i)
+    add m, SurfacePoint(p: p, n: vec3(0, 0, turn), h: p.y, seam: 0.3, u: p.x, v: p.y)
+  for i in l.triangles: add m.shape.triangles, first + uint32(i)
   let count = l.triangles.len
   for i in 0..<count:
     let (a, b) = (l.triangles[i], l.triangles[if i mod 3 == 2: i - 2 else: i + 1])
@@ -111,8 +111,8 @@ proc stand(m: var Modeller; l: Letter; back, front, turn: float32) =
       let side = uint32(m.shape.vertices.len)
       for (spot, z) in [(p, front), (p, back), (q, back), (q, front)]:
         let at = placed(spot, z, turn)
-        m.add SurfacePoint(p: at, n: n, h: at.y, seam: 0.3, u: at.x, v: at.y)
-      m.quad side, side + 1, side + 2, side + 3
+        add m, SurfacePoint(p: at, n: n, h: at.y, seam: 0.3, u: at.x, v: at.y)
+      quad m, side, side + 1, side + 2, side + 3
 
 func isOld(s: Shape; first: uint32): bool =
   let part = s.vertices[int(first)].part
@@ -123,31 +123,31 @@ func without(s: Shape; triangles: seq[uint32]): seq[uint32] =
   result = newSeqOfCap[uint32](triangles.len)
   for t in 0..<triangles.len div 3:
     if not s.isOld(triangles[t * 3]):
-      for k in 0..2: result.add triangles[t * 3 + k]
+      for k in 0..2: add result, triangles[t * 3 + k]
 
 proc renamed*(stands: Shape): Shape =
   ## The stands with the title's lettering over both scoreboards.
   var word = Letter()
-  word.strip TopM, 0
-  word.round 174, 50, 32, 53
-  word.round 291, 50, 0, 56
-  word.strip TopN, 357
-  word.stroke LogoS, 10.5, 456, 0
-  word.strip TopL, 551
-  word.strip TopA, 621
-  word.strip [[32'f32, 78, 39.5, 59], [72, 78, 64.5, 59]], 621
-  word.strip TopM, 733
+  strip word, TopM, 0
+  round word, 174, 50, 32, 53
+  round word, 291, 50, 0, 56
+  strip word, TopN, 357
+  stroke word, LogoS, 10.5, 456, 0
+  strip word, TopL, 551
+  strip word, TopA, 621
+  strip word, [[32'f32, 78, 39.5, 59], [72, 78, 64.5, 59]], 621
+  strip word, TopM, 733
   var face = Letter()
-  for (line, half) in LogoFace: face.stroke line, float32(half), 291, 50
+  for (line, half) in LogoFace: stroke face, line, float32(half), 291, 50
 
   var m = Modeller(piece: OldName, shape: stands)
   m.shape.triangles = without(stands, stands.triangles)
   let kept = m.shape.triangles.len
   for turn in [1'f32, -1'f32]:
     m.ink = Brass
-    m.stand word, Back, Front, turn
+    stand m, word, Back, Front, turn
     m.ink = Dusk
-    m.stand face, Front, FaceFront, turn
+    stand m, face, Front, FaceFront, turn
   m.shape.hull = without(stands, stands.hull)
-  for i in kept..<m.shape.triangles.len: m.shape.hull.add m.shape.triangles[i]
+  for i in kept..<m.shape.triangles.len: add m.shape.hull, m.shape.triangles[i]
   result = m.shape

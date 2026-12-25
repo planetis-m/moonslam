@@ -85,5 +85,5 @@ proc deal*(w: var World; h: HeroId; c: var Chance) =
     var next = CardKind.Attack
     for card in CardKind:
       if worth[card] > worth[next]: next = card
-    if worth[next] >= 0: w.heroes[h].hand.add best[next]
+    if worth[next] >= 0: add w.heroes[h].hand, best[next]
     worth[next] = -2

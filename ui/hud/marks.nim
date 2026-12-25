@@ -107,7 +107,7 @@ proc drawBodies(m: var Marks; ui: var Ui; s: Scene) =
         if ui.isCalm: m.lift[seat] = low - y
         else: m.lift[seat].follow(low - y, 16, ui.dt)
         y = low - m.lift[seat]
-        taken.add rect(x, y, wide, high)
+        add taken, rect(x, y, wide, high)
         let isTheirs = b.team != s.team
         ui.canvas.bar(x, y, wide, high, share, m.late[seat], shareOf(b.shield, b.maxHp),
           if isMine: Paper elif isTheirs: Theirs else: Ours, k, isTheirs)
@@ -174,7 +174,7 @@ proc arrow(ui: var Ui; s: Scene; m: Mark; sign: Sign; hero: HeroKind; color: Col
         if at.x < Edge * k + 1 or at.x > s.width - Edge * k - 1:
           at.y = taken.items[i].y + (if off.y < 0: -46 * k else: 46 * k)
         else: at.x = taken.items[i].x + (if off.x < 0: -46 * k else: 46 * k)
-  taken.add at
+  add taken, at
   let r = 16 * k
   let side = vec2(-dir.y, dir.x)
   let tip = at + dir * (r + 15 * k)
@@ -251,5 +251,5 @@ proc draw*(m: var Marks; ui: var Ui; s: Scene) =
   m.drawThings(ui, s)
   m.drawBodies(ui, s)
   m.drawNumbers(ui, s)
-  if s.you.where != Sky or s.isSpectator: ui.drawArrows s
-  ui.drawLanding s
+  if s.you.where != Sky or s.isSpectator: drawArrows ui, s
+  drawLanding ui, s

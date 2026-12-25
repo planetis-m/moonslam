@@ -67,8 +67,8 @@ func wouldHit(b: Bot; w: World; slot: Slot; aim: Point): bool =
     case Heroes[kind].abilities[slot].reach
     of Bank: way = w.bouncePath(p, dir, 50, BankPad, w.units[me].team, int(BankBounces))
     of Fixed, Edge:
-      way.add p
-      way.add offset(p, dir, if Heroes[kind].abilities[slot].reach == Fixed: range else: 45)
+      add way, p
+      add way, offset(p, dir, if Heroes[kind].abilities[slot].reach == Fixed: range else: 45)
     for i in 0..<b.others.len:
       for k in 1..<way.len:
         if segmentDistance(b.others.items[i].p, way.items[k - 1], way.items[k]) <
@@ -100,18 +100,18 @@ func pressAt(b: var Bot; w: World; slot: Slot; aim: Point; follows: MaybeUnit) =
   var wait = 0.02 + b.roll * clamp(0.2 - 0.09 * b.skill, 0.03, 0.17)
   if slot == Space: wait *= 0.5
   if b.presses.len > 0: wait += 0.08
-  b.presses.add Press(slot: slot, aim: at, at: w.tick + ticks(wait), follows: follows,
+  add b.presses, Press(slot: slot, aim: at, at: w.tick + ticks(wait), follows: follows,
     was: if follows != Nobody: w.units[follows].p else: aim)
 
 func press*(b: var Bot; w: World; slot: Slot; aim: Point) =
   ## Presses a key in a moment. If the foe is near `aim`, that goes along with
   ## them until then.
   let isAtFoe = b.foe != Nobody and within(w.units[b.foe].p, aim, 7)
-  b.pressAt w, slot, aim, if isAtFoe: b.foe else: Nobody
+  pressAt b, w, slot, aim, if isAtFoe: b.foe else: Nobody
 
 func pressOnMoon*(b: var Bot; w: World; slot: Slot) =
   ## The aim rolls along with the moon.
-  b.pressAt w, slot, w.units[MoonPlace].p, MoonPlace
+  pressAt b, w, slot, w.units[MoonPlace].p, MoonPlace
 
 func go*(b: var Bot; w: World; to: Point) = b.errand = Spot(at: to, until: w.tick + ticks(0.35))
   ## Walk there next, whatever else there is to do.

@@ -79,15 +79,15 @@ proc pose*(s: var Sputnik; look: SputnikLook; now: Seconds; bones: var openArray
     s.yaw = look.yaw
     s.last = look.at
   let was = s.yaw
-  s.yaw.nears s.yaw + wrapAngle(look.yaw - s.yaw), 26, dt
+  nears s.yaw, s.yaw + wrapAngle(look.yaw - s.yaw), 26, dt
   if dt > 0:
-    s.rate.nears (s.yaw - was) / dt, 18, dt
-    s.rise.nears (look.at.y - s.last.y) / dt, 12, dt
+    nears s.rate, (s.yaw - was) / dt, 18, dt
+    nears s.rise, (look.at.y - s.last.y) / dt, 12, dt
   s.last = look.at
-  s.falls.nears one(look.falling), (if look.falling: 7'f32 else: 20), dt
-  s.hot.nears one(look.falling and not stuck), (if stuck: 30'f32 else: 4), dt
-  s.star.nears min(1'f32, look.charge * 3), 12, dt
-  s.lit.nears look.lamp, 6, dt
+  nears s.falls, one(look.falling), (if look.falling: 7'f32 else: 20), dt
+  nears s.hot, one(look.falling and not stuck), (if stuck: 30'f32 else: 4), dt
+  nears s.star, min(1'f32, look.charge * 3), 12, dt
+  nears s.lit, look.lamp, 6, dt
   let falls = smooth(s.falls)
   let shakes = 0.045 * s.hot + (if stuck: 0.13 * exp(-7 * look.stuck) else: 0'f32)
   let roll = s.roll.follow(clamp(-s.rate * 0.105, -0.6, 0.6), 11, 0.55, dt)

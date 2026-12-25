@@ -19,19 +19,19 @@ proc newField(kind = Laika): World =
   ## No day, no moon, no crab. `kind` faces the others from the west.
   result = newWorld(2)
   result.isSandbox = true
-  result.addHero Me, kind, 0
-  result.addHero Friend, Laika, 0
-  result.addHero Foe, Laika, 1
-  result.addHero Other, Laika, 1
-  result.put Me, point(-20, 5)
-  result.put Friend, point(-20, 25)
-  result.put Foe, point(-14, 5)
-  result.put Other, point(20, -20)
+  addHero result, Me, kind, 0
+  addHero result, Friend, Laika, 0
+  addHero result, Foe, Laika, 1
+  addHero result, Other, Laika, 1
+  put result, Me, point(-20, 5)
+  put result, Friend, point(-20, 25)
+  put result, Foe, point(-14, 5)
+  put result, Other, point(20, -20)
 
 proc give(w: var World; h: HeroId; item: ItemKind) =
   w.heroes[h].hand.len = 0
-  w.heroes[h].hand.add item
-  w.takeItem h, item
+  add w.heroes[h].hand, item
+  takeItem w, h, item
   check item in w.heroes[h].has
   w.units[h].hp = w.units[h].stats.maxHp
 
@@ -72,7 +72,7 @@ func zoneOf(w: World; kind: ZoneKind): int =
     if w.zones.place[i] in {New, Used} and w.zones.items[i].kind == kind: return i
 
 proc bankShot(w: var World; p, dir: Point; slot = Q; damage: float32 = 0) =
-  w.shoot Shot(kind: HalleyComet, origin: Origin(unit: Me, slot: slot, press: 1), p: p,
+  shoot w, Shot(kind: HalleyComet, origin: Origin(unit: Me, slot: slot, press: 1), p: p,
     dir: dir, speed: BankSpeed, damage: damage, banks: true)
 
 # Numbers
@@ -81,7 +81,7 @@ proc testMods() =
   for item in ItemKind:
     var w = newField()
     let was = w.units[Me].stats
-    w.give Me, item
+    give w, Me, item
     let now = w.units[Me].stats
     let mods = Items[item].mods
     check near(now.power, was.power + mods.power)
@@ -91,9 +91,9 @@ proc testMods() =
     check near(now.size, 1 + mods.size)
     check (now.lifesteal > 0) == (item == Straw)
   var w = newField()
-  w.give Me, BigLunch
-  w.give Me, Cactus
-  w.give Me, Sender
+  give w, Me, BigLunch
+  give w, Me, Cactus
+  give w, Me, Sender
   check near(w.units[Me].stats.armor, 96), "they add up"
   check near(w.units[Me].r, 0.96)
 
@@ -102,7 +102,7 @@ proc testMods() =
 proc testBackfire() =
   # Nobody's rules but the turn's: the effect stands for the second cast.
   var w = newField()
-  w.give Me, Backfire
+  give w, Me, Backfire
   w.heroes[Me].input = Input(aim: point(-12, 5), casts: {Q})
   check w.runUntil(ItemBackfire, 20)
   w.heroes[Me].input = Input(aim: point(-12, 5), casts: {Space})
@@ -110,51 +110,51 @@ proc testBackfire() =
 
 proc testSuperball() =
   var w = newField()
-  w.give Me, Superball
-  w.put Me, point(4, -20)
-  w.put Foe, point(4, -14)
-  w.bankShot point(4, -20), point(0, -1), damage = 100
+  give w, Me, Superball
+  put w, Me, point(4, -20)
+  put w, Foe, point(4, -14)
+  bankShot w, point(4, -20), point(0, -1), damage = 100
   check w.runUntil(ItemSuperball, 60)
-  w.run 40
+  run w, 40
   # One bounce: 0.2 for any bank shot, and 0.2 more.
   check near(w.lost(Foe), w.through(Foe, 140), 0.1)
   var hit = blow(Me, Foe, 100)
   hit.shot = w.shots.keep(Shot(banks: true, bounces: 4))
-  w.itemsBeforeHit Me, hit
+  itemsBeforeHit w, Me, hit
   check near(hit.bonus, 0.6), "only three count"
 
 proc testHotTrail() =
   var w = newField()
-  w.give Me, HotTrail
-  w.put Foe, point(-20, 25)
-  w.bankShot point(-20, 5), East
-  w.run 20
+  give w, Me, HotTrail
+  put w, Foe, point(-20, 25)
+  bankShot w, point(-20, 5), East
+  run w, 20
   check w.tracks.top == 1 and w.tracks.items[0].kind == ItemHotTrail
   check near(w.tracks.items[0].half, 0.9)
   # A quarter of a second's fire: (20 + 0.15 * 107.6) / 4.
   let burn = w.through(Foe, 9.035)
-  w.put Foe, point(-16, 5)
-  w.run 15
+  put w, Foe, point(-16, 5)
+  run w, 15
   check near(w.lost(Foe), burn) and Burning in w.units[Foe].flags
-  w.run 45
+  run w, 45
   check near(w.lost(Foe), burn * 4), "four times a second"
-  w.put Foe, point(-20, 25)
-  w.run 30
+  put w, Foe, point(-20, 25)
+  run w, 30
   check w.lost(Foe) == 0 and Burning notin w.units[Foe].flags
-  w.run 600
+  run w, 600
   check w.tracks.top == 0
-  w.bankShot point(-20, 5), East, slot = R
-  w.run 5
+  bankShot w, point(-20, 5), East, slot = R
+  run w, 5
   check w.tracks.top == 0, "other keys leave nothing"
 
 proc testHotTrailCorner() =
   # On the corner of two pieces one burns no more than on one.
   var w = newField()
-  w.give Me, HotTrail
-  w.bankShot point(4, -20), point(0, -1)
-  w.run 40
+  give w, Me, HotTrail
+  bankShot w, point(4, -20), point(0, -1)
+  run w, 40
   check w.tracks.top == 2
-  w.put Foe, w.tracks.items[1].p + point(0, 1)
+  put w, Foe, w.tracks.items[1].p + point(0, 1)
   var most: float32 = 0
   for i in 0..<90:
     let before = w.lost(Foe)
@@ -164,109 +164,109 @@ proc testHotTrailCorner() =
 
 proc testHotTrailSentBack() =
   var w = newField()
-  w.give Me, HotTrail
-  w.give Foe, Sender
-  w.bankShot point(-20, 5), East
+  give w, Me, HotTrail
+  give w, Foe, Sender
+  bankShot w, point(-20, 5), East
   check w.runUntil(ItemSender, 30)
-  w.run 3
+  run w, 3
   for i in 0..<w.tracks.top:
     check w.tracks.items[i].shot == Handle(), "a shot of the enemy's draws no more"
 
 proc testPiano() =
   var w = newField()
-  w.give Me, Piano
-  w.run 2
-  w.strike blow(Me, Foe, 10)
+  give w, Me, Piano
+  run w, 2
+  strike w, blow(Me, Foe, 10)
   check w.zoneOf(ItemPiano) < 0
-  w.strike Hit(origin: Origin(unit: Me, slot: R, press: 2), target: Foe, damage: 10,
+  strike w, Hit(origin: Origin(unit: Me, slot: R, press: 2), target: Foe, damage: 10,
     airFor: 42)
   check Air in w.units[Foe].flags and w.zoneOf(ItemPiano) < 0, "the throw itself isn't enough"
-  w.run 2
-  w.strike blow(Me, Foe, 10, 3)
-  w.strike blow(Me, Foe, 10, 4)
+  run w, 2
+  strike w, blow(Me, Foe, 10, 3)
+  strike w, blow(Me, Foe, 10, 4)
   check w.zoneOf(ItemPiano) >= 0 and w.zones.top == 1 and w.restOf(Me, Piano) == 360
   let before = w.lost(Foe)
   let crash = w.through(Foe, 188.16) # 120 + 0.6 * 113.6
-  w.run 32
+  run w, 32
   check near(w.lost(Foe), before)
   check w.runUntil(ItemPianoCrash, 2)
   check near(w.lost(Foe) - before, crash)
 
 proc testPianoOfTheFallen() =
   var w = newField()
-  w.give Me, Piano
-  w.run 2
-  w.throwUp Foe, 42, Origin(unit: Me, slot: Q, press: 1)
-  w.run 2
-  w.strike blow(Me, Foe, 10)
+  give w, Me, Piano
+  run w, 2
+  throwUp w, Foe, 42, Origin(unit: Me, slot: Q, press: 1)
+  run w, 2
+  strike w, blow(Me, Foe, 10)
   check w.zoneOf(ItemPiano) >= 0
-  w.fell Me, Hit()
-  w.fell Foe, Hit()
+  fell w, Me, Hit()
+  fell w, Foe, Hit()
   w.settle
-  w.run 60
+  run w, 60
   check w.zoneOf(ItemPiano) < 0 and w.heroes[Foe].score.deaths == 1
 
 proc testDoubleTap() =
   var w = newField()
-  w.give Me, DoubleTap
-  w.put Foe, point(-15, 5)
+  give w, Me, DoubleTap
+  put w, Foe, point(-15, 5)
   w.heroes[Me].input = Input(aim: point(-15, 5), attack: true)
   while w.heroes[Me].strikes < 3: w.step
   let press = w.heroes[Me].press[Slot.Basic]
   w.heroes[Me].input.attack = false
   check w.runUntil(ItemDoubleTapHit, 30)
-  w.run 30
+  run w, 30
   check w.heroes[Me].strikes == 4 and w.heroes[Me].press[Slot.Basic] == press
   check w.heroes[Me].itemState.taps == 0
   check near(w.lost(Foe), w.through(Foe, 462.4), 0.1), "three strikes of 115.6 and one more"
 
 proc testDoubleTapStunned() =
   var w = newField()
-  w.give Me, DoubleTap
-  w.put Foe, point(-15, 5)
+  give w, Me, DoubleTap
+  put w, Foe, point(-15, 5)
   w.heroes[Me].input = Input(aim: point(-15, 5), attack: true)
   while w.heroes[Me].strikes < 4: w.step
-  w.stun Me, 40, Origin(unit: Foe, slot: Q, press: 1)
+  stun w, Me, 40, Origin(unit: Foe, slot: Q, press: 1)
   check not w.runUntil(ItemDoubleTapHit, 20), "the stunned don't strike again"
 
 proc testEviction() =
   var w = newField()
-  w.give Me, Eviction
-  w.run 2
+  give w, Me, Eviction
+  run w, 2
   w.units[Foe].hp = 115
-  w.shield Foe, 60, 300
-  w.strike blow(Me, Foe, 13.6)
+  shield w, Foe, 60, 300
+  strike w, blow(Me, Foe, 13.6)
   check w.heroes[Foe].where == Ground, "the shield counts"
-  w.strike blow(Me, Foe, 100)
+  strike w, blow(Me, Foe, 100)
   check w.heroes[Foe].where == Sky and w.heroes[Me].score.kills == 1
   check w.knockOuts[Foe].cause == ByEviction and w.shown(ItemEviction) == 1
   w.units[Other].hp = 120
   var soft = blow(Me, Other, 20)
   soft.secondary = true
-  w.strike soft
+  strike w, soft
   check w.heroes[Other].where == Sky and w.heroes[Other].score.deaths == 1
 
 proc testEvictionAndParachute() =
   var w = newField()
-  w.give Me, Eviction
-  w.give Foe, Parachute
-  w.run 2
+  give w, Me, Eviction
+  give w, Foe, Parachute
+  run w, 2
   w.units[Foe].hp = 100
-  w.strike blow(Me, Foe, 10)
+  strike w, blow(Me, Foe, 10)
   check w.heroes[Foe].where == Ground and w.heroes[Me].score.kills == 0
   check near(w.units[Foe].hp, 539.7, 0.1), "35 % of 1542"
 
 proc testStraw() =
   var w = newField()
-  w.give Me, Straw
+  give w, Me, Straw
   check near(w.units[Me].stats.lifesteal, 0.15)
-  w.run 2
+  run w, 2
   w.units[Me].hp = 500
-  w.strike blow(Me, Foe, 136)
+  strike w, blow(Me, Foe, 136)
   check near(w.units[Me].hp, 515) and w.shown(ItemStraw) == 1
-  w.strike blow(Me, Foe, 136, 2)
+  strike w, blow(Me, Foe, 136, 2)
   check near(w.units[Me].hp, 530) and w.shown(ItemStraw) == 1, "shown twice a second"
-  w.darken 0, 600
+  darken w, 0, 600
   w.step
   check near(w.units[Me].stats.lifesteal, 0.25), "more at night"
 
@@ -274,27 +274,27 @@ proc testStraw() =
 
 proc testSender() =
   var w = newField()
-  w.give Foe, Sender
+  give w, Foe, Sender
   let shot = Shot(kind: LaikaRay, origin: Origin(unit: Me, slot: Q, press: 1),
     p: point(-19, 5), dir: East, speed: 30, range: 12, damage: 100)
-  w.shoot shot
+  shoot w, shot
   check w.runUntil(ItemSender, 30)
   check w.restOf(Foe, Sender) == 480
-  w.run 30
+  run w, 30
   check near(w.lost(Me), w.through(Me, 100)) and w.lost(Foe) == 0
-  w.shoot shot
-  w.run 30
+  shoot w, shot
+  run w, 30
   check near(w.lost(Foe), w.through(Foe, 100)), "it rests"
 
 proc testUmbrella() =
   var w = newField()
-  w.give Foe, Umbrella
-  w.run 2
+  give w, Foe, Umbrella
+  run w, 2
   check UmbrellaUp in w.units[Foe].flags
   check w.strike(punch(Me, Foe, 50)), "attacks get through"
   check not w.strike(blow(Me, Foe, 100, 7)) and w.shown(ItemUmbrella) == 1
   check w.restOf(Foe, Umbrella) == 1080 and UmbrellaUp notin w.units[Foe].flags
-  w.run 10
+  run w, 10
   check UmbrellaUp notin w.units[Foe].flags
   check not w.strike(blow(Me, Foe, 100, 7)), "all of one press"
   check not w.stun(Foe, 30, Origin(unit: Me, slot: Q, press: 7))
@@ -303,34 +303,34 @@ proc testUmbrella() =
 
 proc testCactus() =
   var w = newField()
-  w.give Foe, Cactus
-  w.run 2
-  w.strike blow(Me, Foe, 100)
+  give w, Foe, Cactus
+  run w, 2
+  strike w, blow(Me, Foe, 100)
   check w.lost(Me) == 0
   let prick = w.through(Me, 40)
-  w.strike punch(Me, Foe, 10)
+  strike w, punch(Me, Foe, 10)
   check near(w.lost(Me), prick) and near(w.units[Me].stats.speed, 4.8)
-  w.strike punch(Me, Foe, 10)
+  strike w, punch(Me, Foe, 10)
   check near(w.lost(Me), prick), "once a second"
-  w.run 61
-  w.strike punch(Me, Foe, 10)
+  run w, 61
+  strike w, punch(Me, Foe, 10)
   check near(w.lost(Me), prick * 2) and w.heroes[Foe].score.kills == 0
 
 proc testCactusKills() =
   var w = newField()
-  w.give Foe, Cactus
-  w.run 2
+  give w, Foe, Cactus
+  run w, 2
   w.units[Me].hp = 10
-  w.strike punch(Me, Foe, 10)
+  strike w, punch(Me, Foe, 10)
   check w.heroes[Me].where == Sky and w.knockOuts[Me].cause == ByCactus
   check w.heroes[Foe].score.kills == 1
 
 proc testParachute() =
   var w = newField()
-  w.give Foe, Parachute
-  w.run 2
-  w.stun Foe, 40, Origin(unit: Me, slot: Q, press: 1)
-  w.strike blow(Me, Foe, 5000, 2)
+  give w, Foe, Parachute
+  run w, 2
+  stun w, Foe, 40, Origin(unit: Me, slot: Q, press: 1)
+  strike w, blow(Me, Foe, 5000, 2)
   check w.heroes[Foe].where == Ground and w.heroes[Foe].score.deaths == 0
   check near(w.units[Foe].hp, 539.7, 0.1), "35 % of 1542"
   check Untouchable in w.units[Foe].flags and Stun notin w.units[Foe].flags
@@ -342,15 +342,15 @@ proc testParachute() =
     check not w.strike(blow(Me, Foe, 100, 3)), "untouchable all the way down"
     w.step
   check near(w.units[Foe].p, point(-14, 8), 0.1)
-  w.run 2
+  run w, 2
   check w.units[Foe].motion.kind == Free and Untouchable notin w.units[Foe].flags
-  w.strike blow(Me, Foe, 5000, 4)
+  strike w, blow(Me, Foe, 5000, 4)
   check w.heroes[Foe].where == Sky and w.heroes[Me].score.kills == 1
 
 proc testLeadBoots() =
   var w = newField()
-  w.give Foe, LeadBoots
-  w.run 2
+  give w, Foe, LeadBoots
+  run w, 2
   let origin = Origin(unit: Me, slot: Q, press: 1)
   check not w.throwUp(Foe, 30, origin) and not w.shove(Foe, East * 3, 12, origin)
   check w.shown(ItemLeadBoots) == 1 and w.stun(Foe, 30, origin)
@@ -359,7 +359,7 @@ proc testLeadBoots() =
 
 proc testMoonboots() =
   var w = newField()
-  w.give Me, Moonboots
+  give w, Me, Moonboots
   w.heroes[Me].input = Input(aim: point(-12, 5), casts: {Space})
   w.step
   check w.shown(ItemMoonboots) == 1
@@ -368,47 +368,47 @@ proc testMoonboots() =
 
 proc testSkates() =
   var w = newField()
-  w.give Me, Skates
-  w.put Me, point(-30, -14)
-  w.put Foe, point(20, 25)
+  give w, Me, Skates
+  put w, Me, point(-30, -14)
+  put w, Foe, point(20, 25)
   w.heroes[Me].input = Input(walk: Along, way: East, aim: point(30, -14))
-  w.run 61
+  run w, 61
   let ran = w.heroes[Me].itemState.skatesFor
   check ran > 55 and ran <= 61
   check near(w.units[Me].stats.speed, 6.36 + 0.008 * float32(ran - 1), 0.02)
   w.heroes[Me].input.walk = Stand
-  w.run 30
+  run w, 30
   check w.heroes[Me].itemState.skatesFor == 0
   # At full speed, into somebody.
-  w.put Me, point(-20, 5)
-  w.put Foe, point(-12, 5)
+  put w, Me, point(-20, 5)
+  put w, Foe, point(-12, 5)
   w.heroes[Me].itemState.skatesFor = 299
   w.heroes[Me].itemState.stillFor = 0
   w.heroes[Me].input = Input(walk: Along, way: East, aim: point(30, 5))
-  w.run 12
+  run w, 12
   check Rocket in w.units[Me].flags and near(w.units[Me].stats.speed, 8.76)
   check w.runUntil(ItemSkatesBump, 120)
   check near(w.lost(Foe), w.through(Foe, 72.24)) and Air in w.units[Foe].flags
   check w.units[Foe].motion.goal.x > w.units[Foe].p.x + 4
   check w.heroes[Me].itemState.skatesFor == 0
   w.heroes[Me].itemState.skatesFor = 200
-  w.stun Me, 30, Origin(unit: Foe, slot: Q, press: 1)
+  stun w, Me, 30, Origin(unit: Foe, slot: Q, press: 1)
   w.step
   check w.heroes[Me].itemState.skatesFor == 0, "a stun ends the run"
 
 proc testSkatesAtAWall() =
   var w = newField()
-  w.give Me, Skates
+  give w, Me, Skates
   w.heroes[Me].input = Input(walk: Along, way: point(0, 1), aim: point(-20, 30))
-  w.run 90
+  run w, 90
   let p = w.units[Me].p
-  w.run 60
+  run w, 60
   check near(w.units[Me].p, p, 0.1), "a wall is in the way"
   check w.heroes[Me].itemState.skatesFor == 0, "whoever gets nowhere isn't running"
 
 proc testCardboard() =
   var w = newField()
-  w.give Me, Cardboard
+  give w, Me, Cardboard
   w.heroes[Me].input = Input(walk: Along, way: East, aim: point(0, 5), casts: {Space})
   w.step
   let i = w.propOf(ItemCardboard)
@@ -416,77 +416,77 @@ proc testCardboard() =
   check i >= 0 and w.restOf(Me, Cardboard) == 900
   check w.props.items[i].isDecoy and w.units[u].hp == 1222 and w.units[u].team == 0
   w.heroes[Me].input = Input(aim: point(0, 5))
-  w.put Foe, point(20, 20)
-  w.run 6
+  put w, Foe, point(20, 20)
+  run w, 6
   let start = w.units[u].p
-  w.run 30
+  run w, 30
   check near(w.units[u].p.x - start.x, 3, 0.35) and near(w.units[u].p.z, start.z)
   # Paper: a hit counts four times.
-  w.strike blow(Foe, u, 136)
+  strike w, blow(Foe, u, 136)
   check near(w.units[u].hp, 822, 0.5) and w.units[u].alive
-  w.strike blow(Foe, u, 300, 2)
+  strike w, blow(Foe, u, 300, 2)
   check not w.units[u].alive and w.shown(ItemCardboardGone) == 1
   w.step
   check w.props.top == 0
   w.heroes[Me].readyAt[Space] = w.tick
   w.heroes[Me].input.casts = {Space}
-  w.run 2
+  run w, 2
   check w.props.top == 0, "it rests"
 
 proc testCardboardTurns() =
   var w = newField()
-  w.give Me, Cardboard
+  give w, Me, Cardboard
   w.heroes[Me].input = Input(walk: Along, way: point(0, 1), aim: point(-20, 9), casts: {Space})
   w.step
   w.heroes[Me].input = Input(aim: point(-20, 9))
   let u = asUnit(FirstProp + w.propOf(ItemCardboard))
   # A bar at z 9.5 stops it, so it turns around.
-  w.run 25
+  run w, 25
   check w.units[u].p.z > 6.5
-  w.run 60
+  run w, 60
   check w.units[u].face.z < 0 and w.units[u].alive
-  w.run 274
+  run w, 274
   check w.units[u].alive
   check w.runUntil(ItemCardboardGone, 3) and w.props.top == 0
 
 proc testFrailCopy() =
   # Of a hero with a tenth of their health, a copy with a quarter.
   var w = newField()
-  w.give Me, Cardboard
+  give w, Me, Cardboard
   w.units[Me].hp = 122.2
   w.heroes[Me].input = Input(aim: point(0, 5), casts: {Space})
   w.step
   let u = asUnit(FirstProp + w.propOf(ItemCardboard))
   check w.units[u].hp < 123
-  w.strike blow(Foe, u, 272)
+  strike w, blow(Foe, u, 272)
   check w.units[u].alive, "200 of 305"
-  w.strike blow(Foe, u, 163, 2)
+  strike w, blow(Foe, u, 163, 2)
   check not w.units[u].alive
 
 proc testCopyOfTheFallen() =
   var w = newField()
-  w.give Me, Cardboard
+  give w, Me, Cardboard
   w.heroes[Me].input = Input(aim: point(0, 5), casts: {Space})
   w.step
-  w.fell Me, Hit()
+  fell w, Me, Hit()
   w.settle
   check w.runUntil(ItemCardboardGone, 2)
   check w.propOf(ItemCardboard) < 0
 
 proc testCopyHides() =
   var w = newField(Nox)
-  w.give Me, Cardboard
-  w.put Me, point(-3, 5) # out of the lighthouses' light
-  w.darken 1, 600
+  give w, Me, Cardboard
+  put w, Me, point(-3, 5) # out of the lighthouses' light
+  darken w, 1, 600
   w.heroes[Me].input = Input(aim: point(0, 5), casts: {Space})
   w.step
   let u = asUnit(FirstProp + w.propOf(ItemCardboard))
-  w.run 10
+  run w, 10
   check Invisible notin w.units[u].flags
-  w.run 15
+  run w, 15
   check Invisible in w.units[u].flags
-  w.reveal u, 30
-  w.run 3
+  reveal w, u, 30
+  run w, 3
   check Invisible notin w.units[u].flags
 
 proc testGlove() =
@@ -494,14 +494,14 @@ proc testGlove() =
   w.units[MoonPlace].p = point(-14, 0)
   w.heroes[Me].aim = point(-14, 20)
   check near(w.gloveDir(Me, East), East)
-  w.give Me, Glove
+  give w, Me, Glove
   check near(w.gloveDir(Me, East), point(0, 1))
 
 proc testSoup() =
   var w = newField()
-  w.give Me, Soup
-  w.run 2
-  w.put Friend, point(-16, 5)
+  give w, Me, Soup
+  run w, 2
+  put w, Friend, point(-16, 5)
   for h in [Me, Friend]:
     w.units[h].hurtAt = w.tick
     w.units[h].hp = 500
@@ -519,20 +519,20 @@ proc testSoup() =
 # Cut off
 
 proc giveAll(w: var World; h: HeroId; first: int) =
-  for n in 0..<ItemSlots: w.give h, ItemKind((first + n) mod 18)
+  for n in 0..<ItemSlots: give w, h, ItemKind((first + n) mod 18)
 
 proc testRests() =
   # Dawn readies everything, a knock-out nothing.
   var w = newField()
   w.isSandbox = false
-  w.give Me, Umbrella
-  w.give Me, Parachute
-  w.run 2
-  w.strike blow(Foe, Me, 10)
-  w.strike blow(Foe, Me, 5000, 2)
+  give w, Me, Umbrella
+  give w, Me, Parachute
+  run w, 2
+  strike w, blow(Foe, Me, 10)
+  strike w, blow(Foe, Me, 5000, 2)
   check w.restOf(Me, Umbrella) > 0 and w.restOf(Me, Parachute) > 0
-  w.run 120
-  w.strike blow(Foe, Me, 5000, 3)
+  run w, 120
+  strike w, blow(Foe, Me, 5000, 3)
   check w.heroes[Me].where == Sky and w.restOf(Me, Umbrella) > 0
   w.moon = Moon(phase: Slam, since: w.tick, until: w.tick + 130)
   while w.dawnAt == 0: w.step
@@ -545,8 +545,8 @@ proc testCutOffAnywhere() =
     for cut in [Held, Felled, Dawn]:
       var w = newField(Digby)
       w.isSandbox = cut != Dawn
-      w.giveAll Me, first
-      w.giveAll Foe, first + 5
+      giveAll w, Me, first
+      giveAll w, Foe, first + 5
       for i in 0..<240:
         for h in [Me, Foe]:
           let foe = if h == Me: Foe else: Me
@@ -554,8 +554,8 @@ proc testCutOffAnywhere() =
           w.heroes[h].input = Input(walk: To, way: at, aim: at, attack: true)
           if (i + h * 7) mod 30 == 0: w.heroes[h].input.casts = {Q, Space}
         if i == 50 + first * 3:
-          if cut == Held: w.stun Me, 40, Origin(unit: Foe, slot: R, press: 9999)
-          elif cut == Felled: w.fell Me, Hit()
+          if cut == Held: stun w, Me, 40, Origin(unit: Foe, slot: R, press: 9999)
+          elif cut == Felled: fell w, Me, Hit()
           else: w.moon = Moon(phase: Slam, since: w.tick - 66, until: w.tick + 10)
         w.step
         for h in 0..<MaxHeroes:

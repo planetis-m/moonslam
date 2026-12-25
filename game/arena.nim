@@ -22,18 +22,18 @@ const
 
 proc buildSolids(): List[48, Solid] =
   result = List[48, Solid]()
-  for i in 0..<16: result.add TheArena.walls[i]
-  for i in 0..<8: result.add TheArena.gongs[i]
+  for i in 0..<16: add result, TheArena.walls[i]
+  for i in 0..<8: add result, TheArena.gongs[i]
   for team in 0..1:
     let core = FirstBuilding + team * BuildingsEach
-    result.add Solid(kind: Building, a: Cores[team], b: Cores[team], r: CoreRadius, isTall: true,
+    add result, Solid(kind: Building, a: Cores[team], b: Cores[team], r: CoreRadius, isTall: true,
       owner: core)
     for i in 0..1:
-      result.add Solid(kind: Building, a: Lighthouses[team][i], b: Lighthouses[team][i],
+      add result, Solid(kind: Building, a: Lighthouses[team][i], b: Lighthouses[team][i],
         r: LighthouseRadius, isTall: true, owner: core + 1 + i)
   for i in 0..<16:
     let one = TheArena.cover[i]
-    result.add Solid(kind: Cover, a: one.p, b: one.p, r: one.r)
+    add result, Solid(kind: Cover, a: one.p, b: one.p, r: one.r)
   for i in 0..<result.len:
     let a = result.items[i].a
     let b = result.items[i].b
@@ -91,7 +91,7 @@ proc mapNear(): NearMap =
     for i in 0..<Solids.len:
       if c == Cells or within(nearest(Solids.items[i], cellPoint(c)), cellPoint(c),
           Solids.items[i].r + NearFor + HalfCell):
-        result.items.add SolidId(i)
+        add result.items, SolidId(i)
   result.first[Cells + 1] = int32(result.items.len)
 
 let TheNear: NearMap = mapNear()
@@ -286,7 +286,7 @@ proc countSteps(goal: range[0'i8..2'i8]): Steps =
     if (open[i] or goal != NoTeam) and isGoal(cellPoint(i), goal):
       # A core is a solid itself, so its cells are goals though not open.
       result[i] = 0
-      front.add i
+      add front, i
   while front.len > 0:
     var next: seq[Cell] = @[]
     for i in 0..<front.len:
@@ -300,7 +300,7 @@ proc countSteps(goal: range[0'i8..2'i8]): Steps =
             let step: float32 = if dx != 0 and dz != 0: 1.4142 else: 1
             if open[n] and result[n] > result[c] + step + 0.001:
               result[n] = result[c] + step
-              next.add n
+              add next, n
     front = next
 
 func downhill(steps: Steps; cell: Cell): Point =

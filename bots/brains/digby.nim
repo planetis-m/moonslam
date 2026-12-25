@@ -127,10 +127,10 @@ func thinkBelow(b: var Bot; w: World; foe: MaybeUnit; saves: bool) =
     if foe != Nobody and b.mood != Flee and
         within(soon, b.lead(w, foe, 999, ticks(BulgeFor * min(1'f32, b.skill))),
           Dive.radius - 0.4):
-      b.press w, Space, w.units[foe].p
+      press b, w, Space, w.units[foe].p
     elif saves and within(soon, w.moonIn(ticks(BulgeFor + 0.1)), Dive.radius + 1) and
         distance(soon, own) < distance(w.units[MoonPlace].p, own):
-      b.pressOnMoon w, Space
+      pressOnMoon b, w, Space
 
 # Above
 
@@ -150,12 +150,12 @@ func dive(b: var Bot; w: World; foe: MaybeUnit; grabs: bool) =
   let life = w.share(me)
   if (b.mood == Flee and far < 9) or (b.skill > 0.8 and life < 0.6 and
       b.isInDanger(w, ticks(0.35))):
-    b.press w, Space, b.wayOut(w, DigFar)
+    press b, w, Space, b.wayOut(w, DigFar)
   elif foe != Nobody and life > 0.35 and
       (grabs or b.mood == Chase or (b.mood == Fight and b.skill > 0.7)):
     let dir = direction(w.units[me].p, w.units[foe].p, w.units[me].face)
     let gains = w.units[me].stats.speed * (1 + DigFast) - max(0'f32, w.units[foe].v.dot(dir))
-    if far > 3.5 and far - 1.5 < gains * 1.5: b.press w, Space, w.units[foe].p
+    if far > 3.5 and far - 1.5 < gains * 1.5: press b, w, Space, w.units[foe].p
 
 func thinkDigby*(b: var Bot; w: World) =
   let me = b.me
@@ -168,7 +168,7 @@ func thinkDigby*(b: var Bot; w: World) =
   let saves = isLoose and within(ball, own, 34) and
     w.units[MoonPlace].v.dot(direction(ball, own)) > 3
   if w.digby[me].dig != No:
-    b.thinkBelow w, foe, saves
+    thinkBelow b, w, foe, saves
     return
   let held = if foe != Nobody: seconds(w.heldFor(foe)) else: 0'f32
   var grabs = false
@@ -180,14 +180,14 @@ func thinkDigby*(b: var Bot; w: World) =
     if grabs and (held > windup + 0.1 or far < 2 + 1.2 * heat):
       let to = b.lead(w, foe, 999, Grab.windup)
       if within(offset(p, w.units[me].v, windup / 2), to, Grab.range - 0.4):
-        b.press w, R, to
+        press b, w, R, to
         return
   if isLoose and b.isReady(w, Q) and (saves or b.mood == Ball):
     let pop = b.planPop(w)
     if pop.gain > (if saves: 2'f32 else: PopFar / 2):
-      b.press w, Q, pop.at
+      press b, w, Q, pop.at
       return
   if foe != Nobody and b.isReady(w, Q) and far < 26 and
       (b.mood != Ball or held > 0.3 or far < 5) and b.wantsDrill(w, foe, held):
-    b.press w, Q, b.drillAim(w, foe)
-  elif b.isReady(w, Space): b.dive w, foe, grabs
+    press b, w, Q, b.drillAim(w, foe)
+  elif b.isReady(w, Space): dive b, w, foe, grabs

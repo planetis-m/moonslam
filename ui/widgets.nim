@@ -51,9 +51,9 @@ func toZoom*(w, h: float32): float32 =
   ## 1 in a window of 1440 by 860.
   clamp(min(w / 1440, h / 860), 0.84, 1.5)
 
-proc play*(ui: var Ui; sound: SoundName) = ui.answer.sounds.add sound
-proc ask*(ui: var Ui; kind: AskKind) = ui.answer.asks.add Ask(kind: kind)
-proc open*(ui: var Ui; page: Page) = ui.answer.asks.add Ask(kind: Open, page: page)
+proc play*(ui: var Ui; sound: SoundName) = add ui.answer.sounds, sound
+proc ask*(ui: var Ui; kind: AskKind) = add ui.answer.asks, Ask(kind: kind)
+proc open*(ui: var Ui; page: Page) = add ui.answer.asks, Ask(kind: Open, page: page)
 
 func wentDown*(ui: Ui; key: Key): bool =
   result = false
@@ -123,7 +123,7 @@ proc moveFocus*(ui: var Ui) =
       let isOwn = x != 0 and ui.onKeys and ui.focus in {Volume..Calm}
       if (x != 0 or y != 0) and not isOwn:
         let to = ui.nearest(x, y)
-        if to != ui.focus: ui.play UiOver
+        if to != ui.focus: play ui, UiOver
         ui.focus = to
         ui.onKeys = true
 
@@ -159,18 +159,18 @@ proc touch*(ui: var Ui; id: Wid; box: Rect; isEnabled = true; isMain = false): b
     ui.answer.hasMouse = true
     if ui.over != id:
       ui.over = id
-      ui.play UiOver
+      play ui, UiOver
     if ui.input.down:
       ui.held = id
       ui.focus = id
   elif ui.over == id: ui.over = Nothing
   if isEnabled:
-    ui.places.add Place(id: id, box: ui.canvas.placed(box))
+    add ui.places, Place(id: id, box: ui.canvas.placed(box))
     result = isOver and ui.input.up and ui.held == id
     if ui.hasKeys and ui.editing == Nothing and ui.wentDown(Key.Return):
       if hasFocus: result = true
       elif isMain and not ui.onKeys: result = true
-    if result: ui.play UiClick
+    if result: play ui, UiClick
   ui.press[id].approach(if isOver and ui.held == id and ui.input.isDown: 1'f32 else: 0'f32,
     ui.dt / PressTime)
 
@@ -267,20 +267,20 @@ proc nameField*(ui: var Ui; name: string; x, y, wide: float32) =
   let isNew = ui.touch(Name, box)
   if ui.editing == Name:
     for c in ui.input.typed:
-      if letters(ui.edited) < MaxName or c.isInside: ui.edited.add c
+      if letters(ui.edited) < MaxName or c.isInside: add ui.edited, c
     var isDone = ui.input.down and not ui.hovers(box)
     for i in 0..<ui.input.keys.len:
       let key = ui.input.keys.items[i]
       if key == Key.Backspace:
         var stop = ui.edited.len - 1
         while stop > 0 and ui.edited[stop].isInside: dec stop
-        ui.edited.shrink max(stop, 0)
+        shrink ui.edited, max(stop, 0)
       elif key == Key.Return: isDone = true
       elif key == Key.Escape:
         ui.edited = name
         isDone = true
     if isDone:
-      if ui.edited != name: ui.answer.asks.add Ask(kind: Rename, name: ui.edited)
+      if ui.edited != name: add ui.answer.asks, Ask(kind: Rename, name: ui.edited)
       ui.editing = Nothing
   elif isNew:
     ui.editing = Name
@@ -309,11 +309,11 @@ proc wrapped(c: Canvas; text: string; size, room: float32; weight: Weight): seq[
   for i in 0..text.len:
     if i == text.len or text[i] in {' ', '\n'}:
       if stop > first and c.wide(text.substr(first, i - 1), size, weight) > room:
-        result.add text.substr(first, stop - 1)
+        add result, text.substr(first, stop - 1)
         first = stop + 1
       stop = i
       if i == text.len or text[i] == '\n':
-        result.add text.substr(first, i - 1)
+        add result, text.substr(first, i - 1)
         first = i + 1
 
 proc paragraph*(ui: var Ui; text: string; x, y, size, room: float32; color: Color;
@@ -321,7 +321,7 @@ proc paragraph*(ui: var Ui; text: string; x, y, size, room: float32; color: Colo
   ## Text on as many lines as it needs, `y` at its top. Returns its height.
   let i = ui.wrap
   inc ui.wrap
-  if i == ui.wraps.len: ui.wraps.add Wrapped(lines: @[])
+  if i == ui.wraps.len: add ui.wraps, Wrapped(lines: @[])
   if ui.wraps[i].text != text or ui.wraps[i].size != size or ui.wraps[i].room != room or
       ui.wraps[i].weight != weight:
     let lines = ui.canvas.wrapped(text, size, room, weight)

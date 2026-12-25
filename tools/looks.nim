@@ -64,11 +64,11 @@ func pressed(presses: seq[Press]; t: int; aim: Point): Input =
     let since = t - press.at
     case press.key
     of 'Q':
-      if since == 0: result.casts.incl Q
+      if since == 0: incl result.casts, Q
     of 'S':
-      if since == 0: result.casts.incl Space
+      if since == 0: incl result.casts, Space
     of 'R':
-      if since == 0: result.casts.incl R
+      if since == 0: incl result.casts, R
     of 'A':
       if since >= 0 and since < 6: result.attack = true
     else:
@@ -83,9 +83,9 @@ proc main() {.raises.} =
   var presses: seq[Press] = @[]
   for part in paramStr(5).split(','):
     let press = part.split(':')
-    presses.add Press(at: int(numberOf(press[0])), key: press[1][0])
+    add presses, Press(at: int(numberOf(press[0])), key: press[1][0])
   var ticks: seq[int] = @[]
-  for part in paramStr(7).split(','): ticks.add int(numberOf(part))
+  for part in paramStr(7).split(','): add ticks, int(numberOf(part))
   var heroAt = point(-9, 7)
   var foeAt = point(-3, 7)
   var isNight, isEclipsed, hasWon, standsHedge, hasDay, hasFocus, isFrail = false
@@ -104,7 +104,7 @@ proc main() {.raises.} =
       focus = placeOf(paramStr(i).substr(6))
       hasFocus = true
     elif paramStr(i).startsWith("items="):
-      for part in paramStr(i).substr(6).split(','): items.add itemOf(part)
+      for part in paramStr(i).substr(6).split(','): add items, itemOf(part)
     elif paramStr(i).startsWith("moon="):
       moonAt = placeOf(paramStr(i).substr(5))
       isNight = true
@@ -115,23 +115,23 @@ proc main() {.raises.} =
   let caster: MaybeUnit = if isMine: 0 else: 3
   var w = newWorld(5)
   w.isSandbox = not hasDay
-  w.enter caster, hero, (if isMine: 0'i8 else: 1'i8), heroAt
-  w.enter 3 - caster, foe, (if isMine: 1'i8 else: 0'i8), foeAt
+  enter w, caster, hero, (if isMine: 0'i8 else: 1'i8), heroAt
+  enter w, 3 - caster, foe, (if isMine: 1'i8 else: 0'i8), foeAt
   for i in 0..<items.len:
-    w.heroes[caster].items.add items[i]
-    w.heroes[caster].has.incl items[i]
+    add w.heroes[caster].items, items[i]
+    incl w.heroes[caster].has, items[i]
   if hasWon:
     w.over = true
     w.winner = 0
     w.windows[1] = 0
-  if isNight: w.raiseMoon moonAt, roll
+  if isNight: raiseMoon w, moonAt, roll
   if not SDL_Init(SDL_INIT_VIDEO): quit "no video"
   let art = path("art")
   var r = openRenderer(Width, Height, path("gfx/shaders/spv"))
   let painter = r.openPainter(art)
   var figures = initFigures(art)
   while figures.openNext(r): discard
-  figures.prepare r
+  prepare figures, r
   var bodies = openBodies(figures)
   var stage = openStage(r, art)
   if hasWon: focus = point(38, 0)
@@ -146,39 +146,39 @@ proc main() {.raises.} =
   var buildings = Buildings()
   var stadium = Stadium()
   var camera = newFollow(0, eye.aspect)
-  stage.rest (if isNight: 1'f32 else: 0), 5
+  rest stage, (if isNight: 1'f32 else: 0), 5
   for t in -30..ticks[ticks.len - 1]:
     w.heroes[caster].input = pressed(presses, t, aim)
     w.heroes[3 - caster].input = Input(aim: w.units[3 - caster].p)
     if isFrail and w.units[3 - caster].alive: w.units[3 - caster].hp = 1
     if isEclipsed: w.eclipseUntil = w.tick + 60
     w.step
-    views.take w, 0, 0
-    bodies.hear fx, views
-    fx.hear views
-    buildings.hear views.now.events
-    stadium.hear stage, fx, views.now.events
-    views.between 1, fx.seen
-    camera.follow fx, Tick
+    take views, w, 0, 0
+    hear bodies, fx, views
+    hear fx, views
+    hear buildings, views.now.events
+    hear stadium, stage, fx, views.now.events
+    between views, 1, fx.seen
+    follow camera, fx, Tick
     fx.eye = eye
     fx.focus = focus
-    fx.begin fx.now + Tick, Tick
-    buildings.update fx
-    bodies.update fx
+    begin fx, fx.now + Tick, Tick
+    update buildings, fx
+    update bodies, fx
     fx.draw
-    if standsHedge: fx.standHedge point(-12, 5), point(-6, 5), float32(t) * Tick, 0
-    stadium.update stage, r, fx
+    if standsHedge: standHedge fx, point(-12, 5), point(-6, 5), float32(t) * Tick, 0
+    update stadium, stage, r, fx
     var isWanted = false
     for i in 0..<ticks.len:
       if ticks[i] == t: isWanted = true
     if isWanted:
       r.begin
-      stage.draw r
-      buildings.draw stage, r, fx
-      figures.draw r, bodies.posed
-      painter.paint r, fx
-      camera.lightSky fx
-      r.lighting.light camera.sky
+      draw stage, r
+      draw buildings, stage, r, fx
+      draw figures, r, bodies.posed
+      paint painter, r, fx
+      lightSky camera, fx
+      light r.lighting, camera.sky
       var pixels = r.finishAndRead(eye, float64(Tick))
       saveSolid paramStr(1) & "/" & $hero & "-" & $t & ".png", pixels, Width, Height
   echo "saved ", ticks.len

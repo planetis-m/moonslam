@@ -135,7 +135,7 @@ proc inputFor*(a: var Hand; w: World; fx: Effects; h: MaybeUnit; c: Controls; he
   var isPressed = false
   for i in 0..<c.casts.len:
     let asked = c.casts.items[i]
-    result.casts.incl asked.slot
+    incl result.casts, asked.slot
     if asked.slot != Space:
       isPressed = true
       a.helps = if asked.wasTapped: asked.slot else: Basic

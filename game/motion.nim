@@ -57,7 +57,7 @@ func reached*(w: World; p: Point; r: float32; team: int8; affects = Enemies): Bi
   for u in 0..w.lastUnit:
     if w.units[u].alive and within(p, w.units[u].p, r + w.units[u].r) and
         w.isAffected(affects, team, u):
-      result.incl u
+      incl result, u
 
 func isInside(w: World; zone: Zone; u: UnitId): bool =
   let d = distance(zone.p, w.units[u].p)
@@ -81,7 +81,7 @@ func inside*(w: World; zone: Zone): Bits =
   for u in 0..w.lastUnit:
     if w.units[u].alive and w.isAffected(zone.affects, zone.team, u) and
         (zone.hitsAir or w.isLow(u)) and w.isInside(zone, u):
-      result.incl u
+      incl result, u
 
 func nearest*(w: World; units: Bits; p: Point): MaybeUnit =
   ## `Nobody` when there are none.
@@ -317,7 +317,7 @@ proc teleport*(w: var World; u: UnitId; goal: Point) =
   w.units[u].h = 0
   w.units[u].prevH = 0
   w.units[u].motion = Motion()
-  w.events.add Event(kind: Teleported, unit: u, at: spot)
+  add w.events, Event(kind: Teleported, unit: u, at: spot)
 
 proc carry*(w: var World; u: UnitId) =
   ## From now on the caller moves the unit, until `letGo`.
@@ -390,7 +390,7 @@ proc fly*(w: var World; u: UnitId): bool =
     if w.tick >= w.units[u].motion.until:
       w.units[u].motion = Motion()
       w.units[u].h = 0
-      w.pushOut u
+      pushOut w, u
       result = true
 
 proc walk*(w: var World; u: UnitId; way: Point; speed: float32) =
@@ -403,7 +403,7 @@ proc walk*(w: var World; u: UnitId; way: Point; speed: float32) =
   w.units[u].p += rest * WalkSlide
   if walks: w.units[u].face = way
   elif length(w.units[u].v) < 0.02: w.units[u].v = Point()
-  w.pushOut u
+  pushOut w, u
 
 func canWalk*(w: World; h: HeroId): bool =
   w.units[h].flags * {Stun, Air, Root} == {} and not w.over

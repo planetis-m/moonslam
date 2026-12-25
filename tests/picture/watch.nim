@@ -29,28 +29,28 @@ proc newFight*(heroes: array[4, HeroKind]): Fight =
   result.w.isSandbox = true
   for i in 0..3:
     let u = Seats[i]
-    result.w.enter u, heroes[i], point(if u < 3: -4'f32 else: 4'f32, float32(i) * 3 - 4.5)
-  result.w.rollIn point(0, 12), naps = false
+    enter result.w, u, heroes[i], point(if u < 3: -4'f32 else: 4'f32, float32(i) * 3 - 4.5)
+  rollIn result.w, point(0, 12), naps = false
 
 proc look*(f: Fight; frames = 1) =
   ## One tick, with as many pictures.
-  f.views.take f.w, f.me, (if f.me == Nobody: NoTeam else: 0'i8)
-  f.fx.hear f.views
-  f.buildings.hear f.views.now.events
+  take f.views, f.w, f.me, (if f.me == Nobody: NoTeam else: 0'i8)
+  hear f.fx, f.views
+  hear f.buildings, f.views.now.events
   let dt = 1'f32 / float32(60 * frames)
   for i in 1..frames:
     f.now += dt
-    f.views.between float32(i) / float32(frames), f.fx.seen
-    f.follow.follow f.fx, dt, Cursor(x: 0.3, y: -0.2, on: true)
-    f.fx.begin f.now, dt
-    f.buildings.update f.fx
+    between f.views, float32(i) / float32(frames), f.fx.seen
+    follow f.follow, f.fx, dt, Cursor(x: 0.3, y: -0.2, on: true)
+    begin f.fx, f.now, dt
+    update f.buildings, f.fx
     f.fx.draw
-    f.follow.lightSky f.fx
+    lightSky f.follow, f.fx
 
 proc go*(f: Fight; ticks: int; frames = 1) =
   for i in 0..<ticks:
     f.w.step
-    f.look frames
+    look f, frames
 
 proc goQuietly*(f: Fight; ticks: int) =
   ## Looks on while the match stands still.

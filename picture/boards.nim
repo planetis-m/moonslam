@@ -201,18 +201,18 @@ proc print(body: Shape; at: seq[Vec3]; bend: seq[Mat4]; g: Grid; hole: Hole; fol
           var v = body.vertices[i]
           v.normal = back(bend[i], Vec3(x: flat.x * 0.3 + upright.x,
             y: flat.y * 0.3 + upright.y, z: flat.z * 0.3 + upright.z).unit).packed
-          result.vertices.add v
+          add result.vertices, v
           v.normal = back(bend[i], flat).packed
-          pen.vertices.add v
+          add pen.vertices, v
           var s = body.skinning[i]
           if hole.r > 0 and at[i].y + Lift > fold:
             for j in 0..<4: s.joints[j] = uint8(int(s.joints[j]) + bones)
-          result.skinning.add s
-        result.triangles.add uint32(known[i])
+          add result.skinning, s
+        add result.triangles, uint32(known[i])
   result.hull = result.triangles
   result.bones = body.bones
   if hole.r > 0:
-    for b in body.bones: result.bones.add ShapeBone(name: b.name, parent: -1, at: b.at)
+    for b in body.bones: add result.bones, ShapeBone(name: b.name, parent: -1, at: b.at)
   pen.skinning = result.skinning
   result.points = inkPoints(pen)
   result.edges = strokes(result, result.triangles)
@@ -221,10 +221,10 @@ proc hard(pen: var Shape; edges: var seq[ShapeEdge]; a, b, na, nb: Vec3; joint: 
   ## A line where two faces meet.
   let first = uint32(pen.vertices.len)
   for (p, n) in [(a, na), (b, nb)]:
-    pen.vertices.add Vertex(position: p, normal: n.packed)
-    pen.skinning.add Skinning(joints: [joint, 0'u8, 0'u8, 0'u8],
+    add pen.vertices, Vertex(position: p, normal: n.packed)
+    add pen.skinning, Skinning(joints: [joint, 0'u8, 0'u8, 0'u8],
       weights: [255'u8, 0'u8, 0'u8, 0'u8])
-  edges.add ShapeEdge(a: first, b: first + 1, c: first, how: 127'u32 + 512)
+  add edges, ShapeEdge(a: first, b: first + 1, c: first, how: 127'u32 + 512)
 
 
 proc piece(m: var Modeller; pen: var Shape; edges: var seq[ShapeEdge]; g: Grid; hole: Hole;
@@ -271,16 +271,16 @@ proc piece(m: var Modeller; pen: var Shape; edges: var seq[ShapeEdge]; g: Grid; 
             let (a, b) = both(m, hole, x0, y0)
             fronts[i] = a
             backs[i] = b
-          corners.add (fronts[i], backs[i])
+          add corners, (fronts[i], backs[i])
         if (fars[i] < 0) != (fars[j] < 0):
           let (x1, y1) = g.spot(c1, r1)
           let t = fars[i] / (fars[i] - fars[j])
           let (x, y) = (x0 + (x1 - x0) * t, y0 + (y1 - y0) * t)
-          corners.add both(m, hole, x, y)
-          rim.add (x, y)
+          add corners, both(m, hole, x, y)
+          add rim, (x, y)
       for k in 1..<corners.len - 1:
-        m.triangle uint32(corners[0][0]), uint32(corners[k][0]), uint32(corners[k + 1][0])
-        m.triangle uint32(corners[0][1]), uint32(corners[k + 1][1]), uint32(corners[k][1])
+        triangle m, uint32(corners[0][0]), uint32(corners[k][0]), uint32(corners[k + 1][0])
+        triangle m, uint32(corners[0][1]), uint32(corners[k + 1][1]), uint32(corners[k][1])
       if rim.len == 2:
         # Whether the first of the two crossings leaves the board tells which
         # way the wall faces: the inside is to its left.
@@ -292,17 +292,17 @@ proc piece(m: var Modeller; pen: var Shape; edges: var seq[ShapeEdge]; g: Grid; 
           m.ink = Kraft
           m.piece = 3
           let first = m.add corner(vec3(a[0], a[1], Half), n)
-          m.add corner(vec3(a[0], a[1], -Half), n)
-          m.add corner(vec3(b[0], b[1], -Half), n)
-          m.add corner(vec3(b[0], b[1], Half), n)
-          m.quad first, first + 1, first + 2, first + 3
+          add m, corner(vec3(a[0], a[1], -Half), n)
+          add m, corner(vec3(b[0], b[1], -Half), n)
+          add m, corner(vec3(b[0], b[1], Half), n)
+          quad m, first, first + 1, first + 2, first + 3
           for side in [1'f32, -1]:
             hard pen, edges, vec3(a[0], a[1], Half * side), vec3(b[0], b[1], Half * side),
               vec3(0, 0, side), n, joint
 
 proc bar(m: var Modeller; a, b: Vec3; r: float32) =
   m.piece = 4
-  m.tube 0, a, b, r, Wood, sides = 6
+  tube m, 0, a, b, r, Wood, sides = 6
 
 proc wheel(m: var Modeller; pen: var Shape; edges: var seq[ShapeEdge]; side: float32) =
   const Sides = 20
@@ -312,21 +312,21 @@ proc wheel(m: var Modeller; pen: var Shape; edges: var seq[ShapeEdge]; side: flo
   let middle = m.add corner(vec3(x1, 0.15, -0.09), vec3(side, 0, 0))
   for i in 0..<Sides:
     let t = float32(i) / float32(Sides) * float32(2 * PI)
-    m.add corner(vec3(x1, 0.15 + 0.15 * sin(t), -0.09 + 0.15 * cos(t)), vec3(side, 0, 0))
+    add m, corner(vec3(x1, 0.15 + 0.15 * sin(t), -0.09 + 0.15 * cos(t)), vec3(side, 0, 0))
   let tread = middle + 1 + uint32(Sides)
   for i in 0..Sides:
     let t = float32(i) / float32(Sides) * float32(2 * PI)
     for x in [x0, x1]:
-      m.add corner(vec3(x, 0.15 + 0.15 * sin(t), -0.09 + 0.15 * cos(t)), vec3(0, sin(t), cos(t)))
+      add m, corner(vec3(x, 0.15 + 0.15 * sin(t), -0.09 + 0.15 * cos(t)), vec3(0, sin(t), cos(t)))
   for i in 0..<Sides:
     let (a, b) = (middle + 1 + uint32(i), middle + 1 + uint32((i + 1) mod Sides))
     let t = tread + uint32(i * 2)
     if side < 0:
-      m.triangle middle, a, b
-      m.quad t, t + 2, t + 3, t + 1
+      triangle m, middle, a, b
+      quad m, t, t + 2, t + 3, t + 1
     else:
-      m.triangle middle, b, a
-      m.quad t, t + 1, t + 3, t + 2
+      triangle m, middle, b, a
+      quad m, t, t + 1, t + 3, t + 2
     let (p, q) = (m.shape.vertices[int(a)].position, m.shape.vertices[int(b)].position)
     hard pen, edges, p, q, vec3(side, 0, 0),
       unit(vec3(0, p.y - 0.15, p.z + 0.09)), 0
@@ -335,33 +335,33 @@ proc card(g: Grid; hole: Hole; fold: float32): Shape =
   var m = Modeller()
   var pen = default(Shape)
   var edges: seq[ShapeEdge] = @[]
-  m.piece pen, edges, g, hole, fold, false, 0
+  piece m, pen, edges, g, hole, fold, false, 0
   let top = m.shape.vertices.len
-  if hole.r > 0: m.piece pen, edges, g, hole, fold, true, 1
+  if hole.r > 0: piece m, pen, edges, g, hole, fold, true, 1
   let rest = m.shape.vertices.len
-  m.bar vec3(0, 1.15, -0.03), vec3(0, 0.17, -0.34), 0.03
-  m.bar vec3(-0.34, 0.15, -0.09), vec3(0.34, 0.15, -0.09), 0.025
-  m.bar vec3(0, 0.15, -0.05), vec3(0, 0.15, -0.39), 0.025
-  for side in [-1'f32, 1]: m.wheel pen, edges, side
+  bar m, vec3(0, 1.15, -0.03), vec3(0, 0.17, -0.34), 0.03
+  bar m, vec3(-0.34, 0.15, -0.09), vec3(0.34, 0.15, -0.09), 0.025
+  bar m, vec3(0, 0.15, -0.05), vec3(0, 0.15, -0.39), 0.025
+  for side in [-1'f32, 1]: wheel m, pen, edges, side
   result = m.finished
   for i in 0..<result.vertices.len:
-    result.skinning.add Skinning(
+    add result.skinning, Skinning(
       joints: [if i >= top and i < rest: 1'u8 else: 0'u8, 0'u8, 0'u8, 0'u8],
       weights: [255'u8, 0'u8, 0'u8, 0'u8])
-  for i in 0..1: result.bones.add ShapeBone(name: "", parent: -1, at: vec3(0, 0, 0))
+  for i in 0..1: add result.bones, ShapeBone(name: "", parent: -1, at: vec3(0, 0, 0))
   # What is round needs no edges: its outline follows from the triangles.
   var round: seq[uint32] = @[]
   for t in 0..<result.triangles.len div 3:
     if int(result.triangles[t * 3]) >= rest:
-      for k in 0..<3: round.add result.triangles[t * 3 + k]
+      for k in 0..<3: add round, result.triangles[t * 3 + k]
   var all = Shape(vertices: result.vertices, skinning: result.skinning)
   let first = uint32(all.vertices.len)
   for i in 0..<pen.vertices.len:
-    all.vertices.add pen.vertices[i]
-    all.skinning.add pen.skinning[i]
+    add all.vertices, pen.vertices[i]
+    add all.skinning, pen.skinning[i]
   result.edges = strokes(result, round)
   for e in edges:
-    result.edges.add ShapeEdge(a: e.a + first, b: e.b + first, c: e.c + first, how: e.how)
+    add result.edges, ShapeEdge(a: e.a + first, b: e.b + first, c: e.c + first, how: e.how)
   result.points = inkPoints(all)
 
 proc cutBoard*(hero: HeroKind; model: Model; body: Shape; torn: bool): Board =
@@ -371,18 +371,18 @@ proc cutBoard*(hero: HeroKind; model: Model; body: Shape; torn: bool): Board =
   var bend = newSeqOfCap[Mat4](body.vertices.len)
   var at = newSeqOfCap[Vec3](body.vertices.len)
   for i in 0..<body.vertices.len:
-    bend.add blend(body.skinning[i], bones)
-    at.add transformPoint(bend[i], body.vertices[i].position)
+    add bend, blend(body.skinning[i], bones)
+    add at, transformPoint(bend[i], body.vertices[i].position)
   # Laika's bubble would hide the face, and follows the eye.
   let hidden = if hero == Laika: @[9, 10, 36] else: @[-1]
   var shown = newSeqOfCap[uint32](body.triangles.len)
   for t in 0..<body.triangles.len div 3:
     if int(body.vertices[int(body.triangles[t * 3])].part[1]) notin hidden:
-      for k in 0..<3: shown.add body.triangles[t * 3 + k]
+      for k in 0..<3: add shown, body.triangles[t * 3 + k]
   var outer: seq[Vec3] = @[]
-  for i in shown: outer.add at[int(i)]
+  for i in shown: add outer, at[int(i)]
   var plain = newSeqOfCap[uint32](outer.len)
-  for i in 0..<outer.len: plain.add uint32(i)
+  for i in 0..<outer.len: add plain, uint32(i)
   let g = raster(outer, plain)
   var high, back = Nowhere
   back = 9

@@ -92,9 +92,9 @@ func heights*(): array[HeroKind, float32] =
 func bodyOf*(hero: HeroKind): FigureKind = FigureKind(ord(hero))
 
 proc clear*(p: var Posed) =
-  p.figures.shrink 0
-  p.bones.shrink 0
-  p.numbers.shrink 0
+  shrink p.figures, 0
+  shrink p.bones, 0
+  shrink p.numbers, 0
 
 proc add*(p: var Posed; d: Drawn; bones: openArray[Mat4]; count: int;
     numbers: openArray[Vec4]) =
@@ -102,11 +102,11 @@ proc add*(p: var Posed; d: Drawn; bones: openArray[Mat4]; count: int;
   var d = d
   d.firstBone = p.bones.len
   d.bones = count
-  for i in 0..<count: p.bones.add bones[i]
+  for i in 0..<count: add p.bones, bones[i]
   d.firstNumber = p.numbers.len
   d.numbers = numbers.len
-  for i in 0..<numbers.len: p.numbers.add numbers[i]
-  p.figures.add d
+  for i in 0..<numbers.len: add p.numbers, numbers[i]
+  add p.figures, d
 
 proc placed(at, turn: Vec3; size: float32): Mat4 =
   matrix(Place(axes: turnXYZ(turn.x, turn.y, turn.z).axes.scaled(vec3(size, size, size)), at: at))
@@ -115,7 +115,7 @@ proc add*(p: var Posed; c: Character; bones: openArray[Mat4]; figure: Figure) =
   ## Adds a character after its `update`, which wrote `bones`, with what it
   ## holds that has a shape of its own.
   var d = Drawn(body: bodyOf(c.hero), figure: figure)
-  p.add d, bones, c.bones, c.performer.numbers
+  add p, d, bones, c.bones, c.performer.numbers
   d.figure.flash = 0
   case c.hero
   of Halley:
@@ -126,16 +126,16 @@ proc add*(p: var Posed; c: Character; bones: openArray[Mat4]; figure: Figure) =
       joints[i] = c.halley.rope[i] - neck
       wide[i] = c.halley.wide[i]
     d.body = Scarf
-    p.add d, [placed(neck, vec3(0, 0, 0), 1)], 1, scarfNumbers(joints, wide)
+    add p, d, [placed(neck, vec3(0, 0, 0), 1)], 1, scarfNumbers(joints, wide)
   of Newt:
     if c.newt.pellet.shown:
       d.body = Pellet
-      p.add d, [placed(c.newt.pellet.at, c.newt.pellet.turn, c.newt.pellet.size)], 1,
+      add p, d, [placed(c.newt.pellet.at, c.newt.pellet.turn, c.newt.pellet.size)], 1,
         [Vec4()] # it doesn't burn
   of Moss:
     if c.moss.seedShown:
       d.body = Seed
-      p.add d, [placed(c.moss.seedAt, c.moss.seedTurn, c.moss.seedSize)], 1,
+      add p, d, [placed(c.moss.seedAt, c.moss.seedTurn, c.moss.seedSize)], 1,
         [Vec4()] # nor is this one ripe
   else: discard
 
@@ -155,7 +155,7 @@ func progress*(c: Figures): float32 = float32(c.opened) / float32(c.steps)
 proc fileOf(c: Figures; body: FigureKind; near: bool): Shape {.raises.} =
   result = readShape(c.art / path("models/" & Files[body] & ".glb"),
     c.art / path("cuts/" & Files[body] & ".cut"), near)
-  if body <= Newt: result.crease c.models[HeroKind(ord(body))].body
+  if body <= Newt: crease result, c.models[HeroKind(ord(body))].body
 
 proc openBody(c: var Figures; r: var Renderer; body: FigureKind) {.raises.} =
   if body == Scarf:
@@ -167,7 +167,7 @@ proc openBody(c: var Figures; r: var Renderer; body: FigureKind) {.raises.} =
     c.skinned[body] = s.skinning.len > 0
     if body <= Newt:
       let hero = HeroKind(ord(body))
-      try: c.models[hero].loadMoves hero, c.art
+      try: loadMoves c.models[hero], hero, c.art
       except ErrorCode as e: fail(e, "read " & $hero.clipFile(c.art) & ": " & $e)
   c.looks[body] = r.openLook(lookOf(Materials[body]))
 
@@ -182,8 +182,8 @@ proc openBoard(c: var Figures; r: var Renderer; hero: HeroKind) {.raises.} =
 proc openNext*(c: var Figures; r: var Renderer): bool {.raises.} =
   ## Opens one more shape. Returns false when all are open.
   if c.opened < c.steps:
-    if c.opened < BodyCount: c.openBody r, FigureKind(c.opened)
-    elif c.opened >= Shapes: c.openBoard r, HeroKind(c.opened - Shapes)
+    if c.opened < BodyCount: openBody c, r, FigureKind(c.opened)
+    elif c.opened >= Shapes: openBoard c, r, HeroKind(c.opened - Shapes)
     else:
       let item = ItemKind(c.opened - BodyCount)
       c.items[item] = r.openWorn(item, c.art)
@@ -196,13 +196,13 @@ proc prepare*(c: Figures; r: var Renderer) {.raises.} =
   ## when all is open.
   for body in FigureKind:
     if body < Item:
-      r.prepare c.looks[body], skinned = c.skinned[body], outline = true, fades = true
+      prepare r, c.looks[body], skinned = c.skinned[body], outline = true, fades = true
   for item in ItemKind:
-    r.prepare c.itemLooks[item], skinned = true, outline = true, fades = true
+    prepare r, c.itemLooks[item], skinned = true, outline = true, fades = true
   if not c.near:
-    r.prepare c.cardLook, skinned = true, outline = true, fades = true
+    prepare r, c.cardLook, skinned = true, outline = true, fades = true
     # their pictures on the boards
-    for hero in HeroKind: r.prepare c.looks[bodyOf(hero)], skinned = true
+    for hero in HeroKind: prepare r, c.looks[bodyOf(hero)], skinned = true
 
 func joints*(c: Figures): ItemParts =
   ## Of which parts the items consist, once they are open, for whoever poses
@@ -210,7 +210,7 @@ func joints*(c: Figures): ItemParts =
   result = default(ItemParts)
   for item in ItemKind:
     for b in c.items[item].bones:
-      result[item].add ItemPart(at: b.at, parent: b.parent)
+      add result[item], ItemPart(at: b.at, parent: b.parent)
 
 # Drawing
 
@@ -223,7 +223,7 @@ proc drawBoard(c: Figures; r: var Renderer; d: Drawn; foot, top: Mat4) {.raises.
   var f = d.figure
   f.shape = c.boards[d.hero][d.torn].card
   f.look = c.cardLook
-  r.draw f, [foot, top], []
+  draw r, f, [foot, top], []
   f.shape = c.boards[d.hero][d.torn].print
   f.look = c.looks[bodyOf(d.hero)]
   f.shadow = false
@@ -233,7 +233,7 @@ proc drawBoard(c: Figures; r: var Renderer; d: Drawn; foot, top: Mat4) {.raises.
   for i in 0..<count:
     bones[i] = foot * c.boards[d.hero][d.torn].bones[i]
     if d.torn: bones[count + i] = top * c.boards[d.hero][d.torn].bones[i]
-  r.draw f, bones.toOpenArray(0, (if d.torn: count * 2 else: count) - 1),
+  draw r, f, bones.toOpenArray(0, (if d.torn: count * 2 else: count) - 1),
     c.boards[d.hero][d.torn].numbers
 
 proc draw*(c: Figures; r: var Renderer; p: Posed) {.raises.} =
@@ -241,7 +241,7 @@ proc draw*(c: Figures; r: var Renderer; p: Posed) {.raises.} =
   for i in 0..<p.figures.len:
     let d = p.figures[i]
     if not c.isOpen(d): discard
-    elif d.body == Board: c.drawBoard r, d, p.bones[d.firstBone], p.bones[d.firstBone + 1]
+    elif d.body == Board: drawBoard c, r, d, p.bones[d.firstBone], p.bones[d.firstBone + 1]
     else:
       var f = d.figure
       f.shape = c.shapes[d.body]
@@ -252,7 +252,7 @@ proc draw*(c: Figures; r: var Renderer; p: Posed) {.raises.} =
       elif not c.skinned[d.body] and d.bones > 0: f.place = p.bones[d.firstBone]
       if d.body == Crab:
         let at = point(p.bones[d.firstBone].m[3][0], p.bones[d.firstBone].m[3][2])
-        r.hide Blocker(a: at, b: at, radius: 1.2 * CrabRadius / 1.3,
+        hide r, Blocker(a: at, b: at, radius: 1.2 * CrabRadius / 1.3,
           height: 2.6 * CrabRadius / 1.3, soft: true, group: CrabPlace + 1)
-      r.draw f, p.bones.toOpenArray(d.firstBone, d.firstBone + d.bones - 1),
+      draw r, f, p.bones.toOpenArray(d.firstBone, d.firstBone + d.bones - 1),
         p.numbers.toOpenArray(d.firstNumber, d.firstNumber + d.numbers - 1)

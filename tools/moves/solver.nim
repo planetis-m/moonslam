@@ -44,9 +44,9 @@ proc initPuppet*(m: MoveSet): Puppet =
     result.clenched[i] = LongAhead
   result.relax = LongAhead
   result.legBeat = -1
-  for e in 0..<Channels: result.base e
+  for e in 0..<Channels: base result, e
   template quick(e: int; share, follow: float32) =
-    result.springs.tune e, ownPace(e) * share, Tunings[e].damp, follow * share
+    tune result.springs, e, ownPace(e) * share, Tunings[e].damp, follow * share
   for i in 0..<b.arms.len:
     let nimble = b.arms[i].nimble
     quick PressAt + i, 1, 700
@@ -63,7 +63,7 @@ proc stand(p: var Puppet; how: Stride; time: Seconds) =
   ## Adds the run and the habits of standing to the channels in `p.y`.
   template y: untyped = p.y
   if y[HipUp] < 0: y[HipUp] *= 1 - 0.55 * clamp(y[Busy], 0, 1) * smooth(how.pace)
-  p.model.run.add y, how.weights, how.at, how.lag
+  add p.model.run, y, how.weights, how.at, how.lag
   let calm = clamp(y[IdleAt], 0, 1) * (1 - clamp(y[Busy], 0, 1)) * (1 - clamp(y[InAir], 0, 1))
   if calm > 0:
     var weights = default(Pose)
@@ -71,12 +71,12 @@ proc stand(p: var Puppet; how: Stride; time: Seconds) =
     for i in 0..<p.model.habits.len:
       let long = p.model.habits[i].length
       let rounds = time / long
-      p.model.habits[i].add y, weights, float32(rounds - floor(rounds)),
+      add p.model.habits[i], y, weights, float32(rounds - floor(rounds)),
         0.02 * p.model.bearing.drag / long
 
 proc trunkOf(p: var Puppet; how: Stride; root: Vec3; time: Seconds; breath: float32): Trunk =
   ## The trunk that the channels in `p.y` make.
-  p.stand how, time
+  stand p, how, time
   template y: untyped = p.y
   let t = p.model.bearing
   let b = p.model.body
@@ -224,7 +224,7 @@ proc lands(p: var Puppet; landIn: float32; time: Seconds) =
       else: max(0.05'f32, hit)
     if waits and p.weighed and abs(p.landIn - hit) > 0.02 and p.landIn > 0.05:
       let later = p.landIn - hit
-      p.play.retime p.model.moves[move], p.play.hit + later,
+      retime p.play, p.model.moves[move], p.play.hit + later,
         p.play.stop + later, p.t, p.model.bearing.drag
 
 func kept(x: float32): float32 =
@@ -239,20 +239,20 @@ proc breakOff(p: var Puppet; forget: bool) =
   if p.play.move >= 0:
     for e in 0..<Posed:
       if p.play.has[e]:
-        p.base e
+        base p, e
         if e == Spin or e == Flip:
-          p.release e, Soft, 0.35
+          release p, e, Soft, 0.35
         else:
           let pace = min(90'f32, abs(p.springs.v[e]) * CatchShare)
           if pace > p.springs.pace[e]:
-            p.springs.tune e, pace, 0.82, 2.6 * pace
+            tune p.springs, e, pace, 0.82, 2.6 * pace
             p.caught[e] = true
             p.relax = p.t + 0.22
   p.play.halt
   if forget: p.actName = None
 
 proc begin(p: var Puppet; move: int; t0: Seconds; hit, stop: float32) =
-  p.play.begin p.model.moves[move], move, t0, hit, stop, p.t, p.model.bearing.drag
+  begin p.play, p.model.moves[move], move, t0, hit, stop, p.t, p.model.bearing.drag
 
 proc placeLegs(p: var Puppet) =
   ## Which feet the move wants off the ground, and where it wants the others.
@@ -282,7 +282,7 @@ proc placeLegs(p: var Puppet) =
           if says == Goal and p.pace < 0.15:
             var next = 0
             while p.play.time(m, next) < p.t: inc next
-            p.feet.order i, float32(p.play.time(m, next) - p.t)
+            order p.feet, i, float32(p.play.time(m, next) - p.t)
 
 proc watch(p: var Puppet) =
   ## Starts and stops moves as the snapshots ask.
@@ -291,7 +291,7 @@ proc watch(p: var Puppet) =
   let act = if model.has(p.b.act): p.b.act else: None
   if act != None and (act != p.actName or began > p.actStart + 0.04 or p.b.n != p.actN) and
       p.t >= began - 1e-9:
-    p.breakOff false
+    breakOff p, false
     p.actName = act
     p.actStart = began
     p.actN = p.b.n
@@ -300,7 +300,7 @@ proc watch(p: var Puppet) =
     let long = if p.b.dur > 0: p.b.dur else: model.moves[plain].length
     let hit = if p.b.hit > 0: p.b.hit
       else: model.moves[plain].hit * (long / model.moves[plain].length)
-    p.begin move, began, hit, long
+    begin p, move, began, hit, long
     if abs(p.springs.x[Flip]) < (if model.moves[move].flips: 0.1'f32 else: 5e-4):
       p.flipWay = p.springs.x[ChestYaw]
   elif p.actName != None and act == None and not p.past:
@@ -309,7 +309,7 @@ proc watch(p: var Puppet) =
       p.actName = None
     elif model.moves[move].repeats >= 0 or
         (p.t < p.play.t0 + p.play.stop - 0.03 and p.b.t == 0):
-      p.breakOff true
+      breakOff p, true
   p.run
   p.placeLegs
 
@@ -406,7 +406,7 @@ proc goals(p: var Puppet) =
   let speed = length(p.v)
   let going = speed > 0.45 and not p.airborne
   p.pace = min(1.25'f32, length(s.x[PaceX], s.x[PaceZ]) / 7)
-  p.faces going
+  faces p, going
   p.idle = if going or busy or p.airborne: 0'f32 else: p.idle + Step
   p.idles
   s.goal[RestSide] = p.shift
@@ -417,7 +417,7 @@ proc goals(p: var Puppet) =
     for e in 0..<Posed:
       if p.caught[e]:
         p.caught[e] = false
-        if not p.play.has[e]: p.base e
+        if not p.play.has[e]: base p, e
 
   let runs = smoother(min(1'f32, p.pace * 1.25))
   let flies = clamp(s.x[InAir], 0, 1)
@@ -434,7 +434,7 @@ proc goals(p: var Puppet) =
     s.goal[FreeAt + i] = one(not p.play.has[ArmAt[i]])
     if p.t > p.clenched[i]:
       p.clenched[i] = LongAhead
-      p.base TenseAt + i
+      base p, TenseAt + i
       s.goal[TenseAt + i] = 0
   s.goal[Gait] = one((p.feet.on or p.feet.n == 0) and going)
   s.goal[Busy] = one(busy)
@@ -516,7 +516,7 @@ proc forces(p: var Puppet) =
   s.force[HeadTilt] = 0.45 * headAside
   s.force[Squash] = -0.32 * up
   for e in Shoved: s.force[e] *= p.stiffness(e)
-  p.armForces vec3(headAlong, up, headAside)
+  armForces p, vec3(headAlong, up, headAside)
 
 # -----------------------------------------------------------------------------
 # A tick
@@ -525,7 +525,7 @@ proc crash(p: var Puppet) =
   ## Keeps the feet out of the ground when it comes down hard.
   for round in 0..<2:
     p.y = p.springs.x
-    p.takeTrunk vec3(p.at.x, 0, p.at.z), p.t, p.feet.phase
+    takeTrunk p, vec3(p.at.x, 0, p.at.z), p.t, p.feet.phase
     if round == 0:
       p.springs.x[SwayY] += p.feet.sunk(p.model.body, p.springs.x, p.joint,
         p.trunk.joints[Hips].axes)
@@ -595,13 +595,13 @@ proc tick(p: var Puppet) =
   p.t = Seconds(p.k) * Step
   p.follow
   p.weigh
-  if p.past: p.lands p.a.landIn, p.a.time
-  else: p.lands p.b.landIn, p.b.time
+  if p.past: lands p, p.a.landIn, p.a.time
+  else: lands p, p.b.landIn, p.b.time
   let rises = p.airborne and p.climb > 0
   if rises != p.rises:
     p.rises = rises
-    if rises: p.springs.tune SwayY, 40, 0.74, 100
-    else: p.base SwayY
+    if rises: tune p.springs, SwayY, 40, 0.74, 100
+    else: base p, SwayY
   p.watch
   p.goals
   if p.crashed: p.crash
@@ -610,9 +610,9 @@ proc tick(p: var Puppet) =
   p.springs.tick
   p.breath += p.breathRate * Step
   p.y = p.springs.x1
-  p.takeTrunk p.foreseen, p.t + Step, p.feet.phase + p.feet.rate * Step
-  p.arms.swings p.model.body, p.y, p.trunk, p.model.bearing.breath, max(0'f32, p.springs.x1[Puff])
-  p.arms.touches p.model.body, p.springs, p.trunk
+  takeTrunk p, p.foreseen, p.t + Step, p.feet.phase + p.feet.rate * Step
+  swings p.arms, p.model.body, p.y, p.trunk, p.model.bearing.breath, max(0'f32, p.springs.x1[Puff])
+  touches p.arms, p.model.body, p.springs, p.trunk
 
 proc advance(p: var Puppet) =
   inc p.k
@@ -634,7 +634,7 @@ proc start(p: var Puppet; e: Snapshot) =
   p.b.t = 0
   p.aim = e.aim
   p.way = e.yaw
-  template put(e: int; x: float32) = p.springs.put e, x
+  template put(e: int; x: float32) = put p.springs, e, x
   for c in 0..<Posed: put c, p.model.stand[c]
   for c in HipYaw..HeadYaw: put c, e.yaw
   for i in 0..<p.model.body.arms.len: put FreeAt + i, 1
@@ -650,12 +650,12 @@ proc start(p: var Puppet; e: Snapshot) =
   p.pace = length(e.v) / 7
   p.placeFeet
   p.y = p.springs.x
-  p.takeTrunk p.at, p.b.time, 0
-  p.arms.swings p.model.body, p.y, p.trunk, p.model.bearing.breath, 0
+  takeTrunk p, p.at, p.b.time, 0
+  swings p.arms, p.model.body, p.y, p.trunk, p.model.bearing.breath, 0
   p.a = p.b
   p.b = e
   p.tick
-  p.catchUp e.time
+  catchUp p, e.time
 
 # -----------------------------------------------------------------------------
 # A frame
@@ -744,7 +744,7 @@ proc draw(p: var Puppet; e: Snapshot) =
   ## Works out every bone at the frame's own time.
   let b = p.model.body
   let time = float32(e.time - p.t)
-  p.springs.peek time
+  peek p.springs, time
   block:
     # the frame's own place, where it isn't what the last tick foresaw
     let off = (e.at - p.at - p.v * time) * (p.model.bearing.weight * Trails)
@@ -753,21 +753,21 @@ proc draw(p: var Puppet; e: Snapshot) =
     if time > 1e-6:
       p.springs.shown[SwayY] -= kept((e.at.y - p.at.y - p.climb * time) / time +
         0.5 * p.falling * time) * time
-  p.showTrunk e, time
+  showTrunk p, e, time
   var joint = hipJoints(b, p.shown)
   if e.at.y < 1 and p.climb < -34 and p.at.y > 0:
     p.springs.shown[SwayY] += p.feet.sunk(b, p.springs.shown, joint, p.shown.joints[Hips].axes)
-    p.showTrunk e, time
+    showTrunk p, e, time
     joint = hipJoints(b, p.shown)
-  p.shown.trunkBones p.rig.joints
-  p.peekFeet joint, time
-  for i in 0..<p.feet.n: p.leg i, joint[i]
-  p.arms.swings b, p.y, p.shown, p.model.bearing.breath, max(0'f32, p.springs.shown[Puff])
-  for i in 0..<b.arms.len: p.arms.bones b, i, p.springs.shown, p.shown, p.rig.joints
+  trunkBones p.shown, p.rig.joints
+  peekFeet p, joint, time
+  for i in 0..<p.feet.n: leg p, i, joint[i]
+  swings p.arms, b, p.y, p.shown, p.model.bearing.breath, max(0'f32, p.springs.shown[Puff])
+  for i in 0..<b.arms.len: bones p.arms, b, i, p.springs.shown, p.shown, p.rig.joints
 
 proc update*(p: var Puppet; e: Snapshot) =
   ## Takes the next snapshot, later than the last, and poses the bones for it.
-  if not p.born: p.start e
+  if not p.born: start p, e
   let long0 = float32(p.b.time - p.a.time)
   let climb0 = if long0 > 0: (p.b.at.y - p.a.at.y) / long0 else: 0'f32
   p.a = p.b
@@ -781,5 +781,5 @@ proc update*(p: var Puppet; e: Snapshot) =
     p.vb = if e.at.y == 0: 0'f32
       elif a.at.y == 0 or long0 <= 0: climb
       else: climb + (climb - climb0) * long / (long0 + long)
-  p.catchUp e.time
-  p.draw e
+  catchUp p, e.time
+  draw p, e

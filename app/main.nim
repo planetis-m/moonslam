@@ -36,7 +36,7 @@ proc openProgram*(options: Options): Program {.raises.} =
     times: openTiming(options.timing), desk: openDesk("Moonslam", 1280, 720))
   result.pointer = openPointer()
   result.r = openRenderer(result.desk.window, path"gfx/shaders/spv")
-  if options.timing: result.r.vsync false
+  if options.timing: vsync result.r, false
   result.ui = openInterface(result.r, path"art", path"ui/drawings.txt")
   var file = none[Path]()
   if not options.bots:
@@ -51,23 +51,23 @@ proc draw(p: var Program) {.raises.} =
   var corner = Corner()
   p.r.begin
   if not p.isLoading:
-    p.picture.draw p.r
+    draw p.picture, p.r
     if p.game.scene.corner.w > 0:
       corner = Corner(eye: p.game.inset.eye, box: p.game.scene.corner)
-  p.times.lap Drawing
-  p.ui.draw p.r, p.game.scene, p.game.input, p.game.answer
-  p.times.lap Interface
-  p.r.finish p.picture.fx.eye, float64(p.picture.fx.dt), corner
+  lap p.times, Drawing
+  draw p.ui, p.r, p.game.scene, p.game.input, p.game.answer
+  lap p.times, Interface
+  finish p.r, p.picture.fx.eye, float64(p.picture.fx.dt), corner
   if p.options.timing: p.r.wait
-  p.times.lap Waiting
+  lap p.times, Waiting
   p.times.shows
 
 proc openNext(p: var Program) {.raises.} =
-  p.picture.openNext p.r, path"art"
+  openNext p.picture, p.r, path"art"
   if p.picture.isOpen:
     p.ear = openEar(path"art")
-    p.game.start p.picture, p.ear, p.desk
-    p.times.loads p.r.pipelines.late
+    start p.game, p.picture, p.ear, p.desk
+    loads p.times, p.r.pipelines.late
 
 proc turn*(p: var Program; dt: float32) {.raises.} =
   ## Reads what happened in the window, moves everything on by `dt` seconds and
@@ -75,22 +75,22 @@ proc turn*(p: var Program; dt: float32) {.raises.} =
   let isLoading = p.isLoading
   let plays = p.game.flow.isPlaying and not p.game.answer.isTyping
   p.desk.measure
-  p.desk.read p.game.input, p.game.controls, plays, plays and not p.game.answer.hasMouse,
+  read p.desk, p.game.input, p.game.controls, plays, plays and not p.game.answer.hasMouse,
     p.game.now, p.game.settings
   p.game.readKeys
   if p.desk.lostKeys: p.game.loseKeys
-  p.game.obey p.picture, p.ear, p.desk
-  p.pace.settle p.r, p.desk, p.game.settings.fineness
+  obey p.game, p.picture, p.ear, p.desk
+  settle p.pace, p.r, p.desk, p.game.settings.fineness
   p.game.now += dt
   p.game.flow.age += dt
   p.times.begin
-  if isLoading: p.game.showProgram p.desk, dt, p.picture.progress(p.r)
+  if isLoading: showProgram p.game, p.desk, dt, p.picture.progress(p.r)
   else:
-    p.game.simulate p.picture, p.ear, p.desk, dt
-    p.times.lap Simulating
-    p.game.showProgram p.desk, dt, 1
-    p.game.show p.picture, p.r, dt, p.pace.quality
-    p.times.lap Posing
+    simulate p.game, p.picture, p.ear, p.desk, dt
+    lap p.times, Simulating
+    showProgram p.game, p.desk, dt, 1
+    show p.game, p.picture, p.r, dt, p.pace.quality
+    lap p.times, Posing
   if not p.desk.isHidden: p.draw
   # The ring says that a click attacks.
   let aims = p.game.flow.isPlaying and not p.game.answer.hasMouse and not p.options.bots
@@ -98,11 +98,11 @@ proc turn*(p: var Program; dt: float32) {.raises.} =
   p.game.scene.events.len = 0
   let ear = p.ear
   if ear != nil and not isLoading:
-    ear.apply p.game.settings
-    ear.update p.picture.views, p.picture.fx[], p.picture.follow.eclipse, p.game.flow.isPaused,
+    apply ear, p.game.settings
+    update ear, p.picture.views, p.picture.fx[], p.picture.follow.eclipse, p.game.flow.isPaused,
       p.game.answer,
       p.picture.bodies.treads.items.toOpenArray(0, p.picture.bodies.treads.len - 1), dt
-    p.times.lap Hearing
+    lap p.times, Hearing
   p.game.answer.sounds.len = 0
   # After the drawing: the window shows at once how far it is.
   if isLoading: p.openNext
@@ -128,15 +128,15 @@ proc run(options: Options) {.raises.} =
     let took = seconds(start - last)
     last = start
     let isLoading = p.isLoading
-    p.turn min(took, LongestFrame)
+    turn p, min(took, LongestFrame)
     if isLoading: last = getMonoTime()
-    else: p.pace.judge p.r, p.desk, took - waited, seconds(getMonoTime() - start)
+    else: judge p.pace, p.r, p.desk, took - waited, seconds(getMonoTime() - start)
     waited = if p.desk.isHidden: HiddenRest
       elif isLoading: LoadingRest
       elif options.timing: 0'f32
       else: float32(p.pace.every - 1) * p.desk.refresh
     if waited > 0: SDL_DelayNS(uint64(waited * 1e9))
-  if options.timing: p.times.report p.r.pipelines.late
+  if options.timing: report p.times, p.r.pipelines.late
   p.close
 
 proc main*() =

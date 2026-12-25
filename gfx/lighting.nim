@@ -116,7 +116,7 @@ proc glow*(l: var Lighting; at: Vec3; radius: float32; color: Color;
   if l.glows.len < MaxGlows and strength > 0.01 and radius > 0.05:
     var ink = vec(color)
     ink.w = min(1, strength)
-    l.glows.add Glow(at: vec4(at.x, at.y, at.z, radius), ink: ink)
+    add l.glows, Glow(at: vec4(at.x, at.y, at.z, radius), ink: ink)
 
 proc sweep(l: var Lighting; sky: Sky; side: float64) =
   ## Where day turns into night.
@@ -224,7 +224,7 @@ proc light*(l: var Lighting; sky: Sky) =
   # Buildings by how near they are: the first two cast shadows.
   var used = 1
   for i in 0..<sky.lamps.len:
-    if i >= l.dims.len: l.dims.add 1
+    if i >= l.dims.len: add l.dims, 1
     if sky.lamps[i].kind != Carried:
       let alive: float64 = if sky.lamps[i].alive: 1 else: 0
       l.dims[i] += (alive - l.dims[i]) * (1 - exp(-sky.dt * 7))

@@ -43,12 +43,12 @@ proc turnEnd(p: var Performer; g: var Grip; bone: Bone; at: Vec3; goal: Axes; he
   g.way = way
   g.all = turn
   g.last = p.t
-  p.rig.put bone, Place(axes: axesOf(turn * held), at: at)
+  put p.rig, bone, Place(axes: axesOf(turn * held), at: at)
 
 proc point*(p: var Performer; bone, next: Bone; at: Vec3) =
   ## Turns the bone so that `next`, further out, lies toward `at`.
   let now = p.rig.place(bone)
-  p.rig.aim bone, at, unit((p.rig.at(next) - now.at).seenFrom(now.axes))
+  aim p.rig, bone, at, unit((p.rig.at(next) - now.at).seenFrom(now.axes))
 
 proc reach(p: var Performer; g: var Grip; first: Bone; goal, bend: Vec3; share, longest: float32):
     (Vec3, Quat) =
@@ -85,12 +85,12 @@ proc reach(p: var Performer; g: var Grip; first: Bone; goal, bend: Vec3; share, 
   let along = clamp((a * a + r * r - b * b) / (2 * a * r), -1, 1)
   let tip = root + way * r
   let knee = root + way * (along * a) + side * (sqrt(1 - along * along) * a)
-  p.point first, first + 1, knee
+  point p, first, first + 1, knee
   if stretch > 1:
-    p.rig.stretch first, vec3(1, stretch, 1)
-    p.rig.put first + 1, Place(axes: p.rig.place(first + 1).axes, at: knee)
-  p.point first + 1, first + 2, tip
-  if stretch > 1: p.rig.stretch first + 1, vec3(1, stretch, 1)
+    stretch p.rig, first, vec3(1, stretch, 1)
+    put p.rig, first + 1, Place(axes: p.rig.place(first + 1).axes, at: knee)
+  point p, first + 1, first + 2, tip
+  if stretch > 1: stretch p.rig, first + 1, vec3(1, stretch, 1)
   result = (tip, held)
 
 proc grip*(p: var Performer; l: var Limbs; arm: int; at, fingers, off: Vec3; share: float32;
@@ -110,7 +110,7 @@ proc grip*(p: var Performer; l: var Limbs; arm: int; at, fingers, off: Vec3; sha
     # the hand's rest axes, the other way round
     let rest = Axes(x: vec3(shape.rest.x, shape.rest.y, 0) * side,
       y: vec3(shape.rest.y, -shape.rest.x, 0), z: Upright.z)
-    p.turnEnd l.grips[slot], shape.first + 3, tip, axes * rest, held, share
+    turnEnd p, l.grips[slot], shape.first + 3, tip, axes * rest, held, share
 
 proc step*(p: var Performer; l: var Limbs; leg: int; at, toes, up, knee: Vec3; share: float32;
     kind = 0) =
@@ -121,7 +121,7 @@ proc step*(p: var Performer; l: var Limbs; leg: int; at, toes, up, knee: Vec3; s
     let first = LegBones[leg]
     let (tip, held) = p.reach(l.grips[slot], first, at, knee, share, 1.25)
     let side = unit(cross(up, toes))
-    p.turnEnd l.grips[slot], first + 2, tip, Axes(x: side, y: unit(cross(toes, side)), z: toes),
+    turnEnd p, l.grips[slot], first + 2, tip, Axes(x: side, y: unit(cross(toes, side)), z: toes),
       held, share
 
 proc wholeButFeet*(p: var Performer; l: var Limbs; by: Place) =
@@ -132,7 +132,7 @@ proc wholeButFeet*(p: var Performer; l: var Limbs; by: Place) =
     feet[i] = p.rig.place(LegBones[i] + 2)
     let root = p.rig.at(LegBones[i])
     knees[i] = (p.rig.at(LegBones[i] + 1) - root).across(unit(feet[i].at - root))
-  p.rig.whole by
+  whole p.rig, by
   for i in 0..<2:
     if dot(knees[i], knees[i]) < 1e-6: knees[i] = p.actor.face
-    p.step l, i, feet[i].at, unit(feet[i].axes.z), unit(feet[i].axes.y), knees[i], 1, 3
+    step p, l, i, feet[i].at, unit(feet[i].axes.z), unit(feet[i].axes.y), knees[i], 1, 3

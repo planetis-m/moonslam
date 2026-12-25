@@ -61,7 +61,7 @@ proc smoothen(k: var seq[Knot]) =
 
 proc addRows(rows: var seq[Row]; m: Routine; length, later: float32) =
   for i in 0..<m.beats.len:
-    rows.add Row(at: fraction(m.beats[i].when0 / length + later), says: m.beats[i].says,
+    add rows, Row(at: fraction(m.beats[i].when0 / length + later), says: m.beats[i].says,
       goal: m.beats[i].goal)
 
 func byTime(a, b: Row): int =
@@ -73,17 +73,17 @@ proc cycleOf*(name, text: string; b: Body; ease: Pose; strides: bool): Cycle =
   let s = readScript(name, beatLines(text))
   result = Cycle(length: (if strides: 1'f32 else: s.length))
   var rows: seq[Row] = @[]
-  rows.addRows compile(s, None, b, false, ease), result.length, 0
+  addRows rows, compile(s, None, b, false, ease), result.length, 0
   var half = strides
   for i in 0..<rows.len: half = half and rows[i].at < 0.499
-  if half: rows.addRows compile(s, None, b, true, ease), result.length, 0.5
-  rows.sort byTime
+  if half: addRows rows, compile(s, None, b, true, ease), result.length, 0.5
+  sort rows, byTime
   for c in 0..<Posed:
     var curve = Curve(channel: c)
     var still = true
     for i in 0..<rows.len:
       if rows[i].says[c] == Goal:
-        curve.knots.add Knot(at: rows[i].at, a: rows[i].goal[c])
+        add curve.knots, Knot(at: rows[i].at, a: rows[i].goal[c])
         still = still and abs(rows[i].goal[c] - curve.knots[0].a) < 1e-6
     if curve.knots.len > 0:
       result.has[c] = true
@@ -98,7 +98,7 @@ proc cycleOf*(name, text: string; b: Body; ease: Pose; strides: bool): Cycle =
           mean += t * (k.a + t * (k.b / 2 + t * (k.c / 3 + t * k.d / 4)))
         for i in 0..<curve.knots.len: curve.knots[i].a -= mean
         result.mean[c] = mean
-        result.curves.add curve
+        add result.curves, curve
 
 func locate(c: Curve; phase: float32): (int, float32) =
   ## The knot before `phase`, and how long ago it was.

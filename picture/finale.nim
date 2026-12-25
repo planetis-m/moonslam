@@ -48,13 +48,13 @@ proc splash(fx: var Effects; p: Vec3) =
   for i in 0..5:
     let n = float32(i)
     let side: float32 = if i mod 2 == 1: 2 else: -2
-    fx.burst Everybody, Burst(kind: Puff, at: vec3(p.x, n * 4 - 13, p.z + side),
+    burst fx, Everybody, Burst(kind: Puff, at: vec3(p.x, n * 4 - 13, p.z + side),
       r: 11 - n * 0.9, color: light, second: shade, dur: 1.5 - n * 0.06, delay: n * 0.05,
       dir: vec3(0, 1, 0), go: 10 + n * 4)
   for side in [-1'f32, 1]:
-    fx.burst Everybody, Burst(kind: Puff, at: vec3(p.x, -12, p.z + 9 * side), r: 9,
+    burst fx, Everybody, Burst(kind: Puff, at: vec3(p.x, -12, p.z + 9 * side), r: 9,
       color: light, second: shade, dur: 1.3, delay: 0.1, dir: vec3(0, 1, 0.7 * side), go: 14)
-  fx.spray Everybody, Spray(kind: Smoke, at: vec3(p.x, -10, p.z), count: 26, color: light,
+  spray fx, Everybody, Spray(kind: Smoke, at: vec3(p.x, -10, p.z), count: 26, color: light,
     second: shade, size: 2.4, speed: 13, up: 34, life: 1.7, radius: 5)
 
 proc launch(fx: var Effects; winner: int8) =
@@ -62,23 +62,23 @@ proc launch(fx: var Effects; winner: int8) =
   let rocket = Rockets[i]
   let way: float32 = if winner == 0: 1 else: -1
   let side: float32 = if fx.seen.team == 1: -1 else: 1
-  fx.start Moment(kind: CoreRocket, team: winner, nth: int32(i),
+  start fx, Moment(kind: CoreRocket, team: winner, nth: int32(i),
     p: point(way * rocket.away, rocket.side * side), dir: point(way, 0), h: rocket.high,
     r: rocket.size), RiseFor + TrailFor
   inc fx.finale.shot
   if fx.finale.shot == Rockets.len: fx.finale.shot = FirstHere
 
 proc bloom(fx: var Effects; at: Vec3; size: float32; color: Color; hasHoop: bool) =
-  fx.burst Everybody, Burst(kind: Pop, at: at, r: size * 0.6, color: color, core: White,
+  burst fx, Everybody, Burst(kind: Pop, at: at, r: size * 0.6, color: color, core: White,
     points: 13, dur: 0.24)
-  fx.spray Everybody, Spray(kind: Spark, at: at, count: 34, color: Pale, second: color,
+  spray fx, Everybody, Spray(kind: Spark, at: at, count: 34, color: Pale, second: color,
     size: 0.3, speed: size * 3.4, life: 0.95)
-  fx.spray Everybody, Spray(kind: Star, at: at, count: 14, color: Amber, second: Pale,
+  spray fx, Everybody, Spray(kind: Star, at: at, count: 14, color: Amber, second: Pale,
     size: 0.75, speed: size * 2.1, life: 1.15)
   if hasHoop:
-    fx.burst Everybody, Burst(kind: Hoop, at: at, r: size * 0.8, start: 0.3,
+    burst fx, Everybody, Burst(kind: Hoop, at: at, r: size * 0.8, start: 0.3,
       color: color, core: Pale, points: 9, dur: 0.5)
-  fx.light Everybody, at, size * 2.5, color, 1, 0.3
+  light fx, Everybody, at, size * 2.5, color, 1, 0.3
 
 proc coreRocket*(fx: var Effects; m: Moment; age: float32) =
   func along(m: Moment; age: float32): Vec3 {.nimcall.} =
@@ -93,10 +93,10 @@ proc coreRocket*(fx: var Effects; m: Moment; age: float32) =
     look.width = 0.28
     look.core = Pale
     look.length = long
-    fx.stroke tail, tip, look
+    stroke fx, tail, tip, look
   if fx.isAt(age, RiseFor):
     let color = if m.nth mod 3 == 1: Amber else: fx.teamColor(m.team)
-    fx.bloom tip, m.r, color, hasHoop = m.nth mod 3 != 1
+    bloom fx, tip, m.r, color, hasHoop = m.nth mod 3 != 1
 
 proc paper(fx: var Effects; winner: int8) =
   fx.finale.paper += fx.dt * 90
@@ -106,7 +106,7 @@ proc paper(fx: var Effects; winner: int8) =
     if fx.finale.leaf == 0: color = fx.teamColor(winner)
     elif fx.finale.leaf == 1: color = Amber
     fx.finale.leaf = (fx.finale.leaf + 1) mod 3
-    fx.spray Everybody, Spray(kind: Leaf, at: vec3(0, 22, 0), radius: 54, count: 1, color: color,
+    spray fx, Everybody, Spray(kind: Leaf, at: vec3(0, 22, 0), radius: 54, count: 1, color: color,
       size: 0.34, speed: 1.5, up: -1, life: 6)
 
 proc celebrate*(fx: var Effects) =
@@ -122,10 +122,10 @@ proc celebrate*(fx: var Effects) =
       let core = flyingCore(1'i8 - winner, age)
       if age < FlightFor:
         # Lights the flying core from the front.
-        fx.glow core + upright(fx.eye.at - core) * 7 + vec3(0, 3, 0), 13, Pale, 0.9
-      elif before < FlightFor: fx.splash core
+        glow fx, core + upright(fx.eye.at - core) * 7 + vec3(0, 3, 0), 13, Pale, 0.9
+      elif before < FlightFor: splash fx, core
       if age > fx.finale.next and age < RocketsFor:
-        fx.launch winner
+        launch fx, winner
         let wait = Rockets[fx.finale.shot].wait
         fx.finale.next = age + (if age > 12: wait * 3 else: wait)
-      if age > PaperAt and age < PaperFor: fx.paper winner
+      if age > PaperAt and age < PaperFor: paper fx, winner

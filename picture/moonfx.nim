@@ -53,20 +53,20 @@ proc drawShadow(fx: var Effects; p: Point; r, fill, left, k: float32) =
   let shade = fx.inkFor(Shadow).light
   let sheen = fx.inkFor(Sheen).light
   let deep = fx.inkFor(Deep).light
-  fx.fill circle(p, r), Hatch(ink: sheen, wash: fx.inkFor(SheenWash).light, tint: 0.5 * k,
+  fill fx, circle(p, r), Hatch(ink: sheen, wash: fx.inkFor(SheenWash).light, tint: 0.5 * k,
     lines: 0.16 * k, angle: Tilt, slide: slide, rank: Under)
   for i in 0..<Craters.len:
     let one = circle(point(p.x + Craters[i][0] * r, p.z + Craters[i][1] * r), Craters[i][2] * r)
-    fx.fill one, Hatch(ink: shade, wash: shade, tint: 0.55 * k, rank: Under)
-    fx.edge one, Line(ink: sheen, width: 0.05, least: 1.6, k: 0.7 * k, dark: 0, rank: Under)
+    fill fx, one, Hatch(ink: shade, wash: shade, tint: 0.55 * k, rank: Under)
+    edge fx, one, Line(ink: sheen, width: 0.05, least: 1.6, k: 0.7 * k, dark: 0, rank: Under)
   if fill > 0:
-    fx.fill circle(p, r * fill), Hatch(ink: deep, wash: deep, tint: 0.72 * k, lines: 0.4 * k,
+    fill fx, circle(p, r * fill), Hatch(ink: deep, wash: deep, tint: 0.72 * k, lines: 0.4 * k,
       angle: Tilt, slide: slide, rank: Under)
-  fx.edge circle(p, r), Line(ink: White, width: 0.1 + 0.05 * near, least: 3 + near, k: k,
+  edge fx, circle(p, r), Line(ink: White, width: 0.1 + 0.05 * near, least: 3 + near, k: k,
     dark: 0.7, rank: if near > 0: Danger else: Calm)
   if call > 0:
     for i in 0..1:
-      fx.chevrons circle(p, r - 0.2), Chevrons(ink: White, every: 2.3, size: 0.55 * call,
+      chevrons fx, circle(p, r - 0.2), Chevrons(ink: White, every: 2.3, size: 0.55 * call,
         reach: 2.4, at: 1 - fraction(fx.now * 1.2 + float32(i) * 0.5), isOutward: true, k: k,
         rank: Danger)
 
@@ -82,7 +82,7 @@ proc digit(fx: var Effects; p: Point; n: int; size, k: float32) =
   var i = 0
   while i <= text.len:
     if i == text.len or text[i] == ' ':
-      fx.path line.toOpenArray(0, count - 1), Route(ink: White, width: size * 0.12, k: k,
+      path fx, line.toOpenArray(0, count - 1), Route(ink: White, width: size * 0.12, k: k,
         dark: 0.5, rank: Under)
       count = 0
       inc i
@@ -112,22 +112,22 @@ proc drawFall(fx: var Effects) =
   let left = fx.seen.moon.lands
   if dark < 1:
     let shade = fx.inkFor(Shadow).light
-    fx.fill circle(p, FallR), Hatch(ink: shade, wash: shade, tint: 0.2 * k * (1 - dark),
+    fill fx, circle(p, FallR), Hatch(ink: shade, wash: shade, tint: 0.2 * k * (1 - dark),
       lines: 0.13 * k * (1 - dark), coast: -FallR * 0.24, angle: Tilt,
       slide: p.x * cos(Tilt) + p.z * sin(Tilt), rank: Under)
   if dark > 0:
-    fx.drawShadow p, FallR, if isSoon: unit(1 - left / WholeFall) else: 1'f32,
+    drawShadow fx, p, FallR, if isSoon: unit(1 - left / WholeFall) else: 1'f32,
       if isSoon: left else: 9'f32, k * dark
   if isSoon and left > 0.2:
     let second = ceil(left - 0.02)
-    fx.digit p, clamp(int(second), 1, 9), 2.6 * (1 + 0.12 * exp(-9 * (second - left))),
+    digit fx, p, clamp(int(second), 1, 9), 2.6 * (1 + 0.12 * exp(-9 * (second - left))),
       0.75 * k * dark
   # An arc on the side of the team in whose half that is.
   let far = unit((abs(p.x) - 0.4) / (HaulReach - 0.4))
   let much = unit((abs(p.x) - 0.4) / 0.8) * k * smooth(fx.moon.whose)
   if much > 0.01:
     let side: int8 = if p.x > 0: 1 else: 0
-    fx.edge circle(p, FallR, point(if side == 1: 1'f32 else: -1'f32, 0)),
+    edge fx, circle(p, FallR, point(if side == 1: 1'f32 else: -1'f32, 0)),
       Line(ink: fx.inkFor(fx.teamColor(side)).light, width: (0.1 + 0.16 * far) * much, least: 0,
         dash: -1, on: 0.17 + 0.2 * far, k: 0.85, dark: 0.45, rank: Calm)
 
@@ -152,12 +152,12 @@ proc drawHaul(fx: var Effects) =
     let much = k * fx.near(point(x, clamp(fx.ears.z, -LineZ, LineZ))) *
       (if isGoal: 1'f32 else: 0.62'f32)
     let width: float32 = if isGoal: 0.2 else: 0.13
-    fx.path [point(x, -LineZ), point(x, LineZ)], Route(ink: ink, width: width, dash: LineZ / 6,
+    path fx, [point(x, -LineZ), point(x, LineZ)], Route(ink: ink, width: width, dash: LineZ / 6,
       on: 0.58, k: much, dark: 0.55, rank: Calm)
     for i in 0..1:
       let dot = circle(point(x, (LineZ + 0.62) * (if i == 0: 1'f32 else: -1'f32)), 0.4)
-      fx.fill dot, Hatch(ink: ink, wash: ink, tint: 0.85 * much)
-      fx.edge dot, Line(ink: Umber, width: 0.07, least: 1.6, k: 0.7 * much, dark: 0, rank: Calm)
+      fill fx, dot, Hatch(ink: ink, wash: ink, tint: 0.85 * much)
+      edge fx, dot, Line(ink: Umber, width: 0.07, least: 1.6, k: 0.7 * much, dark: 0, rank: Calm)
   if isHauled:
     let way: float32 = if crab.team == 0: 1 else: -1
     var at = laneProgress(crab.p) + way * RopeEnd
@@ -168,7 +168,7 @@ proc drawHaul(fx: var Effects) =
       inc count
       at += way * 1.2
     if count > 1:
-      fx.path road.toOpenArray(0, count - 1), Route(ink: fx.inkFor(fx.teamColor(crab.team)).light,
+      path fx, road.toOpenArray(0, count - 1), Route(ink: fx.inkFor(fx.teamColor(crab.team)).light,
         width: 0.075, dash: 1.05, on: 0.5, run: 1.05 * fraction(fx.now * 0.6), fades: true,
         k: 0.62 * k * fx.near(crab.p), dark: 0.5, rank: Calm)
 
@@ -187,7 +187,7 @@ func clearOf(eye, p: Point; high, r: float32; dir: Point): float32 =
 
 proc ringCore(fx: var Effects; side: int8; much, k: float32) =
   ## Around a core that will be hit.
-  fx.edge circle(Cores[side], CoreRadius + 1), Line(ink: White, width: 0.08 + 0.14 * much,
+  edge fx, circle(Cores[side], CoreRadius + 1), Line(ink: White, width: 0.08 + 0.14 * much,
     least: 3, k: k, rank: Calm)
 
 proc drawArrow(fx: var Effects; ink: Ink; k: float32) =
@@ -201,8 +201,8 @@ proc drawArrow(fx: var Effects; ink: Ink; k: float32) =
   let deep = long + 0.7
   let shape = Area(shape: Cone, p: offset(p, dir, start + long), dir: -dir,
     r: sqrt(deep * deep + half * half), w: arctan2(half, deep), notch: long * 0.68)
-  fx.fill shape, Hatch(ink: ink.light, wash: ink.shade, tint: 1, rank: Calm)
-  fx.edge shape, Line(ink: ink.light, width: 0.04, least: 1.4, dark: 1, rank: Calm)
+  fill fx, shape, Hatch(ink: ink.light, wash: ink.shade, tint: 1, rank: Calm)
+  edge fx, shape, Line(ink: ink.light, width: 0.04, least: 1.4, dark: 1, rank: Calm)
 
 proc drawWay(fx: var Effects) =
   ## Dashes to the core that it will hit, in the colour of who gains by it.
@@ -230,20 +230,20 @@ proc drawWay(fx: var Effects) =
     way[0] = p
     for i in 1..<count: way[i] = fx.seen.moon.way.items[i]
     # The dashes stay where they are and the moon rolls over them.
-    fx.path way.toOpenArray(0, count - 1), Route(ink: ink.light, width: 0.17, dash: Dash,
+    path fx, way.toOpenArray(0, count - 1), Route(ink: ink.light, width: 0.17, dash: Dash,
       run: -Dash * fraction(fx.moon.rolled / Dash), on: 0.55, dark: 0.6, k: 0.8 * k, fades: true,
       rank: Calm)
     let near = smooth((5 - fx.seen.moon.hitsIn) / 1)
-    if near > 0: fx.ringCore fx.moon.side, 0.5 + 0.5 * sin(fx.now * 9), k * near
-  fx.drawArrow ink, k
+    if near > 0: ringCore fx, fx.moon.side, 0.5 + 0.5 * sin(fx.now * 9), k * near
+  drawArrow fx, ink, k
 
 proc coreShadow*(fx: var Effects; zone: ZoneSeen; gone: float32) =
   ## A thrown moon lands here; or it hits a core first, then that has a ring.
   let left = max(0'f32, zone.wait)
   let k = 1 - gone
   if fx.seen.moon.side != NoTeam and fx.seen.moon.hitsIn < left + 0.8 and gone == 0:
-    fx.ringCore fx.seen.moon.side, fillOf(zone), k
-  else: fx.drawShadow zone.p, zone.r, fillOf(zone), left, k
+    ringCore fx, fx.seen.moon.side, fillOf(zone), k
+  else: drawShadow fx, zone.p, zone.r, fillOf(zone), left, k
 
 # Its blows
 
@@ -257,28 +257,28 @@ proc clouds(fx: var Effects; voice: Voice; p: Point; r, much: float32) =
     let go = 1.2 + 1.9 * much * fx.roll
     let dur = 0.45 + 0.35 * much * fx.roll
     let delay = 0.03 * fx.roll
-    fx.burst voice, Burst(kind: Puff, at: offset(p, dir, r).at(size * 0.5), r: size, dir: dir.at,
+    burst fx, voice, Burst(kind: Puff, at: offset(p, dir, r).at(size * 0.5), r: size, dir: dir.at,
       go: go, color: Pale, second: Lilac, dur: dur, delay: delay)
 
 proc lands(fx: var Effects; p: Point; much: float32) =
   let voice = fixedVoice(1 + 2.4 * much)
-  fx.clouds voice, p, MoonRadius + 0.3, much
-  fx.stain voice, Spot(kind: Crack, p: p, r: 3.6 + 2.6 * much, color: Dark, dur: 1)
-  fx.burst voice, Burst(kind: Pop, at: p.at(0.12), r: 4.4 + 2.6 * much, up: Skyward,
+  clouds fx, voice, p, MoonRadius + 0.3, much
+  stain fx, voice, Spot(kind: Crack, p: p, r: 3.6 + 2.6 * much, color: Dark, dur: 1)
+  burst fx, voice, Burst(kind: Pop, at: p.at(0.12), r: 4.4 + 2.6 * much, up: Skyward,
     color: Shine, second: Amber, core: White, points: 15, dur: 0.3)
-  fx.run voice, Runner(p: p, start: 3, r: 6 + 5 * much, dur: 0.4 + 0.15 * much, color: Shine,
+  run fx, voice, Runner(p: p, start: 3, r: 6 + 5 * much, dur: 0.4 + 0.15 * much, color: Shine,
     width: 0.2 * much + 0.1)
-  fx.shake 0.3 + 0.45 * much, p
+  shake fx, 0.3 + 0.45 * much, p
 
 proc coreMoonDrop*(fx: var Effects; e: Event) =
   ## It comes down from the sky, or after somebody has thrown it.
   if fx.seen.moon.phase == Drop:
-    fx.lands e.at, 1
-    fx.throw fixedVoice(3), Throw(p: e.at, count: 14, color: Rubble, size: 0.4, speed: 7, up: 10,
+    lands fx, e.at, 1
+    throw fx, fixedVoice(3), Throw(p: e.at, count: 14, color: Rubble, size: 0.4, speed: 7, up: 10,
       radius: MoonRadius + 0.6)
-    fx.light fixedVoice(2), e.at.at(1), 9, Shine, 1, 0.35
-    fx.shout fixedVoice(1), "THOOM", e.at.at(7), Violet, 1.2, 0.55
-  else: fx.lands e.at, 0.4
+    light fx, fixedVoice(2), e.at.at(1), 9, Shine, 1, 0.35
+    shout fx, fixedVoice(1), "THOOM", e.at.at(7), Violet, 1.2, 0.55
+  else: lands fx, e.at, 0.4
 
 proc kicked(fx: var Effects; e: Event) =
   ## `amount` is the kick's power and `dir` how it has changed the moon's speed.
@@ -288,108 +288,108 @@ proc kicked(fx: var Effects; e: Event) =
   let dir = normalized(e.dir)
   let p = offset(e.at, dir, -MoonRadius * 0.92)
   let voice = fixedVoice(if fx.isMine(by): 1'f32 else: 0.7'f32)
-  fx.burst voice, Burst(kind: Pop, at: p.at(1.9), r: 0.8 + 1.1 * much, color: color, core: White,
+  burst fx, voice, Burst(kind: Pop, at: p.at(1.9), r: 0.8 + 1.1 * much, color: color, core: White,
     dur: 0.18 + 0.08 * much)
-  fx.run voice, Runner(p: e.at, start: MoonRadius * 0.9, r: MoonRadius + 0.8 + 1.8 * much,
+  run fx, voice, Runner(p: e.at, start: MoonRadius * 0.9, r: MoonRadius + 0.8 + 1.8 * much,
     dur: 0.3, color: color, width: 0.08 + 0.1 * much)
-  fx.spray voice, Spray(kind: Dust, at: p.at(0.3), count: int(3.5 + 8 * much), color: Pale,
+  spray fx, voice, Spray(kind: Dust, at: p.at(0.3), count: int(3.5 + 8 * much), color: Pale,
     second: Lilac, speed: 3 + 4 * much, up: 1.5, dir: (-dir).at(0.2), spread: 1.2)
   if much > 0.25:
-    fx.spray voice, Spray(kind: Spark, at: p.at(1.8), count: int(10 * much + 0.5), color: White,
+    spray fx, voice, Spray(kind: Spark, at: p.at(1.8), count: int(10 * much + 0.5), color: White,
       second: color, speed: 9 + 8 * much, dir: (-dir).at(0.4), spread: 1)
-    fx.light voice, p.at(1.5), 5 + 2 * much, color
-  if fx.isMine(by): fx.shake 0.08 + 0.2 * much
+    light fx, voice, p.at(1.5), 5 + 2 * much, color
+  if fx.isMine(by): shake fx, 0.08 + 0.2 * much
 
 proc thudded(fx: var Effects; e: Event) =
   ## Against a wall: `amount` is its speed, `dir` leads away from the wall.
   let much = unit(e.amount / 18)
   let voice = fixedVoice(0.45 + 0.45 * much)
-  fx.spray voice, Spray(kind: Spark, at: e.at.at(1.4), count: int(5.5 + 14 * much), color: Shine,
+  spray fx, voice, Spray(kind: Spark, at: e.at.at(1.4), count: int(5.5 + 14 * much), color: Shine,
     second: Amber, speed: 8 + 10 * much, dir: e.dir.at(0.5), spread: 1.4)
-  fx.spray voice, Spray(kind: Dust, at: e.at.at(0.3), count: int(4.5 + 8 * much), color: Pale,
+  spray fx, voice, Spray(kind: Dust, at: e.at.at(0.3), count: int(4.5 + 8 * much), color: Pale,
     second: Lilac, speed: 4 + 4 * much, up: 2, dir: e.dir.at(0.3), spread: 1.6)
   if much > 0.35:
-    fx.burst voice, Burst(kind: Pop, at: e.at.at(1.7), r: 0.8 + 1.2 * much, color: Amber,
+    burst fx, voice, Burst(kind: Pop, at: e.at.at(1.7), r: 0.8 + 1.2 * much, color: Amber,
       core: White)
-    fx.throw voice, Throw(p: offset(e.at, e.dir, 0.4), count: int(2.5 + 4 * much), color: Rubble,
+    throw fx, voice, Throw(p: offset(e.at, e.dir, 0.4), count: int(2.5 + 4 * much), color: Rubble,
       size: 0.3 + 0.2 * much, speed: 4, up: 5)
-    fx.light voice, e.at.at(1.4), 6, Amber
-    fx.shake 0.4 * much, e.at
+    light fx, voice, e.at.at(1.4), 6, Amber
+    shake fx, 0.4 * much, e.at
 
 proc coreSlam*(fx: var Effects; e: Event) =
   ## `at` is the core, `dir` leads to the moon that has hit it.
   let voice = fixedVoice(5)
   let p = offset(e.at, e.dir, CoreRadius)
-  fx.burst voice, Burst(kind: Pop, at: p.at(0.12), r: 9, up: Skyward, color: Shine, core: White,
+  burst fx, voice, Burst(kind: Pop, at: p.at(0.12), r: 9, up: Skyward, color: Shine, core: White,
     second: fx.teamColor(if e.at.x > 0: 0'i8 else: 1'i8), points: 19, dur: 0.36)
-  fx.clouds voice, offset(p, e.dir, MoonRadius), MoonRadius + 0.6, 0.8
-  fx.spray voice, Spray(kind: Spark, at: p.at(2.5), count: 44, color: White, second: Amber,
+  clouds fx, voice, offset(p, e.dir, MoonRadius), MoonRadius + 0.6, 0.8
+  spray fx, voice, Spray(kind: Spark, at: p.at(2.5), count: 44, color: White, second: Amber,
     speed: 24, up: 8)
-  fx.run voice, Runner(p: e.at, start: 3, r: e.r, dur: 0.6, color: Shine, width: 0.3)
-  fx.light voice, p.at(4), 26, Shine, 1, 0.3
-  fx.shake 1, p
+  run fx, voice, Runner(p: e.at, start: 3, r: e.r, dur: 0.6, color: Shine, width: 0.3)
+  light fx, voice, p.at(4), 26, Shine, 1, 0.3
+  shake fx, 1, p
 
 proc fliesOff(fx: var Effects) =
   ## Dawn: it leaves for the sky.
   let p = fx.moonAt
   let voice = fixedVoice(4)
-  fx.burst voice, Burst(kind: Pop, at: p.at(0.12), r: 8, up: Skyward, color: Shine,
+  burst fx, voice, Burst(kind: Pop, at: p.at(0.12), r: 8, up: Skyward, color: Shine,
     second: Amber, core: White, points: 17, dur: 0.3)
-  fx.clouds voice, p, MoonRadius + 0.4, 1
-  fx.throw voice, Throw(p: p, count: 14, color: Rubble, size: 0.34, speed: 8, up: 13,
+  clouds fx, voice, p, MoonRadius + 0.4, 1
+  throw fx, voice, Throw(p: p, count: 14, color: Rubble, size: 0.34, speed: 8, up: 13,
     radius: MoonRadius + 1)
-  fx.shake 1, p
+  shake fx, 1, p
 
 proc isFedUp(fx: var Effects; p: Point) =
   ## It has had enough: steam to both sides.
   let voice = fixedVoice(1.4)
-  fx.burst voice, Burst(kind: Hoop, at: p.at(0.2), r: 4.2, up: Skyward, color: Shine, dur: 0.4)
+  burst fx, voice, Burst(kind: Hoop, at: p.at(0.2), r: 4.2, up: Skyward, color: Shine, dur: 0.4)
   for i in 0..1:
     let side = fx.eye.right * (if i == 0: 1'f32 else: -1'f32)
-    fx.spray voice, Spray(kind: Smoke, at: p.at(MoonRadius + 0.9) + side * (MoonRadius * 0.98),
+    spray fx, voice, Spray(kind: Smoke, at: p.at(MoonRadius + 0.9) + side * (MoonRadius * 0.98),
       count: 4, color: White, second: Lilac, speed: 7, dir: vec3(side.x, 0.45, side.z),
       spread: 0.3, size: 0.6, life: 0.5)
-  fx.shake 0.2, p
+  shake fx, 0.2, p
 
 proc tugged(fx: var Effects; e: Event) =
   ## Another team has the crab on its rope.
   let voice = fixedVoice(1)
   let color = fx.teamColor(int8(e.count))
-  fx.burst voice, Burst(kind: Hoop, at: e.at.at(1.2), r: 2.6, color: color, core: Shine, dur: 0.34)
-  fx.puffs voice, e.at, 2.4, 5, 0.8, 0.5, Sand
+  burst fx, voice, Burst(kind: Hoop, at: e.at.at(1.2), r: 2.6, color: color, core: Shine, dur: 0.34)
+  puffs fx, voice, e.at, 2.4, 5, 0.8, 0.5, Sand
 
 proc saved(fx: var Effects; e: Event) =
   let voice = fixedVoice(1)
   let color = fx.ownerColor(e.unit)
-  fx.burst voice, Burst(kind: Hoop, at: e.at.at(MoonRadius), r: 3, color: color, core: Shine,
+  burst fx, voice, Burst(kind: Hoop, at: e.at.at(MoonRadius), r: 3, color: color, core: Shine,
     dur: 0.34)
-  fx.spray voice, Spray(kind: Star, at: e.at.at(MoonRadius), count: 10, color: Amber,
+  spray fx, voice, Spray(kind: Star, at: e.at.at(MoonRadius), count: 10, color: Amber,
     second: color, size: 0.4, speed: 8, up: 4)
 
 proc moonHears*(fx: var Effects; e: Event) =
   ## After each tick, for the moon's events, the crab's, slams, dawn and the end.
   case e.kind
   of MoonHit:
-    if e.amount >= 3: fx.kicked e
-  of MoonThudded: fx.thudded e
+    if e.amount >= 3: kicked fx, e
+  of MoonThudded: thudded fx, e
   of MoonFlipped:
-    fx.lands e.at, 0.1
+    lands fx, e.at, 0.1
     let p = e.at + e.dir
-    fx.lands p, 0.1
+    lands fx, p, 0.1
     # It comes up short of her disc over there, so the floor opens here too.
     if not within(p, -e.at, 8):
-      fx.start Moment(kind: MiraTurn, team: fx.teamOf(e.unit), voice: fixedVoice(1), p: p,
+      start fx, Moment(kind: MiraTurn, team: fx.teamOf(e.unit), voice: fixedVoice(1), p: p,
         r: MoonRadius + 0.8), 2
-  of MoonFedUp: fx.isFedUp e.at
-  of PostRung: fx.burst fixedVoice(1.5), Burst(kind: Hoop, at: e.at.at(3), r: 4.4, color: Amber,
+  of MoonFedUp: isFedUp fx, e.at
+  of PostRung: burst fx, fixedVoice(1.5), Burst(kind: Hoop, at: e.at.at(3), r: 4.4, color: Amber,
     core: Shine, dur: 0.4)
-  of GoalSaved: fx.saved e
-  of RopeTaken: fx.tugged e
+  of GoalSaved: saved fx, e
+  of RopeTaken: tugged fx, e
   of CrabsTurned:
     # It digs itself in, or comes out in the middle.
     let p = if Awake in e.marks: Point() else: fx.seen.units[CrabPlace].p
-    fx.puffs fixedVoice(1), p, 3, 6, 1, 0.6, Sand
-    fx.throw fixedVoice(1), Throw(p: p, count: 8, color: Earth, speed: 3, up: 6, radius: 1)
+    puffs fx, fixedVoice(1), p, 3, 6, 1, 0.6, Sand
+    throw fx, fixedVoice(1), Throw(p: p, count: 8, color: Earth, speed: 3, up: 6, radius: 1)
   of DawnBroke: fx.fliesOff
   else: discard
 
@@ -409,12 +409,12 @@ proc rolls(fx: var Effects) =
       let much = unit(speed / 18)
       let back = normalized(-v)
       if fx.seen.moon.isFed:
-        fx.spray voice, Spray(kind: Dust, at: p.at(0.2), radius: 0.9, count: 5, color: Pale,
+        spray fx, voice, Spray(kind: Dust, at: p.at(0.2), radius: 0.9, count: 5, color: Pale,
           second: Lilac, speed: 4, up: 1.5)
-        fx.stain voice, Spot(kind: Crack, p: p, r: 1.3, color: Dark, dur: 1)
-        fx.shake 0.1, p
+        stain fx, voice, Spot(kind: Crack, p: p, r: 1.3, color: Dark, dur: 1)
+        shake fx, 0.1, p
       elif speed >= 3:
-        fx.spray voice, Spray(kind: Dust, at: offset(p, back, 1.4).at(0.25), radius: 1.3,
+        spray fx, voice, Spray(kind: Dust, at: offset(p, back, 1.4).at(0.25), radius: 1.3,
           count: 2 + int(2 * much), color: Pale, second: Lilac, speed: 1.5 + 3 * much, up: 1.2,
           dir: back.at(0.5), spread: 1.1, size: 0.55 + 0.3 * much)
 
@@ -425,7 +425,7 @@ proc crumbles(fx: var Effects) =
     fx.moon.crumbs += fx.dt * 16
     while fx.moon.crumbs > 1:
       fx.moon.crumbs -= 1
-      fx.spray fixedVoice(1), Spray(kind: Dust, at: foot, radius: 1.6, count: 1,
+      spray fx, fixedVoice(1), Spray(kind: Dust, at: foot, radius: 1.6, count: 1,
         color: Pale, second: Lilac, speed: 0.8, up: -4, size: 0.5, life: 0.8)
 
 proc moonSelf*(fx: var Effects) =
@@ -444,15 +444,15 @@ proc moonSelf*(fx: var Effects) =
 
 proc coreLanding*(fx: var Effects; zone: ZoneSeen; gone: float32) =
   ## Where a hero comes down from the sky.
-  fx.warn zone, gone
+  warn fx, zone, gone
   if gone == 0:
     let fill = fillOf(zone)
     let outer = 1.35 + 1.9 * (1 - fill)
     let ink = fx.inkFor(fx.teamColor(zone.team)).light
     let r = 0.3 + 0.75 * fill * fill
-    fx.fill circle(zone.p, r), Hatch(ink: Umber, wash: Umber, tint: 0.62, rank: Calm)
-    fx.edge circle(zone.p, r + 0.16), Line(ink: ink, width: 0.13, least: 4)
-    fx.edge circle(zone.p, outer, headingDir(fx.now * 1.4)), Line(ink: ink, width: 0.09, least: 3,
+    fill fx, circle(zone.p, r), Hatch(ink: Umber, wash: Umber, tint: 0.62, rank: Calm)
+    edge fx, circle(zone.p, r + 0.16), Line(ink: ink, width: 0.13, least: 4)
+    edge fx, circle(zone.p, outer, headingDir(fx.now * 1.4)), Line(ink: ink, width: 0.09, least: 3,
       dash: outer * Pi / 2, on: 0.3)
 
 func struckBy(fx: Effects; by: MaybeUnit; p: Point; r: float32): MaybeUnit =
@@ -469,69 +469,69 @@ proc coreImpact*(fx: var Effects; e: Event) =
   let to = fx.struckBy(by, e.at, r)
   let voice = fx.voice(e.at, r, 0.4, by, to)
   let color = fx.ownerColor(by)
-  fx.puffs voice, e.at, r * 0.7, 4, 1.3, 0.55, Sand
-  fx.burst voice, Burst(kind: Pop, at: e.at.at(0.9), r: r * 0.55, color: color, points: 13,
+  puffs fx, voice, e.at, r * 0.7, 4, 1.3, 0.55, Sand
+  burst fx, voice, Burst(kind: Pop, at: e.at.at(0.9), r: r * 0.55, color: color, points: 13,
     dur: 0.26, pull: 0)
-  fx.spikes voice, e.at, 1.3, 4, 3.6, 0.12
-  fx.run voice, Runner(p: e.at, start: 0.6, r: r, dur: 0.34, color: color, width: 0.2)
-  fx.stain voice, Spot(kind: Crack, p: e.at, r: r * 0.7, color: Dark, dur: 1)
-  fx.throw voice, Throw(p: e.at, count: 8, color: Earth, size: 0.34, speed: 4, up: 6, radius: 0.8)
-  fx.light voice, e.at.at, 7, color, 1, 0.3
-  if within(e.at, fx.focus, 9): fx.shake 0.35, e.at
-  if to != Nobody: fx.shout voice, "WHAM", e.at.at(5.6), color, 0.85, 0.4
+  spikes fx, voice, e.at, 1.3, 4, 3.6, 0.12
+  run fx, voice, Runner(p: e.at, start: 0.6, r: r, dur: 0.34, color: color, width: 0.2)
+  stain fx, voice, Spot(kind: Crack, p: e.at, r: r * 0.7, color: Dark, dur: 1)
+  throw fx, voice, Throw(p: e.at, count: 8, color: Earth, size: 0.34, speed: 4, up: 6, radius: 0.8)
+  light fx, voice, e.at.at, 7, color, 1, 0.3
+  if within(e.at, fx.focus, 9): shake fx, 0.35, e.at
+  if to != Nobody: shout fx, voice, "WHAM", e.at.at(5.6), color, 0.85, 0.4
 
 proc coreVent*(fx: var Effects; e: Event) =
   ## A vent blows a hero away.
   let by = e.unit
   let voice = fx.voice(e.at, 1.4, 0.5, by)
-  fx.spikes voice, e.at, 1.1, 4, 5, 0.12, fx.teamOf(by)
+  spikes fx, voice, e.at, 1.1, 4, 5, 0.12, fx.teamOf(by)
   for i in 0..2:
     let turn = float32(i) * 2.4 + 0.6
     let isFirst = i == 0
     let dir = headingDir(turn)
     let up = 1.4 + float32(i) * 1.1
-    fx.burst voice, Burst(kind: Puff, dir: (dir * 0.5).at(if isFirst: 0.3'f32 else: 1'f32),
+    burst fx, voice, Burst(kind: Puff, dir: (dir * 0.5).at(if isFirst: 0.3'f32 else: 1'f32),
       at: offset(e.at, dir, if isFirst: 0.4'f32 else: 0'f32).at(if isFirst: 0.5'f32 else: up),
       go: if isFirst: 0.8'f32 else: 1.4'f32, r: 1.25 - float32(i) * 0.15, color: Cream,
       second: Steam, dur: 0.5, delay: 0.04 * float32(i), pull: 0.2)
-  fx.spray voice, Spray(kind: Spark, at: e.at.at, count: 6, color: Cream, second: Steam,
+  spray fx, voice, Spray(kind: Spark, at: e.at.at, count: 6, color: Cream, second: Steam,
     speed: 3, up: 12, size: 0.11, life: 0.4, radius: 0.8)
 
 proc coreReturn*(fx: var Effects; e: Event) =
   ## A shot is sent back.
   let voice = fx.voice(e.at, 1.6, 0.2, e.unit)
   let color = fx.ownerColor(e.unit)
-  fx.burst voice, Burst(kind: Pop, at: e.at.at(1.1), r: 1.6, color: Cream, second: color,
+  burst fx, voice, Burst(kind: Pop, at: e.at.at(1.1), r: 1.6, color: Cream, second: color,
     points: 9, dur: 0.2, dir: e.dir.at, stretch: 1.25, pull: 1)
-  fx.spray voice, Spray(kind: Spark, at: e.at.at(1.1), count: 8, color: Cream, second: color,
+  spray fx, voice, Spray(kind: Spark, at: e.at.at(1.1), count: 8, color: Cream, second: color,
     speed: 12, dir: e.dir.at, spread: 0.7, life: 0.3)
-  fx.light voice, e.at.at, 5, color, 1, 0.22
+  light fx, voice, e.at.at, 5, color, 1, 0.22
 
 proc coreHole*(fx: var Effects; zone: ZoneSeen; gone: float32) =
   ## Cracks, then a hole through the floor that closes again.
   let left = unit(zone.left / 0.35)
   let warm = zone.p.z > 0
   if gone == 0:
-    fx.print Print.Pit, [vec(zone.p.x, zone.p.z, zone.r, seedOf(zone.handle)),
+    print fx, Print.Pit, [vec(zone.p.x, zone.p.z, zone.r, seedOf(zone.handle)),
       vec(fillOf(zone), if zone.wait > 0: -1'f32 else: -zone.wait, left, 0)]
     if zone.wait <= 0:
-      fx.chevrons circle(zone.p, zone.r + 0.95), Chevrons(ink: White, every: 1.9, size: 0.26,
+      chevrons fx, circle(zone.p, zone.r + 0.95), Chevrons(ink: White, every: 1.9, size: 0.26,
         reach: 0.8, at: fraction(fx.now * 0.8), k: left, rank: Calm)
     if zone.wait <= 0 and zone.wait > -fx.dt:
       let voice = fx.voice(zone.p, zone.r, 0.4, zone.by)
-      fx.spray voice, Spray(kind: Dust, at: zone.p.at(0.1), count: 10, size: 0.4, speed: 2.4,
+      spray fx, voice, Spray(kind: Dust, at: zone.p.at(0.1), count: 10, size: 0.4, speed: 2.4,
         color: Color(if warm: 0xF3E2C4FF'u32 else: 0xD9E2F0FF'u32), radius: zone.r, life: 0.4)
-      fx.throw voice, Throw(p: zone.p, count: 5, size: 0.2, speed: 1.6, up: 3, radius: zone.r,
+      throw fx, voice, Throw(p: zone.p, count: 5, size: 0.2, speed: 1.6, up: 3, radius: zone.r,
         color: Color(if warm: 0xE3C594FF'u32 else: 0xB4C3DAFF'u32))
 
 proc coreFallIn*(fx: var Effects; e: Event) =
   let voice = fx.voice(e.at, 1.4, 0.3, e.unit)
-  fx.burst voice, Burst(kind: Hoop, at: e.at.at(0.25), r: 0.5, start: 4.5, color: Cream,
+  burst fx, voice, Burst(kind: Hoop, at: e.at.at(0.25), r: 0.5, start: 4.5, color: Cream,
     second: Lilac, up: Skyward, dur: 0.26)
-  fx.burst voice, Burst(kind: Puff, at: e.at.at(0.4), r: 1.1, color: Sand, dur: 0.45, delay: 0.06)
+  burst fx, voice, Burst(kind: Puff, at: e.at.at(0.4), r: 1.1, color: Sand, dur: 0.45, delay: 0.06)
 
 proc corePopOut*(fx: var Effects; e: Event) =
   let voice = fx.voice(e.at, 1.4, 0.4, e.unit)
-  fx.puffs voice, e.at, 1.4, 3, 0.85, 0.45, Sand
-  fx.spikes voice, e.at, 0.8, 3, 3.4, 0.11, fx.teamOf(e.unit)
-  fx.throw voice, Throw(p: e.at, count: 4, color: Earth, size: 0.24, speed: 3, up: 6)
+  puffs fx, voice, e.at, 1.4, 3, 0.85, 0.45, Sand
+  spikes fx, voice, e.at, 0.8, 3, 3.4, 0.11, fx.teamOf(e.unit)
+  throw fx, voice, Throw(p: e.at, count: 4, color: Earth, size: 0.24, speed: 3, up: 6)

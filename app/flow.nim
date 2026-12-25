@@ -21,7 +21,7 @@ proc open*(f: var Flow; page: Page) =
   ## Once at most.
   for i in 0..<f.pages.len:
     if f.pages.items[i] == page: return
-  f.pages.add page
+  add f.pages, page
 
 proc close*(f: var Flow) =
   ## The page on top.

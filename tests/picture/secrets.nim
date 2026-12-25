@@ -16,7 +16,7 @@ proc newField(): World = newFight([Thump, Thump, Thump, Thump]).w
 proc sees(w: World): Snapshot =
   ## What hero 0 sees of the present tick.
   var v = Views()
-  v.take w, Player, 0
+  take v, w, Player, 0
   result = v.now
 
 func sameEyes(a, b: Snapshot): bool =
@@ -78,32 +78,32 @@ proc hide(w: var World; who, rest: UnitId) =
   w.units[rest].face = point(-1, 0)
   for u in [who, rest]:
     w.sight[0][u] = Eyes
-    w.known[0].excl u
+    excl w.known[0], u
     w.units[u].revealUntil = Never
   let origin = Origin(unit: who, slot: Q, press: 7)
-  w.lights.add Light(kind: Sputnik, owner: who, unit: who, r: 5)
+  add w.lights, Light(kind: Sputnik, owner: who, unit: who, r: 5)
   w.events.len = 0
-  w.tell Event(kind: HasCast, unit: who, slot: Q, at: Point())
-  w.tell Event(kind: Attacked, unit: who, other: Player)
-  w.tell Event(kind: Healed, unit: who, other: who, amount: float32(who))
-  w.tell Event(kind: HitBlocked, unit: Player, other: who)
-  w.tell Event(kind: MoonHit, unit: who, at: Point())
-  w.tell Event(kind: UnitHit, unit: Player, other: who, at: point(9, 1), amount: 10)
-  w.show ThumpFist, point(9, 1), by = who
-  w.show ThumpLand, point(-9, 1), by = who
-  w.wave Wave(kind: ThumpBass, origin: origin, p: point(9, 1), speed: 19, reach: 16)
-  w.wave Wave(kind: ThumpTour, origin: origin, p: point(9, 1), speed: 24, reach: 60,
+  tell w, Event(kind: HasCast, unit: who, slot: Q, at: Point())
+  tell w, Event(kind: Attacked, unit: who, other: Player)
+  tell w, Event(kind: Healed, unit: who, other: who, amount: float32(who))
+  tell w, Event(kind: HitBlocked, unit: Player, other: who)
+  tell w, Event(kind: MoonHit, unit: who, at: Point())
+  tell w, Event(kind: UnitHit, unit: Player, other: who, at: point(9, 1), amount: 10)
+  show w, ThumpFist, point(9, 1), by = who
+  show w, ThumpLand, point(-9, 1), by = who
+  wave w, Wave(kind: ThumpBass, origin: origin, p: point(9, 1), speed: 19, reach: 16)
+  wave w, Wave(kind: ThumpTour, origin: origin, p: point(9, 1), speed: 24, reach: 60,
     startAt: w.tick + 30)
-  w.zone Zone(kind: ThumpFlop, origin: origin, p: point(2, 1), r: 4, armAt: w.tick + 30)
-  w.shoot Shot(kind: ThumpRipple, origin: origin, p: point(9, 1), dir: point(-1, 0),
+  zone w, Zone(kind: ThumpFlop, origin: origin, p: point(2, 1), r: 4, armAt: w.tick + 30)
+  shoot w, Shot(kind: ThumpRipple, origin: origin, p: point(9, 1), dir: point(-1, 0),
     speed: 26, banks: true, homing: who)
 
 proc testSnapshot() =
   var a = newField()
   a.step
   var b = a
-  a.hide Foe3, Foe4
-  b.hide Foe4, Foe3
+  hide a, Foe3, Foe4
+  hide b, Foe4, Foe3
   let x = a.sees
   let y = b.sees
   check x.eyes.len == 2, "both are only eyes"
@@ -118,20 +118,20 @@ proc testSnapshot() =
     check x.events.items[i].other == Nobody, "a victim is told"
   check x.waves.len == 1, "the tour would tell where a hidden Thump walks"
 
-  a.known[0].incl Foe3
+  incl a.known[0], Foe3
   let known = a.sees
   check known.units[Foe3].isSeen and known.units[Foe3].hp == 300, "it is known"
   check known.lights.len == 1 and known.lights.items[0].p == point(9, 1), "with his light"
   check known.eyes.len == 1, "the other one is still eyes"
   check known.waves.len == 2 and known.waves.items[0].by == Foe3, "and so are his waves"
   a.sight[0][Foe3] = Unseen
-  a.known[0].excl Foe3
+  excl a.known[0], Foe3
   a.units[Foe3].p = point(40, 0)
   let gone = a.sees
   check not gone.units[Foe3].isSeen and gone.eyes.len == 1, "out of sight"
 
   var v = Views()
-  v.take a, Nobody, NoTeam
+  take v, a, Nobody, NoTeam
   check v.now.units[Foe3].isSeen and v.now.units[Foe4].isSeen, "a spectator sees all"
 
 proc testNoticed() =
@@ -147,31 +147,31 @@ proc testNoticed() =
         f.w.units[u].p = foeAt
         f.w.units[u].prev = foeAt
       for i in 0..<8: f.w.step
-      f.views.take f.w, me, 0
+      take f.views, f.w, me, 0
       let sees = f.w.sight[1][me] == Seen
       check f.views.now.isNoticed == (sees and f.w.units[me].grass >= 0)
       if spot == Patch: check f.views.now.isNoticed == (foeAt.x < -10), "only from close by"
       for i in 0..<30: f.look
       let isDashed = f.fx.hits.signs[me].shown[Sneaking] == 1
       check isDashed == (spot == Patch and not sees), "the ring shows who is hidden"
-      f.views.take f.w, Nobody, NoTeam
+      take f.views, f.w, Nobody, NoTeam
       check not f.views.now.isNoticed
 
 proc testCopy() =
   ## A foe's cardboard copy is a hero, and only a stiff pose gives it away.
   var w = newField()
   w.heroes[Foe3].has = {Straw, Cardboard}
-  w.prop Prop(kind: ItemCardboard, owner: Foe3, until: w.tick + 600, isSolid: true,
+  prop w, Prop(kind: ItemCardboard, owner: Foe3, until: w.tick + 600, isSolid: true,
       isTarget: true, isDecoy: true),
     Unit(p: point(2, 1), hp: 700, r: 0.6, stats: w.units[Foe3].stats)
-  w.known[0].incl FirstProp
+  incl w.known[0], FirstProp
   w.sight[0][FirstProp] = Seen
   let foe = w.sees.units[FirstProp]
   check foe.isSeen and foe.isPaper and foe.kind == HeroUnit, "a hero to its foes"
   check foe.hero == Thump and foe.items == {Straw, Cardboard}, "dressed like its owner"
   check foe.owner == Nobody and foe.hp == 700, "but its owner isn't told"
   var v = Views()
-  v.take w, Foe3, 1
+  take v, w, Foe3, 1
   check v.now.units[FirstProp].kind == PropUnit and not v.now.units[FirstProp].isPaper and
     v.now.units[FirstProp].owner == Foe3, "its own side sees the board"
 
@@ -180,31 +180,31 @@ proc testCopy() =
 proc act(w: var World; tick, side: int) =
   ## The hidden one stands and carries what `side` says, and does everything.
   w.sight[0][Rival] = Unseen
-  w.known[0].excl Rival
+  excl w.known[0], Rival
   w.units[Rival].revealUntil = Never
   w.units[Rival].flags = if side == 0: {Stun, Slow} else: {Fast}
   w.events.len = 0
   if tick mod 20 == 0:
     let p = w.units[Rival].p
-    w.tell Event(kind: HasCast, unit: Rival, slot: Q, at: w.units[Player].p, amount: 0.3)
+    tell w, Event(kind: HasCast, unit: Rival, slot: Q, at: w.units[Player].p, amount: 0.3)
     for fx in Fx:
-      if fx != CoreImpact and (side == 0 or tick mod 40 == 0): w.show fx, p, by = Rival, dir = point(1, 0)
-    w.tell Event(kind: HitBlocked, unit: Player + 1, other: Rival)
-    w.tell Event(kind: Healed, unit: Rival, other: Rival, at: p, amount: 80)
+      if fx != CoreImpact and (side == 0 or tick mod 40 == 0): show w, fx, p, by = Rival, dir = point(1, 0)
+    tell w, Event(kind: HitBlocked, unit: Player + 1, other: Rival)
+    tell w, Event(kind: Healed, unit: Rival, other: Rival, at: p, amount: 80)
 
 proc testHiddenPicture() =
   # Not Mira: her image, which is in sight, mirrors her way.
   let a = newFight([Halley, Moss, Newt, Halley])
   let b = newFight([Halley, Moss, Newt, Halley])
-  a.w.put Rival, point(26, 8)
-  b.w.put Rival, point(26, -8)
+  put a.w, Rival, point(26, 8)
+  put b.w, Rival, point(26, -8)
   a.w.heroes[Rival].has = {Umbrella, Superball}
   b.w.heroes[Rival].has = {Glove}
   for tick in 0..<300:
     a.w.step
     b.w.step
-    a.w.act tick, 0
-    b.w.act tick, 1
+    act a.w, tick, 0
+    act b.w, tick, 1
     a.look
     b.look
     check not a.fx.seen.units[Rival].isSeen, "they are hidden"
@@ -229,7 +229,7 @@ proc testHiddenNox() =
       if tick == 5: f.w.heroes[Rival].input.casts = {R}
       f.w.step
       f.w.sight[0][Rival] = Unseen
-      f.w.known[0].excl Rival
+      excl f.w.known[0], Rival
       f.w.units[Rival].revealUntil = Never
       f.look
     check not a.fx.seen.units[Rival].isSeen, "she is hidden"

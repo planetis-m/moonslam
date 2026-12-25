@@ -62,27 +62,27 @@ proc testBotsChoose() =
           check hero notin taken and Heroes[hero].role notin roles
           check m.world.heroes[i].kind == hero and m.world.units[i].team == int8(team)
           check m.world.heroes[i].hand.len == HandSize and not m.world.heroes[i].isHuman
-          taken.incl hero
-          roles.incl Heroes[hero].role
+          incl taken, hero
+          incl roles, Heroes[hero].role
 
 proc testPicking() =
   var m = newMatch(setupOf({0'i8}))
-  m.run ticks(11)
+  run m, ticks(11)
   check not m.seats[1].hasHero and not m.seats[2].hasHero, "friends wait for the player"
   for i in 3..5: check m.seats[i].isLocked
   check not m.lock(0), "nothing picked yet"
   let wanted = m.seats[4].hero
   check m.pick(0, wanted) and m.seats[0].hero == wanted
   check not m.seats[4].hasHero and not m.seats[4].isLocked, "a bot gives its hero up"
-  m.run ticks(0.4)
+  run m, ticks(0.4)
   check m.seats[4].isLocked and m.seats[4].hero != wanted
   check not m.canSeeHero(0, 4) and m.canSeeHero(0, 1)
   check m.lock(0) and not m.pick(0, Halley), "locked is locked"
-  m.run ticks(0.4)
+  run m, ticks(0.4)
   check m.seats[1].isLocked and not m.seats[2].isLocked
-  m.run ticks(0.3)
+  run m, ticks(0.3)
   check m.seats[2].isLocked and m.phase == Select
-  m.run ticks(3)
+  run m, ticks(3)
   check m.phase == Play and m.world.heroes[0].kind == wanted and m.world.heroes[0].isHuman
   check m.canSeeHero(0, 4) and not m.pick(0, Halley)
 
@@ -90,19 +90,19 @@ proc testTwoPlayers() =
   var m = newMatch(setupOf({0'i8, 1'i8}))
   check m.pick(0, Moss) and not m.pick(1, Moss) and m.pick(1, Nox)
   check m.lock(0)
-  m.run ticks(0.5)
+  run m, ticks(0.5)
   check not m.seats[2].isLocked, "their friend still decides"
   check m.lock(1)
-  m.run ticks(0.4)
+  run m, ticks(0.4)
   check m.seats[2].isLocked and not m.seats[3].isLocked
-  m.run ticks(0.9)
+  run m, ticks(0.9)
   check m.seats[5].isLocked
 
 proc testTimeUp() =
   var m = newMatch(setupOf({0'i8}))
-  m.run ticks(14)
+  run m, ticks(14)
   check m.seats[1].isLocked and m.seats[2].isLocked and not m.seats[0].hasHero
-  m.run ticks(6)
+  run m, ticks(6)
   check m.phase == Play
   for i in 1..<MaxSeats: check m.seats[i].hero != m.seats[0].hero
 
@@ -111,49 +111,49 @@ proc testTimeUp() =
 proc testDealing() =
   var chance = Chance(seed: 9)
   var w = newWorld(1)
-  for h in 0..<MaxHeroes: w.addHero h, Mixed[h], teamOf(h)
+  for h in 0..<MaxHeroes: addHero w, h, Mixed[h], teamOf(h)
   for round in 0..<200:
     for h in 0..<MaxHeroes:
-      w.deal h, chance
+      deal w, h, chance
       check w.heroes[h].hand.len == HandSize
       var kinds: set[CardKind] = {}
       for i in 0..<HandSize:
         let item = w.heroes[h].hand.items[i]
         check item notin w.heroes[h].has
         check not (item == HotTrail and w.heroes[h].kind == Laika)
-        kinds.incl Items[item].card
+        incl kinds, Items[item].card
       check kinds == {CardKind.Attack, Guard, Trick}
   # The build counts: Laika's straw is worth 0.8, and no other attack card more
   # than 0.35 with luck and all.
-  w.deal 0, chance
+  deal w, 0, chance
   check w.heroes[0].hand.items[0] == Straw
   for n in 0..<ItemSlots:
-    w.deal 0, chance
+    deal w, 0, chance
     let item = w.heroes[0].hand.items[n mod HandSize]
-    w.takeItem 0, item
+    takeItem w, 0, item
   let seed = chance.seed
-  w.deal 0, chance
+  deal w, 0, chance
   check w.heroes[0].hand.len == 0 and chance.seed == seed, "no room, no cards"
 
 proc testTakingCards() =
   var setup = playing(Mixed)
   setup.seats[0].isHuman = true
   var m = newMatch(setup)
-  m.run 1
+  run m, 1
   check m.phase == Play and m.world.heroes[1].hand.len == 3
-  m.run ticks(1.5)
+  run m, ticks(1.5)
   for h in 1..<MaxSeats:
     check m.world.heroes[h].items.len == 1 and m.world.heroes[h].hand.len == 0
   check m.world.heroes[0].hand.len == 3 and m.world.heroes[0].where == Sky
   let first = m.world.heroes[0].hand.items[0]
-  m.run ticks(7)
+  run m, ticks(7)
   check m.world.heroes[0].items.items[0] == first, "whoever falls takes the best"
   # Everybody ready comes down sooner.
   m = newMatch(setup)
-  m.run 2
+  run m, 2
   let second = m.world.heroes[0].hand.items[1]
-  m.world.takeItem 0, second
-  m.run ticks(2)
+  takeItem m.world, 0, second
+  run m, ticks(2)
   check m.world.heroes[0].where == Falling and m.world.heroes[0].items.items[0] == second
 
 # Play
@@ -163,20 +163,20 @@ proc testInputs() =
   setup.seats[0].isHuman = true
   var m = newMatch(setup)
   m.world.isSandbox = true
-  m.run ticks(12)
+  run m, ticks(12)
   check m.world.heroes[0].where == Ground
   let p = m.world.units[0].p
   let way = direction(p, Point())
   m.inputs[0] = Input(walk: Along, way: way, aim: Point(), casts: {Q})
-  m.run 1
+  run m, 1
   let press = m.world.heroes[0].press[Q]
   check press > 0 and m.inputs[0].casts == {} and m.inputs[0].walk == Along
-  m.run 40
+  run m, 40
   check m.world.heroes[0].press[Q] == press and distance(p, m.world.units[0].p) > 1
 
 proc testBest() =
   var w = newWorld(1)
-  for h in 0..<MaxHeroes: w.addHero h, Mixed[h], teamOf(h)
+  for h in 0..<MaxHeroes: addHero w, h, Mixed[h], teamOf(h)
   check w.bestOf(0) == Nobody
   w.heroes[0].score = Score(kills: 5)
   w.heroes[1].score = Score(crabs: 1)
@@ -189,17 +189,17 @@ proc testBest() =
 
 proc testTutorial() =
   var m = newMatch(tutorialSetup(5, "me"))
-  m.run 1
+  run m, 1
   check m.phase == Play and m.tutorial.chapter == Waiting and m.seats[0].isHuman
   check m.world.heroes[0].where == Ground and m.world.heroes[0].hand.len == 0
   check m.world.heroes[4].kind == Khep and near(m.seats[4].skill, 0.1)
-  m.run ticks(3)
+  run m, ticks(3)
   check m.tutorial.chapter == Waiting, "it waits for the player"
   m.inputs[0].aim = point(24, 6.5)
-  m.run ticks(0.5) + 1
+  run m, ticks(0.5) + 1
   check m.tutorial.chapter == Asleep and m.world.moon.phase == Drop
   while m.world.moon.phase == Drop: m.play
-  m.run ticks(1)
+  run m, ticks(1)
   check m.tutorial.chapter == Asleep and near(m.world.units[MoonPlace].v.length, 0)
   # The player walks into it.
   m.inputs[0].walk = To
@@ -220,7 +220,7 @@ proc testTutorial() =
     for h in 3..5: check m.world.heroes[h].where == Sky
     m.play
   check m.world.units[CrabPlace].team == 0
-  m.run ticks(2)
+  run m, ticks(2)
   for h in 3..5: check m.world.heroes[h].where != Sky
   while m.tutorial.chapter == Day: m.play
   check m.tutorial.chapter == Night

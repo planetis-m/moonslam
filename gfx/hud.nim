@@ -293,10 +293,10 @@ proc addEdges(r: var Renderer; hud: Hud; points: openArray[Vec2];
     ends: openArray[int]; posed: bool; low, high: var Vec2) =
   ## Sends outlines, and says where they reach, in pixels.
   let k = r.pixelsPerPoint
-  r.outlined.shrink 0
+  shrink r.outlined, 0
   for p in points:
     let q = if posed: hud.pose.moved(p.x, p.y) else: p
-    r.outlined.add vec2(q.x * k, q.y * k)
+    add r.outlined, vec2(q.x * k, q.y * k)
   low = r.outlined[0]
   high = r.outlined[0]
   for p in r.outlined:
@@ -363,7 +363,7 @@ proc clipTo*(r: var Renderer; hud: var Hud; box: Rect; radius: float32) =
     for i in 0..steps:
       let a = (float32(corner) + float32(i) / float32(steps)) *
         float32(PI / 2)
-      points.add vec2(x + cos(a) * radius, y + sin(a) * radius)
+      add points, vec2(x + cos(a) * radius, y + sin(a) * radius)
   r.clipTo(hud, points)
 
 proc clipToAll*(hud: var Hud) =

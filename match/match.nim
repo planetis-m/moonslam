@@ -167,14 +167,14 @@ proc chooseFor(m: var Match; seat: int; minds: bool) =
   var roles: set[Role] = {}
   for i in 0..<MaxSeats:
     if m.seats[i].hasHero and teamOf(i) == teamOf(seat):
-      roles.incl Heroes[m.seats[i].hero].role
+      incl roles, Heroes[m.seats[i].hero].role
   for hero in HeroKind:
     var isFree = true
     for i in 0..<MaxSeats:
       if i != seat and m.has(i, hero): isFree = false
     if isFree:
-      free.incl hero
-      if Heroes[hero].role notin roles: fresh.incl hero
+      incl free, hero
+      if Heroes[hero].role notin roles: incl fresh, hero
   if minds and fresh != {}: free = fresh
   var count = 0
   for hero in HeroKind:
@@ -190,24 +190,24 @@ proc chooseFor(m: var Match; seat: int; minds: bool) =
 proc dealAll(m: var Match) =
   if not m.world.over:
     for h in 0..<MaxSeats:
-      m.world.deal h, m.chance
+      deal m.world, h, m.chance
       m.seats[h].actAt = m.world.tick + ticks(0.5) +
         int32(m.chance.roll * float32(ticks(0.9)))
 
 proc begin(m: var Match) =
   m.phase = Play
   for h in 0..<MaxSeats:
-    m.world.addHero h, m.seats[h].hero, teamOf(h)
+    addHero m.world, h, m.seats[h].hero, teamOf(h)
     m.world.heroes[h].isHuman = m.seats[h].isHuman
     m.inputs[h] = Input()
-  if m.isTutorial: m.tutorial.begin m.world, 0
+  if m.isTutorial: begin m.tutorial, m.world, 0
   else: m.dealAll
 
 proc stepSelect(m: var Match) =
   for i in 0..<MaxSeats:
     if not m.seats[i].isHuman and not m.seats[i].isLocked and m.tick >= m.seats[i].actAt and
         not (m.selectUntil - m.tick > BotsWait and m.isUndecided(teamOf(i))):
-      if not m.seats[i].hasHero: m.chooseFor i, true
+      if not m.seats[i].hasHero: chooseFor m, i, true
       m.seats[i].isLocked = true
   var areReady = true
   for i in 0..<MaxSeats:
@@ -215,7 +215,7 @@ proc stepSelect(m: var Match) =
   if areReady and m.selectUntil - m.tick > ReadyFor: m.selectUntil = m.tick + ReadyFor
   if m.tick >= m.selectUntil:
     for i in 0..<MaxSeats:
-      if not m.seats[i].hasHero: m.chooseFor i, false
+      if not m.seats[i].hasHero: chooseFor m, i, false
     m.begin
 
 # Play
@@ -242,7 +242,7 @@ proc takeCards(m: var Match) =
     if count > 0 and not m.seats[h].isHuman and m.world.tick >= m.seats[h].actAt:
       let i = if m.chance.roll < FirstCard: 0 else: m.chance.pick(count)
       let item = m.world.heroes[h].hand.items[i]
-      m.world.takeItem h, item
+      takeItem m.world, h, item
 
 func isIdle(input: Input): bool =
   input.walk == Stand and input.aim == Point() and not input.attack and input.casts == {}
@@ -251,12 +251,12 @@ proc stepPlay(m: var Match) =
   m.takeCards
   let hasActed = not isIdle(m.inputs[m.tutorial.player])
   for h in 0..<MaxSeats:
-    if not m.seats[h].isHuman: m.tutorial.holdBack m.world, h, m.inputs[h]
+    if not m.seats[h].isHuman: holdBack m.tutorial, m.world, h, m.inputs[h]
     m.world.heroes[h].input = m.inputs[h]
     m.inputs[h].casts = {}
     m.inputs[h].picksLand = false
   m.world.step
-  m.tutorial.lead m.world, hasActed
+  lead m.tutorial, m.world, hasActed
   if m.dealtAt != m.world.dawnAt:
     m.dealtAt = m.world.dawnAt
     if m.tutorial.chapter == Off: m.dealAll
@@ -267,7 +267,7 @@ proc stepPlay(m: var Match) =
 proc decide*(m: var Match) =
   ## Writes the inputs of the bots. Call it before each `stepMatch`, unless
   ## somebody else plays for them.
-  if m.phase != Select: m.bots.decide m.world, m.inputs
+  if m.phase != Select: decide m.bots, m.world, m.inputs
 
 proc stepMatch*(m: var Match) =
   ## A tick of whatever the match is in. Hero select ends by itself; after the

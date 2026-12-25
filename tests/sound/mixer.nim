@@ -23,7 +23,7 @@ proc madeUp(): Packs {.raises.} =
   ## All packs, filled with tones and noise.
   result = openPacks(path("nimcache/no-such-folder"), path("nimcache/no-such-folder"))
   var files: seq[tuple[pack: string, channels: int, file: string]] = @[]
-  for f in result.files: files.add f
+  for f in result.files: add files, f
   check files.len == 33
   for channels in 1..2:
     # Longer than the end of the last clip of any pack.
@@ -61,7 +61,7 @@ proc testNotes() {.raises.} =
         if c == ' ':
           discard chordWall(chord)
           chord = ""
-        else: chord.add c
+        else: add chord, c
 
 proc testPacks() {.raises.} =
   let p = openPacks(path("nimcache/no-such-folder"), path("nimcache/no-such-folder"))
@@ -174,7 +174,7 @@ proc testRender(): Bank {.raises.} =
       check peak * made.gain > 1e-4 and peak * made.gain < 1, $name
       var samples = newSeq[int16](frames)
       for k in 0 ..< frames: samples[k] = int16(float64(made.left[k]) / peak * 32767)
-      result.add name, Take(first: 0, frames: int32(frames), channels: 1,
+      add result, name, Take(first: 0, frames: int32(frames), channels: 1,
         rate: if made.half: 0.5 else: 1, gain: float32(made.gain * peak / 32767),
         fade: 0, fades: 0), samples, made.fade
 
@@ -195,13 +195,13 @@ proc testBank() {.raises.} =
     cint(samples.len))) == frames
   stb_vorbis_close(ogg)
   var b = newBank()
-  b.add Slam, Take(first: 0, frames: 2, channels: 2, rate: 0.5, gain: 0.25, fade: 0,
+  add b, Slam, Take(first: 0, frames: 2, channels: 2, rate: 0.5, gain: 0.25, fade: 0,
     fades: 0), samples.toOpenArray(0, 3), [-1.5'f32]
-  b.add Slam, Take(first: 0, frames: int32(frames - 2), channels: 2, rate: 1, gain: 1, fade: 0,
+  add b, Slam, Take(first: 0, frames: int32(frames - 2), channels: 2, rate: 1, gain: 1, fade: 0,
     fades: 0), samples.toOpenArray(4, samples.len - 1), [0'f32, -3]
   b.tunes[Style.Ska][Part.Win] = Tune(file: "a tune.ogg", origin: 4711)
   let file = path("nimcache/tsound.pack")
-  b.save @[Stream(first: 0, values: samples.len, at: 0, size: data.len, channels: 2)], data, file
+  save b, @[Stream(first: 0, values: samples.len, at: 0, size: data.len, channels: 2)], data, file
   let c = loadBank(file)
   check c.samples == b.samples and c.fades == b.fades and c.takes.len == 2
   check c.count[Slam] == 2 and c.count[SlamGood] == 0
@@ -212,14 +212,14 @@ proc testBank() {.raises.} =
   check c.tunes[Style.Ska][Part.Win].origin == 4711
   # A stream that is too short.
   var refused = false
-  b.save @[Stream(first: 0, values: samples.len, at: 0, size: data.len div 2, channels: 2)],
+  save b, @[Stream(first: 0, values: samples.len, at: 0, size: data.len div 2, channels: 2)],
     data, file
   try: discard loadBank(file)
   except ErrorCode as e: refused = e == IOError
   check refused
   # A file of something else.
   let f = open(file, fmWrite)
-  f.write "Not a bank, but long enough to hold all seven numbers of its head."
+  write f, "Not a bank, but long enough to hold all seven numbers of its head."
   f.close
   refused = false
   try: discard loadBank(file)
@@ -244,16 +244,16 @@ proc testFilters() =
 proc testRamps() =
   var r = ramp(1)
   var v = default(Signal)
-  r.go 3, 1024
-  r.fill v
+  go r, 3, 1024
+  fill r, v
   check v[0] == 1 and near(float64(v[256]), 1.5, 1e-6)
   check near(float64(r.skip), 3) and r.left == 0
-  r.fill v
+  fill r, v
   check v[0] == 3 and v[511] == 3
-  r.go 0, 100                   # shorter than a block
-  r.fill v
+  go r, 0, 100                   # shorter than a block
+  fill r, v
   check near(float64(v[50]), 1.5, 1e-6) and v[100] == 0 and v[511] == 0
-  r.go 7, 0
+  go r, 7, 0
   check r.skip == 7
 
 proc testReverb() =
@@ -298,7 +298,7 @@ proc testLimiter() =
       let t = float64(b * BlockLen + i) / 48000
       x[0][i] = float32(vol * sin(2 * PI * 440 * t))
       x[1][i] = -x[0][i] / 2
-    l.run x
+    run l, x
     var peak = 0.0
     for i in 0 ..< BlockLen:
       peak = max(peak, abs(float64(x[0][i])))
@@ -311,7 +311,7 @@ proc testLimiter() =
   var late = newLimiter()
   var click = default(Stereo)
   click[0][3] = 0.5
-  late.run click
+  run late, click
   check near(float64(click[0][323]), 0.535, 1e-6) # 320 samples later
 
 proc testHearing() =
@@ -330,7 +330,7 @@ type Loudest = tuple[left, right: float64]
 proc mixOne(v: var Voices): Loudest =
   ## Mixes a block and returns its peaks.
   var o = default(Stereo)
-  v.mixer.mixBlock o
+  mixBlock v.mixer, o
   v.now = v.mixer.clock
   result = (left: 0.0, right: 0.0)
   for i in 0 ..< BlockLen:
@@ -356,41 +356,41 @@ proc testVoices(bank: sink Bank) =
   check v.mixer.sounding == 1
   var blocks = 0
   while v.count > 0 and blocks < 2000:
-    v.rest 1
+    rest v, 1
     inc blocks
-  v.rest 2
+  rest v, 2
   check v.count == 0 and v.mixer.sounding == 0
   # The same sound at the same time: three at most.
   var heard = 0
   for i in 0 ..< 6:
     if v.play(UiClick).isSome: inc heard
   check heard == 3
-  v.rest 400
+  rest v, 400
   # From the right, and at an exact time.
   check v.play(HitLight, PlayOptions(placed: true, spot: (x: 12'f32, z: 0'f32),
     delay: 0.1)).isSome
   check v.rest(8).right < 1e-4
   let side = v.rest(8)
   check side.right > side.left * 1.5
-  v.rest 400
+  rest v, 400
   # It ends when it has to.
   let short = v.play(MoonFall, PlayOptions(ends: 0.25))
   check short.isSome
-  v.rest 26
+  rest v, 26
   check v.count == 0
-  v.rest 400                    # the rooms fall silent
+  rest v, 400                    # the rooms fall silent
   # Never more than 22 voices, and the important one gets in.
   for name in low(SoundName)..high(SoundName):
     if Specs[name].loop == 0 and Specs[name].prio < 5:
-      v.play name
-      v.rest 1
+      play v, name
+      rest v, 1
       check v.count <= Heard + 5 # those pushed out still fade
   let old = v.play(MeBig)
   check old.isSome
-  v.rest 5
+  rest v, 5
   check v.count <= Heard
-  v.hush old
-  v.rest 1200
+  hush v, old
+  rest v, 1200
   check v.count == 0 and v.starts(old) > 0 and v.mixer.missed == 0
   # Out of reach, and too faint among strangers.
   check not v.play(HitLight, PlayOptions(placed: true, spot: (x: 200'f32, z: 0'f32))).isSome
@@ -398,24 +398,24 @@ proc testVoices(bank: sink Bank) =
     by: 5)).isSome
   # A handle doesn't reach the sound that took the place of its own.
   let first = v.play(UiLock)
-  v.rest 1200
+  rest v, 1200
   let second = v.play(UiLock)
   check second.index == first.index and second != first
-  v.hush first
-  v.rest 1
+  hush v, first
+  rest v, 1
   check v.count == 1
-  v.rest 1200
+  rest v, 1200
   # A loop goes on for as long as it is asked for.
   var o = PlayOptions(placed: true, spot: (x: 3'f32, z: 0'f32))
   check v.loop(CrabLoop, 7, o)
   for i in 0 ..< 1000:
     check not v.loop(CrabLoop, 7, o)
-    v.rest 1
+    rest v, 1
   check v.count == 1
   o.vol = 0.5
-  v.loop CrabLoop, 7, o
+  loop v, CrabLoop, 7, o
   check v.rest(1).left > 0
-  v.rest 100
+  rest v, 100
   check v.count == 0 and v.mixer.sounding == 0
   # Nothing repeats at once.
   var last = -1
@@ -425,24 +425,24 @@ proc testVoices(bank: sink Bank) =
       let take = v.takeOf(id)
       check take != last
       last = take
-    v.rest 60
+    rest v, 60
 
 proc testBand() {.raises.} =
   # Without a thread that reads, the band still follows the scenes, in silence.
   var s = newSounds(newBank(), Style.Ska)
   var o = default(Stereo)
-  s.band.want Title
+  want s.band, Title
   check s.band.scene == Title
   for i in 0 ..< 5:
-    s.mixBlock o
+    mixBlock s, o
     s.update
-  s.band.want Moon
+  want s.band, Moon
   check s.band.scene == Title       # waits for the bar line
   let before = s.now
   while s.band.scene != Moon and s.now < 10:
-    s.band.want Moon
+    want s.band, Moon
     s.update
-    s.mixBlock o
+    mixBlock s, o
   check s.band.scene == Moon and s.now - before <= 2.181819 + 0.1
   # Moon plays Ska's night piece.
   check s.band.nextBeat - s.now <= 2.222222 / 4 + 0.02
@@ -469,7 +469,7 @@ proc playBand(b: var Band; m: Mixer; seconds: float64): Tail =
       atomicStore(m.reader.reels[deck].written, read + RingLen)
     b.now = m.clock
     b.update
-    m.mixBlock o
+    mixBlock m, o
     if i >= blocks - Last:
       var sum, size = 0.0
       for x in o[0]: sum += float64(x)
@@ -499,7 +499,7 @@ proc testNight() {.raises.} =
   for i in 0..1:
     let m = newMixer(newBank())
     var b = m.openBand
-    b.go Scene.Day
+    go b, Scene.Day
     let day = b.playBand(m, 3)
     check day.level > 0.01 and day.treble > 0.01
     var deck = 0
@@ -508,8 +508,8 @@ proc testNight() {.raises.} =
     var before = atomicLoad(m.reader.reels[deck].read)
     discard b.playBand(m, 0.2)
     let full = atomicLoad(m.reader.reels[deck].read) - before
-    b.want Scene.Dusk
-    b.moonFalls 12
+    want b, Scene.Dusk
+    moonFalls b, 12
     discard b.playBand(m, 0.6)
     check b.scene == Scene.Dusk
     before = atomicLoad(m.reader.reels[deck].read)
@@ -519,7 +519,7 @@ proc testNight() {.raises.} =
     # The sooner the moon falls, the sooner it is bright.
     let early = b.playBand(m, 1)
     check m.playing(Part.Night) and early.treble < 0.1 * day.treble
-    b.moonFalls (if i == 0: 3.0 else: 12.0)
+    moonFalls b, (if i == 0: 3.0 else: 12.0)
     trebles[i] = b.playBand(m, 2.5).treble
     check trebles[i] > early.treble
   check trebles[0] > 1.5 * trebles[1]
@@ -527,7 +527,7 @@ proc testNight() {.raises.} =
 proc testHeat() {.raises.} =
   let m = newMixer(newBank())
   var b = m.openBand
-  b.go Scene.Moon
+  go b, Scene.Moon
   let cool = b.playBand(m, 3)
   check m.playing(Part.Night) and not m.playing(Part.Final)
   b.heat = 1
@@ -541,7 +541,7 @@ proc testHeat() {.raises.} =
     let other = newMixer(newBank())
     var last = other.openBand
     last.final = true
-    last.go scene
+    go last, scene
     discard last.playBand(other, 1)
     check other.playing(Part.Final) and not other.playing(Part.Night)
 
@@ -551,28 +551,28 @@ proc testDecks() =
   let m = newMixer(newBank())
   for i in 0 ..< 2 * RingLen: m.reader.reels[1].ring[i] = 16384
   atomicStore(m.reader.reels[1].written, 9000)
-  m.send Command(kind: DeckStart, target: 1, at: 700, value: 0.5, pitch: 14.2)
-  m.send Command(kind: DeckStop, target: 1, at: 512 * 8, time: 512)
+  send m, Command(kind: DeckStart, target: 1, at: 700, value: 0.5, pitch: 14.2)
+  send m, Command(kind: DeckStop, target: 1, at: 512 * 8, time: 512)
   var o = default(Stereo)
-  m.mixBlock o
+  mixBlock m, o
   check o[0][511] == 0
-  m.mixBlock o                  # the limiter gives it 320 samples later
+  mixBlock m, o                  # the limiter gives it 320 samples later
   check o[0][400] == 0 and o[0][188 + 320] != 0
-  m.mixBlock o
-  m.mixBlock o
+  mixBlock m, o
+  mixBlock m, o
   check near(float64(o[0][100]), 0.2675, 0.002) # 0.5 * 0.5 * 1.07
-  for i in 4..9: m.mixBlock o
+  for i in 4..9: mixBlock m, o
   check o[0][511] == 0
   # Six and a half blocks and the fade.
   check atomicLoad(m.reader.reels[1].read) == 512 * 9 - 700
   check m.starved == 0
   # A ring that runs dry is noticed, unless the piece is over.
-  m.send Command(kind: DeckStart, target: 1, at: m.clock, value: 0.5, pitch: 14.2)
-  for i in 0 ..< 12: m.mixBlock o
+  send m, Command(kind: DeckStart, target: 1, at: m.clock, value: 0.5, pitch: 14.2)
+  for i in 0 ..< 12: mixBlock m, o
   check m.starved > 0
   let starved = m.starved
   atomicStore(m.reader.reels[1].ended, 1)
-  m.mixBlock o
+  mixBlock m, o
   check m.starved == starved
 
 proc testShipped() {.raises.} =
@@ -597,8 +597,8 @@ proc testCard() {.raises.} =
   # The whole thing on the dummy sound card, without files. The heap of SDL's
   # thread isn't set up, so the first allocation there would crash.
   var s = openSounds(newBank(), path("nimcache/no-such-folder"))
-  s.play UiClick
-  s.band.want Title
+  play s, UiClick
+  want s.band, Title
   for i in 0 ..< 20:
     s.update
     SDL_Delay(16)
@@ -608,7 +608,7 @@ proc testCard() {.raises.} =
   check s.signalEnds > s.now
   check s.gate("a", 1) and not s.gate("a", 1) and s.gate("a", 1, 2) and s.gate("b", 1)
   check near(s.gateOpens("a", 2), s.now + 1, 1e-4)
-  s.holdGate "a", s.now
+  holdGate s, "a", s.now
   check s.gate("a", 1)
   check s.rallyPitch() == 1
   check near(s.rallyPitch(), pow(2, 2.0 / 12))

@@ -71,9 +71,9 @@ proc cut(c: var Canvas; which: Drawing; middle: Vec2; w: Place; color: Color;
         let p = a + way * (float32(j) / float32(pieces))
         c.put(w, p.x - middle.x + bend * wobble(p.y * 0.043 + p.x * 0.011, seed),
           p.y - middle.y + bend * wobble(p.x * 0.043 + p.y * 0.013, seed + 40))
-    c.ends.add c.points.len - base
+    add c.ends, c.points.len - base
     first = stop
-  c.fillShape color
+  fillShape c, color
 
 proc crack(c: var Canvas; w: Place; open: float32) =
   ## From the moon's upper edge down past the brow; `open` from 0 to 1.
@@ -84,7 +84,7 @@ proc crack(c: var Canvas; w: Place; open: float32) =
     c.start
     for p in Left: c.put(w, p.x, -57 + (p.y + 57) * open)
     for p in Right: c.put(w, p.x, -57 + (p.y + 57) * open)
-    c.fillShape Pen
+    fillShape c, Pen
 
 proc moon*(c: var Canvas; which: Drawing; w: Place; color: Color; open: float32;
     edge = Pen) =
@@ -101,8 +101,8 @@ proc moon*(c: var Canvas; which: Drawing; w: Place; color: Color; open: float32;
     let stop = half * (0.8 - 0.16 * float32(i))
     c.line(vec2(x - Slant * half * 0.95, y - Slant * half * 0.95),
       vec2(x + Slant * stop, y + Slant * stop), Pen, 1.7 * w.k)
-  c.crack w, open
-  c.cut which, Vec2(), w, Pen
+  crack c, w, open
+  cut c, which, Vec2(), w, Pen
 
 proc shine(c: var Canvas; w: Place; share: float32) =
   ## Seven short strokes over the moon.
@@ -146,14 +146,14 @@ proc ink(c: var Canvas; w: Place; left, right, wide: float32; seed: int) =
     c.put(w, right - (right - left) * float32(i) / float32(Steps),
       half * (0.95 + 0.07 * wobble(float32(i) * 0.8, seed + 31)))
   for i in 0..4: c.put(w, left - 4 - 9 * rnd(i, seed + 3), half * (0.66 - 0.33 * float32(i)))
-  c.ends.add c.points.len - base
+  add c.ends, c.points.len - base
   for i in 0..2:
     let y = half * (-0.55 + 0.52 * float32(i) + 0.2 * rnd(i, seed + 15))
     let x = right - 42 + 14 * rnd(i, seed + 17)
     c.put(w, x, y)
     c.put(w, right - 20, y - 1.3)
     c.put(w, right - 21, y + 1.3)
-    c.ends.add c.points.len - base
+    add c.ends, c.points.len - base
   c.fillShape(Night.fade(0.92), isEvenOdd = true)
 
 # The word
@@ -168,16 +168,16 @@ proc letters(c: var Canvas; parts: openArray[Part]; word: Place; hasWon: bool; a
     c.opacity = was * unit((age - part.starts) / 0.06)
     if hasWon: w.k *= mix(if isMoon: 1.6'f32 else: 1.3'f32, 1, come)
     else: w.y -= 16 * word.k * (1 - come)
-    if not isMoon: c.cut part.which, part.middle, w, Paper, Bend, part.seed
+    if not isMoon: cut c, part.which, part.middle, w, Paper, Bend, part.seed
     elif hasWon:
-      if age > ShineAt: c.shine w, easeOut((age - ShineAt) / ShineFor)
-      c.moon part.which, w, Brass, 0
+      if age > ShineAt: shine c, w, easeOut((age - ShineAt) / ShineFor)
+      moon c, part.which, w, Brass, 0
     else:
       # It stands straight for a moment.
       let sunk = easeOut((age - SinkAt) / SinkFor)
       w.lean *= sunk
       w.y -= part.at.y * word.k * (1 - sunk)
-      c.moon part.which, w, Shade, unit((age - SinkAt) / 0.1)
+      moon c, part.which, w, Shade, unit((age - SinkAt) / 0.1)
   c.opacity = was
 
 proc verdict*(c: var Canvas; hasWon: bool; middle, y, high: float32; age = Settled;
@@ -186,8 +186,8 @@ proc verdict*(c: var Canvas; hasWon: bool; middle, y, high: float32; age = Settl
   let k = high / 100
   if hasInk:
     let pulled = mix(-160, 200, easeOut(age / InkTime))
-    c.ink Place(x: middle, y: y, k: k, lean: if hasWon: -0.035 else: 0.03), -208, pulled, 130,
+    ink c, Place(x: middle, y: y, k: k, lean: if hasWon: -0.035 else: 0.03), -208, pulled, 130,
       if hasWon: 211 else: 223
   let word = Place(x: middle, y: y, k: k)
-  if hasWon: c.letters Won, word, hasWon, age
-  else: c.letters Lost, word, hasWon, age
+  if hasWon: letters c, Won, word, hasWon, age
+  else: letters c, Lost, word, hasWon, age

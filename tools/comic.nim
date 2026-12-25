@@ -125,7 +125,7 @@ proc heroOf(words: seq[string]): Actor =
   let def = Heroes[result.unit.hero].abilities[result.slot]
   let windup = if result.slot == Basic: Heroes[result.unit.hero].attack.windup else: def.windup
   result.unit.actFor = max(0.5'f32, float32(windup + def.recover) / 60 + 0.25)
-  if result.unit.h > 0.1: result.unit.flags.incl Hop
+  if result.unit.h > 0.1: incl result.unit.flags, Hop
 
 proc propOf(words: seq[string]): Prop =
   result = Prop(isWorn: words[0] == "item")
@@ -158,13 +158,13 @@ proc show(s: var Scene; what: string; isOn: bool) =
   for part in What:
     if what == Names[part]:
       isKnown = true
-      if isOn: s.shown.incl part
-      else: s.shown.excl part
+      if isOn: incl s.shown, part
+      else: excl s.shown, part
   if not isKnown:
     var u = 0
     if parseInt(what, u) == 0: quit "there is no " & what
-    if isOn: s.shows.incl int8(u)
-    else: s.shows.excl int8(u)
+    if isOn: incl s.shows, int8(u)
+    else: excl s.shows, int8(u)
 
 proc find(scenes: seq[Scene]; name: string): int =
   result = scenes.len - 1
@@ -176,10 +176,10 @@ proc readScript(file: string): seq[Scene] {.raises.} =
   for line in linesOf(file):
     var words: seq[string] = @[]
     for word in line.split(' '):
-      if word.len > 0: words.add word
+      if word.len > 0: add words, word
     if words.len == 0 or words[0].startsWith("#"): discard
     elif words[0] == "scene":
-      result.add Scene(name: words[1], width: int(words.number(2)), height: int(words.number(3)),
+      add result, Scene(name: words[1], width: int(words.number(2)), height: int(words.number(3)),
         pen: 1.5, after: 1.5, crab: UnitSeen(kind: CrabUnit),
         moon: UnitSeen(kind: MoonUnit, p: point(0, 0), h: MoonHeight), phase: Up,
         shown: {low(What)..high(What)}, shows: {0'i8, 1, 2, 3, 4, 5})
@@ -188,12 +188,12 @@ proc readScript(file: string): seq[Scene] {.raises.} =
       one.name = words[1]
       one.shown = {}
       one.shows = {}
-      for i in 3..<words.len: one.show words[i], true
-      result.add one
+      for i in 3..<words.len: show one, words[i], true
+      add result, one
     elif words[0] in FrameWords: discard
     elif words[0] in PoseWords:
       let s = result.len - 1
-      result[s].heroes[result[s].heroes.len - 1].pose.add words
+      add result[s].heroes[result[s].heroes.len - 1].pose, words
     else:
       let s = result.len - 1
       case words[0]
@@ -201,7 +201,7 @@ proc readScript(file: string): seq[Scene] {.raises.} =
       of "pen": result[s].pen = words.number(1)
       of "after": result[s].after = words.number(1)
       of "hide":
-        for i in 1..<words.len: result[s].show words[i], false
+        for i in 1..<words.len: show result[s], words[i], false
       of "eye":
         var eye = lookingAt(vec3(words.number(1), words.number(2), words.number(3)),
           vec3(words.number(4), words.number(5), words.number(6)), words.number(7),
@@ -212,13 +212,13 @@ proc readScript(file: string): seq[Scene] {.raises.} =
         eye.right = right * cos(turn) + up * sin(turn)
         eye.up = up * cos(turn) - right * sin(turn)
         result[s].eye = eye
-      of "hero": result[s].heroes.add heroOf(words)
-      of "part": result[s].props[result[s].props.len - 1].moves.add words
+      of "hero": add result[s].heroes, heroOf(words)
+      of "part": add result[s].props[result[s].props.len - 1].moves, words
       of "wear":
         for i in 1..<words.len:
           for item in ItemKind:
-            if $item == words[i]: result[s].heroes[result[s].heroes.len - 1].unit.worn.add item
-      of "item", "thing": result[s].props.add propOf(words)
+            if $item == words[i]: add result[s].heroes[result[s].heroes.len - 1].unit.worn, item
+      of "item", "thing": add result[s].props, propOf(words)
       of "crab":
         result[s].crab = UnitSeen(kind: CrabUnit, isSeen: true, alive: true, where: Ground,
           size: 1, r: CrabRadius, p: point(words.number(1), words.number(2)),
@@ -257,7 +257,7 @@ proc put(s: Scene; views: var Views; left: float32) =
       views.now.units[i].age = 9 + age
     elif age < Tick and actor.unit.act notin {Idle, Win, Lose}:
       let kind = if actor.slot == Basic: Attacked else: HasCast
-      views.now.events.add Event(kind: kind, slot: actor.slot, unit: i, at: actor.unit.p,
+      add views.now.events, Event(kind: kind, slot: actor.slot, unit: i, at: actor.unit.p,
         dir: actor.unit.face, other: if s.crab.isSeen: CrabPlace else: MoonPlace)
   views.now.units[CrabPlace] = s.crab
   views.now.crab = CrabSeen(isAwake: true, hauls: s.hauls, room: 20)
@@ -278,8 +278,8 @@ proc put(s: Scene; views: var Views; left: float32) =
     else:
       views.now.units[MoonPlace].v = Point()
       if age < Tick:
-        views.now.events.add Event(kind: CoreSlammed, unit: 0, at: Cores[1])
-        views.now.events.add Event(kind: FxShown, fx: CoreSlam, at: s.moon.p,
+        add views.now.events, Event(kind: CoreSlammed, unit: 0, at: Cores[1])
+        add views.now.events, Event(kind: FxShown, fx: CoreSlam, at: s.moon.p,
           dir: normalized(s.moon.p - Cores[1]))
 
 proc keepShown(s: Scene; posed: var Posed) =
@@ -294,7 +294,7 @@ proc keepShown(s: Scene; posed: var Posed) =
       posed.figures[n] = posed.figures[i]
       posed.figures[n].figure.edge = Pen
       inc n
-  posed.figures.shrink n
+  shrink posed.figures, n
 
 proc strikePoses(s: Scene; figures: Figures; posed: var Posed) =
   ## Puts those who are posed by hand in place of those who act.
@@ -311,10 +311,10 @@ proc strikePoses(s: Scene; figures: Figures; posed: var Posed) =
         else:
           posed.figures[n] = posed.figures[k]
           inc n
-      posed.figures.shrink n
+      shrink posed.figures, n
       var c = initCharacter(hero, figures.models[hero], i + 1)
-      c.strike s.heroes[i].pose, unit.p.at(unit.h), unit.face.at, bones
-      posed.add c, bones, figure
+      strike c, s.heroes[i].pose, unit.p.at(unit.h), unit.face.at, bones
+      add posed, c, bones, figure
 
 type
   Studio = object
@@ -357,7 +357,7 @@ proc openStudio(s: Scene): Studio {.raises.} =
   let stage = openStage(r, art)
   var figures = initFigures(art, near = true)
   while figures.openNext(r): discard
-  figures.prepare r
+  prepare figures, r
   result = Studio(painter: painter, stage: stage, figures: figures, width: s.width,
     height: s.height, pen: s.pen, r: ensureMove(r))
   for model in SuperballBall..SkatesFlame:
@@ -377,25 +377,25 @@ proc addProps(s: Scene; o: Studio; posed: var Posed) =
       for n in 0..<max(1, joints[prop.item].len):
         var joint = ItemPart(parent: -1)
         if n < joints[prop.item].len: joint = joints[prop.item][n]
-        parts.add (if joint.parent < 0: prop.place else: parts[joint.parent]) *
+        add parts, (if joint.parent < 0: prop.place else: parts[joint.parent]) *
           movedPart(prop.moves, n, joint.at)
-      posed.add Drawn(body: Item, item: prop.item, figure: Figure(team: Friend,
+      add posed, Drawn(body: Item, item: prop.item, figure: Figure(team: Friend,
         edge: Pen, outline: true, group: 20 + i)), parts, parts.len,
         wornNumbers(live = prop.shown)
 
 proc drawThings(s: Scene; o: var Studio) {.raises.} =
   var resting: seq[Mat4] = @[]
-  for i in 0..<MostBones: resting.add matrix(turnXYZ(0, 0, 0))
+  for i in 0..<MostBones: add resting, matrix(turnXYZ(0, 0, 0))
   for i in 0..<s.props.len:
     let prop = s.props[i]
     if not prop.isWorn:
-      o.r.draw Figure(shape: o.models[prop.model], look: o.looks[prop.model], place: prop.place,
+      draw o.r, Figure(shape: o.models[prop.model], look: o.looks[prop.model], place: prop.place,
         team: Friend), resting.toOpenArray(0, o.joints[prop.model] - 1),
         [prop.shown, Vec4(), Vec4(), Vec4()]
 
 proc draw(s: var Scene; o: var Studio) {.raises.} =
-  o.stage.rest s.night, 5
-  if Ground notin s.shown: o.r.walls.shrink 0
+  rest o.stage, s.night, 5
+  if Ground notin s.shown: shrink o.r.walls, 0
   var bodies = openBodies(o.figures)
   var views = Views()
   var fx = Effects(night: s.night)
@@ -404,33 +404,33 @@ proc draw(s: var Scene; o: var Studio) {.raises.} =
   var follow = newFollow(0, 1.6)
   let steps = int(s.after / Tick)
   for step in 0..steps:
-    s.put views, float32(steps - step) * Tick
-    bodies.hear fx, views
-    fx.hear views
-    buildings.hear views.now.events
-    stadium.hear o.stage, fx, views.now.events
+    put s, views, float32(steps - step) * Tick
+    hear bodies, fx, views
+    hear fx, views
+    hear buildings, views.now.events
+    hear stadium, o.stage, fx, views.now.events
     fx.seen = views.now
     fx.night = s.night
     fx.focus = ground(s.eye.at - s.eye.back * 12)
     fx.eye = s.eye
-    fx.begin fx.now + Tick, Tick
-    buildings.update fx
-    bodies.update fx
+    begin fx, fx.now + Tick, Tick
+    update buildings, fx
+    update bodies, fx
     fx.draw
-    stadium.update o.stage, o.r, fx
-    follow.lightSky fx
-  s.strikePoses o.figures, bodies.posed
-  s.keepShown bodies.posed
-  s.addProps o, bodies.posed
+    update stadium, o.stage, o.r, fx
+    lightSky follow, fx
+  strikePoses s, o.figures, bodies.posed
+  keepShown s, bodies.posed
+  addProps s, o, bodies.posed
   for isEmpty in [false, true]:
     o.r.begin
-    if Ground in s.shown: o.stage.draw o.r
+    if Ground in s.shown: draw o.stage, o.r
     if not isEmpty:
-      if Towers in s.shown: buildings.draw o.stage, o.r, fx
-      o.figures.draw o.r, bodies.posed
-      s.drawThings o
-      if Marks in s.shown: o.painter.paint o.r, fx
-    o.r.lighting.light follow.sky
+      if Towers in s.shown: draw buildings, o.stage, o.r, fx
+      draw o.figures, o.r, bodies.posed
+      drawThings s, o
+      if Marks in s.shown: paint o.painter, o.r, fx
+    light o.r.lighting, follow.sky
     if isEmpty: s.empty = o.r.finishAndRead(fx.eye, float64(Tick))
     else:
       s.pixels = o.r.finishAndRead(fx.eye, float64(Tick))
@@ -445,7 +445,7 @@ proc drawAll(scenes: var seq[Scene]; wanted: seq[bool]) {.raises.} =
       for i in first..<scenes.len:
         if wanted[i] and not isDone[i] and scenes[i].width == o.width and
             scenes[i].height == o.height and scenes[i].pen == o.pen:
-          scenes[i].draw o
+          draw scenes[i], o
           isDone[i] = true
       close o.r
 
@@ -488,7 +488,7 @@ proc pointsOf(words: seq[string]; first: int): seq[Vec2] =
   result = @[]
   var i = first
   while i + 1 < words.len:
-    result.add vec2(words.number(i), words.number(i + 1))
+    add result, vec2(words.number(i), words.number(i + 1))
     i += 2
 
 proc moved(o: Loops; by: Vec2): Loops =
@@ -512,7 +512,7 @@ proc print(s: var Paper; words: seq[string]) =
           for n in 0..<loop.len:
             let p = rotate(loop[n], vec2(letter.wide / 2, 50), tilt)
             loop[n] = rotate(at + vec2(x + p.x * k, (p.y - 50) * k), at, turn)
-          shape.loop loop
+          loop shape, loop
         x += (letter.wide + 9) * k
     high *= words.number(6)
   let edge = colorOf(words[8])
@@ -520,9 +520,9 @@ proc print(s: var Paper; words: seq[string]) =
   let drop = words.number(10)
   for i in 0..int(drop / 3):
     let by = shape.moved(vec2(float32(i) * 3 * 0.6, float32(i) * 3))
-    s.line by, width, edge
-    s.fill by, edge, isEvenOdd = true
-  s.fill shape, colorOf(words[7]), isEvenOdd = true
+    line s, by, width, edge
+    fill s, by, edge, isEvenOdd = true
+  fill s, shape, colorOf(words[7]), isEvenOdd = true
 
 proc printCard(s: var Paper; words: seq[string]) {.raises.} =
   ## One of the interface's, from `art/cards`, with bars for its words.
@@ -539,12 +539,12 @@ proc printCard(s: var Paper; words: seq[string]) {.raises.} =
   var pixels = newSeq[uint8](int(w) * int(h) * 4)
   copyMem addr pixels[0], raw, pixels.len
   stbi_image_free raw
-  s.sprite pixels, int(w), int(h), Middle, at, k, turn
+  sprite s, pixels, int(w), int(h), Middle, at, k, turn
   for bar in [rect(136, 468, 240, 34), rect(96, 530, 320, 16), rect(126, 562, 260, 16)]:
     var corners = @[vec2(bar.x, bar.y), vec2(bar.x + bar.w, bar.y),
       vec2(bar.x + bar.w, bar.y + bar.h), vec2(bar.x, bar.y + bar.h)]
     for i in 0..<4: corners[i] = rotate(at + (corners[i] - Middle) * k, at, turn)
-    s.fill corners, dyeOf(Pen)
+    fill s, corners, dyeOf(Pen)
 
 proc linesOf(file: string): seq[string] {.raises.} =
   ## The script's, with every `use` replaced by the lines of its block.
@@ -564,9 +564,9 @@ proc linesOf(file: string): seq[string] {.raises.} =
           isFound = true
           isInside = true
         elif other == "end": isInside = false
-        elif isInside: result.add other
+        elif isInside: add result, other
       if not isFound: quit "there is no " & head
-    else: result.add line
+    else: add result, line
 
 proc drawFrames(file, folder: string; scenes: var seq[Scene]; wanted: seq[string])
     {.raises.} =
@@ -580,63 +580,63 @@ proc drawFrames(file, folder: string; scenes: var seq[Scene]; wanted: seq[string
   for line in linesOf(file):
     var words: seq[string] = @[]
     for word in line.split(' '):
-      if word.len > 0: words.add word
+      if word.len > 0: add words, word
     if words.len > 0 and words[0] in FrameWords:
       if words[0] == "frame":
-        s.keep folder, name
+        keep s, folder, name
         name = if wanted.len == 0 or words[1] in wanted: words[1] else: ""
         if name.len > 0:
           s = newPaper(int(words.number(4)), int(words.number(5)))
           s.left = vec2(words.number(2), words.number(3))
       elif name.len > 0:
         case words[0]
-        of "clip": s.clipTo pointsOf(words, 1)
+        of "clip": clipTo s, pointsOf(words, 1)
         of "unclip": s.unclip
-        of "fill": s.fill pointsOf(words, 2), colorOf(words[1])
-        of "line": s.line pointsOf(words, 3), words.number(2), colorOf(words[1])
+        of "fill": fill s, pointsOf(words, 2), colorOf(words[1])
+        of "line": line s, pointsOf(words, 3), words.number(2), colorOf(words[1])
         of "shape":
           let i = scenes.find(words[1])
-          s.picture scenes[i].pixels, scenes[i].empty, scenes[i].width, scenes[i].height,
+          picture s, scenes[i].pixels, scenes[i].empty, scenes[i].width, scenes[i].height,
             int(words.number(2)), int(words.number(3)), isBlack = true
         of "picture", "cut":
           let i = scenes.find(words[1])
           let none: seq[uint8] = @[]
-          s.picture scenes[i].pixels, (if words[0] == "cut": scenes[i].empty else: none),
+          picture s, scenes[i].pixels, (if words[0] == "cut": scenes[i].empty else: none),
             scenes[i].width, scenes[i].height, int(words.number(2)), int(words.number(3))
         of "rim":
           let i = scenes.find(words[3])
-          s.rim scenes[i].pixels, scenes[i].empty, scenes[i].width, scenes[i].height,
+          rim s, scenes[i].pixels, scenes[i].empty, scenes[i].width, scenes[i].height,
             int(words.number(4)), int(words.number(5)), words.number(2), colorOf(words[1])
-        of "oval": s.fill oval(vec2(words.number(2), words.number(3)), words.number(4),
+        of "oval": fill s, oval(vec2(words.number(2), words.number(3)), words.number(4),
           words.number(5)), colorOf(words[1])
-        of "hatch": s.hatch vec2(words.number(2), words.number(3)), words.number(4),
+        of "hatch": hatch s, vec2(words.number(2), words.number(3)), words.number(4),
           words.number(5), words.number(6), words.number(7), colorOf(words[1])
-        of "curve": s.curve pointsOf(words, 3), words.number(2), colorOf(words[1])
+        of "curve": curve s, pointsOf(words, 3), words.number(2), colorOf(words[1])
         of "star":
           let points = star(vec2(words.number(2), words.number(3)), words.number(4),
             words.number(5), int(words.number(6)), int(words.number(7)), words.number(8))
-          s.fill points, colorOf(words[1])
+          fill s, points, colorOf(words[1])
         of "rays":
-          s.rays vec2(words.number(2), words.number(3)), words.number(4), words.number(5),
+          rays s, vec2(words.number(2), words.number(3)), words.number(4), words.number(5),
             words.number(6), int(words.number(7)), int(words.number(8)), colorOf(words[1]),
             words.number(9), words.number(10)
         of "streaks":
-          s.streaks vec2(words.number(2), words.number(3)), vec2(words.number(4),
+          streaks s, vec2(words.number(2), words.number(3)), vec2(words.number(4),
             words.number(5)), words.number(6), words.number(7), int(words.number(8)),
             int(words.number(9)), colorOf(words[1])
         of "dots":
-          s.dots vec2(words.number(2), words.number(3)), vec2(words.number(4), words.number(5)),
+          dots s, vec2(words.number(2), words.number(3)), vec2(words.number(4), words.number(5)),
             words.number(6), colorOf(words[1])
-        of "word": s.print words
-        else: s.printCard words
-  s.keep folder, name
+        of "word": print s, words
+        else: printCard s, words
+  keep s, folder, name
 
 proc main() {.raises.} =
   if paramCount() < 2: quit "comic SCRIPT FOLDER [NAME ...]"
   var scenes = readScript(paramStr(1))
   if not SDL_Init(SDL_INIT_VIDEO): raise Failure
   var wanted: seq[string] = @[]
-  for i in 3..paramCount(): wanted.add paramStr(i)
+  for i in 3..paramCount(): add wanted, paramStr(i)
   var isNeeded = newSeq[bool](scenes.len)
   var frame = ""
   for line in linesOf(paramStr(1)):
@@ -646,7 +646,7 @@ proc main() {.raises.} =
       isNeeded[scenes.find(words[if words[0] == "rim": 3 else: 1])] = true
   for i in 0..<scenes.len:
     if scenes[i].name in wanted: isNeeded[i] = true
-  scenes.drawAll isNeeded
+  drawAll scenes, isNeeded
   for i in 0..<scenes.len:
     if scenes[i].name in wanted:
       save paramStr(2) & "/" & scenes[i].name & ".png", scenes[i].pixels, scenes[i].width,

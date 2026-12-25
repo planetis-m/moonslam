@@ -153,7 +153,7 @@ func gained(m: Routine; e: int): float32 =
 
 proc clench(p: var Puppet; arm: int; time: float32) =
   let pace = clamp(4.5 / time, 12, 90)
-  p.springs.tune TenseAt + arm, pace, 0.97, 3 * pace
+  tune p.springs, TenseAt + arm, pace, 0.97, 3 * pace
   p.springs.goal[TenseAt + arm] = 1
   p.clenched[arm] = p.t + time + 0.08
 
@@ -164,7 +164,7 @@ proc settleAt(p: var Puppet; e: int; goal, way: float32; feel: Feel) =
     p.springs.a[e] = 0
   let loose = p.model.bearing.loose
   let room = max(0.02'f32, abs(way) * Overshoot[feel]) * loose
-  p.springs.tune e, clamp(0.52 * abs(p.springs.v[e]) / room,
+  tune p.springs, e, clamp(0.52 * abs(p.springs.v[e]) / room,
     min(p.springs.pace[e], ownPace(e) * 1.3), 75), 1 - min(0.8'f32, 0.4 * loose),
     max(p.springs.follow[e], 60'f32)
   p.springs.goal[e] = goal
@@ -174,10 +174,10 @@ proc release*(p: var Puppet; e: int; feel: Feel; time: float32) =
   if e == Spin or e == Flip:
     let turns = nearest((p.springs.x[e] + p.springs.v[e] * 0.12) / Tau)
     if turns != 0:
-      p.springs.shift e, -turns * Tau
+      shift p.springs, e, -turns * Tau
       if e == Spin:
-        for i in 0..<p.feet.n: p.springs.shift FootAt + i * 6 + 1, -turns * Tau
-  p.tune e, feel, time
+        for i in 0..<p.feet.n: shift p.springs, FootAt + i * 6 + 1, -turns * Tau
+  tune p, e, feel, time
 
 proc depart(p: var Puppet; m: Routine; e: int) =
   ## Sends channel `e` off to its next goal.
@@ -202,24 +202,24 @@ proc depart(p: var Puppet; m: Routine; e: int) =
   p.play.next[e] = p.t + max(1'f32, nearest(left / Step)) * Step
   p.play.has[e] = not leaves
   if leaves:
-    p.release e, feel, left
+    release p, e, feel, left
   else:
     p.play.goal[e] = goal
     p.play.way[e] = goal - p.springs.x[e]
-    p.tune e, feel, left
-    p.springs.arrive e, goal, float32(p.play.next[e] - p.t)
+    tune p, e, feel, left
+    arrive p.springs, e, goal, float32(p.play.next[e] - p.t)
     if feel == Bite:
       for arm in 0..<4:
-        if e == ArmAt[arm]: p.clench arm, left
+        if e == ArmAt[arm]: clench p, arm, left
 
 proc arrive(p: var Puppet; m: Routine; e: int) =
   ## Channel `e` is where it was going.
   let beat = p.play.beat[e]
   p.play.moving[e] = false
   if p.play.has[e]:
-    p.settleAt e, p.play.goal[e], p.play.way[e], m.beats[m.row(beat)].feel[e]
+    settleAt p, e, p.play.goal[e], p.play.way[e], m.beats[m.row(beat)].feel[e]
   else:
-    p.base e
+    base p, e
   let next = m.mention(e, beat)
   p.play.beat[e] = next
   p.play.next[e] = p.play.departs(m, e, next, p.model.bearing.drag)
@@ -236,8 +236,8 @@ proc run*(p: var Puppet) =
     for e in 0..<Posed:
       let now = p.t + 1e-6
       if now >= p.play.next[e]:
-        if p.play.moving[e]: p.arrive m, e
-        if now >= p.play.next[e]: p.depart m, e
+        if p.play.moving[e]: arrive p, m, e
+        if now >= p.play.next[e]: depart p, m, e
       busy = busy or p.play.has[e]
     if m.repeats < 0 and not busy and p.play.cur >= m.beats.len and
         p.t > p.play.time(m, m.beats.len - 1) + 0.25:

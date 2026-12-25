@@ -17,21 +17,21 @@ const
 proc card*(ui: var Ui; item: ItemKind; x, y: float32; key = 0) =
   ## With the number of the key that takes it, or the item's sign.
   let k = ui.k
-  ui.canvas.card item, rect(x - Beside * k, y - Above * k, (Wide + 2 * Beside) * k,
+  card ui.canvas, item, rect(x - Beside * k, y - Above * k, (Wide + 2 * Beside) * k,
     (High + Above + Below) * k)
   let corner = vec2(x + 21 * k, y + 27 * k)
-  if key > 0: ui.canvas.number key, corner.x, corner.y, 15 * k, Pen, Center
-  else: ui.canvas.icon iconOf(item), corner, 18 * k, Pen
+  if key > 0: number ui.canvas, key, corner.x, corner.y, 15 * k, Pen, Center
+  else: icon ui.canvas, iconOf(item), corner, 18 * k, Pen
   let middle = x + Wide / 2 * k
-  ui.canvas.text ItemTexts[item].name, middle, y + 211 * k, 25 * k, Pen, Center, Heavy
+  text ui.canvas, ItemTexts[item].name, middle, y + 211 * k, 25 * k, Pen, Center, Heavy
   var room = (Wide - 28) * k
   let long = ui.canvas.wide(ItemTexts[item].text, Regular * k)
   # Two lines of about the same length, if it takes two.
   if long > room: room = min(room, long / 2 + Longest * k)
-  ui.paragraph ItemTexts[item].text, middle, y + 225 * k, Regular * k, room, Pen, Center, Medium
+  paragraph ui, ItemTexts[item].text, middle, y + 225 * k, Regular * k, room, Pen, Center, Medium
 
 proc sign*(ui: var Ui; item: ItemKind; at: Vec2; r: float32; isReady = true) =
   ## A small one, in the colour of its kind.
-  ui.canvas.disc at, r + 1.5 * ui.k, Night
-  ui.canvas.disc at, r, if isReady: CardColors[Items[item].card] else: Rest
-  ui.canvas.icon iconOf(item), at, 1.36 * r, if isReady: Paper else: Paper.fade(0.5)
+  disc ui.canvas, at, r + 1.5 * ui.k, Night
+  disc ui.canvas, at, r, if isReady: CardColors[Items[item].card] else: Rest
+  icon ui.canvas, iconOf(item), at, 1.36 * r, if isReady: Paper else: Paper.fade(0.5)

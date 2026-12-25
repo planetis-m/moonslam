@@ -32,7 +32,7 @@ proc ability(corner: var Corner; ui: var Ui; s: Scene; slot: Slot; x, y, r: floa
   let isReady = (left <= 0 or again > 0) and slot notin s.you.refused
   if isReady and not corner.wasReady[slot]:
     corner.readyAt[slot] = ui.now
-    if ui.now > 0.5: ui.play UiReady
+    if ui.now > 0.5: play ui, UiReady
   corner.wasReady[slot] = isReady
   corner.press[slot].approach(if s.you.aiming == slot or s.you.waits == slot: 1'f32 else: 0'f32,
     ui.dt / PressTime)

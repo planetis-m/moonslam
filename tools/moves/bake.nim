@@ -83,12 +83,12 @@ proc standing(m: MoveSet; g: GaitKind): Clip =
   var all: seq[Motion] = @[]
   for i in 0..before + frames:
     s.time += Dt
-    p.update s
-    all.add p.record(s.at)
+    update p, s
+    add all, p.record(s.at)
   for i in before..before + frames:
     # its end goes over into what came before its beginning
     let share = smooth(float32(i - before - frames + Meets) / float32(Meets))
-    result.add all[i].between(all[max(0, i - frames)], share, m.body), m.body
+    add result, all[i].between(all[max(0, i - frames)], share, m.body), m.body
   result.length = float32(frames) / FrameRate
 
 proc running(m: MoveSet; hero: HeroKind; speed: float32; off: var float32): Clip =
@@ -110,14 +110,14 @@ proc running(m: MoveSet; hero: HeroKind; speed: float32; off: var float32): Clip
   for i in 0..<Fine * 12:
     s.at.z += speed / float32(Fine)
     s.time += 1 / Seconds(Fine)
-    p.update s
-    all.add p.record(s.at)
-    phases.add vec3(fraction(p.feet.phase + p.feet.rate * float32(s.time - p.t)), p.going.at, 0)
-    gone.add (if i > 0: gone[i - 1] else: 0'f32) + p.feet.rate / float32(Fine)
+    update p, s
+    add all, p.record(s.at)
+    add phases, vec3(fraction(p.feet.phase + p.feet.rate * float32(s.time - p.t)), p.going.at, 0)
+    add gone, (if i > 0: gone[i - 1] else: 0'f32) + p.feet.rate / float32(Fine)
     # a stride begins as the first foot comes down
     if i > Fine * 2:
-      if b.legs.len > 0 and all[i].legs[0].down > all[i - 1].legs[0].down: starts.add i
-      if phases[i].x < phases[i - 1].x - 0.5: wraps.add i
+      if b.legs.len > 0 and all[i].legs[0].down > all[i - 1].legs[0].down: add starts, i
+      if phases[i].x < phases[i - 1].x - 0.5: add wraps, i
   if starts.len < 3: starts = wraps
   var (first, last) = (0, 0)
   off = 1e9
@@ -148,7 +148,7 @@ proc running(m: MoveSet; hero: HeroKind; speed: float32; off: var float32): Clip
       leg.foot = nlerp(QuatIdentity, a.foot * z.foot.inverse, late) * leg.foot
       leg.toe = nlerp(QuatIdentity, a.toe * z.toe.inverse, late) * leg.toe
     now.extra.hips += (all[first].extra.hips - all[last].extra.hips) * late
-    result.add now, b
+    add result, now, b
   result.length = float32(last - first) / float32(Fine)
   result.phase = phases[first].x
   result.cycle = phases[first].y
@@ -166,7 +166,7 @@ proc gait(m: MoveSet; hero: HeroKind; g: GaitKind): Clip =
         if off < least:
           least = off
           result = c
-    if m.body.legs.len > 0: result.stride m.body, 1
+    if m.body.legs.len > 0: stride result, m.body, 1
 
 # -----------------------------------------------------------------------------
 # Moves
@@ -199,7 +199,7 @@ proc bake(m: MoveSet; act: Move): Clip =
   var s = Snapshot(time: 1)
   for k in 0..<30:
     s.time += Dt
-    p.update s
+    update p, s
   for k in 0..int(ceil(long * FrameRate)):
     let t = float32(k) / FrameRate
     s.time += Dt
@@ -210,12 +210,12 @@ proc bake(m: MoveSet; act: Move): Clip =
       let u = clamp((t - up) / (down - up), 0, 1)
       s.at.y = 6 * u * (1 - u)
       s.landIn = if u < 1: max(0'f32, down - t) else: -1'f32
-    p.update s
+    update p, s
     var now = p.record(s.at)
     let much = smooth(if t < text.hit: 1 - (text.hit - t) / Grows
       else: 1 - (t - text.hit) / Shrinks)
     for i in 0..<4: now.extra.big[i] = 1 + text.big[i] * much
-    result.add now, m.body
+    add result, now, m.body
   if text.repeats >= 0: result.length = float32(result.frames - 1) / FrameRate
 
 proc clipsOf*(hero: HeroKind): ClipSet =

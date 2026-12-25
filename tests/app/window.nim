@@ -49,13 +49,13 @@ proc sendButton(at: Vec2; isDown: bool) =
   check SDL_PushEvent(addr e)
 
 proc turns(p: var Program; count: int) {.raises.} =
-  for i in 0..<count: p.turn FrameTime
+  for i in 0..<count: turn p, FrameTime
 
 proc tap(p: var Program; key: Key) {.raises.} =
   sendKey key, true
-  p.turn FrameTime
+  turn p, FrameTime
   sendKey key, false
-  p.turns 2
+  turns p, 2
 
 func placeOf(c: Canvas; text: string): Vec2 =
   ## Of the first that says it.
@@ -66,17 +66,17 @@ func placeOf(c: Canvas; text: string): Vec2 =
 
 proc click(p: var Program; at: Vec2) {.raises.} =
   sendMouse at
-  p.turns 2
+  turns p, 2
   sendButton at, true
-  p.turn FrameTime
+  turn p, FrameTime
   sendButton at, false
-  p.turns 2
+  turns p, 2
 
 proc click(p: var Program; text: string) {.raises.} =
-  p.turns 40
+  turns p, 40
   let at = p.ui.canvas.placeOf(text)
   check at.x >= 0, "nowhere: " & text
-  p.click at
+  click p, at
 
 proc reaches(p: var Program; screen: Screen; seconds: int): bool {.raises.} =
   ## Whether it comes there in time. The window is minimized meanwhile: then
@@ -84,10 +84,10 @@ proc reaches(p: var Program; screen: Screen; seconds: int): bool {.raises.} =
   sendWindow SDL_EVENT_WINDOW_MINIMIZED
   var left = seconds * 60
   while p.game.flow.screen != screen and left > 0:
-    p.turn FrameTime
+    turn p, FrameTime
     dec left
   sendWindow SDL_EVENT_WINDOW_RESTORED
-  p.turns 3
+  turns p, 3
   result = p.game.flow.screen == screen
 
 func atPage(p: Program; page: Page): bool = p.game.scene.shows(page)
@@ -99,11 +99,11 @@ proc open(o: Options): Program {.raises.} =
   result = openProgram(o)
   for kind in PointerKind: check result.pointer.cursors[kind] != nil
   check SDL_SetWindowSize(result.desk.window, 960, 600)
-  result.turn FrameTime
+  turn result, FrameTime
   check result.ui.canvas.commands.len > 0 # the first picture shows something
   var left = 30000
   while result.isLoading and left > 0:
-    result.turn FrameTime
+    turn result, FrameTime
     SDL_Delay 1
     dec left
   check not result.isLoading
@@ -115,9 +115,9 @@ proc changeHeroes(p: var Program; kind: AskKind; times: int) {.raises.} =
     Khep]
   const Stays = [3, 9, 24, 45, 75, 110]
   for n in 0..<times:
-    p.game.answer.asks.add Ask(kind: kind, hero: Heroes[n mod Heroes.len])
+    add p.game.answer.asks, Ask(kind: kind, hero: Heroes[n mod Heroes.len])
     for i in 0..<Stays[(n div 3 + n) mod Stays.len]:
-      p.turn FrameTime
+      turn p, FrameTime
       var counts = default(array[FigureKind, int])
       var first = 0
       for k in 0..<p.picture.bodies.posed.figures.len:
@@ -136,109 +136,109 @@ proc playMenus(p: var Program) {.raises.} =
   ## Every page by keys and by mouse.
   check p.game.flow.screen == Title
   let settings = p.game.settings
-  p.click "Settings"
+  click p, "Settings"
   check p.atPage(Settings)
-  p.click "Mouse"
+  click p, "Mouse"
   check p.game.settings.scheme == Mouse
-  p.click "Less"
-  p.click "Good"
+  click p, "Less"
+  click p, "Good"
   check p.game.settings.isCalm and p.game.settings.fineness == Good
-  p.click "Credits"
+  click p, "Credits"
   check p.atPage(Credits)
-  p.tap Key.Escape
-  p.turns 40
-  p.tap Key.Escape
+  tap p, Key.Escape
+  turns p, 40
+  tap p, Key.Escape
   check p.game.flow.pages.len == 0
-  p.game.answer.asks.add Ask(kind: AskKind.Change, settings: settings)
-  p.click "How it works"
+  add p.game.answer.asks, Ask(kind: AskKind.Change, settings: settings)
+  click p, "How it works"
   check p.atPage(How)
-  p.click "Back"
+  click p, "Back"
   check p.game.flow.pages.len == 0
-  p.click "Heroes"
+  click p, "Heroes"
   check p.atPage(Roster)
   let first = p.game.scene.hero
-  p.changeHeroes ChooseHero, 18
-  p.game.answer.asks.add Ask(kind: ChooseHero, hero: first)
-  p.turns 30
-  p.tap Key.Right
-  p.turns 30
+  changeHeroes p, ChooseHero, 18
+  add p.game.answer.asks, Ask(kind: ChooseHero, hero: first)
+  turns p, 30
+  tap p, Key.Right
+  turns p, 30
   check p.game.scene.hero == Thump
-  p.tap Key.Escape
-  p.turns 30
+  tap p, Key.Escape
+  turns p, 30
 
 # Matches
 
 proc playGuided(p: var Program) {.raises.} =
   ## The first Play: the guided match, left and joined again.
-  p.tap Key.Return
+  tap p, Key.Return
   check p.game.flow.screen == Play and p.game.scene.isGuided
-  p.turns 60
-  p.tap Key.Escape
+  turns p, 60
+  tap p, Key.Escape
   check p.atPage(Pause)
   let tick = p.game.match.tick
-  p.turns 30
+  turns p, 30
   check p.game.match.tick == tick
-  p.click "Leave"
+  click p, "Leave"
   check p.game.flow.screen == Title and p.game.flow.pages.len == 0
-  p.turns 30
-  p.tap Key.Return
+  turns p, 30
+  tap p, Key.Return
   check p.game.flow.screen == Play and p.game.scene.isGuided, "it wasn't over"
 
 proc playKeys(p: var Program) {.raises.} =
   ## Hero select and a match with every key.
   check p.game.flow.screen == Select
-  p.turns 30
-  p.tap Key.Right
-  p.turns 20
+  turns p, 30
+  tap p, Key.Right
+  turns p, 20
   check p.game.match.seats[0].hero != p.game.scene.hero
-  p.tap Key.Return
+  tap p, Key.Return
   check p.reaches(Play, 40)
-  p.turns 30
-  p.tap Key.Digit1
+  turns p, 30
+  tap p, Key.Digit1
   check p.game.scene.you.items.len == 1
   check not p.atPage(Pause)
   # A click asks where to land; then to the ground.
-  p.click vec2(500, 280)
+  click p, vec2(500, 280)
   var left = 60 * 30
   while p.game.scene.you.where != Ground and left > 0:
-    p.turn FrameTime
+    turn p, FrameTime
     dec left
   check left > 0
   sendKey Key.D, true
-  p.turns 10
+  turns p, 10
   check p.game.match.inputs[0].walk == Along
   sendKey Key.D, false
-  p.turns 2
+  turns p, 2
   check p.game.match.inputs[0].walk == Stand
   sendMouse vec2(700, 300)
-  p.turns 2
+  turns p, 2
   check p.pointer.kind == PointerKind.Ring
   for key in [Key.Q, Key.Space, Key.E]:
-    p.tap key
-    p.turns 50
+    tap p, key
+    turns p, 50
   sendButton vec2(700, 300), true
-  p.turns 60
+  turns p, 60
   sendButton vec2(700, 300), false
   sendKey Key.Tab, true
-  p.turns 10
+  turns p, 10
   check p.game.scene.showsTable
   sendKey Key.Tab, false
-  p.turns 2
+  turns p, 2
   check not p.game.scene.showsTable
   # Held keys are let go when another window takes them.
   sendKey Key.D, true
-  p.turns 5
+  turns p, 5
   sendWindow SDL_EVENT_WINDOW_FOCUS_LOST
-  p.turns 3
+  turns p, 3
   check p.atPage(Pause) and p.game.controls.held == {}
   check p.pointer.kind == PointerKind.Arrow
   sendKey Key.D, false
-  p.tap Key.Escape
+  tap p, Key.Escape
   check p.game.flow.pages.len == 0
   # Another size: narrow, wide, small.
   for size in [vec2(700, 900), vec2(1600, 500), vec2(400, 300), vec2(960, 600)]:
     check SDL_SetWindowSize(p.desk.window, cint(size.x), cint(size.y))
-    p.turns 5
+    turns p, 5
     check p.desk.width == size.x and p.desk.height == size.y
     check p.game.scene.width == size.x
 
@@ -261,7 +261,7 @@ proc pauseHere(p: var Program; moment: string) {.raises.} =
   ## Until it goes on, every frame shows the same, whatever the player does.
   const Times = [0.014'f32, 0.019, 0.016, 0.007] # as a real window gives them
   let settings = p.game.settings
-  p.tap Key.Escape
+  tap p, Key.Escape
   check p.atPage(Page.Pause)
   let bones = p.picture.bodies.posed.bones
   let eye = p.picture.fx.eye
@@ -269,22 +269,22 @@ proc pauseHere(p: var Program; moment: string) {.raises.} =
   for frame in 0..<60:
     case frame
     of 10: sendMouse vec2(700, 200)
-    of 20: p.game.answer.asks.add Ask(kind: AskKind.Open, page: Page.Settings)
+    of 20: add p.game.answer.asks, Ask(kind: AskKind.Open, page: Page.Settings)
     of 30:
       var other = settings
       other.fineness = Good
       other.isCalm = not settings.isCalm
-      p.game.answer.asks.add Ask(kind: AskKind.Change, settings: other)
+      add p.game.answer.asks, Ask(kind: AskKind.Change, settings: other)
     of 40: sendWindow SDL_EVENT_WINDOW_FOCUS_LOST
     of 45: check SDL_SetWindowSize(p.desk.window, 700, 900)
-    of 50: p.game.answer.asks.add Ask(kind: AskKind.Change, settings: settings)
+    of 50: add p.game.answer.asks, Ask(kind: AskKind.Change, settings: settings)
     of 52: sendKey Key.F11, true
     of 54: sendKey Key.F11, false
     of 56: sendKey Key.F11, true
     of 57: sendKey Key.F11, false
     of 58: check SDL_SetWindowSize(p.desk.window, 960, 600)
     else: discard
-    p.turn Times[frame mod 4]
+    turn p, Times[frame mod 4]
     check p.picture.fx.now == now, moment
     check p.picture.fx.eye.aspect == p.desk.width / p.desk.height, moment
     check p.picture.fx.eye.at == eye.at and p.picture.fx.eye.back == eye.back, moment
@@ -292,43 +292,43 @@ proc pauseHere(p: var Program; moment: string) {.raises.} =
     for b in 0..<bones.len:
       for i in 0..3:
         for k in 0..3: check p.picture.bodies.posed.bones[b].m[i][k] == bones[b].m[i][k], "a bone moves, " & moment
-  p.tap Key.Escape
-  p.tap Key.Escape
+  tap p, Key.Escape
+  tap p, Key.Escape
   check p.game.flow.pages.len == 0
   check p.picture.fx.now > now and p.picture.fx.now < now + 0.1
 
 proc playPauses(p: var Program) {.raises.} =
   ## A match paused at moments when much moves.
   check p.game.flow.screen == Select
-  p.changeHeroes PickHero, 9
-  p.tap Key.Return
+  changeHeroes p, PickHero, 9
+  tap p, Key.Return
   check p.reaches(Play, 40)
-  p.turns 30
+  turns p, 30
   for moment in Moment:
     sendWindow SDL_EVENT_WINDOW_MINIMIZED
     if moment == Moment.Walking: sendKey Key.D, true
     var left = 60 * 60 * 5
     while not p.isNow(moment) and left > 0:
       if left mod 60 < 2: sendButton vec2(500, 280), left mod 60 == 1 # asks to land
-      p.turn FrameTime
+      turn p, FrameTime
       dec left
     check left > 0, "never: " & $moment
     sendWindow SDL_EVENT_WINDOW_RESTORED
-    p.turns 12
-    p.pauseHere $moment
+    turns p, 12
+    pauseHere p, $moment
   sendKey Key.D, false
 
 proc finish(p: var Program): int {.raises.} =
   ## Up to the podium. The memory that is then in use.
   let before = p.game.profile.matches
   check p.reaches(Verdict, 60 * 30), "no end"
-  p.turns 60
-  p.tap Key.Return
+  turns p, 60
+  tap p, Key.Return
   check p.game.flow.screen == Podium
-  p.turns 40
-  p.tap Key.Tab
+  turns p, 40
+  tap p, Key.Tab
   check p.game.scene.showsTable
-  p.tap Key.Tab
+  tap p, Key.Tab
   check p.game.profile.matches == before + 1
   result = getOccupiedMem()
 
@@ -337,16 +337,16 @@ proc playEvening(p: var Program) {.raises.} =
   p.playGuided
   discard p.finish
   check p.game.profile.hasPlayed
-  p.click "Again"
+  click p, "Again"
   p.playKeys
   let second = p.finish
-  p.click "Again"
+  click p, "Again"
   p.playPauses
   let third = p.finish
   # Now and then a list of what is drawn grows for its fullest frame yet; the
   # largest step seen in six matches was 37 KB.
   check third <= second + 64 * 1024, "memory grows: " & $second & " to " & $third
-  p.click "Leave"
+  click p, "Leave"
   check p.game.flow.screen == Title
 
 # Files
@@ -377,11 +377,11 @@ proc quitAndKeep(p: var Program) {.raises.} =
   settings.isCalm = true
   settings.fineness = Good
   settings.scheme = Mouse
-  p.game.answer.asks.add Ask(kind: AskKind.Change, settings: settings)
-  p.turns 30
+  add p.game.answer.asks, Ask(kind: AskKind.Change, settings: settings)
+  turns p, 30
   let hero = p.game.scene.hero
-  p.click "Quit"
-  p.turn FrameTime
+  click p, "Quit"
+  turn p, FrameTime
   check p.desk.isClosed
   p.close
   let kept = openProfile(profileFile())
@@ -398,7 +398,7 @@ proc testWindow*() {.raises.} =
   playWithoutFiles()
   damageProfile()
   var p = open(options())
-  p.turns 30
+  turns p, 30
   p.playMenus
   p.playEvening
   p.quitAndKeep

@@ -96,17 +96,17 @@ proc skin(p: var Performer; d: var ThumpParts) =
     if over and above < 0: deep = max(deep, -above)
     if over and above < 0.03 and not d.near[i]:
       let hard = p.doing == Q or (p.doing == R and p.puppet.sinceHit > -0.05)
-      d.beaten p.t, (if hard: 1'f32 else: 0.5)
+      beaten d, p.t, (if hard: 1'f32 else: 0.5)
     d.near[i] = over and above < (if d.near[i]: 0.12'f32 else: 0.03)
   for i in 0..<2:
     let since = p.puppet.feet.each[i].since
-    if since < d.step[i] - 0.05 and not p.puppet.airborne: d.beaten p.t, 0.22
+    if since < d.step[i] - 0.05 and not p.puppet.airborne: beaten d, p.t, 0.22
     d.step[i] = since
-  if e.hp < d.hp - 1: d.beaten p.t, 0.4
+  if e.hp < d.hp - 1: beaten d, p.t, 0.4
   d.hp = e.hp
-  d.skin.follow 0, SkinPace, SkinDamp, e.dt
+  follow d.skin, 0, SkinPace, SkinDamp, e.dt
   let press = d.press.eased(min(0.2'f32, deep), e.dt, 0.03)
-  p.rig.move Hide, vec3(0, max(-0.24'f32, min(d.skin.x, 0.1) - press) * e.size, 0)
+  move p.rig, Hide, vec3(0, max(-0.24'f32, min(d.skin.x, 0.1) - press) * e.size, 0)
   let since = p.since(d.hitAt)
   let hums = d.hums.eased(e.values[0] > 1.5 and p.since(Q) > 0.4, e.dt, 0.3)
   let rings = d.loud * exp(-since * 3.2)
@@ -131,19 +131,19 @@ proc flop(p: var Performer; d: var ThumpParts) =
   elif e.dt > 0:
     d.goes = change / e.dt
   d.lift = lift
-  d.rest.follow 0, FloatPace, e.dt
-  if abs(lift + d.rest.x) > 0.001: p.rig.whole place(vec3(0, (lift + d.rest.x) * e.size, 0))
+  follow d.rest, 0, FloatPace, e.dt
+  if abs(lift + d.rest.x) > 0.001: whole p.rig, place(vec3(0, (lift + d.rest.x) * e.size, 0))
   if p.doing == Space and hit >= 0 and p.t - d.flopAt > 1: d.flopAt = p.t - hit
   let since = p.since(d.flopAt)
   if since < 1:
     let tall = 1 - (since / 0.055 * 0.42 * exp(1 - since / 0.055) -
       0.1 * sin(since * 14) * exp(-since * 7) * min(1'f32, since / 0.1))
     let wide = 1 / sqrt(tall)
-    p.rig.stretchAll vec3(wide, tall, wide), flat(e.at) * (1 - wide)
+    stretchAll p.rig, vec3(wide, tall, wide), flat(e.at) * (1 - wide)
 
 proc thumpParts*(p: var Performer; d: var ThumpParts) =
   ## The skin, the bird on the rim, and the belly flop.
-  p.skin d
+  skin p, d
   for i in 0..<2:
     # a fist on the ground stays above it
     let mitt = ArmBones[i] + 4
@@ -151,11 +151,11 @@ proc thumpParts*(p: var Performer; d: var ThumpParts) =
     if under > 0:
       var at = p.rig.place(mitt)
       at.at.y += under - 0.12 * (1 - exp(-under / 0.12))
-      p.rig.put mitt, at
+      put p.rig, mitt, at
   let long = 0.3 + 0.12 * d.jump
   let gone = min(1'f32, p.since(d.birdAt) / long)
-  p.rig.move Bird, vec3(0, 4 * (0.12 + 0.2 * d.jump) * gone * (1 - gone) * p.actor.size, 0)
-  p.flop d
+  move p.rig, Bird, vec3(0, 4 * (0.12 + 0.2 * d.jump) * gone * (1 - gone) * p.actor.size, 0)
+  flop p, d
 
 proc thumpNumbers*(p: var Performer) =
   ## Look: 0 the skin's ring, 1 the face, 2 the gaze.

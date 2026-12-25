@@ -40,15 +40,15 @@ proc setMatch(s: var Scene) =
     s.rows[i] = Row(seat: int8(i), name: Names[i], hero: Kinds[i], team: team, isHuman: i == 0,
       isBest: i mod 3 == 0, score: Score(crabs: Scores[i][0], slams: Scores[i][1],
       kills: Scores[i][2], deaths: Scores[i][3]))
-    s.rows[i].items.add Glove
-    s.rows[i].items.add Soup
-    s.rows[i].items.add Piano
+    add s.rows[i].items, Glove
+    add s.rows[i].items, Soup
+    add s.rows[i].items, Piano
   s.rows[4].outFor = 4.2
   s.you.where = Ground
   s.you.cooldown = [0'f32, 8, 12, 60]
   s.you.left = [0'f32, 0, 6.4, 0]
-  s.you.items.add Soup
-  s.you.items.add Piano
+  add s.you.items, Soup
+  add s.you.items, Piano
   s.you.itemLeft[1] = 2.5
   s.ball = Ball(phase: Play, at: s.at(1000, 560), top: s.at(1000, 480),
     track: 0.55, left: 27, goal: 1, hitsIn: 5.4, owner: 0)
@@ -92,7 +92,7 @@ proc sample*(name: string; width, height: float32): Scene =
     result.showsTable = name == "results"
   else:
     result.setMatch
-    if name == "pause": result.pages.add Pause
+    if name == "pause": add result.pages, Pause
     elif name == "table": result.showsTable = true
     elif name == "play":
       result.lesson = UseQ
@@ -101,7 +101,7 @@ proc sample*(name: string; width, height: float32): Scene =
       result.bodies[5].foot = result.at(2300, 640)
       result.bodies[2].top = result.at(400, 1500)
       result.bodies[2].foot = result.at(400, 1600)
-      result.threats.add Threat(kind: Shot, at: result.at(-300, 300), left: 0.8)
+      add result.threats, Threat(kind: Shot, at: result.at(-300, 300), left: 0.8)
     elif name == "crab":
       result.ball = Ball(phase: Up, lands: 26.3, left: 26.3)
       result.crab = CrabMark(top: result.at(1000, 480), isUp: true, isAwake: true, hp: 700,
@@ -121,8 +121,8 @@ proc sample*(name: string; width, height: float32): Scene =
     elif name == "cards":
       result.you.where = Sky
       result.you.skyLeft = 8.6
-      result.you.hand.add BigLunch
-      result.you.hand.add Soup
-      result.you.hand.add Piano
+      add result.you.hand, BigLunch
+      add result.you.hand, Soup
+      add result.you.hand, Piano
       result.bodies[0].where = Sky
       result.lesson = TakeCard

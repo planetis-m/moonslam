@@ -30,9 +30,9 @@ proc slabShape(k: int; isUnder: bool): Shape =
   proc add(places, normals: var seq[Vec3]; triangles: var seq[uint32]; n, a, b, c: Vec3)
       {.nimcall.} =
     for p in [a, b, c]:
-      triangles.add uint32(places.len)
-      places.add p
-      normals.add n
+      add triangles, uint32(places.len)
+      add places, p
+      add normals, n
   let (hinge, way) = hingeOf(k)
   let out0 = -perpendicular(way)
   proc on(p, hinge, way, out0: Point; h: float32): Vec3 {.nimcall.} =
@@ -77,6 +77,6 @@ proc draw*(r: var Renderer; stones: PavingStones; paving: Paving) {.raises.} =
     let s = sin(paving.tilts[k])
     let place = Mat4(m: [[way.x, 0, way.z, 0], [away.x * s, c, away.z * s, 0],
       [away.x * c, -s, away.z * c, 0], [at.x, 0, at.z, 1]])
-    r.draw Figure(shape: stones.tops[k], look: if paving.p.z < 0: stones.slate else: stones.honey,
+    draw r, Figure(shape: stones.tops[k], look: if paving.p.z < 0: stones.slate else: stones.honey,
       place: place)
-    r.draw Figure(shape: stones.unders[k], look: stones.earth, place: place)
+    draw r, Figure(shape: stones.unders[k], look: stones.earth, place: place)

@@ -68,17 +68,17 @@ proc hear*(m: var MoonBody; s: Snapshot; e: Event) =
       m.mind.calm
       m.mind.forget
     of Play:
-      m.moon.dent.hit Upright.y, 0.42
-      m.mind.feel Flattened, 1.25, 5
+      hit m.moon.dent, Upright.y, 0.42
+      feel m.mind, Flattened, 1.25, 5
     of Up, Slam, Back: discard
   of RopeTaken:
-    m.mind.roped int(by) + 1
+    roped m.mind, int(by) + 1
     let to = s.units[CrabPlace].p - at
     let far = max(4'f32, to.length)
     let side: float32 = if e.count == 0: 1 else: -1
     m.hangX.v += to.x / far * 3 + side * 3.5
     m.hangZ.v += to.z / far * 6
-  of DawnBroke: m.moon.dent.hit Upright.y, 0.36
+  of DawnBroke: hit m.moon.dent, Upright.y, 0.36
   of MoonHit:
     let way = e.dir.at
     let long = length(way)
@@ -88,38 +88,38 @@ proc hear*(m: var MoonBody; s: Snapshot; e: Event) =
       m.blowFrom = heading(s.units[by].p - at)
       m.blowAt = m.t
     if e.amount < 3:
-      if long > 0.05: m.moon.dent.hit unit(way), 0.035, -0.1
-      m.moon.face.kick MouthOpen, 1
-      if m.plight.still: m.mind.feel Startled, 0.5, 1, 1.4
+      if long > 0.05: hit m.moon.dent, unit(way), 0.035, -0.1
+      kick m.moon.face, MouthOpen, 1
+      if m.plight.still: feel m.mind, Startled, 0.5, 1, 1.4
       m.still = 0
-      if isKnown: m.mind.watch int(by) + 1, 1.2
+      if isKnown: watch m.mind, int(by) + 1, 1.2
     else:
-      if long > 0.05: m.moon.dent.hit unit(way), 0.05 + 0.16 * much, -0.15
-      elif isKnown: m.moon.dent.hit unit((at - s.units[by].p).at), 0.05, 0
-      m.moon.face.kick MouthOpen, 2 + 9 * much
-      m.moon.face.kick Eyes, 3 + 9 * much
-      m.mind.feel Wince, feels, 2, 1.5
+      if long > 0.05: hit m.moon.dent, unit(way), 0.05 + 0.16 * much, -0.15
+      elif isKnown: hit m.moon.dent, unit((at - s.units[by].p).at), 0.05, 0
+      kick m.moon.face, MouthOpen, 2 + 9 * much
+      kick m.moon.face, Eyes, 3 + 9 * much
+      feel m.mind, Wince, feels, 2, 1.5
       m.next = if e.amount > 9: Furious else: Glare
       m.thenAt = m.t + feels
       m.still = 0
-      if isKnown: m.mind.watch int(by) + 1, 2.6
+      if isKnown: watch m.mind, int(by) + 1, 2.6
   of MoonThudded:
-    m.moon.dent.hit unit((at - e.at).at), min(0.34'f32, 0.05 + e.amount * 0.016)
-    if e.amount > 11: m.mind.feel Dizzy, 1.5, 3
-    elif e.amount > 5: m.mind.feel Wince, 0.5, 3
-  of PostRung: m.mind.feel Sigh, 1.7, 4
+    hit m.moon.dent, unit((at - e.at).at), min(0.34'f32, 0.05 + e.amount * 0.016)
+    if e.amount > 11: feel m.mind, Dizzy, 1.5, 3
+    elif e.amount > 5: feel m.mind, Wince, 0.5, 3
+  of PostRung: feel m.mind, Sigh, 1.7, 4
   of MoonFlipped:
     m.popAt = m.t
     m.isFresh = true
-    m.mind.feel Dizzy, 1.6, 4
+    feel m.mind, Dizzy, 1.6, 4
   of MoonFedUp:
     m.mind.calm
-    m.mind.feel Furious, 0.6, 6, 1.6
-    m.moon.dent.hit Upright.y, -0.3
+    feel m.mind, Furious, 0.6, 6, 1.6
+    hit m.moon.dent, Upright.y, -0.3
   of CoreSlammed: m.mind.calm
   of FxShown:
-    if e.fx == LaikaTow: m.mind.feel Pulled, 0.8, 2
-    elif e.fx == MossSave: m.mind.feel Wince, 0.6, 3
+    if e.fx == LaikaTow: feel m.mind, Pulled, 0.8, 2
+    elif e.fx == MossSave: feel m.mind, Wince, 0.6, 3
   else: discard
 
 proc strike(m: var MoonBody; p: Point) =
@@ -127,7 +127,7 @@ proc strike(m: var MoonBody; p: Point) =
   let core = Cores[if p.x > 0: 1 else: 0]
   m.into = unit((p - core).at)
   m.hit = p.at
-  m.moon.dent.hit m.into, 0.3
+  hit m.moon.dent, m.into, 0.3
 
 func hauledUp(share: float32): float32 =
   ## Up in three pulls.
@@ -205,13 +205,13 @@ proc eclipses(m: var MoonBody; fx: var Effects) =
     m.isBlack = true
     m.disc = startAt(1)
   if m.isBlack:
-    m.disc.follow (if isOn: 0'f32 else: -1), 7.5, fx.dt
+    follow m.disc, (if isOn: 0'f32 else: -1), 7.5, fx.dt
     let side: float32 = if was > 0.1 and m.disc.x <= 0.1: -1
       elif was > -0.05 and m.disc.x <= -0.05: 1 else: 0
     if side != 0 and m.phase == Play and not isOn:
       let at = m.ring + fx.eye.right * (0.92 * side * MoonRadius) -
         fx.eye.up * (0.39 * side * MoonRadius)
-      fx.burst fixedVoice(1), Burst(kind: Glint, at: at, r: 3.4, color: Color(0xFFF6DCFF'u32),
+      burst fx, fixedVoice(1), Burst(kind: Glint, at: at, r: 3.4, color: Color(0xFFF6DCFF'u32),
         second: Color(0xFFD98AFF'u32), core: White, dur: 0.42)
     if not isOn and m.disc.x < -0.995: m.isBlack = false
 
@@ -321,16 +321,16 @@ proc update*(m: var MoonBody; list: var Posed; fx: var Effects; bones: var openA
   m.t += float64(dt)
   if phase != m.phase:
     case phase
-    of Slam: m.strike ball.p
+    of Slam: strike m, ball.p
     of Drop:
       m.isFresh = true
       m.turns = true
     of Up: m.isFresh = true
-    of Back: m.moon.dent.hit Upright.y, 0.16
+    of Back: hit m.moon.dent, Upright.y, 0.16
     of Play: discard
     m.phase = phase
   if m.thenAt >= 0 and m.t > m.thenAt:
-    m.mind.feel m.next, 1.3, 1
+    feel m.mind, m.next, 1.3, 1
     m.thenAt = -1
   # it is announced: it sinks, and swings about
   m.plight.warned = phase == Up and now.warned
@@ -345,7 +345,7 @@ proc update*(m: var MoonBody; list: var Posed; fx: var Effects; bones: var openA
     else: -1
   if struck >= 0:
     let much = 0.4 * (1 - smoother((struck - Fallen + 0.12) / 0.12))
-    if much > 0: m.moon.dent.hold m.into, much
+    if much > 0: hold m.moon.dent, m.into, much
   var foot = m.place(fx, now.age, struck, sinks)
   # it pops out of Mira's hole
   let popped = float32(m.t - m.popAt) / 0.42
@@ -359,8 +359,8 @@ proc update*(m: var MoonBody; list: var Posed; fx: var Effects; bones: var openA
   let speed = length(rolling)
   let runs = now.isFed and isPlay
   if m.wasAir and not isInAir and isPlay:
-    m.moon.dent.hit Upright.y, 0.22
-    m.mind.feel Queasy, 0.9, 2
+    hit m.moon.dent, Upright.y, 0.22
+    feel m.mind, Queasy, 0.9, 2
   m.wasAir = isInAir
   # fed up, it walks on legs
   let legs = max(0'f32, m.legs.follow(one(runs), (if runs: 17'f32 else: 30),
@@ -368,7 +368,7 @@ proc update*(m: var MoonBody; list: var Posed; fx: var Effects; bones: var openA
   if runs:
     m.stride += speed / 5.4 * Tau * dt + (if speed < 2: 9 * dt * (1 - speed / 2) else: 0'f32)
     if speed > 1:
-      m.heading.follow m.heading.x + wrapAngle(yawOf(rolling) - m.heading.x), 10, dt
+      follow m.heading, m.heading.x + wrapAngle(yawOf(rolling) - m.heading.x), 10, dt
   if legs > 0.001:
     foot.y += (-LegY + LegLong - MoonRadius - 0.12) * legs + 0.3 * abs(sin(m.stride)) * legs
   let at = vec3(foot.x, foot.y + MoonRadius, foot.z)
@@ -383,9 +383,9 @@ proc update*(m: var MoonBody; list: var Posed; fx: var Effects; bones: var openA
   m.plight.still = m.still > 0.6
   let eye = fx.eye.at
   m.plight.you = eye
-  m.looksAhead fx, ball.v, ball.v.length
-  m.feelsHands fx
-  m.watches fx
+  looksAhead m, fx, ball.v, ball.v.length
+  feelsHands m, fx
+  watches m, fx
   var heroes = default(array[MaxHeroes, MoonHero])
   var count = 0
   for u in 0..<MaxHeroes:
@@ -394,8 +394,8 @@ proc update*(m: var MoonBody; list: var Posed; fx: var Effects; bones: var openA
       heroes[count] = MoonHero(id: u + 1, at: hero.p.at(hero.h), ground: fx.heroAt(u),
         sky: hero.where == Sky)
       inc count
-  m.mind.step m.plight, heroes.toOpenArray(0, count - 1), dt
-  m.moon.face.go m.mind.mood, m.mind.more, m.mind.haste, dt
+  step m.mind, m.plight, heroes.toOpenArray(0, count - 1), dt
+  go m.moon.face, m.mind.mood, m.mind.more, m.mind.haste, dt
   # which way the face turns
   let look = m.mind.look
   let toEye = unit(eye - at)
@@ -414,54 +414,54 @@ proc update*(m: var MoonBody; list: var Posed; fx: var Effects; bones: var openA
     (struck >= 0 and struck < Fallen)
   let isOnGround = rolls and length(by) < 4
   if m.turns:
-    m.roll.face way
+    face m.roll, way
     m.turns = false
   var free: float32 = 0.4
   if phase != Up or m.plight.warned:
-    m.free.follow (if not rolls: 1'f32 elif struck >= 0: 0.5 else: max(0'f32, 1 - speed / 3.2)),
+    follow m.free, (if not rolls: 1'f32 elif struck >= 0: 0.5 else: max(0'f32, 1 - speed / 3.2)),
       9, dt
     free = m.free.x
-  m.roll.step dt, (if isOnGround: by else: Vec3()), (if rolls: rolling else: Vec3()), toEye,
+  step m.roll, dt, (if isOnGround: by else: Vec3()), (if rolls: rolling else: Vec3()), toEye,
     unit(way), free,
     (if isInAir or runs or popped < 1: 2.4'f32 elif phase == Up: 0.4 else: 1)
   m.x = foot.x
   m.z = foot.z
   let size = 1 + (FarSize - 1) * smoother((eye.y - 50) / 40) * smoother(foot.y / RingHeight)
   m.isTied = (phase == Up and not m.plight.warned) or phase == Back
-  m.fasten fx, at, size
+  fasten m, fx, at, size
   # it sways
   let tilt: float32 = if m.moon.face.now[FacePart.Dazed] > 0.4: 0.13 * wave(m.t, 3.1)
     elif runs: 0.1 * sin(m.stride)
     elif phase == Back: 0.1 * sin(now.age * 2.6)
     elif warned != 0: 0.26 * sin(warned * 4.7) * exp(-warned * 0.45) + 0.05 * sin(warned * 5.3)
     else: 0
-  m.tilt.follow tilt, (if warned != 0: 16'f32 else: 8), dt
+  follow m.tilt, tilt, (if warned != 0: 16'f32 else: 8), dt
   var turn = m.roll.q
   if abs(m.tilt.x) > 1e-4: turn = rotation(toEye, m.tilt.x) * turn
   if phase == Up:
     let x = m.leanX.follow(-0.055 * m.hangX.v, 5, 0.4, dt)
     let z = m.leanZ.follow(0.055 * m.hangZ.v, 5, 0.4, dt)
     turn = rotation(Upright.z, x) * (rotation(Upright.x, z) * turn)
-  if phase == Drop: m.moon.dent.hold Upright.y, -0.1, 0
+  if phase == Drop: hold m.moon.dent, Upright.y, -0.1, 0
   if phase == Up or m.mind.mood == Asleep:
-    m.moon.dent.hold Upright.y, 0.03 * wave(m.t, 1.9), one(phase != Up)
+    hold m.moon.dent, Upright.y, 0.03 * wave(m.t, 1.9), one(phase != Up)
   if phase == Drop:
     m.full = startAt(1 - smoother(now.age / (DropTime - 0.22)))
   else:
     if m.isFresh: m.full = startAt(1)
-    m.full.follow 1, 9, dt
+    follow m.full, 1, 9, dt
   m.isFresh = false
   # an eclipse hides it from the other team
   let me = fx.seen.me
   let far: float32 = if fx.heroAt(me): distance(fx.seen.units[me].p, ground(foot)) else: 99
-  m.veil.follow one(fx.seen.isEclipsed and not now.isHidden), 9, dt
-  m.seen.follow (if now.isHidden: TeamVeil * smoother((9.2 - far) / 2.4) else: 1'f32), 8, dt
-  m.eclipses fx
+  follow m.veil, one(fx.seen.isEclipsed and not now.isHidden), 9, dt
+  follow m.seen, (if now.isHidden: TeamVeil * smoother((9.2 - far) / 2.4) else: 1'f32), 8, dt
+  eclipses m, fx
   m.numbers[11] = vec((if m.veil.x > 0.995: 1'f32 else: max(0'f32, m.veil.x)), float32(m.t),
     one(m.isBlack), (if abs(m.disc.x) < 0.004: 0'f32 else: m.disc.x))
-  m.colors fx, turn
-  m.cracks int(now.slams) - (if struck >= 0: 1 else: 0), struck
-  m.moon.update MoonView(dt: dt, at: at, turn: turn, size: size, look: look,
+  colors m, fx, turn
+  cracks m, int(now.slams) - (if struck >= 0: 1 else: 0), struck
+  update m.moon, MoonView(dt: dt, at: at, turn: turn, size: size, look: look,
     full: 0.045 + 0.955 * m.full.x, legs: legs, heading: m.heading.x, stride: m.stride,
     eye: eye, right: fx.eye.right), bones
   m.write
@@ -469,7 +469,7 @@ proc update*(m: var MoonBody; list: var Posed; fx: var Effects; bones: var openA
   if shown > 0.02 and (phase != Up or fx.isOverhead(at)):
     let faded: float32 = if shown > 0.985: 0 elif shown < 0.62: 1 - shown * 0.55
       else: 1 - (shown - 0.62) / 0.38
-    list.add Drawn(body: Moon, figure: Figure(team: m.band.now,
+    add list, Drawn(body: Moon, figure: Figure(team: m.band.now,
       outline: m.band.now != Unowned, shadow: foot.y < 9, clear: Moon,
       fade: if shown < 0.62: Hidden else: Sketch, faded: faded)), bones, MoonBones,
       m.numbers

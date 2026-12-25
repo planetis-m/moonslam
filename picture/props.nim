@@ -95,7 +95,7 @@ func isFresh(fx: Effects; k: Kept): bool = fx.now - k.at < KeptFor
 proc show(list: var Posed; fx: Effects; b: BallSeen; bones: openArray[Mat4]) =
   var figure = fx.figureOf(b.owner + 1, b.team)
   figure.yours = fx.isMine(b.owner)
-  list.add Drawn(body: Ball, figure: figure), bones, BallBones,
+  add list, Drawn(body: Ball, figure: figure), bones, BallBones,
     [vec(b.ball.numbers[0], b.ball.numbers[1], b.ball.numbers[2], b.ball.numbers[3])]
 
 proc hold(p: var Props; list: var Posed; fx: Effects; prop: UnitSeen; star: HeldBall;
@@ -108,7 +108,7 @@ proc hold(p: var Props; list: var Posed; fx: Effects; prop: UnitSeen; star: Held
   while i >= 0 and p.held.items[i].handle != prop.handle: dec i
   if i < 0:
     i = p.held.len
-    p.held.add BallSeen(handle: prop.handle, owner: owner, isCopy: isCopy,
+    add p.held, BallSeen(handle: prop.handle, owner: owner, isCopy: isCopy,
       ball: initBall(int(prop.handle.index)), r: prop.r, size: size)
     if i == p.held.len: return
   if not isCopy and owner != Nobody:
@@ -119,7 +119,7 @@ proc hold(p: var Props; list: var Posed; fx: Effects; prop: UnitSeen; star: Held
       p.held.items[i].size = size
     if fx.isFresh(p.caught[owner]) and size >= p.held.items[i].size and
         prop.r > p.held.items[i].r:
-      p.held.items[i].ball.again p.caught[owner]
+      again p.held.items[i].ball, p.caught[owner]
       p.caught[owner] = Kept()
   if size > p.held.items[i].size: p.held.items[i].grownAt = fx.now
   p.held.items[i].team = prop.team
@@ -133,7 +133,7 @@ proc hold(p: var Props; list: var Posed; fx: Effects; prop: UnitSeen; star: Held
     at = star.at
     r = star.r
     up = star.up
-  if p.held.items[i].isKnown: p.held.items[i].ball.roll at - p.held.items[i].at, r
+  if p.held.items[i].isKnown: roll p.held.items[i].ball, at - p.held.items[i].at, r
   p.held.items[i].at = at
   p.held.items[i].isKnown = true
   var burns: float32 = if Burning in prop.flags: 1 else: 0
@@ -142,10 +142,10 @@ proc hold(p: var Props; list: var Posed; fx: Effects; prop: UnitSeen; star: Held
     p.held.items[i].ball.ripe = fx.seen.units[owner].look[1]
   p.held.items[i].burn = toward(p.held.items[i].burn, burns, 14, fx.dt)
   let away = unit(vec3(prop.look[2], 0, prop.look[3]))
-  p.held.items[i].ball.pose BallLook(at: at, r: r, burn: p.held.items[i].burn, hasHim: true,
+  pose p.held.items[i].ball, BallLook(at: at, r: r, burn: p.held.items[i].burn, hasHim: true,
     him: unit(away * (up - 1) + vec3(0, up, 0)), swell: swellAt(fx.now - p.held.items[i].grownAt),
     camera: fx.eye.at), fx.clock, bones
-  list.show fx, p.held.items[i], bones
+  show list, fx, p.held.items[i], bones
 
 proc fly(p: var Props; list: var Posed; fx: Effects; shot: ShotSeen;
     bones: var openArray[Mat4]) =
@@ -157,27 +157,27 @@ proc fly(p: var Props; list: var Posed; fx: Effects; shot: ShotSeen;
     var fresh = BallSeen(handle: shot.handle, owner: owner, team: shot.team,
       ball: initBall(int(shot.handle.index)), r: shot.r, was: shot.r)
     if owner != Nobody:
-      if fx.isFresh(p.kicked[owner]): fresh.ball.again p.kicked[owner]
+      if fx.isFresh(p.kicked[owner]): again fresh.ball, p.kicked[owner]
       else:
         for k in 0..<p.held.len:
           if p.held.items[k].owner == owner and not p.held.items[k].isCopy:
-            fresh.ball.again p.held.items[k].kept(fx.now)
-    p.flying.add fresh
+            again fresh.ball, p.held.items[k].kept(fx.now)
+    add p.flying, fresh
     if i == p.flying.len: return
   if shot.r > p.flying.items[i].was + 0.05: p.flying.items[i].grownAt = fx.now
   p.flying.items[i].was = shot.r
   p.flying.items[i].r = toward(p.flying.items[i].r, shot.r, 9, fx.dt)
   let r = p.flying.items[i].r
   let at = shot.p.at(max(shot.h, r))
-  if p.flying.items[i].isKnown: p.flying.items[i].ball.roll at - p.flying.items[i].at, r
+  if p.flying.items[i].isKnown: roll p.flying.items[i].ball, at - p.flying.items[i].at, r
   p.flying.items[i].at = at
   p.flying.items[i].isKnown = true
   p.flying.items[i].isSeen = true
   let burns: float32 = if shot.isOwn and owner != Nobody: fx.seen.units[owner].look[3] else: 0
   p.flying.items[i].burn = burns
-  p.flying.items[i].ball.pose BallLook(at: at, r: r, burn: burns,
+  pose p.flying.items[i].ball, BallLook(at: at, r: r, burn: burns,
     swell: swellAt(fx.now - p.flying.items[i].grownAt), camera: fx.eye.at), fx.clock, bones
-  list.show fx, p.flying.items[i], bones
+  show list, fx, p.flying.items[i], bones
 
 proc bursts*(p: var Props; fx: Effects; e: Event) =
   ## Khep's ball breaks up, the kicked one or the one at his side.
@@ -196,7 +196,7 @@ proc bursts*(p: var Props; fx: Effects; e: Event) =
   for i in 0..<p.held.len:
     if not p.held.items[i].isCopy: look p.held.items[i]
   for i in 0..<p.flying.len: look p.flying.items[i]
-  p.bursts.add b
+  add p.bursts, b
 
 proc updateBalls(p: var Props; list: var Posed; fx: Effects; stars: array[MaxHeroes, HeldBall];
     bones: var openArray[Mat4]) =
@@ -204,33 +204,33 @@ proc updateBalls(p: var Props; list: var Posed; fx: Effects; stars: array[MaxHer
     let prop = fx.seen.units[u]
     if prop.isSeen and not prop.isPaper and prop.prop in {PropKind.KhepBall, KhepStar}:
       let star = if prop.owner >= 0: stars[prop.owner] else: HeldBall()
-      p.hold list, fx, prop, star, bones
+      hold p, list, fx, prop, star, bones
   for i in 0..<fx.seen.shots.len:
     let shot = fx.seen.shots.items[i]
-    if shot.kind == KhepBall: p.fly list, fx, shot, bones
+    if shot.kind == KhepBall: fly p, list, fx, shot, bones
   for i in countdown(p.held.len - 1, 0):
     if p.held.items[i].isSeen: p.held.items[i].isSeen = false
-    else: p.held.remove i
+    else: remove p.held, i
   for i in countdown(p.flying.len - 1, 0):
     if p.flying.items[i].isSeen: p.flying.items[i].isSeen = false
     else:
       let owner = p.flying.items[i].owner
       if owner != Nobody: p.caught[owner] = p.flying.items[i].kept(fx.now)
-      p.flying.remove i
+      remove p.flying, i
   for i in countdown(p.bursts.len - 1, 0):
     let t = (fx.now - p.bursts.items[i].grownAt) / BurstFor
-    if t >= 1: p.bursts.remove i
+    if t >= 1: remove p.bursts, i
     else:
-      p.bursts.items[i].ball.pose BallLook(at: p.bursts.items[i].at, r: p.bursts.items[i].r,
+      pose p.bursts.items[i].ball, BallLook(at: p.bursts.items[i].at, r: p.bursts.items[i].r,
         burn: p.bursts.items[i].burn * (1 - t), burst: t, camera: fx.eye.at), fx.clock, bones
-      list.show fx, p.bursts.items[i], bones
+      show list, fx, p.bursts.items[i], bones
 
 # Laika's satellites
 
 proc show(list: var Posed; fx: Effects; s: Satellite; faded: float32; bones: openArray[Mat4]) =
   var figure = fx.figureOf(0, s.team)
   figure.faded = faded
-  list.add Drawn(body: FigureKind.Satellite, figure: figure), bones, SputnikBones,
+  add list, Drawn(body: FigureKind.Satellite, figure: figure), bones, SputnikBones,
     [vec(s.body.satellite[0], s.body.satellite[1], s.body.satellite[2], s.body.satellite[3]),
     vec(s.body.eye[0], s.body.eye[1], s.body.eye[2], s.body.eye[3])]
 
@@ -246,7 +246,7 @@ proc orbit(p: var Props; list: var Posed; fx: Effects; prop: UnitSeen;
   while i >= 0 and p.satellites.items[i].handle != prop.handle: dec i
   if i < 0:
     i = p.satellites.len
-    p.satellites.add Satellite(handle: prop.handle, body: initSputnik(int(prop.handle.index)),
+    add p.satellites, Satellite(handle: prop.handle, body: initSputnik(int(prop.handle.index)),
       share: if prop.prop == LaikaEcho: EchoSize else: 1)
     if i == p.satellites.len: return
   let falls = Hero3 in prop.flags
@@ -273,12 +273,12 @@ proc orbit(p: var Props; list: var Posed; fx: Effects; prop: UnitSeen;
   p.satellites.items[i].r = prop.r
   if falls: p.satellites.items[i].fallen += fx.dt
   let size = p.satellites.items[i].sizeOf * (0.22 + 0.78 * comes) * (1 - 0.6 * gone)
-  p.satellites.items[i].body.pose SputnikLook(dt: fx.dt, at: at, yaw: yaw, pitch: -gone,
+  pose p.satellites.items[i].body, SputnikLook(dt: fx.dt, at: at, yaw: yaw, pitch: -gone,
     size: size, open: if prop.age < 0.26 or gone > 0.12: 0'f32 else: 1'f32, charge: prop.look[0],
     lamp: if falls: 0'f32 else: fx.night * (1 - gone), falling: falls,
     fall: p.satellites.items[i].fall), fx.clock, bones
   let faded = smooth((gone - 0.45) / 0.55)
-  if faded < 1: list.show fx, p.satellites.items[i], faded, bones
+  if faded < 1: show list, fx, p.satellites.items[i], faded, bones
 
 proc sticks(p: var Props; list: var Posed; fx: Effects; i: int; bones: var openArray[Mat4]): bool =
   ## It fell to the ground and sticks there for a moment. False once it is gone.
@@ -292,20 +292,20 @@ proc sticks(p: var Props; list: var Posed; fx: Effects; i: int; bones: var openA
     let size = p.satellites.items[i].sizeOf
     let off = p.satellites.items[i].aside(1)
     let at = ground(p.satellites.items[i].at).at(0.5 * size)
-    p.satellites.items[i].body.pose SputnikLook(dt: fx.dt, at: at, size: size * (1 - gone),
+    pose p.satellites.items[i].body, SputnikLook(dt: fx.dt, at: at, size: size * (1 - gone),
       open: 0.35, falling: true, fall: unit(off * -0.35 - vec3(0, 1, 0)), hasStuck: true,
       stuck: age), fx.clock, bones
-    list.show fx, p.satellites.items[i], 0, bones
+    show list, fx, p.satellites.items[i], 0, bones
 
 proc updateSatellites(p: var Props; list: var Posed; fx: Effects; bones: var openArray[Mat4]) =
   for u in FirstProp..MaxUnits - 1:
     let prop = fx.seen.units[u]
     if prop.isSeen and not prop.isPaper and
         prop.prop in {PropKind.LaikaSputnik, LaikaEcho}:
-      p.orbit list, fx, prop, bones
+      orbit p, list, fx, prop, bones
   for i in countdown(p.satellites.len - 1, 0):
     if p.satellites.items[i].isSeen: p.satellites.items[i].isSeen = false
-    elif not p.sticks(list, fx, i, bones): p.satellites.remove i
+    elif not p.sticks(list, fx, i, bones): remove p.satellites, i
 
 # Cardboard heroes
 
@@ -321,7 +321,7 @@ func facing(fx: Effects; p, face: Point): float32 =
 proc show(list: var Posed; fx: Effects; b: BoardSeen; gone: float32) =
   var figure = fx.figureOf(0, b.team)
   figure.faded = gone
-  list.add Drawn(body: Board, hero: b.hero, torn: b.falls and b.isTorn, figure: figure),
+  add list, Drawn(body: Board, hero: b.hero, torn: b.falls and b.isTorn, figure: figure),
     [b.stand.placeOf.matrix, b.stand.topOf(foldOf(b.hero)).matrix], 2, []
 
 proc stands(b: var BoardSeen; fx: Effects; prop: UnitSeen; goal: float32) =
@@ -329,12 +329,12 @@ proc stands(b: var BoardSeen; fx: Effects; prop: UnitSeen; goal: float32) =
   let dt = min(0.1'f32, fx.dt)
   b.isSeen = true
   b.age += dt
-  b.yaw.follow b.yaw.x + angleDelta(b.yaw.x, goal), 9, 1, dt
+  follow b.yaw, b.yaw.x + angleDelta(b.yaw.x, goal), 9, 1, dt
   if prop.hp < b.hp - 1: b.knock.v += 9
   b.hp = prop.hp
   let v = prop.v.length
   let rocks = b.walks.follow(min(1'f32, v / 3), 8, 1, dt)
-  b.knock.follow 0, 14, 1, dt
+  follow b.knock, 0, 14, 1, dt
   let comes = 1 - (0.5 + 0.5 * min(1'f32, b.age / 0.18))
   b.step += v * dt * float32(PI) / 0.95
   let roll = 0.1 * rocks * sin(b.step) + 0.12 * b.knock.x
@@ -368,7 +368,7 @@ proc boardAt*(p: Props; at: Point): int =
 
 proc unmask*(p: var Props; fx: Effects; copy: UnitSeen; hero: HeroKind) =
   ## What seemed to be a hero is a board. Tip it over next.
-  p.boards.add BoardSeen(handle: copy.handle, team: copy.team, hero: hero, isSeen: true,
+  add p.boards, BoardSeen(handle: copy.handle, team: copy.team, hero: hero, isSeen: true,
     stand: Stand(yaw: fx.facing(copy.p, copy.face), size: copy.size, at: copy.p.at(copy.h)))
 
 proc tip*(p: var Props; fx: var Effects; i: int; isTorn: bool) =
@@ -380,10 +380,10 @@ proc tip*(p: var Props; fx: var Effects; i: int; isTorn: bool) =
   let at = ground(stand.at)
   let voice = fx.voice(at, 0.8, 1)
   if isTorn:
-    fx.throw voice, Throw(p: at, count: 5, color: Card, size: 0.2, speed: 3.6,
+    throw fx, voice, Throw(p: at, count: 5, color: Card, size: 0.2, speed: 3.6,
       up: 4.5)
   let top = at + headingDir(stand.yaw) * (heightOf(p.boards.items[i].hero) * stand.size * 0.8)
-  fx.burst voice, Burst(kind: Puff, at: top.at(0.2), r: 0.8, color: Paper, dur: 0.42,
+  burst fx, voice, Burst(kind: Puff, at: top.at(0.2), r: 0.8, color: Paper, dur: 0.42,
     delay: if isTorn: 0.48 else: 0.56)
 
 proc updateBoards(p: var Props; list: var Posed; fx: Effects) =
@@ -396,23 +396,23 @@ proc updateBoards(p: var Props; list: var Posed; fx: Effects) =
       while i >= 0 and (p.boards.items[i].falls or p.boards.items[i].handle != prop.handle): dec i
       if i < 0:
         i = p.boards.len
-        p.boards.add BoardSeen(handle: prop.handle, team: prop.team, hp: prop.hp,
+        add p.boards, BoardSeen(handle: prop.handle, team: prop.team, hp: prop.hp,
           hero: fx.seen.units[prop.owner].hero, yaw: swingAt(goal))
-      if i < p.boards.len: p.boards.items[i].stands fx, prop, goal
+      if i < p.boards.len: stands p.boards.items[i], fx, prop, goal
   for i in countdown(p.boards.len - 1, 0):
     var gone: float32 = if p.boards.items[i].isSeen: 0 else: 1
     if p.boards.items[i].falls: gone = p.boards.items[i].tilt(fx.dt)
     p.boards.items[i].isSeen = false
-    if gone < 1: list.show fx, p.boards.items[i], gone
-    else: p.boards.remove i
+    if gone < 1: show list, fx, p.boards.items[i], gone
+    else: remove p.boards, i
 
 proc update*(p: var Props; list: var Posed; fx: Effects; stars: array[MaxHeroes, HeldBall];
     bones: var openArray[Mat4]) =
   ## Goes on by `fx.dt` and lists what there is to draw. `bones` is room for
   ## one figure's.
-  p.updateBalls list, fx, stars, bones
-  p.updateSatellites list, fx, bones
-  p.updateBoards list, fx
+  updateBalls p, list, fx, stars, bones
+  updateSatellites p, list, fx, bones
+  updateBoards p, list, fx
 
 func kept*(p: Props): int =
   ## How much is remembered, for tests.

@@ -32,7 +32,7 @@ proc hear*(c: var Cards; s: Scene; e: Event) =
 proc lean(ui: var Ui; box: Rect; zoom, turn: float32) =
   ## Scales and turns a card about its middle, until `canvas.plain`.
   let middle = vec2(box.x + box.w / 2, box.y + box.h / 2)
-  ui.canvas.about middle.x, middle.y, zoom
+  about ui.canvas, middle.x, middle.y, zoom
   ui.canvas.axis = middle
   ui.canvas.lean = turn
 
@@ -44,9 +44,9 @@ proc burst(ui: var Ui; box: Rect; age: float32) =
     for i in 0..<36:
       let turn = float32(i) * Pi / 18
       let far = (if i mod 2 == 0: 1.02'f32 + 0.1 * sin(float32(i) * 2.4) else: 0.8) * size
-      ui.canvas.point box.x + box.w / 2 + cos(turn) * (box.w * 0.72 * far + more),
+      point ui.canvas, box.x + box.w / 2 + cos(turn) * (box.w * 0.72 * far + more),
         box.y + box.h / 2 + sin(turn) * (box.h * 0.72 * far + more)
-    ui.canvas.fillShape color
+    fillShape ui.canvas, color
 
 proc draw*(c: var Cards; ui: var Ui; s: Scene) =
   let k = ui.k
@@ -70,29 +70,29 @@ proc draw*(c: var Cards; ui: var Ui; s: Scene) =
       var box = rect(left + float32(i) * (Wide + Gap) * k, top, Wide * k, High * k)
       if isThere:
         if ui.touch(id, box) and c.age > 0.25:
-          ui.answer.asks.add Ask(kind: TakeCard, item: c.hand.items[i])
+          add ui.answer.asks, Ask(kind: TakeCard, item: c.hand.items[i])
         # Dealt from the middle, one after the other, each turning into place.
         let comes = if ui.isCalm: 0'f32 else: 1 - easeOut((c.age - float32(i) * 0.06) / DealTime)
         let lit = ui.lights(id)
         box.x -= side * 0.6 * box.w * comes
         box.y += away * comes - 12 * k * lit
-        ui.lean box, (1 + 0.05 * lit) * (1 - 0.05 * ui.presses(id)), 0.35 * comes -
+        lean ui, box, (1 + 0.05 * lit) * (1 - 0.05 * ui.presses(id)), 0.35 * comes -
           (if ui.isCalm: 0'f32 else: 0.022 * lit)
-        ui.card c.hand.items[i], box.x, box.y, i + 1
+        card ui, c.hand.items[i], box.x, box.y, i + 1
       elif i != c.taken and not ui.isCalm and c.takenAge < DropTime:
         let gone = c.takenAge / DropTime
         box.y += away * gone * gone
-        ui.lean box, 1, (if i < c.taken: -0.3'f32 else: 0.3) * gone
-        ui.card c.hand.items[i], box.x, box.y, i + 1
+        lean ui, box, 1, (if i < c.taken: -0.3'f32 else: 0.3) * gone
+        card ui, c.hand.items[i], box.x, box.y, i + 1
       ui.canvas.plain
     if isGoing:
       # Over the others.
       var box = rect(left + float32(c.taken) * (Wide + Gap) * k, top - 12 * k, Wide * k, High * k)
       ui.canvas.opacity = unit((TakenTime - c.takenAge) / 0.15)
       if not ui.isCalm:
-        ui.lean box, 1, 0
-        ui.burst box, c.takenAge
-        ui.lean box, stamp(c.takenAge, 1.3, 0.12), -0.05
-      ui.card c.hand.items[c.taken], box.x, box.y, c.taken + 1
+        lean ui, box, 1, 0
+        burst ui, box, c.takenAge
+        lean ui, box, stamp(c.takenAge, 1.3, 0.12), -0.05
+      card ui, c.hand.items[c.taken], box.x, box.y, c.taken + 1
       ui.canvas.opacity = 1
       ui.canvas.plain

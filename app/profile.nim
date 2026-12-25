@@ -40,7 +40,7 @@ func cleaned*(name: string): string =
   for i in first..last:
     # Bytes 10xxxxxx continue a letter.
     if (uint8(name[i]) and 0xC0'u8) != 0x80'u8: inc letters
-    if letters <= MaxName: result.add name[i]
+    if letters <= MaxName: add result, name[i]
 
 func botSkill*(p: Profile): float32 = Skills[p.step]
 
@@ -49,15 +49,15 @@ proc finished*(p: var Profile; hero: HeroKind; hasWon, wasGuided: bool): bool =
   inc p.matches
   if not wasGuided: p.step = clamp(p.step + (if hasWon: 1 else: -1), 0, Skills.len - 1)
   result = hasWon and hero notin p.golden
-  if result: p.golden.incl hero
+  if result: incl p.golden, hero
 
 # The file
 
 func toText*(p: Profile): string =
   var saved = Saved(settings: p.settings, name: p.name, hero: p.hero, hasPlayed: p.hasPlayed,
     golden: @[], learnt: @[], step: p.step, matches: p.matches)
-  for hero in p.golden: saved.golden.add hero
-  for lesson in p.learnt: saved.learnt.add lesson
+  for hero in p.golden: add saved.golden, hero
+  for lesson in p.learnt: add saved.learnt, lesson
   result = $(%saved) & "\n"
 
 proc profileFrom*(text: string): Profile {.raises.} =
@@ -69,8 +69,8 @@ proc profileFrom*(text: string): Profile {.raises.} =
     matches: max(0, saved.matches))
   result.settings.volume = clamp(result.settings.volume, 0, 1)
   result.settings.music = clamp(result.settings.music, 0, 1)
-  for hero in saved.golden: result.golden.incl hero
-  for lesson in saved.learnt: result.learnt.incl lesson
+  for hero in saved.golden: incl result.golden, hero
+  for lesson in saved.learnt: incl result.learnt, lesson
 
 proc profileFile*(): Path {.raises.} = storageFolder("kit", "moonslam") / path("player.json")
 

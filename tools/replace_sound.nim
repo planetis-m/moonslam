@@ -56,15 +56,15 @@ proc copy(to: var Pack; source: Pack; name: SoundName) =
     take.first += shift
     take.fade = int32(to.bank.fades.len)
     for k in 0 ..< take.fades:
-      to.bank.fades.add source.bank.fades[int(source.bank.takes[i].fade + k)]
-    to.bank.takes.add take
+      add to.bank.fades, source.bank.fades[int(source.bank.takes[i].fade + k)]
+    add to.bank.takes, take
   for s in 0 ..< source.streams.len:
     if isWanted[s]:
       var stream = source.streams[s]
       stream.first += shift
       stream.at = to.data.len
-      for k in 0 ..< stream.size: to.data.add source.data[int(source.streams[s].at + k)]
-      to.streams.add stream
+      for k in 0 ..< stream.size: add to.data, source.data[int(source.streams[s].at + k)]
+      add to.streams, stream
       to.values += stream.values
 
 proc main() {.raises.} =
@@ -80,7 +80,7 @@ proc main() {.raises.} =
   let old = readPack(file)
   let r = newRenderer(openPacks(path".", path"."))
   var mine = newBank()
-  for i in 3..paramCount(): mine.add name, r.readTake(name, paramStr(i))
+  for i in 3..paramCount(): add mine, name, r.readTake(name, paramStr(i))
   let scratch = path($file & ".ogg")
   let made = mine.pack(scratch)
   discard tryRemoveFile(scratch)
@@ -92,7 +92,7 @@ proc main() {.raises.} =
   # Only its length counts.
   whole.bank.samples = newSeq[int16](int(whole.values))
   let fresh = path($file & ".new")
-  whole.bank.save whole.streams, whole.data, fresh
+  save whole.bank, whole.streams, whole.data, fresh
   moveFile fresh, file
   echo $file, ": ", $name, " has ", made.bank.takes.len, " of your takes"
 

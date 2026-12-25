@@ -555,7 +555,7 @@ proc voice*(fx: var Effects; p: Point; r, dur: float32; by = Nobody; to = Nobody
     result.room = sqrt(unit((CrowdBudget * result.loud - full) / (size * size)))
     if result.room < 0.5: result.room = 0
   let taken = size * result.room
-  fx.crowd.add Taken(p: p, size: taken * taken), fx.now + dur
+  add fx.crowd, Taken(p: p, size: taken * taken), fx.now + dur
 
 func countFor(fx: var Effects; voice: Voice; count: int): int =
   if voice.room == 0: result = 0
@@ -573,7 +573,7 @@ proc danger*(fx: var Effects; key: int32; eta: float32): float32 =
   var i = 0
   while i < fx.dangers.len and fx.dangers.items[i].key != key: inc i
   if i == fx.dangers.len:
-    fx.dangers.add Danger(key: key, eta: t, k: -1, turn: fx.turn - 1)
+    add fx.dangers, Danger(key: key, eta: t, k: -1, turn: fx.turn - 1)
     if i == fx.dangers.len: return 0
   var before = 0
   if t < Far:
@@ -636,7 +636,7 @@ proc burst*(fx: var Effects; voice: Voice; b: Burst) =
     if isNone(x): x = if abs(up.y) > 0.9: vec3(1, 0, 0) else: vec3(0, 1, 0)
     x = upright(x - up * dot(x, up))
     y = cross(up, x)
-  fx.bursts.add [vec(b.at.x, b.at.y, b.at.z, fx.now + b.delay),
+  add fx.bursts, [vec(b.at.x, b.at.y, b.at.z, fx.now + b.delay),
     vec(x.x, x.y, x.z, float32(ord(b.kind))), vec(y.x, y.y, y.z, floor(fx.roll * 1021)),
     vec(r, dur, 0, if b.points == 0: usualPoints(b.kind) else: b.points),
     vec(if b.kind == Hoop and b.start == 0: 0.15'f32 else: b.start, b.stretch, b.pull,
@@ -673,7 +673,7 @@ proc spray*(fx: var Effects; voice: Voice; s: Spray) =
     let start = offset(ground(s.at), headingDir(fx.roll * Pi * 2), s.radius * sqrt(fx.roll))
     let lasts = life * (0.6 + 0.6 * fx.roll)
     let spin = own[4] * (if fx.roll < 0.5: -1'f32 else: 1'f32) * (0.6 + 0.8 * fx.roll)
-    fx.bits.add [vec(start.x, s.at.y, start.z, fx.now), vec(fly.x, fly.y, fly.z, lasts),
+    add fx.bits, [vec(start.x, s.at.y, start.z, fx.now), vec(fly.x, fly.y, fly.z, lasts),
       vec(big, big, own[2] * 7, own[3]),
       vec(float32(ord(s.kind)), floor(fx.roll * 4093), spin, if own[2] > 0: 1'f32 else: 0'f32),
       vec(packed(first.light), packed(first.shade), packed(second.light),
@@ -702,26 +702,26 @@ proc throw*(fx: var Effects; voice: Voice; t: Throw) =
       shade: ink.shade, axis: upright(vec3(fx.roll - 0.5, fx.roll * 0.6 - 0.3, fx.roll - 0.5)))
     lump.legs[0] = LumpLeg(p: start, v: v, spin: 3 + 6 * fx.roll)
     for i in 1..3: lump.legs[i] = thrown(lump.legs[i - 1], low, i == 3)
-    fx.lumps.add lump, fx.now + lump.legs[3].since + 0.7 + 0.9 * fx.roll
+    add fx.lumps, lump, fx.now + lump.legs[3].since + 0.7 + 0.9 * fx.roll
 
 proc light*(fx: var Effects; voice: Voice; at: Vec3; reach: float32; color: Color;
     power: float32 = 1; dur: float32 = 0.25) =
   ## A light that goes out by itself. Only what concerns the player shines.
   if voice.loud > 0.6:
-    fx.lights.add LightSpot(at: at, born: fx.now, dur: dur, color: color, power: power *
+    add fx.lights, LightSpot(at: at, born: fx.now, dur: dur, color: color, power: power *
       min(1'f32, voice.loud), reach: min(reach * 0.7, 4.2) * voice.size), fx.now + dur
 
 proc shake*(fx: var Effects; strength: float32) = fx.shook = max(fx.shook, strength)
 
 proc shake*(fx: var Effects; strength: float32; at: Point) =
   ## Less when `at` is far from the middle of the picture.
-  fx.shake strength * max(0'f32, 1 - distance(at, fx.focus) / (8 + 30 * strength))
+  shake fx, strength * max(0'f32, 1 - distance(at, fx.focus) / (8 + 30 * strength))
 
 proc start*(fx: var Effects; m: Moment; dur: float32) =
   var one = m
   one.born = fx.now
   one.dur = dur
-  fx.moments.add one, fx.now + dur
+  add fx.moments, one, fx.now + dur
 
 proc stop*(fx: var Effects; kind: MomentKind; by: MaybeUnit; to = Nobody) =
   ## Ends such moments of `by`, and only those at `to` if that is somebody.
@@ -783,17 +783,17 @@ proc drawRibbon*(fx: var Effects; i: int) =
     var ends: float32 = 0     # stroke.vert's flags: 1 for the start, 2 for the tip
     if j == first + 1: ends += 1
     if j == count - 1: ends += 2
-    fx.frame.strokes.add [vec(a.p.x, a.p.y, a.p.z, a.way), vec(b.p.x, b.p.y, b.p.z, b.way),
+    add fx.frame.strokes, [vec(a.p.x, a.p.y, a.p.z, a.way), vec(b.p.x, b.p.y, b.p.z, b.way),
       vec(into.x, into.y, into.z, fx.now - a.at), vec(next.x, next.y, next.z, fx.now - b.at),
       vec(fx.ribbons[i].width, 0, life, ends), how, colors]
 
 # For this frame only
 
 proc glow*(fx: var Effects; at: Vec3; radius: float32; color: Color; strength: float32 = 1) =
-  fx.frame.glows.add Glow(at: at, radius: radius, color: color, strength: strength)
+  add fx.frame.glows, Glow(at: at, radius: radius, color: color, strength: strength)
 
 proc tremor*(fx: var Effects; t: Tremor) =
-  if t.high >= 0.01 and t.front > 0: fx.frame.tremors.add t
+  if t.high >= 0.01 and t.front > 0: add fx.frame.tremors, t
 
 proc reserve*(fx: var Effects) =
   ## Room for as many copies as there may be, so that play allocates nothing.
@@ -802,12 +802,12 @@ proc reserve*(fx: var Effects) =
 proc print*[N: static int](fx: var Effects; print: Print; rows: array[N, Vec4]) =
   ## One copy of a hero's own shader. Left out when there are too many.
   if fx.frame.prints[print].len + N <= MostRows:
-    for i in 0..<N: fx.frame.prints[print].add rows[i]
+    for i in 0..<N: add fx.frame.prints[print], rows[i]
   else: inc fx.frame.lost[print]
 
-proc show*(fx: var Effects; thing: Thing) = fx.frame.things.add thing
+proc show*(fx: var Effects; thing: Thing) = add fx.frame.things, thing
 
-proc open*(fx: var Effects; hole: Hole) = fx.frame.holes.add hole
+proc open*(fx: var Effects; hole: Hole) = add fx.frame.holes, hole
   ## Leaves a piece of the floor out; what is drawn on the ground lies over it.
 
 proc handOf*(fx: Effects; u: MaybeUnit): Vec3 =
@@ -820,7 +820,7 @@ proc handOf*(fx: Effects; u: MaybeUnit): Vec3 =
       p.z + face.z * 0.35 + face.x * 0.8)
 
 proc fill*(fx: var Effects; a: Area; h: Hatch) =
-  fx.frame.areas[h.rank].add [vec(a.p.x, a.p.z, a.dir.x, a.dir.z), vec(a.r, a.w,
+  add fx.frame.areas[h.rank], [vec(a.p.x, a.p.z, a.dir.x, a.dir.z), vec(a.r, a.w,
     if a.notch > 0: -a.notch else: h.flash, 1),
     ink(h.ink, 1), ink(h.wash, 0), vec(h.lines, h.inner, h.front, float32(ord(a.shape))),
     vec(h.tint, h.slide, h.coast, h.angle)]
@@ -831,7 +831,7 @@ proc edge*(fx: var Effects; a: Area; l: Line) =
   if dash > 0 and a.shape in {ZoneShape.Circle, Ring}:
     let around = Pi * 2 * a.r
     dash = around / max(1'f32, floor(around / dash + 0.5))
-  fx.frame.areas[l.rank].add [vec(a.p.x, a.p.z, a.dir.x, a.dir.z), vec(a.r, a.w, -a.notch, 0),
+  add fx.frame.areas[l.rank], [vec(a.p.x, a.p.z, a.dir.x, a.dir.z), vec(a.r, a.w, -a.notch, 0),
     ink(l.ink, l.k), ink(Umber, 0), vec(l.width, l.least, 0, float32(ord(a.shape)) + 8),
     vec(dash, 0, l.dark, l.on)]
 
@@ -888,7 +888,7 @@ proc pressing*(fx: var Effects; shot: ShotSeen; gone: float32): float32 =
 proc outline*(fx: var Effects; wave: WaveSeen; k: float32) =
   ## The thin edge of an enemy's wave that isn't pressing.
   let front = wave.front + wave.thick / 2
-  fx.edge Area(shape: if wave.half > 3.1: Circle else: Cone, p: wave.p,
+  edge fx, Area(shape: if wave.half > 3.1: Circle else: Cone, p: wave.p,
     dir: wave.dir, r: front, w: wave.half), Line(ink: Foe, width: 0.03, least: 1.6, dark: 0.3,
     rank: Danger, k: k * fx.quiet(abs(distance(fx.ears, wave.p) - wave.front)))
 
@@ -919,14 +919,14 @@ proc warn*(fx: var Effects; zone: ZoneSeen; gone: float32): float32 {.discardabl
     let press = soon * soon * result
     if much > 0.01:
       let lines = 0.44 * much
-      fx.fill area, Hatch(ink: ink.light, wash: ink.shade, lines: lines,
+      fill fx, area, Hatch(ink: ink.light, wash: ink.shade, lines: lines,
         coast: min(1.2'f32, wide * 0.5), tint: 0.13 * near * much + 0.22 * press * left,
         inner: if fill >= 1: lines else: 0.6 * press * left,
         front: if fill >= 1: 0'f32 else: max(0.001'f32, fill))
       if struck > 0.03:
-        fx.fill area, Hatch(ink: ink.light, lines: 0.7 * struck * left,
+        fill fx, area, Hatch(ink: ink.light, lines: 0.7 * struck * left,
           inner: 0.7 * struck * left, flash: 0.7 * struck)
-    fx.edge area, Line(ink: Foe, dash: dash, on: on, rank: Danger, dark: 0.3 + 0.5 * result,
+    edge fx, area, Line(ink: Foe, dash: dash, on: on, rank: Danger, dark: 0.3 + 0.5 * result,
       width: (0.03 + 0.045 * result + 0.03 * max(near * result, press)) * first * left,
       least: 1.6 + 1.8 * result + near * result, k: blend(fx.quiet(far), 1, result))
   else:
@@ -942,14 +942,14 @@ proc warn*(fx: var Effects; zone: ZoneSeen; gone: float32): float32 {.discardabl
       line.k = 0.24
       line.dark = 0.3
       line.rank = Calm
-    fx.edge area, line
+    edge fx, area, line
     if isOwn and fill > 0 and fill < 1 and zone.shape in {ZoneShape.Circle, Cone}:
       var inner = area
       inner.r *= fill
       line.width = 0.02 * left
       line.least = 1.7
       line.dark = 0.5
-      fx.edge inner, line
+      edge fx, inner, line
 
 # Frames
 
@@ -967,10 +967,10 @@ proc begin*(fx: var Effects; now, dt: float32) =
     if fx.seen.units[me].v.length < 12: fx.drift = fx.seen.units[me].v
   fx.calm = unit(fx.calm + dt * (if fx.seen.moon.phase == Slam: 5'f32 else: -5'f32))
   for i in countdown(fx.dangers.len - 1, 0):
-    if fx.dangers.items[i].turn < fx.turn - 1: fx.dangers.remove i
+    if fx.dangers.items[i].turn < fx.turn - 1: remove fx.dangers, i
   for rank in Rank: fx.frame.areas[rank].len = 0
   fx.frame.strokes.len = 0
-  for print in Print: fx.frame.prints[print].shrink 0
+  for print in Print: shrink fx.frame.prints[print], 0
   fx.frame.things.len = 0
   fx.frame.holes.len = 0
   fx.frame.discs.len = 0

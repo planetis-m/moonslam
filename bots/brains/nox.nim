@@ -64,7 +64,7 @@ func hide(b: var Bot; w: World) =
         if score > best:
           best = score
           to = q
-  if best > -Far: b.go w, to
+  if best > -Far: go b, w, to
 
 func lurks(b: var Bot; w: World; s: Scene): bool =
   ## Waits near her prey or in the dark; false when it is time to act.
@@ -86,10 +86,10 @@ func lurks(b: var Bot; w: World; s: Scene): bool =
     let prey = b.bestPrey(w, strike, isSharp)
     if prey != Nobody:
       let at = w.units[prey].p
-      b.go w, offset(at, direction(at, p), if isSharp: 7.5'f32 else: 5'f32)
+      go b, w, offset(at, direction(at, p), if isSharp: 7.5'f32 else: 5'f32)
       result = true
   elif b.foes.countWithin(w, p, 16) > 0:
-    b.hide w
+    hide b, w
     result = true
 
 # SPACE
@@ -130,17 +130,17 @@ func pounce(b: var Bot; w: World; s: Scene): bool =
   result = true
   let weak = b.finds(w, s.reach + 1.5, damage, false)
   if weak != Nobody:
-    b.press w, Space, w.landingOn(weak)
+    press b, w, Space, w.landingOn(weak)
     return
   let hitsMoon = s.isFree and b.skill > 0.5 and within(p, ball, s.reach + 1.5) and
     direction(p, ball, w.units[me].face).dot(direction(ball, s.goal)) >
       (if hadMoon: 0.1'f32 else: 0.4'f32) and
     (hadMoon or b.mood == Ball or isMoonNear or (s.isClosing and far >= 8))
   if hitsMoon and b.mood == Ball:
-    b.press w, Space, ball
+    press b, w, Space, ball
     return
   if b.mustRun(w, s, damage):
-    b.press w, Space, b.wayOut(w, s.reach)
+    press b, w, Space, b.wayOut(w, s.reach)
     return
   if b.mood != Flee:
     var prey = b.finds(w, s.reach + 1.5, damage, true)
@@ -150,14 +150,14 @@ func pounce(b: var Bot; w: World; s: Scene): bool =
         (b.skill < 0.8 or not b.isReady(w, Q)):
       prey = foe
     if prey != Nobody:
-      b.press w, Space, w.landingOn(prey)
+      press b, w, Space, w.landingOn(prey)
       return
   let behind = offset(ball, direction(s.goal, ball), MoonRadius + 1.3)
-  if hitsMoon: b.press w, Space, ball
+  if hitsMoon: press b, w, Space, ball
   elif s.isFree and b.skill > 0.7 and (b.mood == Ball or isMoonNear) and
       within(p, behind, s.reach) and
       far > (if b.friends.countWithin(w, p, 18) > 0: 6'f32 else: 12'f32):
-    b.press w, Space, behind
+    press b, w, Space, behind
   else: result = false
 
 # R and Q
@@ -175,7 +175,7 @@ func eclipse(b: var Bot; w: World; s: Scene): bool =
     elif count == 1:
       result = heat == 1 or (b.rivalFar(w) < 9 and w.share(foe) < 0.7 and
         w.toughness(foe) > w.slotDamage(Origin(unit: me, slot: Space)))
-    if result: b.press w, R, w.units[foe].p
+    if result: press b, w, R, w.units[foe].p
 
 func throwBlade(b: var Bot; w: World; s: Scene) =
   let p = w.units[b.me].p
@@ -184,16 +184,16 @@ func throwBlade(b: var Bot; w: World; s: Scene) =
   let far = b.rivalFar(w)
   let hitsMoon = b.mood == Ball and s.isFree and within(p, ball, 16) and
     direction(p, ball).dot(direction(ball, s.goal)) > 0.5 and b.isFree(w, ball)
-  if hitsMoon and far > s.reach + 1.5: b.pressOnMoon w, Q
+  if hitsMoon and far > s.reach + 1.5: pressOnMoon b, w, Q
   else:
     if foe != Nobody and b.mood != Walk and far < 34 and
         not (b.skill > 1 and s.isUnseen and far > 13):
       let banks = b.findBanks(w, foe, BankSpeed, Blade.windup)
       for i in 0..<banks.len:
         if b.skill > 0.7 or banks.items[i].bounces == 0:
-          b.press w, Q, offset(p, banks.items[i].dir, 10)
+          press b, w, Q, offset(p, banks.items[i].dir, 10)
           return
-    if hitsMoon: b.pressOnMoon w, Q
+    if hitsMoon: pressOnMoon b, w, Q
 
 func thinkNox*(b: var Bot; w: World) =
   let me = b.me
@@ -209,9 +209,9 @@ func thinkNox*(b: var Bot; w: World) =
     (within(ball, s.goal, 34) or v.dot(direction(ball, s.goal)) > 6)
   if not b.lurks(w, s) and s.life > 0.5 and b.mood != Flee:
     if s.isFree and b.mood != Ball and within(p, ball, 16):
-      b.go w, w.behindMoon(b.goalFor(w, 6), MoonRadius + w.units[me].r + 0.7)
+      go b, w, w.behindMoon(b.goalFor(w, 6), MoonRadius + w.units[me].r + 0.7)
     elif foe != Nobody and b.rivalFar(w) < 6:
-      b.go w, offset(w.units[foe].p, w.units[foe].v, 0.15)
+      go b, w, offset(w.units[foe].p, w.units[foe].v, 0.15)
   if b.isReady(w, Space) and b.pounce(w, s): return
   if b.eclipse(w, s): return
-  if b.isReady(w, Q): b.throwBlade w, s
+  if b.isReady(w, Q): throwBlade b, w, s

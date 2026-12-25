@@ -125,7 +125,7 @@ proc doTrick(s: var Showing) =
     else: Basic
   let def = Heroes[s.hero].abilities[slot]
   let windup = if slot == Basic: Heroes[s.hero].attack.windup else: def.windup
-  s.start act, max(0.6'f32, float32(windup + def.recover) / 60 + 0.25)
+  start s, act, max(0.6'f32, float32(windup + def.recover) / 60 + 0.25)
   s.rides = holdsBoard and act == CastSpace
   if act == CastR: s.sinceR = -float32(windup) / 60
   s.next = 5 + float32((s.trick * 7) mod 5)
@@ -148,7 +148,7 @@ func high(s: Showing): float32 =
 proc goOn(s: var Showing; dt: float32; rests: Act) =
   s.age += dt
   s.sinceR += dt
-  if s.act != rests and s.age >= s.actFor: s.start rests, 0
+  if s.act != rests and s.age >= s.actFor: start s, rests, 0
   s.next -= dt
   if s.next <= 0 and s.act == rests: s.doTrick
   s.h = s.high
@@ -187,7 +187,7 @@ proc show*(s: var Stand; hero: HeroKind) =
     if s.hasOne:
       if s.since >= FallFor:
         s.going = s.one
-        s.going.start Land, LandFor
+        start s.going, Land, LandFor
         s.left = 0
         s.place = 1 - s.place
       elif s.going.hero == hero:
@@ -206,7 +206,7 @@ proc putGoing(s: var Stand; dt: float32; face: Point; seen: var Snapshot) =
     let k = max(0'f32, (s.left - CrouchFor) / (LeaveFor - CrouchFor))
     if k > 0: s.going.act = Idle
     s.going.age = s.left
-    seen.put 1 - s.place, s.going, 0, offset(standsAt(s.going.hero), face, -LeapBack * k), face,
+    put seen, 1 - s.place, s.going, 0, offset(standsAt(s.going.hero), face, -LeapBack * k), face,
       s.going.h + LeapHigh * k
 
 proc fill*(s: var Stand; dt: float32; seen: var Snapshot) =
@@ -216,12 +216,12 @@ proc fill*(s: var Stand; dt: float32; seen: var Snapshot) =
   let before = s.since
   s.since += dt
   s.still += dt
-  if before < FallFor and s.since >= FallFor: s.one.start Land, LandFor
-  s.putGoing dt, face, seen
-  s.one.goOn dt, Idle
+  if before < FallFor and s.since >= FallFor: start s.one, Land, LandFor
+  putGoing s, dt, face, seen
+  goOn s.one, dt, Idle
   let k = 1 - (FallFor - s.since) / WholeFall
-  if k >= 1: seen.put s.place, s.one, 0, standsAt(s.one.hero), face, s.one.h
-  else: seen.put s.place, s.one, 0, standsAt(s.one.hero), face, FallFrom * (1 - k * k * k), Falling
+  if k >= 1: put seen, s.place, s.one, 0, standsAt(s.one.hero), face, s.one.h
+  else: put seen, s.place, s.one, 0, standsAt(s.one.hero), face, FallFrom * (1 - k * k * k), Falling
 
 proc point*(s: var Stand; mouse: Vec2; moved, onMenu: bool; room: Room): MaybeUnit =
   ## `mouse` is in points. The hero that it has just come over, or `Nobody`.
@@ -248,7 +248,7 @@ proc showOff*(s: Stand; fx: var Effects) =
     let face = direction(At, FacesTo)
     let p = offset(standsAt(Moss), face, -HedgeBehind)
     let side = perpendicular(face)
-    fx.standHedge offset(p, side, -HedgeAside), offset(p, side, HedgeAside), s.one.sinceR, 0
+    standHedge fx, offset(p, side, -HedgeAside), offset(p, side, HedgeAside), s.one.sinceR, 0
 
 proc look*(s: var Stand; dt: float32; high: float32; isCalm: bool; room: Room): Eye =
   ## `high` is the hero's height; the picture sways a little.
@@ -313,8 +313,8 @@ proc fillPodium*(s: var Stand; dt: float32; seen: var Snapshot) =
   let rests = if s.hasWon: Win else: Lose
   for i in 0..2:
     if not s.hasWon: s.team[i].next = 9 # no tricks
-    s.team[i].goOn dt, rests
-    seen.put i, s.team[i], 0, s.places[i], direction(s.places[i], ground(TitleEye)), 0
+    goOn s.team[i], dt, rests
+    put seen, i, s.team[i], 0, s.places[i], direction(s.places[i], ground(TitleEye)), 0
 
 proc lookAtPodium*(s: Stand; heights: array[HeroKind, float32]; isCalm: bool; room: Room): Eye =
   ## As large as all three fit whole into what the interface leaves free.

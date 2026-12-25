@@ -197,7 +197,7 @@ proc buildSeats(): seq[Seat] =
           if distance(p, t) < 3.1 + 0.75: clear = false
         if not clear: continue
         let d = 0.5 - float64(p.x) / 30 + (hash(n + 0.9) - 0.5) * 0.9
-        result.add Seat(x: float64(p.x), y: rowHeight(row), z: float64(p.z),
+        add result, Seat(x: float64(p.x), y: rowHeight(row), z: float64(p.z),
           yaw: inward + (hash(n + 0.2) - 0.5) * 0.3,
           size: 0.92 + 0.24 * hash(n + 0.5),
           side: (if d > 0.71: 0 elif d < 0.29: 1 else: 2), row: row, edge: i,
@@ -253,7 +253,7 @@ proc propShapes(): array[5, Shape] =
   let cloth = uint32(flag.shape.vertices.len)
   for v in 0..<3:
     for u in 0..<8:
-      flag.add corner(vec3(0, 1.46 - float32(v) * 0.34 + 24, 0), vec3(0, 0, 1),
+      add flag, corner(vec3(0, 1.46 - float32(v) * 0.34 + 24, 0), vec3(0, 0, 1),
         0, float32(u) / 7, float32(v) / 2)
   flag.join(cloth, 8, 3)
 
@@ -292,7 +292,7 @@ proc propShapes(): array[5, Shape] =
     for i in 0..<12:
       let a = float32(i) / 12 * float32(Tau)
       let y: float32 = if v == 1: 0.26 else: -0.24
-      rest.add corner(vec3(sin(a) * 0.46, y + 32, cos(a) * 0.46),
+      add rest, corner(vec3(sin(a) * 0.46, y + 32, cos(a) * 0.46),
         vec3(sin(a), 0, cos(a)), float32(v), a, float32(v))
   rest.join(tub, 12, 2, wrap = true)
   rest.ball(32, vec3(0, 0.255, 0), vec3(0.47, 0.03, 0.47), 12, 3, 6, 0.5, 1)
@@ -303,7 +303,7 @@ proc propShapes(): array[5, Shape] =
     for v in 0..1:
       for i in 0..<4:
         let r = float32(i) / 3 * 0.34
-        rest.add corner(vec3(t * r,
+        add rest, corner(vec3(t * r,
           0.07 * sin(float32(i) / 3 * float32(PI) * 0.8) + 32,
           (float32(v) - 0.5) * 0.46), vec3(0, 1, 0), r, t * r,
           float32(v) - 0.5)
@@ -320,7 +320,7 @@ proc propShapes(): array[5, Shape] =
     let z = uint32(rest.shape.vertices.len)
     for v in 0..1:
       for u in 0..1:
-        rest.add corner(vec3(0, 36, 0), vec3(0, 0, 1), float32(t),
+        add rest, corner(vec3(0, 36, 0), vec3(0, 0, 1), float32(t),
           float32(u) - 0.5, float32(v) - 0.5)
     rest.join(z, 2, 2)
   result = [flag.finished, hoof.finished, lantern.finished, cup.finished,
@@ -334,28 +334,28 @@ proc paperShape(): Shape =
     for v in 0..1:
       for u in 0..6:
         let x = float32(u) / 6
-        result.vertices.add Vertex(position: vec3(x, float32(v) - 0.5, 0),
+        add result.vertices, Vertex(position: vec3(x, float32(v) - 0.5, 0),
           normal: [0'i16, 0'i16, 32767'i16, 0'i16],
           climb: [0'i8, 127'i8, 0'i8, 127'i8],
           ink: vec4(float32(e), 9, x, float32(v)),
           part: [0'u8, 0'u8, 127'u8, 0'u8])
     for u in 0'u32..<6'u32:
       let a = first + u
-      for k in [a, a + 1, a + 8, a, a + 8, a + 7]: result.triangles.add k
+      for k in [a, a + 1, a + 8, a, a + 8, a + 7]: add result.triangles, k
   result.hull = @[0'u32, 1'u32, 8'u32]
 
 proc paperRows(seats: seq[Seat]): seq[Vec4] =
   result = @[]
   var some: seq[int] = @[]
   for i in 0..<seats.len:
-    if seats[i].side < 2: some.add i
+    if seats[i].side < 2: add some, i
   for e in 0..<Papers:
     let s = seats[some[e * 7 mod some.len]]
     let edge = StandSides[s.edge]
     let share = float64(e) * 0.618034
-    result.add vec4(float32(s.x), float32(s.y + 1.3), float32(s.z),
+    add result, vec4(float32(s.x), float32(s.y + 1.3), float32(s.z),
       float32((share - floor(share)) * 0.49))
-    result.add vec4(float32(arctan2(-edge.nx, -edge.nz)), float32(s.side), 0,
+    add result, vec4(float32(arctan2(-edge.nx, -edge.nz)), float32(s.side), 0,
       0)
 
 # -----------------------------------------------------------------------------
@@ -371,7 +371,7 @@ proc buildOwls(): seq[Owl] =
       last: V3(x: x, y: y, z: z))
     for k in 0..4: o.dice[k] = owlHash(a * 5 + float64(k) + 900)
     o.yaw.jump(yaw)
-    owls.add o
+    add owls, o
   for n in 0..<StandSides.len:
     let s = StandSides[n]
     let spots =
@@ -800,26 +800,26 @@ proc update*(c: var Crowd; r: var Renderer; w: Watched; bow: float64) =
       let s = c.seats[i]
       c.rows[i].row.z = sideFor(s.side, team) + float32(4 * ord(s.hold))
       c.rows[i].sink = s.y - bowedHeight(s.y, bowAt(s.z, mirror, 1))
-  c.follow w
-  c.fly w
-  c.walk mirror
+  follow c, w
+  fly c, w
+  walk c, mirror
 
   var shared = newSeqOfCap[Vec4](25)
   let bend = vec4(float32(mirror), float32(bow), 0, 0)
-  shared.add bend
-  shared.add vec4(float32(c.beat), 0, 0, 0)
+  add shared, bend
+  add shared, vec4(float32(c.beat), 0, 0, 0)
   for g in c.gaze:
-    shared.add vec4(float32(g.x), float32(g.z), float32(g.y), 0)
+    add shared, vec4(float32(g.x), float32(g.z), float32(g.y), 0)
   for q in c.cues:
-    shared.add vec4(float32(-q.late), float32(ord(q.ours)),
+    add shared, vec4(float32(-q.late), float32(ord(q.ours)),
       float32(q.strength), float32(ord(q.theirs)))
   for q in c.cues:
-    shared.add vec4(float32(q.x), float32(q.z), float32(q.slow),
+    add shared, vec4(float32(q.x), float32(q.z), float32(q.slow),
       float32(q.life))
-  shared.add vec4(float32(c.waveAt), float32(c.wave.x),
+  add shared, vec4(float32(c.waveAt), float32(c.wave.x),
     float32(max(0.0, c.hush.x)), float32(c.up.x))
-  shared.add c.duck
-  shared.add vec4(float32(c.lamps), 0, 0, 0)
+  add shared, c.duck
+  add shared, vec4(float32(c.lamps), 0, 0, 0)
   r.share(c.look, shared)
   r.share(c.propLook, shared)
   var paper = [bend, Vec4(), Vec4(), Vec4(), vec4(float32(team), 0, 0, 0)]

@@ -85,16 +85,16 @@ proc update*(f: var Face; temper: Temper; dt: float32; pose: array[5, float32]; 
     goal[GazeY] = clamp(arctan2(to.y, length(to.x, to.z)) / 0.75, -1, 1) * seen
   for mood in Mood:
     let on = f.t < f.feelings[mood].until
-    if on: f.feelings[mood].shows.follow f.feelings[mood].much, 22, dt
-    else: f.feelings[mood].shows.follow 0, 7, dt
+    if on: follow f.feelings[mood].shows, f.feelings[mood].much, 22, dt
+    else: follow f.feelings[mood].shows, 0, 7, dt
     let much = f.feelings[mood].shows.x
     if much > 0.001:
       for part in [Lids, Brows, Mouth, Corners, Effort]:
         goal[part] += (Moods[mood][part] - goal[part]) * much
       goal[GazeY] += Moods[mood][GazeY] * much
   for part in FacePart:
-    f.parts[part].follow goal[part], Paces[part], dt
+    follow f.parts[part], goal[part], Paces[part], dt
     f.shown[part] = f.parts[part].x
-  f.blinks temper
+  blinks f, temper
   for part in FacePart:
     f.shown[part] = clamp(f.shown[part], (if part in {Mouth, Effort, Daze}: 0'f32 else: -1), 1)

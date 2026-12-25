@@ -153,8 +153,8 @@ func newConvolver*(room: Room): Convolver =
     result.transform(s)
     var h = default(Half)
     split(s, h)
-    result.parts.add h
-    result.heard.add default(Half)
+    add result.parts, h
+    add result.heard, default(Half)
 
 func gather(sum: var Half; x, h: Half) =
   for ch in 0..1:

@@ -33,7 +33,7 @@ const
 
 proc did(l: var Lessons; lesson: Lesson; times: int8 = 1) =
   l.uses[lesson] += times
-  if l.uses[lesson] >= Twice: l.learnt.incl lesson
+  if l.uses[lesson] >= Twice: incl l.learnt, lesson
   if l.lesson == lesson: l.lesson = Nothing
 
 proc hear*(l: var Lessons; events: List[MaxEvents, Event]; w: World; me: HeroId; now: float32) =
@@ -50,19 +50,19 @@ proc hear*(l: var Lessons; events: List[MaxEvents, Event]; w: World; me: HeroId;
         elif e.other == CrabPlace: l.didCrab = now
         l.blows = if now - l.blowAt < 2: l.blows + 1 else: 1
         l.blowAt = now
-        if l.blows == 3: l.did Hit, Twice
+        if l.blows == 3: did l, Hit, Twice
       of HasCast:
-        if e.slot == Q: l.did UseQ
-        elif e.slot == R: l.did UseR
+        if e.slot == Q: did l, UseQ
+        elif e.slot == R: did l, UseR
         elif Repeated in e.marks:
-          if l.lesson == Kick: l.did Kick
-          elif l.lesson == JumpOff: l.did JumpOff
-        elif w.heroes[me].kind == Halley: l.did JumpOnMoon
-        else: l.did UseSpace
+          if l.lesson == Kick: did l, Kick
+          elif l.lesson == JumpOff: did l, JumpOff
+        elif w.heroes[me].kind == Halley: did l, JumpOnMoon
+        else: did l, UseSpace
       of HeroFalling:
-        if w.heroes[me].pickedLand: l.did Land, Twice
+        if w.heroes[me].pickedLand: did l, Land, Twice
         l.landedAt = now
-      of CardTaken: l.did TakeCard
+      of CardTaken: did l, TakeCard
       else: discard
 
 # What to do
@@ -155,7 +155,7 @@ proc isDue(l: Lessons; w: World; fx: Effects; me: HeroId; lesson: Lesson): bool 
       else: result = false
 
 proc teach(l: var Lessons; w: World; fx: Effects; me: HeroId) =
-  if w.heroes[me].input.walk != Stand: l.did Walk, Twice
+  if w.heroes[me].input.walk != Stand: did l, Walk, Twice
   if l.lesson != Nothing:
     if fx.now - l.shownAt > ShowLeast: l.lastAt[l.lesson] = fx.now
     if not l.isDue(w, fx, me, l.lesson): l.lesson = Nothing
@@ -175,5 +175,5 @@ proc update*(l: var Lessons; w: World; fx: Effects; me: HeroId; chapter: Chapter
     l.todo = Nothing
     l.lesson = Nothing
   else:
-    l.leadOn w, fx, w.units[me].team, chapter
-    l.teach w, fx, me
+    leadOn l, w, fx, w.units[me].team, chapter
+    teach l, w, fx, me

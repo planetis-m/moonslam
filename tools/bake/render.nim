@@ -147,8 +147,8 @@ proc finish*(r: Renderer; name: SoundName; left, right: sink seq[float32]): Made
     len = min(count, len + 240)
     fadeEnd(result.left, len)
     if stereo: fadeEnd(result.right, len)
-  result.left.shrink len
-  if stereo: result.right.shrink len
+  shrink result.left, len
+  if stereo: shrink result.right, len
   if result.gain * m.peak > Knee:
     limit(result.left, result.gain)
     limit(result.right, result.gain)
@@ -161,7 +161,7 @@ proc finish*(r: Renderer; name: SoundName; left, right: sink seq[float32]): Made
   for i in 0 ..< int(ceil(float64(len) / Hz * 20)):
     var most = 1e-12
     for b in i * 5 ..< min(m.blocks.len, i * 5 + 5): most = max(most, m.blocks[b])
-    result.fade.add float32(min(0.0, 10 * log10(most / float64(Block)) - 0.69 - loudest))
+    add result.fade, float32(min(0.0, 10 * log10(most / float64(Block)) - 0.69 - loudest))
 
 proc render*(r: var Renderer; name: SoundName; take: int): Made =
   let score = written(r.packs, name, take)

@@ -44,9 +44,9 @@ proc enterDigby*(w: var World; h: HeroId) =
 
 proc cancelDigby*(w: var World; h: HeroId; cut: Cut) =
   ## Whoever is on a trip arrives without him.
-  w.zones.finish w.digby[h].grab
+  finish w.zones, w.digby[h].grab
   if cut != Held:
-    w.zones.finish w.digby[h].bulge
+    finish w.zones, w.digby[h].bulge
     w.digby[h].dig = No
     w.digby[h].outAt = 0
 
@@ -90,7 +90,7 @@ proc castDrill*(w: var World; h: HeroId; aim: Point; origin: Origin) =
   let drill = w.shoot(Shot(kind: DigbyBit, origin: origin, p: p,
     dir: direction(p, aim, w.units[h].face), h: 0, r: DrillRadius, speed: BankSpeed,
     damage: w.slotDamage(origin), airFor: DrillAirFor, banks: true, under: true))
-  w.track Track(kind: DigbyRidge, origin: origin, half: DrillRadius, life: RidgeFor,
+  track w, Track(kind: DigbyRidge, origin: origin, half: DrillRadius, life: RidgeFor,
     shot: drill)
 
 proc drillHits*(w: var World; i: ShotId; u: UnitId) =
@@ -103,10 +103,10 @@ proc drillHits*(w: var World; i: ShotId; u: UnitId) =
   let home = direction(p, Cores[w.units[h].team], dir)
   let way = dir - home * max(0'f32, dir.dot(home))
   let far = PopFar * way.length
-  if way.length < PopLeast: w.kickMoon h, shot.dir
+  if way.length < PopLeast: kickMoon w, h, shot.dir
   elif w.throwMoon(h, way, far, PopFor, PopPeak):
     w.shots.items[i].spent = true
-    w.show DigbyPop, p, by = h, dir = normalized(way), r = far, amount = seconds(PopFor)
+    show w, DigbyPop, p, by = h, dir = normalized(way), r = far, amount = seconds(PopFor)
 
 # R: whom
 
@@ -141,10 +141,10 @@ proc castDig*(w: var World; h: HeroId) =
   w.digby[h].digSince = w.tick
   w.digby[h].digUntil = w.tick + time
   w.digby[h].outAt = 0
-  w.buff h, Buff(kind: DigbyDig, by: h, until: w.tick + UnderFor,
+  buff w, h, Buff(kind: DigbyDig, by: h, until: w.tick + UnderFor,
     flags: {Under, Untouchable, Ghost}, speed: DigSpeed)
-  w.openAgain h, Space, DigbyRise, time
-  w.show DigbyDive, w.units[h].p, by = h, dir = w.units[h].face
+  openAgain w, h, Space, DigbyRise, time
+  show w, DigbyDive, w.units[h].p, by = h, dir = w.units[h].face
 
 proc turnUp(w: var World; h: HeroId; prey: MaybeUnit) =
   ## Starts the way up, under `prey` if there is one. `motion` says from where to
@@ -157,29 +157,29 @@ proc turnUp(w: var World; h: HeroId; prey: MaybeUnit) =
   let outAt = w.tick + BulgeFor
   w.digby[h].dig = Rising
   w.digby[h].riseV = v
-  w.closeAgain h, Space
-  w.takeOff h, Motion(kind: Carried, passes: true, goal: goal, until: outAt)
+  closeAgain w, h, Space
+  takeOff w, h, Motion(kind: Carried, passes: true, goal: goal, until: outAt)
   w.digby[h].bulge = w.zone(Zone(kind: DigbyUp, origin: Origin(unit: h, slot: Space), p: goal,
     r: DigRadius, armAt: outAt))
-  w.buff h, Buff(kind: DigbyDig, by: h, until: w.tick + UnderFor,
+  buff w, h, Buff(kind: DigbyDig, by: h, until: w.tick + UnderFor,
     flags: {Under, Untouchable, Ghost, Hero1})
   w.units[h].act = AgainSpace
   w.units[h].actAt = w.tick
   w.units[h].actFor = BulgeFor + DigHopFor
 
-proc rise*(w: var World; h: HeroId) = w.turnUp h, Nobody
+proc rise*(w: var World; h: HeroId) = turnUp w, h, Nobody
 
 proc burst(w: var World; h: HeroId) =
   ## Out of the ground. A key pressed below then acts in the same tick.
   let origin = Origin(unit: h, slot: Space, press: w.heroes[h].press[Space])
-  w.letGo h
-  w.unbuff h, DigbyDig
+  letGo w, h
+  unbuff w, h, DigbyDig
   w.digby[h].dig = No
   w.digby[h].outAt = w.tick
   w.heroes[h].queued.aim = w.heroes[h].input.aim
   let p = w.units[h].p
-  w.show DigbyBurst, p, by = h, dir = w.units[h].face, r = DigRadius
-  w.hurtAll w.inside(Zone(team: w.units[h].team, p: p, r: DigRadius)), Hit(origin: origin,
+  show w, DigbyBurst, p, by = h, dir = w.units[h].face, r = DigRadius
+  hurtAll w, w.inside(Zone(team: w.units[h].team, p: p, r: DigRadius)), Hit(origin: origin,
     damage: w.slotDamage(origin), comesFrom: p, airFor: DigAirFor)
 
 proc takeOrders(w: var World; h: HeroId) =
@@ -192,10 +192,10 @@ proc takeOrders(w: var World; h: HeroId) =
       let aim = w.heroes[h].input.aim
       let prey = if slot == R: w.prey(h, aim) else: Nobody
       if slot == R and prey == Nobody:
-        w.tell Event(kind: CastRefused, unit: h, slot: slot, team: w.units[h].team)
+        tell w, Event(kind: CastRefused, unit: h, slot: slot, team: w.units[h].team)
       else:
         w.heroes[h].queued = KeyPress(slot: slot, aim: aim, until: outAt + OrderFor)
-        if w.digby[h].dig == Down: w.turnUp h, prey
+        if w.digby[h].dig == Down: turnUp w, h, prey
   w.heroes[h].input.casts = w.heroes[h].input.casts * {Space}
 
 proc riseOn(w: var World; h: HeroId) =
@@ -208,16 +208,16 @@ proc riseOn(w: var World; h: HeroId) =
 
 proc digOn(w: var World; h: HeroId) =
   ## Below he walks by himself, faster and through everything.
-  w.takeOrders h
-  if w.digby[h].dig == Down and w.tick >= w.digby[h].digUntil: w.rise h
+  takeOrders w, h
+  if w.digby[h].dig == Down and w.tick >= w.digby[h].digUntil: rise w, h
   var deep = smooth(float32(w.tick - w.digby[h].digSince) / float32(DigDownFor))
   if w.digby[h].dig == Rising:
-    w.riseOn h
+    riseOn w, h
     let left = float32(w.units[h].motion.until - w.tick) / float32(LiftFor)
     let lift = clamp(1 - left, 0, 1)
     deep = min(deep, 1 - lift * lift)
   w.units[h].h = -DigDepth * deep
-  if w.digby[h].dig == Rising and w.tick >= w.units[h].motion.until: w.burst h
+  if w.digby[h].dig == Rising and w.tick >= w.units[h].motion.until: burst w, h
 
 proc hopOut(w: var World; h: HeroId) =
   ## The small hop as he comes out. It keeps him from nothing.
@@ -227,8 +227,8 @@ proc hopOut(w: var World; h: HeroId) =
 
 proc tickDigby*(w: var World; h: HeroId) =
   ## `look[0]` is how hot his drill hand is.
-  if w.digby[h].dig != No: w.digOn h
-  elif w.digby[h].outAt > 0: w.hopOut h
+  if w.digby[h].dig != No: digOn w, h
+  elif w.digby[h].outAt > 0: hopOut w, h
   w.units[h].look[0] = w.jabHeat(h)
 
 # R
@@ -244,13 +244,13 @@ proc startGrab*(w: var World; h: HeroId; aim: Point; origin: Origin) =
 proc goDown(w: var World; h: HeroId; u: UnitId; origin: Origin) =
   let p = w.units[u].p
   let isFar = w.digby[h].goesFar
-  w.show DigbyDrill, p, by = h, to = u, dir = w.units[u].face, r = seconds(TripFor),
+  show w, DigbyDrill, p, by = h, to = u, dir = w.units[u].face, r = seconds(TripFor),
     amount = (if isFar: 1'f32 else: 0'f32)
   w.units[u].airUntil = min(w.units[u].airUntil, w.tick)
   w.units[u].h = max(0'f32, w.units[u].h)
-  w.buff u, Buff(kind: DigbyTrip, by: h, until: w.tick + TripFor + 2,
+  buff w, u, Buff(kind: DigbyTrip, by: h, until: w.tick + TripFor + 2,
     flags: if u == h: {Untouchable} else: {Untouchable, Stun})
-  w.takeOff u, Motion(kind: Tunnel, landing: DigbyTrip, passes: true,
+  takeOff w, u, Motion(kind: Tunnel, landing: DigbyTrip, passes: true,
     goal: if isFar: -p else: p, until: w.tick + TripFor, origin: origin)
 
 proc castGrab*(w: var World; h: HeroId; aim: Point; origin: Origin) =
@@ -262,28 +262,28 @@ proc castGrab*(w: var World; h: HeroId; aim: Point; origin: Origin) =
   if MoonPlace in caught:
     var kick = blow
     kick.target = MoonPlace
-    w.hurt kick
+    hurt w, kick
     if w.digby[h].grabsMoon: return
   for u in caught:
     if u != MoonPlace and u != CrabPlace and w.isClear(p, w.units[u].p):
       if w.mayMove(u, origin) and w.stun(u, TripFor, origin):
         w.digby[h].goesFar = canArrive(-p, w.units[h].team)
-        w.goDown h, h, origin
-        w.goDown h, u, origin
-        if w.digby[h].goesFar: w.hole p, HoleOpensFor, HoleFor, origin
+        goDown w, h, h, origin
+        goDown w, h, u, origin
+        if w.digby[h].goesFar: hole w, p, HoleOpensFor, HoleFor, origin
         return
       var hit = blow
       hit.target = u
-      w.hurt hit
+      hurt w, hit
 
 proc tripLands*(w: var World; u: UnitId; origin: Origin) =
   ## Digby or whom he has dragged along comes out.
   let h = origin.unit
   let p = w.units[u].p
   let isFar = w.digby[h].goesFar
-  w.unbuff u, DigbyTrip
+  unbuff w, u, DigbyTrip
   if isFar: w.units[u].face = -w.units[u].face
-  w.show DigbyOut, p, by = h, to = u, dir = w.units[u].face,
+  show w, DigbyOut, p, by = h, to = u, dir = w.units[u].face,
     amount = (if isFar: 1'f32 else: 0'f32)
-  w.leap u, w.freeSpot(p, w.units[u].r, w.units[u].team), TripHopFor, TripHop
-  if u != h: w.hurt Hit(origin: origin, target: u, damage: w.slotDamage(origin), comesFrom: p)
+  leap w, u, w.freeSpot(p, w.units[u].r, w.units[u].team), TripHopFor, TripHop
+  if u != h: hurt w, Hit(origin: origin, target: u, damage: w.slotDamage(origin), comesFrom: p)

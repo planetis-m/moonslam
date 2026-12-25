@@ -87,7 +87,7 @@ proc look*(w: var World) =
     let team = int8(side)
     var watchers = Bits(0)
     for u in 0..w.lastUnit:
-      if w.units[u].team == team and w.onField(u): watchers.incl u
+      if w.units[u].team == team and w.onField(u): incl watchers, u
     for u in 0..<MaxUnits:
       var seen = Unseen
       if u <= w.lastUnit and w.units[u].alive or
@@ -95,5 +95,5 @@ proc look*(w: var World) =
         if w.units[u].team == team or u == CrabPlace: seen = Seen
         elif w.units[u].team != NoTeam or u >= MaxHeroes: seen = w.sightFor(team, u, watchers)
       w.sight[side][u] = seen
-      if seen == Seen: w.known[side].incl u
-      elif seen == Unseen: w.known[side].excl u
+      if seen == Seen: incl w.known[side], u
+      elif seen == Unseen: excl w.known[side], u

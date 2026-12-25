@@ -30,7 +30,7 @@ func follow*(e: var Ease; goal, pace, dt: float32) =
 
 func eased*(e: var Ease; goal, dt: float32; time: float32 = 0.2): float32 =
   ## Goes on, getting there in about `time` seconds, and returns the number.
-  e.follow goal, 5.5 / time, dt
+  follow e, goal, 5.5 / time, dt
   result = e.x
 
 func eased*(e: var Ease; on: bool; dt: float32; time: float32 = 0.2): float32 =

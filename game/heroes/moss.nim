@@ -43,7 +43,7 @@ proc wilt(w: var World; h: HeroId; i: int) =
   if w.zones.has(flower):
     w.zones.items[flower.index].until =
       min(w.zones.items[flower.index].until, w.tick + FlowerWiltsFor)
-  w.moss[h].flowers.remove i
+  remove w.moss[h].flowers, i
 
 proc plant(w: var World; h: HeroId) =
   ## A flower here, unless another is close. Of too many the oldest wilts.
@@ -55,26 +55,26 @@ proc plant(w: var World; h: HeroId) =
     if w.zones.items[at].bornAt <
         w.zones.items[w.moss[h].flowers.items[oldest].index].bornAt:
       oldest = i
-  if w.moss[h].flowers.len == w.moss[h].flowers.items.len: w.wilt h, oldest
+  if w.moss[h].flowers.len == w.moss[h].flowers.items.len: wilt w, h, oldest
   let opens = w.tick + FlowerOpensFor
   let flower = w.zone(Zone(kind: MossFlower, affects: Everyone, origin: Origin(unit: h), p: p,
     r: FlowerRadius, armAt: opens, until: opens + FlowerFor, every: FlowerTick))
-  w.moss[h].flowers.add flower
+  add w.moss[h].flowers, flower
   w.moss[h].walked = 0
 
 proc garden(w: var World; h: HeroId) =
   for i in countdown(w.moss[h].flowers.len - 1, 0):
     let flower = w.moss[h].flowers.items[i]
-    if not w.zones.has(flower): w.moss[h].flowers.remove i
+    if not w.zones.has(flower): remove w.moss[h].flowers, i
   let p = w.units[h].p
   if not w.onField(h):
-    for i in countdown(w.moss[h].flowers.len - 1, 0): w.wilt h, i
+    for i in countdown(w.moss[h].flowers.len - 1, 0): wilt w, h, i
     w.moss[h].walked = 0
   elif w.units[h].motion.kind == Free:
     let far = distance(p, w.moss[h].at)
     # Further than that he has not walked.
     if far < 0.5: w.moss[h].walked += far
-    if w.moss[h].walked >= FlowerEvery: w.plant h
+    if w.moss[h].walked >= FlowerEvery: plant w, h
   w.moss[h].at = p
   w.units[h].look[0] = min(1'f32, w.moss[h].walked / FlowerEvery)
   w.units[h].look[1] = float32(w.moss[h].flowers.len)
@@ -90,23 +90,23 @@ proc flowerTicks*(w: var World; i: ZoneId; inside: Bits) =
       if w.units[u].team != zone.team: hasFoe = true
       elif u != h and w.units[u].hp < w.units[u].stats.maxHp - 1:
         let before = w.units[u].hp
-        w.heal h, u, FlowerHeal + FlowerPart * w.units[u].stats.maxHp
-        w.show MossBloom, zone.p, by = h, to = u, amount = w.units[u].hp - before
-        w.zones.finish w.zones.handle(i)
+        heal w, h, u, FlowerHeal + FlowerPart * w.units[u].stats.maxHp
+        show w, MossBloom, zone.p, by = h, to = u, amount = w.units[u].hp - before
+        finish w.zones, w.zones.handle(i)
         return
   if hasFoe:
-    if zone.look == 0: w.show MossAlarm, zone.p, by = h, r = zone.r
+    if zone.look == 0: show w, MossAlarm, zone.p, by = h, r = zone.r
     w.zones.items[i].look = FlowerLitFor
   else: w.zones.items[i].look = max(0'f32, zone.look - seconds(FlowerTick))
   if w.zones.items[i].look > 0:
-    w.light Light(owner: h, p: zone.p, r: FlowerLight, until: w.tick + FlowerTick + 1)
+    light w, Light(owner: h, p: zone.p, r: FlowerLight, until: w.tick + FlowerTick + 1)
 
 # Q
 
 proc castSeed*(w: var World; h: HeroId; aim: Point; origin: Origin) =
   let p = w.units[h].p
   let damage = w.slotDamage(origin)
-  w.shoot Shot(kind: MossSeed, origin: origin, p: p, dir: direction(p, aim, w.units[h].face),
+  shoot w, Shot(kind: MossSeed, origin: origin, p: p, dir: direction(p, aim, w.units[h].face),
     r: SeedRadius, speed: BankSpeed, damage: damage, heal: damage, rootFor: TieFor, banks: true)
 
 proc seedHits*(w: var World; i: ShotId; u: UnitId) =
@@ -114,16 +114,16 @@ proc seedHits*(w: var World; i: ShotId; u: UnitId) =
   let by = w.shots.items[i].origin.unit
   let held = w.buffOf(u, Rooted, by)
   if held >= 0:
-    w.show MossBramble, w.units[u].p, by = by, to = u,
+    show w, MossBramble, w.units[u].p, by = by, to = u,
       amount = seconds(w.units[u].buffs.items[held].until - w.tick)
 
 proc seedMeets*(w: var World; i: ShotId; friend: UnitId) =
   let by = w.shots.items[i].origin.unit
   let before = w.units[friend].hp
-  w.heal by, friend, w.shots.items[i].heal * (1 + bankBonus(w.shots.items[i]))
+  heal w, by, friend, w.shots.items[i].heal * (1 + bankBonus(w.shots.items[i]))
   let gain = w.units[friend].hp - before
   if gain >= 1:
-    w.show MossMend, w.units[friend].p, by = by, to = friend, dir = w.shots.items[i].dir,
+    show w, MossMend, w.units[friend].p, by = by, to = friend, dir = w.shots.items[i].dir,
       amount = gain
 
 # SPACE
@@ -143,13 +143,13 @@ proc castSpin*(w: var World; h: HeroId; aim: Point; origin: Origin) =
   w.moss[h].spinUntil = w.tick + time
   w.moss[h].spinHits = Bits(0)
   w.moss[h].spinKicked = false
-  w.buff h, Buff(kind: MossSpin, by: h, until: w.tick + time, flags: {Reflect, Hero1})
-  w.show MossSpin, p, by = h, dir = w.units[h].face, r = far, amount = seconds(time)
+  buff w, h, Buff(kind: MossSpin, by: h, until: w.tick + time, flags: {Reflect, Hero1})
+  show w, MossSpin, p, by = h, dir = w.units[h].face, r = far, amount = seconds(time)
 
 proc stopSpin(w: var World; h: HeroId) =
   w.moss[h].spinUntil = 0
   w.units[h].look[2] = 0
-  w.unbuff h, MossSpin
+  unbuff w, h, MossSpin
 
 proc bonk(w: var World; h: HeroId) =
   ## Knocks everybody he meets aside, once.
@@ -157,15 +157,15 @@ proc bonk(w: var World; h: HeroId) =
   let p = w.units[h].p
   let way = w.moss[h].spinWay
   var met = w.reached(p, w.units[h].r + SpinNear, w.units[h].team)
-  met.excl MoonPlace
+  excl met, MoonPlace
   for u in met:
     if u notin w.moss[h].spinHits:
-      w.moss[h].spinHits.incl u
+      incl w.moss[h].spinHits, u
       if w.hurt(Hit(origin: origin, target: u, damage: w.slotDamage(origin), comesFrom: p)):
         let side: float32 = if relative(p, way, w.units[u].p).side < 0: -1 else: 1
         let aside = normalized(perpendicular(way) * side + way * 0.4)
-        w.shove u, aside * SpinAside, SpinAsideFor, origin
-        w.show MossBonk, w.units[u].p, by = h, to = u, dir = aside
+        shove w, u, aside * SpinAside, SpinAsideFor, origin
+        show w, MossBonk, w.units[u].p, by = h, to = u, dir = aside
 
 proc save(w: var World; h: HeroId) =
   ## Sends the moon back at least as fast as it came.
@@ -195,16 +195,16 @@ proc save(w: var World; h: HeroId) =
         power = needs
   if w.kickMoon(h, dir, power):
     let now = w.units[MoonPlace].v
-    w.show MossSave, offset(ball, direction(ball, w.units[h].p), MoonRadius), by = h,
+    show w, MossSave, offset(ball, direction(ball, w.units[h].p), MoonRadius), by = h,
       dir = normalized(now, dir), amount = now.length
 
 proc spin(w: var World; h: HeroId) =
   let left = w.moss[h].spinUntil - w.tick
   if left <= 0:
-    if w.moss[h].spinUntil > 0: w.stopSpin h
+    if w.moss[h].spinUntil > 0: stopSpin w, h
     return
   w.units[h].look[2] = float32(left) / float32(w.moss[h].spinUntil - w.moss[h].spinSince)
-  w.bonk h
+  bonk w, h
   if not w.isLooseMoon: return
   let p = w.units[h].p
   let ball = w.units[MoonPlace].p
@@ -213,13 +213,13 @@ proc spin(w: var World; h: HeroId) =
   if w.moss[h].spinKicked:
     # Around it, not through it.
     let deep = near - distance(p, ball)
-    if deep > 0 and w.units[h].motion.kind != Free: w.shift h, -toBall * min(0.35'f32, deep)
+    if deep > 0 and w.units[h].motion.kind != Free: shift w, h, -toBall * min(0.35'f32, deep)
   elif within(w.placeIn(h, 1), offset(ball, w.units[MoonPlace].v, TickTime), near + 0.25):
     w.moss[h].spinKicked = true
-    w.save h
+    save w, h
     if toBall.dot(w.moss[h].spinWay) > 0.5:
       let far = w.slideLength(h, p, -toBall, SpinBack)
-      w.takeOff h, Motion(kind: Knock, eases: true, goal: offset(p, -toBall, far),
+      takeOff w, h, Motion(kind: Knock, eases: true, goal: offset(p, -toBall, far),
         until: w.tick + SpinBackFor)
 
 # R
@@ -250,7 +250,7 @@ proc castHedge*(w: var World; h: HeroId) =
         b: offset(p, dir, at), solidAt: solidAt, until: solidAt + HedgeFor))
       if w.walls.has(wall): w.walls.items[wall.index].bornAt = int32(born + 0.5)
       born += step
-  w.show MossHedge, p, by = h, dir = way, amount = piece / step * float32(TickRate)
+  show w, MossHedge, p, by = h, dir = way, amount = piece / step * float32(TickRate)
 
 func isParted(w: World; wall: Wall; u: UnitId): bool =
   ## Whether a growing piece pushes `u` aside. Who comes down on it later is
@@ -274,7 +274,7 @@ proc part(w: var World; i: WallId) =
       let q = offset(w.units[u].p, side, clamp(far, 0, HedgePush))
       if u != MoonPlace:
         w.units[u].p = q
-        w.pushOut u
+        pushOut w, u
       elif hasRoom(q, r - 0.15, true): w.units[u].p = q
 
 func isTrampled(w: World; wall: Wall): bool =
@@ -289,20 +289,20 @@ proc hedge(w: var World; h: HeroId) =
   for i in 0..<w.walls.top:
     if w.walls.place[i] == Used and w.walls.items[i].owner == h and
         w.tick >= w.walls.items[i].bornAt:
-      if w.tick < w.walls.items[i].solidAt: w.part i
+      if w.tick < w.walls.items[i].solidAt: part w, i
       # The moon already bounces at the beginning of the tick `solidAt`.
       if w.tick >= w.walls.items[i].solidAt - 1 and w.isTrampled(w.walls.items[i]):
         let wall = w.walls.items[i]
         w.walls.place[i] = Done
-        w.show MossTrample, nearestOnSegment(wall.a, wall.b, w.units[MoonPlace].p), by = h,
+        show w, MossTrample, nearestOnSegment(wall.a, wall.b, w.units[MoonPlace].p), by = h,
           dir = wall.normal, r = distance(wall.a, wall.b) / 2
 
 # Every tick
 
 proc tickMoss*(w: var World; h: HeroId) =
-  w.garden h
-  w.spin h
-  w.hedge h
+  garden w, h
+  spin w, h
+  hedge w, h
 
-proc cancelMoss*(w: var World; h: HeroId) = w.stopSpin h
+proc cancelMoss*(w: var World; h: HeroId) = stopSpin w, h
   ## A hedge stays when he is gone, and flowers wilt; see `garden`.

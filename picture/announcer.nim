@@ -45,44 +45,44 @@ func scarOf(fx: Fx): Scar =
 
 proc show(stage: var Stage; fx: Effects; e: Event) =
   case e.fx
-  of CoreVent: stage.blow e.at
-  of CoreSlam: stage.moonSlammed offset(e.at, e.dir, CoreRadius + MoonRadius)
+  of CoreVent: blow stage, e.at
+  of CoreSlam: moonSlammed stage, offset(e.at, e.dir, CoreRadius + MoonRadius)
   of CoreMoonDrop:
-    if fx.seen.moon.phase == Drop: stage.moonFell e.at
+    if fx.seen.moon.phase == Drop: moonFell stage, e.at
     else:
-      stage.shock e.at, 1
-      stage.scar e.at, 3.4, 60
+      shock stage, e.at, 1
+      scar stage, e.at, 3.4, 60
   else:
     let scar = scarOf(e.fx)
     if scar.stay > 0:
-      stage.scar e.at, min(MostScar, max(scar.least, scar.grows * e.r)), scar.stay, scar.isHot
+      scar stage, e.at, min(MostScar, max(scar.least, scar.grows * e.r)), scar.stay, scar.isHot
 
 proc hear*(s: var Stadium; stage: var Stage; fx: Effects; events: List[MaxEvents, Event]) =
   for i in 0..<events.len:
     let e = events.items[i]
     case e.kind
-    of FxShown: stage.show fx, e
-    of ShotBounced: stage.bounce e.at, int(e.count)
-    of MoonThudded: stage.thud e.at, e.amount
+    of FxShown: show stage, fx, e
+    of ShotBounced: bounce stage, e.at, int(e.count)
+    of MoonThudded: thud stage, e.at, e.amount
     of PostRung:
-      stage.post int(e.count), fx.seen.units[MoonPlace].p
-      stage.crowd.react Post, not fx.isFriend(int8(e.count)), e.at
+      post stage, int(e.count), fx.seen.units[MoonPlace].p
+      react stage.crowd, Post, not fx.isFriend(int8(e.count)), e.at
     of CoreSlammed:
       let team: int8 = if e.at.x > 0: 1 else: 0
-      stage.crowd.react if e.unit == Nobody: OwnSlam else: Slam,
+      react stage.crowd, if e.unit == Nobody: OwnSlam else: Slam,
         not fx.isFriend(team), e.at
     of HeroKilled:
-      stage.crowd.react Kill, fx.isFoe(fx.teamOf(e.other)), e.at,
+      react stage.crowd, Kill, fx.isFoe(fx.teamOf(e.other)), e.at,
         float64(e.count), e.count > 2
-    of GoalSaved: stage.crowd.react Save, fx.isFriend(fx.teamOf(e.unit)), e.at
-    of Squeezed: stage.crowd.react Squeeze, true, e.at
-    of RopeTaken: stage.crowd.react Rope, fx.isFriend(int8(e.count)), e.at
+    of GoalSaved: react stage.crowd, Save, fx.isFriend(fx.teamOf(e.unit)), e.at
+    of Squeezed: react stage.crowd, Squeeze, true, e.at
+    of RopeTaken: react stage.crowd, Rope, fx.isFriend(int8(e.count)), e.at
     of ShotBanked:
-      stage.crowd.react Bank, fx.isFriend(fx.teamOf(e.unit)), e.at,
+      react stage.crowd, Bank, fx.isFriend(fx.teamOf(e.unit)), e.at,
         float64(e.count)
-    of MoonFedUp: stage.crowd.react FedUp, true, e.at
-    of MoonSoon: stage.crowd.react Moonsoon, true, Point()
-    of DawnBroke: stage.crowd.react Dawn, true, Point()
+    of MoonFedUp: react stage.crowd, FedUp, true, e.at
+    of MoonSoon: react stage.crowd, Moonsoon, true, Point()
+    of DawnBroke: react stage.crowd, Dawn, true, Point()
     of MatchOver:
       s.isOver = true
       s.wonAt = fx.now
@@ -96,8 +96,8 @@ proc feelWaves(s: var Stadium; stage: var Stage; fx: Effects) =
     if wave.kind == ThumpTour and wave.wait <= 0 and wave.front < 4 and
         wave.handle != s.tour:
       s.tour = wave.handle
-      stage.shock wave.p, 1.3
-      stage.crowd.react Tour, true, wave.p, float64(wave.speed)
+      shock stage, wave.p, 1.3
+      react stage.crowd, Tour, true, wave.p, float64(wave.speed)
 
 proc look(s: var Stadium; fx: Effects) =
   ## What the crowd sees, and who walks through the grass. Where an unseen hero
@@ -118,25 +118,25 @@ proc look(s: var Stadium; fx: Effects) =
   s.watched.moonLeft = float64(fx.seen.moon.left)
   s.watched.moonAge = float64(fx.seen.moon.age)
   s.watched.moonFed = fx.seen.moon.isFed
-  s.watched.shots.shrink 0
+  shrink s.watched.shots, 0
   for i in 0..<fx.seen.shots.len:
     let shot = fx.seen.shots.items[i]
-    s.watched.shots.add InFlight(at: shot.p.at(shot.h), flown: float64(shot.flown),
+    add s.watched.shots, InFlight(at: shot.p.at(shot.h), flown: float64(shot.flown),
       banked: shot.bounces > 0)
-  s.watched.heroes.shrink 0
-  s.walkers.shrink 0
+  shrink s.watched.heroes, 0
+  shrink s.walkers, 0
   for u in 0..<MaxHeroes:
     if fx.heroAt(u):
       let hero = fx.seen.units[u]
-      s.watched.heroes.add Someone(p: hero.p, team: int(hero.team))
-      s.walkers.add Walker(id: u, p: hero.p, v: hero.v, height: float64(hero.h),
+      add s.watched.heroes, Someone(p: hero.p, team: int(hero.team))
+      add s.walkers, Walker(id: u, p: hero.p, v: hero.v, height: float64(hero.h),
         startles: true)
   if fx.seen.units[CrabPlace].alive:
     let crab = fx.seen.units[CrabPlace]
-    s.walkers.add Walker(id: CrabPlace, p: crab.p, v: crab.v, height: float64(crab.h),
+    add s.walkers, Walker(id: CrabPlace, p: crab.p, v: crab.v, height: float64(crab.h),
       reach: 1.5)
   if fx.seen.moon.phase == Play:
-    s.walkers.add Walker(id: MoonPlace, p: moon.p, v: moon.v, height: float64(moon.h),
+    add s.walkers, Walker(id: MoonPlace, p: moon.p, v: moon.v, height: float64(moon.h),
       reach: 2.9)
   s.watched.lastStand = fx.seen.units[coreOf(0)].hp == 1 or fx.seen.units[coreOf(1)].hp == 1
   s.watched.over = if s.isOver: int(s.winner) else: -1
@@ -164,6 +164,6 @@ func boardOf(fx: Effects): Scoreboard =
 
 proc update*(s: var Stadium; stage: var Stage; r: var Renderer; fx: Effects) =
   ## Moves the stadium on by `fx.dt`.
-  s.feelWaves stage, fx
-  s.look fx
-  stage.update r, fx, s.watched, s.walkers, boardOf(fx)
+  feelWaves s, stage, fx
+  look s, fx
+  update stage, r, fx, s.watched, s.walkers, boardOf(fx)

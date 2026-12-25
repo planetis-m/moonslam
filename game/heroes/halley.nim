@@ -51,7 +51,7 @@ func rides(w: World; h: HeroId): bool =
   w.halley[h].onMoon or w.halley[h].comet != Handle()
 
 proc endRide(w: var World; h: HeroId) =
-  if w.rides(h): w.closeAgain h, Space
+  if w.rides(h): closeAgain w, h, Space
   w.halley[h].onMoon = false
   w.halley[h].comet = Handle()
   w.heroes[h].canActCarried = false
@@ -61,19 +61,19 @@ proc leaveRide*(w: var World; h: HeroId; onward = Point()) =
   ## Jumps off a comet, `onward` when it has ended under her, or off the moon,
   ## which she kicks.
   let onMoon = w.halley[h].onMoon
-  w.endRide h
+  endRide w, h
   if w.heroes[h].where != Ground or w.units[h].motion.kind != Carried: return
   let p = w.units[h].p
   if onMoon:
     let ball = w.units[MoonPlace].p
     let dir = w.gloveDir(h, towardCore(ball, other(w.units[h].team)))
-    w.leap h, offset(ball, dir, -LeaveMoonFar), LeaveMoonFor, LeaveMoonPeak
-    w.kickMoon h, dir
+    leap w, h, offset(ball, dir, -LeaveMoonFar), LeaveMoonFor, LeaveMoonPeak
+    kickMoon w, h, dir
   else:
     let more = DashLength - distance(p, w.halley[h].rideFrom)
     var goal = p
     if onward != Point() and more > 0: goal = offset(p, onward, more)
-    w.leap h, goal, ticks(0.08 + distance(p, goal) * 0.04), 0
+    leap w, h, goal, ticks(0.08 + distance(p, goal) * 0.04), 0
 
 proc mount(w: var World; h: HeroId; p: Point; time: int32; look: float32) =
   ## Onto what is at `p`.
@@ -84,8 +84,8 @@ proc mount(w: var World; h: HeroId; p: Point; time: int32; look: float32) =
   w.halley[h].off = w.units[h].p - p
   w.heroes[h].canActCarried = true
   w.units[h].look[0] = look
-  w.carry h
-  w.openAgain h, Space, HalleyJumpOff, lasts
+  carry w, h
+  openAgain w, h, Space, HalleyJumpOff, lasts
 
 func mounted(w: World; h: HeroId): float32 =
   ## From 0 to 1 while she gets on.
@@ -98,9 +98,9 @@ proc sitOn(w: var World; h: HeroId; p: Point; high, peak: float32) =
   w.units[h].h = high * eased + 4 * peak * t * (1 - t)
 
 proc rideMoon(w: var World; h: HeroId) =
-  if not w.isLooseMoon: w.leaveRide h
+  if not w.isLooseMoon: leaveRide w, h
   else:
-    w.sitOn h, w.units[MoonPlace].p, MoonRadius * 2, 1.2
+    sitOn w, h, w.units[MoonPlace].p, MoonRadius * 2, 1.2
     w.units[h].face = direction(w.units[h].p, w.heroes[h].aim, w.units[h].face)
 
 func isThrownOff(w: World; h: HeroId; comet: Shot): bool =
@@ -116,12 +116,12 @@ func isThrownOff(w: World; h: HeroId; comet: Shot): bool =
 
 proc rideComet(w: var World; h: HeroId) =
   let comet = w.shots.items[w.halley[h].comet.index]
-  if w.isThrownOff(h, comet): w.leaveRide h
+  if w.isThrownOff(h, comet): leaveRide w, h
   else:
     w.halley[h].bounces = comet.bounces
     w.halley[h].way = comet.dir
     w.units[h].face = comet.dir
-    w.sitOn h, comet.p, CometHigh, 0.5
+    sitOn w, h, comet.p, CometHigh, 0.5
 
 # Attack and Q
 
@@ -131,29 +131,29 @@ proc throwComet(w: var World; h: HeroId; at: Point; origin: Origin; part, push: 
   let comet = w.shoot(Shot(kind: HalleyComet, origin: origin, p: p,
     dir: direction(p, at, w.units[h].face), r: CometRadius, speed: BankSpeed, damage: damage,
     banks: true, push: push))
-  w.track Track(kind: HalleyTrail, affects: Everyone, origin: origin, half: TrailHalf,
+  track w, Track(kind: HalleyTrail, affects: Everyone, origin: origin, half: TrailHalf,
     life: TrailLife, every: TrailEvery, shot: comet)
 
 proc strikeHalley*(w: var World; h: HeroId; target: MaybeUnit; at: Point; origin: Origin) =
   ## In the meteor shower every attack is a small comet.
-  if w.tick < w.halley[h].showerUntil: w.throwComet h, at, origin, ShowerPart, MoonNudge
-  else: w.swing h, target, at, origin
+  if w.tick < w.halley[h].showerUntil: throwComet w, h, at, origin, ShowerPart, MoonNudge
+  else: swing w, h, target, at, origin
 
 proc castComet*(w: var World; h: HeroId; aim: Point; origin: Origin) =
-  w.throwComet h, aim, origin, 1, -1
-  w.openAgain h, Q, HalleyBend, BendFor
+  throwComet w, h, aim, origin, 1, -1
+  openAgain w, h, Q, HalleyBend, BendFor
 
 proc bendComet(w: var World; h: HeroId; i: ShotId; aim: Point) =
   let p = w.shots.items[i].p
-  w.bend i, aim - p
-  w.show HalleyBend, p, by = h, dir = w.shots.items[i].dir
+  bend w, i, aim - p
+  show w, HalleyBend, p, by = h, dir = w.shots.items[i].dir
 
 proc bendComets*(w: var World; h: HeroId; aim: Point) =
   ## They hit everybody anew, the moon too: it is a press of its own.
   inc w.presses
   for i in 0..<w.shots.top:
     if w.canBend(i, h):
-      w.bendComet h, i, aim
+      bendComet w, h, i, aim
       w.shots.items[i].spent = true
       w.shots.items[i].origin.press = w.presses
       w.shots.items[i].hits = Bits(0)
@@ -167,7 +167,7 @@ proc cometEnds*(w: var World; i: ShotId) =
   let comet = w.shots.handle(i)
   let dir = w.shots.items[i].dir
   for h in 0..<MaxHeroes:
-    if w.halley[h].comet == comet: w.leaveRide h, dir
+    if w.halley[h].comet == comet: leaveRide w, h, dir
 
 proc trailTicks*(w: var World; i: TrackId; on: Bits) =
   ## Speeds friends up and, at night, shows enemies. It hurts nobody.
@@ -176,8 +176,8 @@ proc trailTicks*(w: var World; i: TrackId; on: Bits) =
   for u in on:
     if u.isHero:
       if w.units[u].team == team:
-        w.speedUp u, (if u == by: TrailOwn else: TrailFriends), TrailFor, by, Slipstream
-      elif w.isNight: w.reveal u, TrailFor
+        speedUp w, u, (if u == by: TrailOwn else: TrailFriends), TrailFor, by, Slipstream
+      elif w.isNight: reveal w, u, TrailFor
 
 # SPACE and R
 
@@ -198,24 +198,24 @@ proc catchRide*(w: var World; h: HeroId; aim: Point) =
   let i = w.nearestComet(h)
   if w.isLooseMoon and within(p, ball, MountReach):
     w.halley[h].onMoon = true
-    w.mount h, ball, MoonRideFor, 2
-    w.show HalleyMount, p, by = h, dir = direction(p, ball)
+    mount w, h, ball, MoonRideFor, 2
+    show w, HalleyMount, p, by = h, dir = direction(p, ball)
   elif i >= 0:
-    w.bendComet h, i, aim
+    bendComet w, h, i, aim
     w.halley[h].comet = w.shots.handle(i)
     w.halley[h].bounces = w.shots.items[i].bounces
     w.halley[h].way = w.shots.items[i].dir
-    w.mount h, w.shots.items[i].p, RideFor, 1
+    mount w, h, w.shots.items[i].p, RideFor, 1
   else:
-    w.dash h, direction(p, aim, w.units[h].face), DashLength * w.units[h].stats.space, DashFor,
+    dash w, h, direction(p, aim, w.units[h].face), DashLength * w.units[h].stats.space, DashFor,
       peak = DashPeak
-    w.show HalleyDash, p, by = h, dir = w.units[h].face
+    show w, HalleyDash, p, by = h, dir = w.units[h].face
 
 proc startShower*(w: var World; h: HeroId) =
   w.halley[h].showerUntil = w.tick + ShowerFor
-  w.buff h, Buff(kind: HalleyShower, by: h, until: w.tick + ShowerFor,
+  buff w, h, Buff(kind: HalleyShower, by: h, until: w.tick + ShowerFor,
     haste: ShowerHaste, speed: ShowerSpeed)
-  w.show HalleyShower, w.units[h].p, by = h, amount = seconds(ShowerFor)
+  show w, HalleyShower, w.units[h].p, by = h, amount = seconds(ShowerFor)
 
 # All of her
 
@@ -225,14 +225,14 @@ proc tickHalley*(w: var World; h: HeroId) =
     var isFresh = false
     for i in 0..<w.shots.top:
       if w.canBend(i, h): isFresh = true
-    if not isFresh: w.closeAgain h, Q
+    if not isFresh: closeAgain w, h, Q
   if w.rides(h):
-    if w.units[h].motion.kind != Carried or w.tick >= w.halley[h].rideUntil: w.leaveRide h
-    elif w.halley[h].onMoon: w.rideMoon h
-    else: w.rideComet h
+    if w.units[h].motion.kind != Carried or w.tick >= w.halley[h].rideUntil: leaveRide w, h
+    elif w.halley[h].onMoon: rideMoon w, h
+    else: rideComet w, h
 
 proc cancelHalley*(w: var World; h: HeroId; cut: Cut) =
   ## A stun doesn't throw her off.
   if cut != Held:
     w.halley[h].showerUntil = 0
-    w.endRide h
+    endRide w, h

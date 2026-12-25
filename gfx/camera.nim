@@ -262,8 +262,8 @@ proc cut*(c: var Camera; to: Point) =
   c.on = to
   c.focus = c.inside(to)
   c.aimed = false
-  c.x.jump float64(to.x)
-  c.z.jump float64(to.z)
+  jump c.x, float64(to.x)
+  jump c.z, float64(to.z)
   c.y.jump(0)
   c.leanX.jump(0)
   c.leanZ.jump(0)
@@ -372,8 +372,8 @@ proc update*(c: var Camera; dt: float64; at: Point; height: float64;
     c.hop.t += dt
     let r = smoother(c.hop.t / c.hop.dur)
     let on = lerp(c.hop.a, at, float32(r))
-    c.x.jump float64(on.x)
-    c.z.jump float64(on.z)
+    jump c.x, float64(on.x)
+    jump c.z, float64(on.z)
     high = max(high, 4 * r * (1 - r) * c.hop.high)
     if c.hop.t >= c.hop.dur: c.hopping = false
   else:

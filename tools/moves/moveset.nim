@@ -60,17 +60,17 @@ proc newMoveSet*(shape: FigureShape; narrow: float32; bearing: Bearing;
     run: cycleOf("run", bearing.run, b, stand, true))
   for c in 0..<Posed:
     if result.run.has[c]: result.running[c] = result.run.mean[c]
-  for text in bearing.idle: result.habits.add cycleOf("idle", text, b, stand, false)
+  for text in bearing.idle: add result.habits, cycleOf("idle", text, b, stand, false)
   var layers: Layers = @[@CommonMoves, @[], @[]]
-  for m in manner: layers[1].add m
-  for m in own: layers[2].add m
+  for m in manner: add layers[1], m
+  for m in own: add layers[2], m
   for act in Move:
     result.index[act] = -1
     result.mirror[act] = -1
     if layers.find(act, layers.len)[0] >= 0:
       let s = readScript($act, linesOf(layers, act, layers.len))
       result.index[act] = result.moves.len
-      result.moves.add compile(s, act, b, false, stand)
+      add result.moves, compile(s, act, b, false, stand)
       if s.turns:
         result.mirror[act] = result.moves.len
-        result.moves.add compile(s, act, b, true, stand)
+        add result.moves, compile(s, act, b, true, stand)

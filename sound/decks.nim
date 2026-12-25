@@ -102,7 +102,7 @@ proc readSome(r: var Reel) =
 proc serve(r: var Reader; i: int) =
   case atomicLoad(r.reels[i].order)
   of Wanted:
-    r.open i
+    open r, i
     if r.reels[i].stream == nil: atomicStore(r.reels[i].order, Broken)
     else:
       while atomicLoad(r.reels[i].written) < Enough and atomicLoad(r.reels[i].ended) == 0:
@@ -114,7 +114,7 @@ proc serve(r: var Reader; i: int) =
 proc readAhead(arg: pointer) {.nimcall.} =
   let r = cast[ptr Reader](arg)
   while atomicLoad(r.quit) == 0:
-    for i in 0 ..< DeckCount: r[].serve i
+    for i in 0 ..< DeckCount: serve r[], i
     SDL_Delay(Nap)
   for i in 0 ..< DeckCount:
     if r.reels[i].stream != nil:

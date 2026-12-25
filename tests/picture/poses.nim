@@ -28,35 +28,35 @@ type
     steps, paper, boards: int
 
 proc give(w: var World; h: HeroId; item: ItemKind) =
-  w.heroes[h].items.add item
-  w.heroes[h].has.incl item
+  add w.heroes[h].items, item
+  incl w.heroes[h].has, item
 
 proc start(figures: Figures; round: int): Fight =
   result = Fight(w: newWorld(uint32(round) + 3), bots: newBots(uint32(round) + 3,
     [1'f32, 1, 1, 1, 1, 1]), bodies: openBodies(figures))
   result.fx.reserve
   for h in 0..<MaxHeroes:
-    result.w.addHero h, Sides[round mod 2][h], (if h < 3: 0'i8 else: 1'i8)
+    addHero result.w, h, Sides[round mod 2][h], (if h < 3: 0'i8 else: 1'i8)
     for i in 0..<ItemSlots:
-      result.w.give h, ItemKind((h * 5 + i * 4 + round) mod 18)
+      give result.w, h, ItemKind((h * 5 + i * 4 + round) mod 18)
 
 proc play(f: Fight; me: UnitId) =
   f.w.step
-  f.views.take f.w, me, f.w.units[me].team
-  f.bodies.hear f.fx, f.views
-  f.fx.hear f.views
-  f.views.between 1, f.fx.seen
+  take f.views, f.w, me, f.w.units[me].team
+  hear f.bodies, f.fx, f.views
+  hear f.fx, f.views
+  between f.views, 1, f.fx.seen
   f.fx.focus = f.fx.seen.units[me].p
   f.fx.eye = lookingAt((f.fx.focus + point(0, 16)).at(22), f.fx.focus.at, 40, 1.6)
-  f.fx.begin f.fx.now + Tick, Tick
-  f.bodies.update f.fx
+  begin f.fx, f.fx.now + Tick, Tick
+  update f.bodies, f.fx
   f.fx.draw
 
 proc step(f: Fight; me: UnitId) =
   var inputs = default(array[MaxHeroes, Input])
-  f.bots.decide f.w, inputs
+  decide f.bots, f.w, inputs
   for h in 0..<MaxHeroes: f.w.heroes[h].input = inputs[h]
-  f.play me
+  play f, me
 
 proc look(f: Fight; t: var Tally) =
   let posed = f.bodies.posed
@@ -95,8 +95,8 @@ proc copies(figures: Figures; me: UnitId) =
   let f = figures.start(0)
   f.w = newWorld(5)
   f.w.isSandbox = true
-  for h in [HeroId(0), 4]: f.w.enter h, Thump, point((if h < 3: -4'f32 else: 4'f32), 8)
-  f.w.give 4, Cardboard
+  for h in [HeroId(0), 4]: enter f.w, h, Thump, point((if h < 3: -4'f32 else: 4'f32), 8)
+  give f.w, 4, Cardboard
   var t = Tally()
   var isGone = false
   for tick in 0..<900:
@@ -106,8 +106,8 @@ proc copies(figures: Figures; me: UnitId) =
       if f.w.units[FirstProp + i].alive: # hero 0 stays near it
         f.w.units[0].p = f.w.units[FirstProp + i].p + point(-2, 0)
         f.w.units[0].prev = f.w.units[0].p
-    f.play me
-    f.look t
+    play f, me
+    look f, t
     for i in 0..<f.views.now.events.len:
       let e = f.views.now.events.items[i]
       if e.kind == FxShown and e.fx == ItemCardboardGone:
@@ -127,8 +127,8 @@ proc fight(figures: Figures; round: HeroId) =
   var t = Tally()
   var memory: int64 = 0
   for tick in 0..<6000:
-    f.step round
-    f.look t
+    step f, round
+    look f, t
     if tick == 60: memory = getOccupiedMem()
   check getOccupiedMem() == memory, "a match allocates"
   check t.steps > 600 and t.boards > 0, $t.steps & " steps, " & $t.boards & " boards"

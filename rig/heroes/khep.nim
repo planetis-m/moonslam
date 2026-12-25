@@ -88,7 +88,7 @@ func holds(act: Move; time, hit: float32): Hands =
 proc khepFloor*(d: var KhepParts; e: Actor; now: Seconds): (bool, float32) =
   ## What it stands on: the ball while it rides it. Runs before anything else
   ## and moves the ball on.
-  d.star.update e, now
+  update d.star, e, now
   let ball = d.star.star
   result = (false, 0'f32)
   if e.where == Ground and ball.there and ball.up != 0:
@@ -130,7 +130,7 @@ proc khepRule*(p: var Performer; d: var KhepParts): (bool, Move) =
   let above = ball.there and ball.up != 0 and not rides
   if Hero2 in e.flags and not rides: d.moonAt = p.t
   let hauls = p.since(d.moonAt) < Moonstruck and e.hasMoon and e.at.y == 0
-  p.standsBack d, hauls and p.moving == Haul
+  standsBack p, d, hauls and p.moving == Haul
   if e.act == Attack and e.actT < e.actDur + 0.2:
     return if rides or p.moving == RideAttack: (true, RideAttack) else: (false, None)
   if above: p.now.at.y = max(p.now.at.y, (e.at.y - 0.45 * ball.up) / e.size)
@@ -181,14 +181,14 @@ proc wings(p: var Performer; d: var KhepParts; act: Move) =
   let cases = d.cases.eased((if open: 1'f32 else: ajar), e.dt, (if open: 0.16'f32 else: 0.26))
   let glass = d.glass.eased(open, e.dt, (if open: 0.2'f32 else: 0.18))
   if cases > 0.001:
-    p.rig.turn CaseL, 92, 0, 88, cases
-    p.rig.turn CaseR, 92, 0, -88, cases
+    turn p.rig, CaseL, 92, 0, 88, cases
+    turn p.rig, CaseR, 92, 0, -88, cases
   if glass > 0.001:
-    p.rig.turn WingL, 66, beat, 74, glass
-    p.rig.turn WingR, 66, -beat, -74, glass
+    turn p.rig, WingL, 66, beat, 74, glass
+    turn p.rig, WingR, 66, -beat, -74, glass
     let wide = vec3(1 + 0.6 * glass, 1 + 0.6 * glass, 1)
-    p.rig.stretch WingL, wide
-    p.rig.stretch WingR, wide
+    stretch p.rig, WingL, wide
+    stretch p.rig, WingR, wide
 
 proc haulMoon(p: var Performer; d: var KhepParts; much: float32) =
   ## Its back to the moon, it walks its feet up the side and drags.
@@ -209,7 +209,7 @@ proc haulMoon(p: var Performer; d: var KhepParts; much: float32) =
       ahead * clamp(speed * 0.55 / rate, 0.1, 0.5) / MoonR * 1.6, -1.2, 0.4)
     let round = hand * 0.15 * size / MoonR
     let on = out1 * (cos(round) * cos(up)) + side * (sin(round) * cos(up)) + vec3(0, sin(up), 0)
-    p.step d.limbs, i, middle + on * (MoonR + (0.17 + 0.16 * high) * size),
+    step p, d.limbs, i, middle + on * (MoonR + (0.17 + 0.16 * high) * size),
       out1 * sin(up) - vec3(0, cos(up), 0), on,
       out1 + side * (0.5 * hand) - vec3(0, 0.8, 0), much, 1
     let (reach, lift) = pace(fraction(d.haul + 0.5 - half), 0.55)
@@ -217,7 +217,7 @@ proc haulMoon(p: var Performer; d: var KhepParts; much: float32) =
     let palm = flat(p.rig.at(ArmBones[i] + 1)) +
       fingers * ((0.34 + reach * clamp(speed * 0.55 / rate, 0, 0.5)) * size) +
       side * (0.16 * hand * size) + vec3(0, e.at.y + (0.05 + 0.2 * lift) * size, 0)
-    p.grip d.limbs, i, palm, fingers, Upright.y, much, 1
+    grip p, d.limbs, i, palm, fingers, Upright.y, much, 1
 
 proc holding(e, lets: var Ease; goal, dt, time: float32): float32 =
   e.eased(lets.eased(goal, dt, time * 0.62), dt, time * 0.62)
@@ -258,7 +258,7 @@ proc holdsBall(p: var Performer; d: var KhepParts; act: Move; size, goes, pushed
     let on = flatWay * cos(up) + vec3(0, sin(up), 0)
     let fingers = flatWay * -sin(up) + vec3(0, cos(up), 0)
     let lift = (0.05 + 0.2 * high * goes * min(1'f32, abs(pushed) / 3) + hot) * e.size
-    p.grip d.limbs, arm, ball.at + on * (ball.r + lift), fingers, on,
+    grip p, d.limbs, arm, ball.at + on * (ball.r + lift), fingers, on,
       hold * (if isRight: right else: left) * (if low: all else: 1'f32)
 
 proc kicks(p: var Performer; d: var KhepParts; act: Move) =
@@ -283,7 +283,7 @@ proc kicks(p: var Performer; d: var KhepParts; act: Move) =
         d.home * (0.78 * e.size + ball.r * (1 - sqrt(1 - on * on))) -
         across * (sideOf(leg) * 0.13 * e.size)
       let from1 = hip + d.home * (0.1 * e.size) - vec3(0, 0.2 * e.size, 0)
-      p.step d.limbs, leg, from1 + (to - from1) * d.kickAt, vec3(0, -1, 0), -d.home,
+      step p, d.limbs, leg, from1 + (to - from1) * d.kickAt, vec3(0, -1, 0), -d.home,
         vec3(0, -1, 0) - d.home * 0.4, much
 
 proc paddles(p: var Performer; d: var KhepParts; ahead: Vec3; rides, hands: float32) =
@@ -306,9 +306,9 @@ proc paddles(p: var Performer; d: var KhepParts; ahead: Vec3; rides, hands: floa
     let at = ball.at + on * (ball.r + (0.04 + 0.17 * high) * e.size)
     let toes = unit((ahead + across * (0.35 * signOf(paddle.side))).across(on))
     if paddle.limb >= 4:
-      p.step d.limbs, paddle.limb - 4, at + on * (0.13 * e.size), toes, on,
+      step p, d.limbs, paddle.limb - 4, at + on * (0.13 * e.size), toes, on,
         across * (signOf(paddle.side) * 1.2) - ahead * 0.5 + vec3(0, 0.7, 0), rides, 2
-    else: p.grip d.limbs, paddle.limb, at, toes, on, hands, 2
+    else: grip p, d.limbs, paddle.limb, at, toes, on, hands, 2
 
 proc khepParts*(p: var Performer; d: var KhepParts) =
   let e = p.actor
@@ -333,10 +333,10 @@ proc khepParts*(p: var Performer; d: var KhepParts) =
   let leans = press * goes * bySize(size, [2'f32, 9, 18, 26]) +
     17 * d.leans.eased(act == Rest and p.now.t > 0.5, e.dt, 0.5)
   if leans > 0.05:
-    p.wholeButFeet d.limbs, turnAround(e.at + p.stand * e.size, vec3(ahead.z, 0, -ahead.x),
+    wholeButFeet p, d.limbs, turnAround(e.at + p.stand * e.size, vec3(ahead.z, 0, -ahead.x),
       leans * Degree)
-  p.rig.turn Waist, bows, 0, 0
-  if act != Rest: p.rig.turn Neck, -0.55 * bows - 0.5 * leans, 0, 0
+  turn p.rig, Waist, bows, 0, 0
+  if act != Rest: turn p.rig, Neck, -0.55 * bows - 0.5 * leans, 0, 0
   # looks round for the ball that comes back
   let waits = act == Await or (act == Catch and p.now.t < 0.2)
   let looks = d.looks.eased(waits, e.dt, 0.2)
@@ -344,9 +344,9 @@ proc khepParts*(p: var Performer; d: var KhepParts) =
     else: 0'f32
   let glance = d.glance.eased(round, e.dt, (if waits: 0.16'f32 else: 0.4))
   if looks > 0.001:
-    p.rig.turn Waist, 0, 0.6 * looks * glance, 0
-    p.rig.turn Neck, 0, 0.4 * looks * glance, 0
-  p.wings d, act
+    turn p.rig, Waist, 0, 0.6 * looks * glance, 0
+    turn p.rig, Neck, 0, 0.4 * looks * glance, 0
+  wings p, d, act
   # the disc over its head turns with every trick
   if e.act != d.was:
     d.was = e.act
@@ -354,10 +354,10 @@ proc khepParts*(p: var Performer; d: var KhepParts) =
   if e.hp < d.hp - 0.06 * e.maxHp: d.spins += 1
   d.hp = e.hp
   d.spins = if Stun in e.flags or act == Win: d.spins + e.dt * 1.4 else: ceil(d.spins - 1e-4)
-  p.rig.turn Disc, 0, 360 * d.disc.eased(d.spins, e.dt, 0.9), 0
-  p.strides d.push, 7
+  turn p.rig, Disc, 0, 360 * d.disc.eased(d.spins, e.dt, 0.9), 0
+  strides p, d.push, 7
   let hauls = d.moons.eased(act == Haul, e.dt, (if act == Haul: 0.24'f32 else: 0.16))
-  if hauls > 0.001 and e.hasMoon: p.haulMoon d, hauls
+  if hauls > 0.001 and e.hasMoon: haulMoon p, d, hauls
   let here = ball.there and (d.held < 0.01 or ball.r > d.grown.r - 0.12)
   if here:
     d.grown = ball
@@ -369,8 +369,8 @@ proc khepParts*(p: var Performer; d: var KhepParts) =
       (if e.posing != InPlay: 1'f32
        else: clamp(1.7 - max(d.grown.off(ahead), d.grown.off(e.face)) * 1.1, 0, 1))
     else: 0'f32
-  d.hold.follow hold, (if hold < 0.5: 42'f32 else: 23), e.dt
+  follow d.hold, hold, (if hold < 0.5: 42'f32 else: 23), e.dt
   if d.grown.r > 0:
-    p.holdsBall d, act, size, goes, pushed
-    p.kicks d, act
-    if rides > 0.001: p.paddles d, ahead, rides, hands
+    holdsBall p, d, act, size, goes, pushed
+    kicks p, d, act
+    if rides > 0.001: paddles p, d, ahead, rides, hands

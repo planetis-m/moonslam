@@ -20,7 +20,7 @@ proc main() {.raises.} =
   var b = newBank()
   for name in SoundName:
     for i in 0 ..< Specs[name].takes:
-      b.add name, r.render(name, i)
+      add b, name, r.render(name, i)
   var tunes = 0
   for style in Style:
     for part in Part:
@@ -34,7 +34,7 @@ proc main() {.raises.} =
   let scratch = art / path"sounds.pack.ogg"
   let (bank, streams, data) = b.pack(scratch)
   discard tryRemoveFile(scratch)
-  bank.save streams, data, file
+  save bank, streams, data, file
   echo $file, ": ", bank.takes.len, " takes, ", (bank.samples.len * 2) div 1_000_000,
     " MB in ", data.len div 1_000_000, ", ", tunes, " tunes"
 

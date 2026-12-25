@@ -28,15 +28,15 @@ func newBots*(seed: uint32; skills: array[MaxHeroes, float32]): Bots =
 
 func useBrain(b: var Bot; w: World) =
   case w.heroes[b.me].kind
-  of Halley: b.thinkHalley w
-  of Thump: b.thinkThump w
-  of Moss: b.thinkMoss w
-  of Digby: b.thinkDigby w
-  of Khep: b.thinkKhep w
-  of Laika: b.thinkLaika w
-  of Nox: b.thinkNox w
-  of Mira: b.thinkMira w
-  of Newt: b.thinkNewt w
+  of Halley: thinkHalley b, w
+  of Thump: thinkThump b, w
+  of Moss: thinkMoss b, w
+  of Digby: thinkDigby b, w
+  of Khep: thinkKhep b, w
+  of Laika: thinkLaika b, w
+  of Nox: thinkNox b, w
+  of Mira: thinkMira b, w
+  of Newt: thinkNewt b, w
 
 func letsPlayerScore(b: Bot; w: World): bool =
   ## Every other second near the enemy's core.
@@ -55,14 +55,14 @@ func planWith(b: Bot; w: World; slot: Slot; goal: Point): Kick =
 
 func kick(b: var Bot; w: World; slot: Slot; aim: Point) =
   b.kickedAt = w.tick
-  b.press w, slot, aim
+  press b, w, slot, aim
 
 func playMoon(b: var Bot; w: World; goal: Point; isAlarm: bool): bool =
   ## Kicks the moon with whatever sends it well.
   let kick = b.planWith(w, Q, goal)
   let least: float32 = if isAlarm: 0.35 elif b.skill > 0.7: 0.62 else: 0.2
   result = kick.isPossible and kick.gain > least
-  if result: b.kick w, Q, kick.at
+  if result: kick b, w, Q, kick.at
   elif not isAlarm:
     for slot in Tries:
       let kick = b.planWith(w, slot, goal)
@@ -71,7 +71,7 @@ func playMoon(b: var Bot; w: World; goal: Point; isAlarm: bool): bool =
         if not isWorthIt:
           isWorthIt = if slot == R: abs(w.units[MoonPlace].p.x) > 6 else: b.roll < 0.25
         if isWorthIt:
-          b.kick w, slot, kick.at
+          kick b, w, slot, kick.at
           return true
 
 func saveCore(b: var Bot; w: World; goal: Point) =
@@ -79,7 +79,7 @@ func saveCore(b: var Bot; w: World; goal: Point) =
   for slot in Tries:
     let kick = b.planWith(w, slot, goal)
     if kick.isPossible and kick.gain > 0.5:
-      b.kick w, slot, kick.at
+      kick b, w, slot, kick.at
       return
 
 func hitCrab(b: var Bot; w: World): bool =
@@ -89,7 +89,7 @@ func hitCrab(b: var Bot; w: World): bool =
     within(crab, w.units[b.me].p, w.units[b.me].stats.range + 4) and b.roll < 0.35 and
     b.isReady(w, Q) and Heroes[kind].abilities[Q].damage.base > 0 and
     Heroes[kind].abilities[Q].aiming != Myself
-  if result: b.press w, Q, crab
+  if result: press b, w, Q, crab
 
 func dozes(b: Bot; w: World; least, more: float32): bool =
   ## A weak bot does nothing for a while after landing and when the moon falls,
@@ -115,8 +115,8 @@ func useKeys(b: var Bot; w: World) =
       return
   if not isAlarm and b.foes.len == 1 and b.leavesAlone(w, b.foes.items[0]): return
   let eager = (if isAlarm: 1.2'f32 else: 0.6'f32) * b.skill
-  if b.roll < clamp(eager, if b.isWeak: 0.1'f32 else: 0.2'f32, 1): b.useBrain w
-  if b.presses.len == before and not b.hitCrab(w) and isAlarm: b.saveCore w, goal
+  if b.roll < clamp(eager, if b.isWeak: 0.1'f32 else: 0.2'f32, 1): useBrain b, w
+  if b.presses.len == before and not b.hitCrab(w) and isAlarm: saveCore b, w, goal
 
 # Every tick
 
@@ -143,7 +143,7 @@ func restAbove(b: var Bot; t: var TeamView; w: World; input: var Input) =
   b.landedAt = w.tick
   b.calmUntil = w.tick + ticks(FirstRest * (0.5 + b.taste))
   b.job.since = w.tick
-  if w.heroes[me].where == Sky: b.waitAbove t, w, input
+  if w.heroes[me].where == Sky: waitAbove b, t, w, input
   else: b.cursor = offset(w.units[me].p, w.units[me].face, 6)
   input.aim = b.cursor
 
@@ -151,28 +151,28 @@ func think*(b: var Bot; t: var TeamView; w: World): Input =
   ## What the bot does this tick.
   result = Input(aim: b.cursor)
   if w.over: return
-  if w.heroes[b.me].where != Ground: b.restAbove t, w, result
+  if w.heroes[b.me].where != Ground: restAbove b, t, w, result
   elif not b.dozes(w, 1.2, 2.2):
     # The seats take turns, so that no tick has all the work.
     let turn = w.tick + int32(b.me)
     if turn mod LookEvery == 0:
-      b.look t, w
-      b.judge t, w
+      look b, t, w
+      judge b, t, w
     if w.tick >= b.planAt:
       b.planAt = w.tick + ticks(0.3 + b.roll * 0.25)
-      b.plan t, w
+      plan b, t, w
     if w.tick >= b.stepAt:
       b.stepAt = w.tick + ticks(0.1 + b.roll * 0.03)
-      b.step t, w
-    if turn mod PickEvery == 0: b.pick w
+      step b, t, w
+    if turn mod PickEvery == 0: pick b, w
     if w.tick >= b.thinkAt:
       b.thinkAt = w.tick + ticks((if b.skill > 0.7: 0.1'f32 else: 0.22'f32) + b.roll * 0.06)
-      b.useKeys w
-    b.useHands w, result
+      useKeys b, w
+    useHands b, w, result
 
 func decide*(bots: var Bots; w: World; inputs: var array[MaxHeroes, Input]) =
   ## Writes the inputs of all bots. Call it before each tick.
-  for team in 0..1: bots.teams[team].look w
+  for team in 0..1: look bots.teams[team], w
   for h in 0..<MaxHeroes:
     if w.units[h].team != NoTeam and not w.heroes[h].isHuman:
       inputs[h] = bots.bots[h].think(bots.teams[w.units[h].team], w)

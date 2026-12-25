@@ -54,7 +54,7 @@ const
 
 proc strikeNewt*(w: var World; h: HeroId; target: MaybeUnit; at: Point; origin: Origin) =
   ## Every third one on somebody also drops an apple on their head.
-  w.swing h, target, at, origin
+  swing w, h, target, at, origin
   for i in 0..<w.shots.top:
     if w.shots.place[i] == New and w.shots.items[i].kind == NewtPellet and
         w.shots.items[i].origin.press == origin.press:
@@ -63,20 +63,20 @@ proc strikeNewt*(w: var World; h: HeroId; target: MaybeUnit; at: Point; origin: 
     inc w.newt[h].hits
     if w.newt[h].hits >= FallEvery:
       w.newt[h].hits = 0
-      w.zone Zone(kind: NewtFall, origin: origin, p: w.placeIn(target, FallAfter),
+      zone w, Zone(kind: NewtFall, origin: origin, p: w.placeIn(target, FallAfter),
         r: FallRadius, armAt: w.tick + FallAfter)
 
 proc sink(w: var World; i: ShotId) =
   w.shots.items[i].h = Muzzle + (w.shots.items[i].h - Muzzle) * SinkShare
 
-proc pelletFlies*(w: var World; i: ShotId) = w.sink i
+proc pelletFlies*(w: var World; i: ShotId) = sink w, i
 
 proc fallArms*(w: var World; i: ZoneId; inside: Bits) =
   let zone = w.zones.items[i]
   let damage = w.units[zone.origin.unit].stats.power * FallPart * zone.origin.strength
-  w.show NewtBonk, zone.p, by = zone.origin.unit, to = w.nearest(inside, zone.p), r = zone.r,
+  show w, NewtBonk, zone.p, by = zone.origin.unit, to = w.nearest(inside, zone.p), r = zone.r,
     amount = float32(inside.count)
-  w.hurtAll inside, Hit(origin: zone.origin, kind: Basic, damage: damage,
+  hurtAll w, inside, Hit(origin: zone.origin, kind: Basic, damage: damage,
     comesFrom: zone.p, secondary: true, slow: FallSlow, slowFor: FallSlowFor,
     slowAs: NewtFall)
 
@@ -91,7 +91,7 @@ func timeLeft(shot: Shot): int32 = int32((shot.range - shot.flown) / (shot.speed
 
 proc rollApple*(w: var World; h: HeroId; aim: Point; origin: Origin) =
   let p = w.units[h].p
-  w.shoot Shot(kind: NewtApple, origin: origin, p: p, dir: direction(p, aim, w.units[h].face),
+  shoot w, Shot(kind: NewtApple, origin: origin, p: p, dir: direction(p, aim, w.units[h].face),
     h: Muzzle + w.units[h].h, r: Heroes[Newt].abilities[Q].width / 2,
     speed: Heroes[Newt].abilities[Q].speed, damage: w.damageOf(AppleRoll, origin),
     boom: w.slotDamage(origin), banks: true, pierces: true)
@@ -105,7 +105,7 @@ proc lightApple(w: var World; i: ShotId) =
 
 proc lightApples*(w: var World; h: HeroId) =
   for i in 0..<w.shots.top:
-    if w.isUnlit(i, h): w.lightApple i
+    if w.isUnlit(i, h): lightApple w, i
 
 proc watchApples(w: var World; h: HeroId) =
   ## Q again is open as long as there is an apple to light.
@@ -114,14 +114,14 @@ proc watchApples(w: var World; h: HeroId) =
     if w.isUnlit(i, h): left = max(left, timeLeft(w.shots.items[i]))
   w.units[h].look[2] = seconds(left)
   if left == 0 or w.heroes[h].where != Ground:
-    if w.heroes[h].again[Q].again == NewtLight: w.closeAgain h, Q
+    if w.heroes[h].again[Q].again == NewtLight: closeAgain w, h, Q
   elif w.heroes[h].again[Q].again == NewtLight: w.heroes[h].again[Q].until = w.tick + left
-  else: w.openAgain h, Q, NewtLight, left
+  else: openAgain w, h, Q, NewtLight, left
 
 proc appleFlies*(w: var World; i: ShotId) =
   ## Drags enemies along. Its fuse goes where it goes; `grown` is how much of it
   ## has burnt.
-  w.sink i
+  sink w, i
   let apple = w.shots.items[i]
   if w.zones.has(apple.fuse):
     let z = apple.fuse.index
@@ -136,33 +136,33 @@ proc appleFlies*(w: var World; i: ShotId) =
     if u.isHero:
       let far = distance(w.units[u].p, apple.p)
       let pull = min(1'f32, min(AppleReach - far, far) / AppleEdge)
-      if pull > 0 and w.isLow(u): w.drag u, apple.p, ApplePull * pull, apple.origin
+      if pull > 0 and w.isLow(u): drag w, u, apple.p, ApplePull * pull, apple.origin
       isNear = true
-  if isNear and timeLeft(apple) < AppleFuseFor: w.lightApple i
+  if isNear and timeLeft(apple) < AppleFuseFor: lightApple w, i
 
 proc appleBounces*(w: var World; i: ShotId) =
   w.shots.items[i].bounces = min(w.shots.items[i].bounces, AppleBounces)
 
-proc appleEnds*(w: var World; i: ShotId) = w.zones.finish w.shots.items[i].fuse
+proc appleEnds*(w: var World; i: ShotId) = finish w.zones, w.shots.items[i].fuse
 
 proc burst(w: var World; i: ShotId; inside: Bits) =
   let apple = w.shots.items[i]
   let bonus = bankBonus(apple)
-  w.show NewtBurst, apple.p, by = apple.origin.unit, dir = apple.dir, r = AppleReach,
+  show w, NewtBurst, apple.p, by = apple.origin.unit, dir = apple.dir, r = AppleReach,
     amount = bonus
   for u in inside:
     let p = w.units[u].p
     let inward = clamp(distance(p, apple.p) - 1, 0, AppleInward)
-    w.hurt Hit(origin: apple.origin, target: u, damage: apple.boom, bonus: bonus,
+    hurt w, Hit(origin: apple.origin, target: u, damage: apple.boom, bonus: bonus,
       comesFrom: apple.p, shot: w.shots.handle(i), airFor: AppleAirFor,
       throw: direction(p, apple.p, w.units[u].face) * inward)
-  w.stopShot i, Struck
+  stopShot w, i, Struck
 
 proc fuseArms*(w: var World; i: ZoneId; inside: Bits) =
   ## The apple bursts.
   let fuse = w.zones.handle(i)
   for s in 0..<w.shots.top:
-    if w.shots.place[s] == Used and w.shots.items[s].fuse == fuse: w.burst s, inside
+    if w.shots.place[s] == Used and w.shots.items[s].fuse == fuse: burst w, s, inside
 
 # SPACE
 
@@ -172,14 +172,14 @@ proc startFloat*(w: var World; h: HeroId) =
   w.newt[h].floatSince = w.tick
   w.newt[h].floatUntil = w.tick + time
   w.newt[h].downFor = 0
-  w.buff h, Buff(kind: NewtFloat, by: h, until: w.tick + time, flags: {Hero1})
-  w.show NewtFloat, w.units[h].p, by = h, amount = seconds(time)
+  buff w, h, Buff(kind: NewtFloat, by: h, until: w.tick + time, flags: {Hero1})
+  show w, NewtFloat, w.units[h].p, by = h, amount = seconds(time)
 
 proc endFloat(w: var World; h: HeroId) =
   w.newt[h].floats = false
   w.units[h].look[0] = 0
-  w.unbuff h, NewtFloat
-  w.unbuff h, NewtOver
+  unbuff w, h, NewtFloat
+  unbuff w, h, NewtOver
 
 proc comeDown(w: var World; h: HeroId; left: int32) =
   ## To where he is, or in a leap to where there is room.
@@ -191,22 +191,22 @@ proc comeDown(w: var World; h: HeroId; left: int32) =
   if w.hasRoom(p, w.units[h].r, w.units[h].team):
     w.units[h].h = w.newt[h].top * (1 - gone * gone)
   else:
-    w.unbuff h, NewtOver
-    w.leap h, offset(p, w.units[h].v, seconds(left)), left, 0
+    unbuff w, h, NewtOver
+    leap w, h, offset(p, w.units[h].v, seconds(left)), left, 0
 
 proc stepFloat(w: var World; h: HeroId) =
   ## He walks as always; only his height is special.
   if w.units[h].motion.kind == Leap: return # on his way down
   let left = w.newt[h].floatUntil - w.tick
   if left <= 0:
-    w.endFloat h
+    endFloat w, h
     w.units[h].h = 0
-    w.show NewtLand, w.units[h].p, by = h
+    show w, NewtLand, w.units[h].p, by = h
     return
   let age = float32(w.tick - w.newt[h].floatSince)
   let need = max(FloatDownFor, int32(w.units[h].h * 2 / (FloatFastest * TickTime)))
   w.units[h].look[0] = age / (age + float32(left))
-  if w.newt[h].downFor > 0 or left <= need: w.comeDown h, left
+  if w.newt[h].downFor > 0 or left <= need: comeDown w, h, left
   else:
     var high = FloatHigh
     if w.moonBlocks:
@@ -215,7 +215,7 @@ proc stepFloat(w: var World; h: HeroId) =
     high *= smooth(age / float32(FloatUpFor))
     w.units[h].h += clamp(high - w.units[h].h, -FloatSink, FloatRise)
     if w.units[h].h > GhostFrom and Ghost notin w.units[h].flags:
-      w.buff h, Buff(kind: NewtOver, by: h, until: w.newt[h].floatUntil, flags: {Ghost})
+      buff w, h, Buff(kind: NewtOver, by: h, until: w.newt[h].floatUntil, flags: {Ghost})
 
 # R
 
@@ -223,7 +223,7 @@ proc letGoOfAll*(w: var World; h: HeroId; aim: Point; origin: Origin) =
   let armAt = w.tick + Heroes[Newt].abilities[R].later
   w.newt[h].lifted.len = 0
   w.newt[h].dropped = false
-  w.zone Zone(kind: NewtLetGo, origin: origin, p: aim, r: Heroes[Newt].abilities[R].radius,
+  zone w, Zone(kind: NewtLetGo, origin: origin, p: aim, r: Heroes[Newt].abilities[R].radius,
     armAt: armAt, until: armAt + LiftFor + LiftSpare, every: 1)
 
 func fallBlow(w: World; origin: Origin; u: UnitId): Hit =
@@ -249,7 +249,7 @@ proc lift(w: var World; h: HeroId; u: UnitId; time: int32; origin: Origin) =
       w.units[u].motion.until = w.tick + up * 2
       w.units[u].motion.peak = min(LiftHigh, seconds(up) * LiftSpeed) -
         w.units[u].motion.startH / 2
-  w.newt[h].lifted.add one
+  add w.newt[h].lifted, one
 
 proc letFall(w: var World; h: HeroId; n, zone: int; origin: Origin) =
   ## Turns one of them downward in time, and hurts them once they are down.
@@ -263,13 +263,13 @@ proc letFall(w: var World; h: HeroId; n, zone: int; origin: Origin) =
     w.zones.items[zone].until = max(w.zones.items[zone].until, until + LiftSpare)
     if not one.falls and until - w.tick <= LiftDownFor:
       w.newt[h].lifted.items[n].falls = true
-      w.takeOff u, Motion(kind: Knock, eases: true, goal: w.units[u].p,
+      takeOff w, u, Motion(kind: Knock, eases: true, goal: w.units[u].p,
         peak: w.units[u].h / 4, until: until)
   else:
     w.newt[h].lifted.items[n].until = 0
-    w.show NewtSlam, w.units[u].p, by = h, to = u, r = w.units[u].r * 2
+    show w, NewtSlam, w.units[u].p, by = h, to = u, r = w.units[u].r * 2
     let blow = w.fallBlow(origin, u)
-    w.hurt blow
+    hurt w, blow
 
 proc liftTicks*(w: var World; i: ZoneId; inside: Bits) =
   let origin = w.zones.items[i].origin
@@ -277,14 +277,14 @@ proc liftTicks*(w: var World; i: ZoneId; inside: Bits) =
   let left = w.zones.items[i].armAt + LiftFor - w.tick
   if left >= LiftLeast:
     for u in inside:
-      if u.isHero and not w.isLifted(h, u): w.lift h, u, left, origin
-  for n in 0..<w.newt[h].lifted.len: w.letFall h, n, i, origin
+      if u.isHero and not w.isLifted(h, u): lift w, h, u, left, origin
+  for n in 0..<w.newt[h].lifted.len: letFall w, h, n, i, origin
   if left <= 0 and not w.newt[h].dropped:
     w.newt[h].dropped = true
     for u in inside:
       if u >= MaxHeroes and u != MoonPlace:
         let blow = w.fallBlow(origin, u)
-        w.hurt blow
+        hurt w, blow
 
 proc liftArms*(w: var World; i: ZoneId; inside: Bits) =
   ## The moon flies nearer to the enemy's core, or where the glove points.
@@ -292,14 +292,14 @@ proc liftArms*(w: var World; i: ZoneId; inside: Bits) =
   if MoonPlace in inside:
     let core = Cores[other(w.units[h].team)]
     let dir = w.gloveDir(h, direction(w.units[MoonPlace].p, core))
-    w.throwMoon h, dir, MoonFar, LiftFor, MoonOver
-  w.liftTicks i, inside
+    throwMoon w, h, dir, MoonFar, LiftFor, MoonOver
+  liftTicks w, i, inside
 
 # All of him
 
 proc tickNewt*(w: var World; h: HeroId) =
-  if w.newt[h].floats: w.stepFloat h
-  w.watchApples h
+  if w.newt[h].floats: stepFloat w, h
+  watchApples w, h
   w.units[h].look[1] = float32(w.newt[h].hits)
 
 proc cancelNewt*(w: var World; h: HeroId; cut: Cut) =
@@ -307,4 +307,4 @@ proc cancelNewt*(w: var World; h: HeroId; cut: Cut) =
   ## without him.
   if w.newt[h].floats and
       (cut != Held or w.units[h].motion.kind notin {MotionKind.Free, Leap}):
-    w.endFloat h
+    endFloat w, h

@@ -130,14 +130,14 @@ proc reach(p: var Performer; arm: int; goal: Vec3; hasBend: bool; bend: Vec3; sh
   let along = clamp((a * a + r * r - b * b) / (2 * a * r), -1, 1)
   let tip = root + way * r
   let elbow = root + way * (along * a) + side * (sqrt(1 - along * along) * a)
-  p.point upper, fore, elbow
+  point p, upper, fore, elbow
   if stretch > 1:
-    p.rig.stretch upper, vec3(1, stretch, 1)
-    p.rig.put fore, Place(axes: p.rig.place(fore).axes, at: elbow)
-  p.point fore, hand, tip
+    stretch p.rig, upper, vec3(1, stretch, 1)
+    put p.rig, fore, Place(axes: p.rig.place(fore).axes, at: elbow)
+  point p, fore, hand, tip
   if stretch > 1:
-    p.rig.stretch fore, vec3(1, stretch, 1)
-    p.rig.put hand, Place(axes: p.rig.place(hand).axes, at: tip)
+    stretch p.rig, fore, vec3(1, stretch, 1)
+    put p.rig, hand, Place(axes: p.rig.place(hand).axes, at: tip)
 
 proc gallop(p: var Performer; phase, pace, much: float32; v: Vec3) =
   ## The hands run along on the ground.
@@ -178,12 +178,12 @@ proc gallop(p: var Performer; phase, pace, much: float32; v: Vec3) =
     let shoulder = p.rig.at(ArmBones[arm] + 1).y - p.actor.at.y
     goal.y = p.actor.at.y + softMin(high, softMax(shoulder - 0.2 * size, 0.26 * size, 0.05 * size),
       0.05 * size)
-    p.reach arm, goal, true, side * (0.4 * left) - ahead, much
+    reach p, arm, goal, true, side * (0.4 * left) - ahead, much
     let rest = p.puppet.model.body.arms[arm].rest
     let axes = Axes(x: fingers, y: -back, z: cross(fingers, back) * left) *
       Axes(x: vec3(rest.x, rest.y, 0) * left, y: vec3(rest.y, -rest.x, 0), z: Upright.z)
     let hand = ArmBones[arm] + 3
-    p.rig.put hand, Place(axes: axes, at: p.rig.at(hand)), much
+    put p.rig, hand, Place(axes: axes, at: p.rig.at(hand)), much
 
 proc atNeck(p: Performer; at: Vec3): Vec3 = p.rig.at(Neck, at - p.rig.skeleton.rest[Neck])
 
@@ -223,8 +223,8 @@ proc keepClear(p: var Performer; d: var LaikaParts; arm: int; bumps: openArray[B
     clear[1].eased(seen.y, p.actor.dt, 0.12), clear[2].eased(seen.z, p.actor.dt, 0.12))
   let hand = ArmBones[arm] + 3
   let held = p.rig.place(hand)
-  p.reach arm, held.at + off, false, off, 1
-  p.rig.put hand, Place(axes: held.axes, at: p.rig.at(hand))
+  reach p, arm, held.at + off, false, off, 1
+  put p.rig, hand, Place(axes: held.axes, at: p.rig.at(hand))
 
 proc keepTail(p: var Performer) =
   ## Keeps the tail out of the helmet and the ground.
@@ -233,10 +233,10 @@ proc keepTail(p: var Performer) =
     let off = p.rig.at(Tail4, TailTip) - helmet
     let far = max(1e-6'f32, length(off))
     let deep = into((HelmetR + 0.12) * p.big + Soft / 2 - far)
-    if deep > 0: p.point Tail0, Tail4, p.rig.at(Tail4) + off * (1.3 * deep / far)
+    if deep > 0: point p, Tail0, Tail4, p.rig.at(Tail4) + off * (1.3 * deep / far)
   for round in 0..<2:
     let deep = into(0.09 * p.big + Soft / 2 - p.rig.at(Tail4, TailTip).y)
-    if deep > 0: p.point Tail0, Tail4, p.rig.at(Tail4) + vec3(0, deep, 0)
+    if deep > 0: point p, Tail0, Tail4, p.rig.at(Tail4) + vec3(0, deep, 0)
 
 proc wags(p: var Performer; d: var LaikaParts; shows: Move; four, fights: float32) =
   let dt = p.actor.dt
@@ -255,7 +255,7 @@ proc wags(p: var Performer; d: var LaikaParts; shows: Move; four, fights: float3
     40 * sits
   for i in 0..<5:
     let share = if i < 2: 0.5'f32 elif i < 4: 0.12 else: 0
-    p.rig.turn Tail0 + i, share * up, wide * TailWaves[i] * sin(d.wag - 0.62 * float32(i)) +
+    turn p.rig, Tail0 + i, share * up, wide * TailWaves[i] * sin(d.wag - 0.62 * float32(i)) +
       1.6 * stiff * wave(p.t, 71, float32(i)), 0
   p.keepTail
 
@@ -301,7 +301,7 @@ proc levelsGun(p: var Performer; d: var LaikaParts; shows: Move; four, fights: f
     if still > 0.001:
       # held up beside the helmet, the elbow bent
       let chest = p.rig.place(Chest).axes
-      p.reach 1, p.rig.at(UpperR) + chest * RaisedHand * p.big, true, chest * RaisedElbow, still
+      reach p, 1, p.rig.at(UpperR) + chest * RaisedHand * p.big, true, chest * RaisedElbow, still
       long = unit(long + (chest * RaisedLong - long) * still)
       thumb += (chest * RaisedThumb - thumb) * still
     long = unit(long + p.lagging(d))
@@ -313,7 +313,7 @@ proc levelsGun(p: var Performer; d: var LaikaParts; shows: Move; four, fights: f
     thumb = bent * thumb
     let rest = p.puppet.model.body.arms[1].rest
     # from the hand's rest pose, which hangs along the arm
-    p.rig.put HandR, Place(axes: Axes(x: long, y: thumb, z: cross(long, thumb)) *
+    put p.rig, HandR, Place(axes: Axes(x: long, y: thumb, z: cross(long, thumb)) *
       Axes(x: vec3(-rest.x, 0, rest.y), y: vec3(rest.y, 0, rest.x), z: Upright.y),
       at: hand), level
 
@@ -334,7 +334,7 @@ proc watches(p: var Performer; d: var LaikaParts; stopped: bool; four: float32) 
     d.gaze += (to - d.gaze) * (1 - exp(-9 * e.dt))
   if looks > 0.001:
     let turn = arccos(clamp(dot(p.rig.place(Head).axes.z, unit(d.gaze)), -1, 1))
-    p.rig.aim Head, head + d.gaze * 5, share = looks * min(1'f32, 1.15 / (turn + 0.001))
+    aim p.rig, Head, head + d.gaze * 5, share = looks * min(1'f32, 1.15 / (turn + 0.001))
 
 proc tosses(p: var Performer; d: var LaikaParts) =
   ## Throws its ball up.
@@ -353,7 +353,7 @@ proc tosses(p: var Performer; d: var LaikaParts) =
         let share = (time - throw.begins) / (throw.ends - throw.begins)
         at = d.thrown + (at - d.thrown) * share + vec3(0, 4 * throw.high * share * (1 - share), 0)
     if not flies: d.thrownAt = 0
-    p.rig.put BallPouch, Place(axes: p.rig.place(BallPouch).axes, at: at), much
+    put p.rig, BallPouch, Place(axes: p.rig.place(BallPouch).axes, at: at), much
 
 proc laikaParts*(p: var Performer; d: var LaikaParts) =
   let e = p.actor
@@ -384,37 +384,37 @@ proc laikaParts*(p: var Performer; d: var LaikaParts) =
   let walks = d.walks.eased(ground and act == None and not runs and speed > 0.4 and
     not p.puppet.helpless, e.dt, 0.2)
   if walks > 0.001:
-    p.rig.turn UpperL, -FreeSwing * walks * sin(Tau * p.puppet.feet.cycle), 0, 0
+    turn p.rig, UpperL, -FreeSwing * walks * sin(Tau * p.puppet.feet.cycle), 0, 0
   if four > 0.001:
     let phase = d.phase
     let rise = (0.13 + 0.07 * bell(phase - 0.36, 0.3) -
       0.04 * (bell(phase - 0.9, 0.25) + bell(phase + 0.1, 0.25))) * four
-    p.rig.move Waist, vec3(0, 0.4 * rise, 0)
-    p.rig.move Chest, vec3(0, 0.6 * rise, 0)
-    p.rig.move ShoulderL, vec3(0, 0, 0.1 * four)
-    p.rig.move ShoulderR, vec3(0, 0, 0.1 * four)
-    p.gallop phase, d.rate, four, v
+    move p.rig, Waist, vec3(0, 0.4 * rise, 0)
+    move p.rig, Chest, vec3(0, 0.6 * rise, 0)
+    move p.rig, ShoulderL, vec3(0, 0, 0.1 * four)
+    move p.rig, ShoulderR, vec3(0, 0, 0.1 * four)
+    gallop p, phase, d.rate, four, v
   let long = d.long.eased((if act == Bow and time < 1.4: 0.12'f32
     elif act == Space and time > 0.08 and time < hit: 0.14 else: 0), e.dt, 0.18)
   if long > 0.001:
-    p.rig.move Waist, vec3(0, 0.4 * long, 0)
-    p.rig.move Chest, vec3(0, 0.6 * long, 0)
+    move p.rig, Waist, vec3(0, 0.4 * long, 0)
+    move p.rig, Chest, vec3(0, 0.6 * long, 0)
   let fights = d.fights.eased(d.calm < 1.4, e.dt, 0.3)
-  p.wags d, shows, four, fights
-  p.levelsGun d, shows, four, fights
-  p.keepClear d, 1, RightBumps, 1 - four
-  p.keepClear d, 0, LeftBumps, 1 - four
+  wags p, d, shows, four, fights
+  levelsGun p, d, shows, four, fights
+  keepClear p, d, 1, RightBumps, 1 - four
+  keepClear p, d, 0, LeftBumps, 1 - four
   # shakes itself after a fall
   let shaken = if act == Fall: smooth((time - hit - 0.45) / 0.12) *
     (1 - smooth((time - hit - 0.95) / 0.3))
     else: smooth((d.up - 0.58) / 0.12) * (1 - smooth((d.up - 0.95) / 0.28))
   let shake = d.shake.eased(shaken, e.dt, 0.05)
   if shake > 0.002:
-    p.rig.turn Waist, 0, 10 * shake * wave(p.t, 40), 0
-    p.rig.turn Chest, 0, 24 * shake * wave(p.t, 40, -0.5), 7 * shake * wave(p.t, 40)
-    p.rig.turn Head, 0, 22 * shake * wave(p.t, 40, -1.3), 16 * shake * wave(p.t, 40, -1.1)
-  p.watches d, stopped, four
-  p.tosses d
+    turn p.rig, Waist, 0, 10 * shake * wave(p.t, 40), 0
+    turn p.rig, Chest, 0, 24 * shake * wave(p.t, 40, -0.5), 7 * shake * wave(p.t, 40)
+    turn p.rig, Head, 0, 22 * shake * wave(p.t, 40, -1.3), 16 * shake * wave(p.t, 40, -1.1)
+  watches p, d, stopped, four
+  tosses p, d
   let howls = d.howls.eased(act == R and time > hit - 0.06 and time < hit + 1.42, e.dt, 0.1)
   let calmBreath = act == Doze or act == Lose
   let fog = if act == R and time > hit: 1'f32

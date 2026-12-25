@@ -54,7 +54,7 @@ proc enter(t: var Tutorial; w: World; chapter: Chapter) =
 proc begin*(t: var Tutorial; w: var World; player: HeroId) =
   ## Puts the player on the field, beside the place where the moon will fall.
   t = Tutorial(player: player, askedAt: Never)
-  t.enter w, Waiting
+  enter t, w, Waiting
   w.isSandbox = true
   w.moon.warned = true
   w.units[MoonPlace].p = MoonStart
@@ -90,7 +90,7 @@ proc callIt(t: var Tutorial; w: var World; hasActed: bool) =
   if t.askedAt == Never and (hasActed or w.tick - t.since >= Unasked): t.askedAt = w.tick
   if t.askedAt != Never and w.tick - t.askedAt >= BreathFor:
     w.callMoon
-    t.enter w, Asleep
+    enter t, w, Asleep
 
 func wayHome(t: Tutorial; w: World): Point =
   direction(w.units[MoonPlace].p, Cores[other(w.units[t.player].team)])
@@ -99,7 +99,7 @@ proc wakeIt(t: var Tutorial; w: var World) =
   ## Once it is touched or hit, it goes toward the enemy's core. Left alone it
   ## ends up there too.
   let h = t.player
-  if w.moon.phase == Slam: t.enter w, Rolling # it has gone by itself
+  if w.moon.phase == Slam: enter t, w, Rolling # it has gone by itself
   elif w.moon.phase == Play and w.units[MoonPlace].motion.kind == Free:
     let hasLanded = w.moon.since == w.tick
     if hasLanded: w.moon.napUntil = w.tick + AsleepFor
@@ -112,8 +112,8 @@ proc wakeIt(t: var Tutorial; w: var World) =
       w.moon.napUntil = w.tick
       if w.units[MoonPlace].v.dot(way) < KickAbility * 0.9:
         w.units[MoonPlace].v = Point()
-        w.kickMoon h, way
-      t.enter w, Rolling
+        kickMoon w, h, way
+      enter t, w, Rolling
 
 proc rollIt(t: Tutorial; w: var World) =
   ## Straight on, faster and faster.
@@ -160,7 +160,7 @@ proc countTurns(t: var Tutorial; w: var World) =
   ## Each enemy may kick or push the moon once, and then uses no more keys.
   for h in 0..<MaxHeroes:
     if t.isFoe(w, h) and w.heroes[h].score.kicks > t.kicks[h]:
-      t.had.incl h
+      incl t.had, h
       w.heroes[h].letsMoonBe = true
 
 proc keepUltimates(t: Tutorial; w: var World) =
@@ -169,30 +169,30 @@ proc keepUltimates(t: Tutorial; w: var World) =
 
 proc finish(t: var Tutorial; w: var World) =
   for h in 0..<MaxHeroes: w.heroes[h].letsMoonBe = false
-  t.enter w, Off
+  enter t, w, Off
 
 proc lead*(t: var Tutorial; w: var World; hasActed: bool) =
   ## Call after each tick. `hasActed`: the player's input has arrived.
   case t.chapter
   of Off: discard
-  of Waiting: t.callIt w, hasActed
-  of Asleep: t.wakeIt w
+  of Waiting: callIt t, w, hasActed
+  of Asleep: wakeIt t, w
   of Rolling:
     if w.moon.phase == Slam: w.isSandbox = false
     if w.dawnAt == w.tick:
       for h in 0..<MaxHeroes: t.kicks[h] = w.heroes[h].score.kicks
       t.landedAt = Never
-      t.enter w, Day
-      t.keepUltimates w
-      t.holdFoes w
-    else: t.rollIt w
+      enter t, w, Day
+      keepUltimates t, w
+      holdFoes t, w
+    else: rollIt t, w
   of Day:
-    t.keepUltimates w
+    keepUltimates t, w
     if w.isDay:
-      if w.units[CrabPlace].alive: t.tireCrab w
-      t.holdFoes w
-    else: t.enter w, Night
+      if w.units[CrabPlace].alive: tireCrab t, w
+      holdFoes t, w
+    else: enter t, w, Night
   of Night:
-    t.keepUltimates w
-    t.countTurns w
-    if w.dawnAt == w.tick: t.finish w
+    keepUltimates t, w
+    countTurns t, w
+    if w.dawnAt == w.tick: finish t, w

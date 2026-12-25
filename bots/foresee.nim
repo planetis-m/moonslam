@@ -171,7 +171,7 @@ func bankOnce(w: World; s: Shooting; m: Mirror; banks: var Banks) =
   if m.height(to) > 0.05 and m.crosses(s.p, m.image(to), at):
     let far = distance(s.p, at) + distance(at, to)
     if far <= s.most and w.flies(s.p, at, s.team) and w.flies(at, to, s.team):
-      banks.insert BankShot(dir: direction(s.p, at), bounces: 1, far: far)
+      insert banks, BankShot(dir: direction(s.p, at), bounces: 1, far: far)
 
 func bankTwice(w: World; s: Shooting; m, n: Mirror; banks: var Banks) =
   let foe = w.units[s.foe].p
@@ -187,7 +187,7 @@ func bankTwice(w: World; s: Shooting; m, n: Mirror; banks: var Banks) =
   let image = n.image(to)
   if m.crosses(s.p, m.image(image), a) and n.crosses(a, image, b) and
       w.flies(s.p, a, s.team) and w.flies(a, b, s.team) and w.flies(b, to, s.team):
-    banks.insert BankShot(dir: direction(s.p, a), bounces: 2,
+    insert banks, BankShot(dir: direction(s.p, a), bounces: 2,
       far: distance(s.p, a) + distance(a, b) + distance(b, to))
 
 func bankShots*(w: World; h: UnitId; foe: UnitId; speed: float32; wait: int32; twice: bool;
@@ -199,26 +199,26 @@ func bankShots*(w: World; h: UnitId; foe: UnitId; speed: float32; wait: int32; t
     most: most)
   let aim = w.leadShot(s.p, foe, speed, wait)
   if w.flies(s.p, aim, s.team):
-    result.insert BankShot(dir: direction(s.p, aim, w.units[h].face), far: distance(s.p, aim))
+    insert result, BankShot(dir: direction(s.p, aim, w.units[h].face), far: distance(s.p, aim))
   # Those one could hit at all, the heroes' walls included.
   var near = List[72, Mirror]()
-  for i in 0..<Mirrors.len: near.add Mirrors[i]
+  for i in 0..<Mirrors.len: add near, Mirrors[i]
   for i in 0..<w.walls.top:
     if w.stands(i) and w.walls.items[i].stopsShots:
       let bar = asSolid(w.walls.items[i])
-      near.add sideOf(bar, w.walls.items[i].normal)
-      near.add sideOf(bar, -w.walls.items[i].normal)
+      add near, sideOf(bar, w.walls.items[i].normal)
+      add near, sideOf(bar, -w.walls.items[i].normal)
   for i in 0..<near.len:
     if near.items[i].height(s.p) > 0.05:
-      w.bankOnce s, near.items[i], result
+      bankOnce w, s, near.items[i], result
       if twice:
         for k in 0..<near.len:
-          if i != k: w.bankTwice s, near.items[i], near.items[k], result
+          if i != k: bankTwice w, s, near.items[i], near.items[k], result
 
 func bouncePath*(w: World; p, dir: Point; far, r: float32; team: int8; bounces: int): Corners =
   ## The corners of a bouncing shot's way, from `p` to where `far` runs out.
   result = Corners()
-  result.add p
+  add result, p
   var at = p
   var way = dir
   var left = far
@@ -226,7 +226,7 @@ func bouncePath*(w: World; p, dir: Point; far, r: float32; team: int8; bounces: 
   while i <= bounces and left > 0.001 and result.len < MostCorners:
     let hit = w.shotMeets(at, way, left, r, team)
     at = offset(at, way, hit.d)
-    result.add at
+    add result, at
     if not hit.hit: return
     left -= hit.d
     way = reflected(way, hit.normal)
@@ -309,7 +309,7 @@ func planKick*(w: World; h: HeroId; slot: Slot; goal: Point; skill: float32): Ki
   of Line:
     if far - MoonRadius > (if isBank: 45'f32 else: range) or not w.isClear(p, ball, team): return
     if Heroes[kind].abilities[slot].reach == Bank and skill > 0.8:
-      w.aimBeside h, ball, goal, result, sent
+      aimBeside w, h, ball, goal, result, sent
   of Circle:
     result.at = offset(ball, goal, -min(MoonRadius + radius * 0.4, radius + 1.3))
     if not within(p, result.at, range):
@@ -385,7 +385,7 @@ func addZones(list: var Dangers; w: World; h: HeroId) =
     if w.zones.place[i] in {New, Used} and w.zones.items[i].team != team and
         w.zones.items[i].affects != Allies and hurts(w.zones.items[i].kind) and
         within(w.zones.items[i].p, p, w.zones.items[i].r + 7):
-      list.add w.danger(i)
+      add list, w.danger(i)
 
 func addTracks(list: var Dangers; w: World; h: HeroId) =
   for i in 0..<w.tracks.top:
@@ -396,7 +396,7 @@ func addTracks(list: var Dangers; w: World; h: HeroId) =
       let b = offset(w.tracks.items[i].p, w.tracks.items[i].dir, w.tracks.items[i].head)
       let half = w.tracks.items[i].half
       if segmentDistance(w.units[h].p, a, b) < half + 5:
-        list.add Danger(id: DangerId(kind: OnTrack, handle: w.tracks.handle(i)), at: w.tick,
+        add list, Danger(id: DangerId(kind: OnTrack, handle: w.tracks.handle(i)), at: w.tick,
           until: w.tick + ticks(0.6), hurts: 0.45, area: Bar, p: a, q: b, r: half + 0.2)
 
 func addShot(list: var Dangers; w: World; h: HeroId; i: ShotId) =
@@ -409,8 +409,8 @@ func addShot(list: var Dangers; w: World; h: HeroId; i: ShotId) =
   var way = Corners()
   if bounces >= 0: way = w.bouncePath(shot.p, shot.dir, far, BankPad, shot.team, bounces)
   else:
-    way.add shot.p
-    way.add offset(shot.p, shot.dir, far)
+    add way, shot.p
+    add way, offset(shot.p, shot.dir, far)
   var flown: float32 = 0
   for k in 1..<way.len:
     let a = way.items[k - 1]
@@ -419,7 +419,7 @@ func addShot(list: var Dangers; w: World; h: HeroId; i: ShotId) =
     if segmentDistance(p, a, b) < reach + w.units[h].stats.speed * 0.7:
       let along = clamp((p - a).dot(direction(a, b)), 0, leg)
       let at = w.tick + int32((flown + along) / shot.speed * float32(TickRate))
-      list.add Danger(id: DangerId(kind: FromShot, part: int8(shot.bounces + int32(k)),
+      add list, Danger(id: DangerId(kind: FromShot, part: int8(shot.bounces + int32(k)),
         handle: w.shots.handle(i)), at: at, until: at + 3, hurts: 1, area: Bar, p: a, q: b,
         r: reach)
     flown += leg
@@ -429,7 +429,7 @@ func addShots(list: var Dangers; w: World; h: HeroId) =
     if w.shots.place[i] in {New, Used} and w.shots.items[i].team != w.units[h].team and
         w.shots.items[i].homing == Nobody and
         within(w.shots.items[i].p, w.units[h].p, ShotsNear):
-      list.addShot w, h, i
+      addShot list, w, h, i
 
 func addProps(list: var Dangers; w: World; h: HeroId) =
   ## What flies or rolls by itself, like Khep's sun.
@@ -445,7 +445,7 @@ func addProps(list: var Dangers; w: World; h: HeroId) =
       let reach = w.units[u].r + BodyIn
       if speed >= FastProp and at.along > -reach and at.along - reach < SoonShots * speed and
           abs(at.side) < reach + w.units[h].stats.speed * 0.7:
-        list.add Danger(id: DangerId(kind: FromProp, part: (if dir.x > 0: 1'i8 else: 0'i8),
+        add list, Danger(id: DangerId(kind: FromProp, part: (if dir.x > 0: 1'i8 else: 0'i8),
           handle: w.props.handle(i)),
           at: w.tick + int32(max(0'f32, at.along - reach) / speed * float32(TickRate)),
           until: w.tick + int32((at.along + reach) / speed * float32(TickRate)), hurts: 1,
@@ -459,7 +459,7 @@ func addMoon(list: var Dangers; w: World; h: HeroId) =
   let lands = if w.moon.phase == Drop: w.moon.until else: w.moon.until + MoonDropFor
   if w.moon.phase in {Up, Drop} and w.moon.warned and lands - w.tick < FallsIn:
     if within(p, w.mark, FallsNear):
-      list.add Danger(id: DangerId(kind: MoonFalls, handle: tonight), at: lands,
+      add list, Danger(id: DangerId(kind: MoonFalls, handle: tonight), at: lands,
         until: lands + ticks(1.5), hurts: 1, area: Disc, p: w.mark, r: MoonDropRadius + 0.3)
   elif w.moon.phase == Play and w.units[MoonPlace].motion.kind == Free and
       v.x * (if w.units[h].team == 0: -1'f32 else: 1'f32) > 0.5 and
@@ -468,7 +468,7 @@ func addMoon(list: var Dangers; w: World; h: HeroId) =
     for i in 0..<RollSteps:
       let time = int32(i) * RollStep
       if within(w.moonIn(time), p, reach + 1.5):
-        list.add Danger(id: DangerId(kind: MoonRolls, handle: tonight),
+        add list, Danger(id: DangerId(kind: MoonRolls, handle: tonight),
           at: w.tick + max(0, time - ticks(0.1)), until: w.tick + time + ticks(0.5),
           hurts: 1.4, area: Bar, p: w.moonIn(max(0, time - 3 * RollStep)),
           q: w.moonIn(time + 6 * RollStep), r: reach)
@@ -477,11 +477,11 @@ func addMoon(list: var Dangers; w: World; h: HeroId) =
 func dangers*(w: World; h: HeroId): Dangers =
   ## Everything near that is about to hurt `h`, waves aside.
   result = Dangers()
-  result.addMoon w, h
-  result.addZones w, h
-  result.addTracks w, h
-  result.addShots w, h
-  result.addProps w, h
+  addMoon result, w, h
+  addZones result, w, h
+  addTracks result, w, h
+  addShots result, w, h
+  addProps result, w, h
 
 func waveIn*(w: World; h: HeroId): int32 =
   ## Ticks until the next enemy wave reaches `h`; very long without one.

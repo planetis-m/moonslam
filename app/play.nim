@@ -61,7 +61,7 @@ func isPlayed(g: Game): bool = g.me != Nobody
 proc keep(g: Game) =
   let file = g.file
   case file
-  of Some(at): g.profile.save at
+  of Some(at): save g.profile, at
   of None(): discard
 
 proc showProfile(g: var Game) =
@@ -89,30 +89,30 @@ proc openGame*(options: Options; file: Opt[Path]; seed: uint32): Game =
 # From screen to screen
 
 proc enter(g: var Game; ear: nil Ear; screen: Screen) =
-  g.flow.enter screen
+  enter g.flow, screen
   g.controls.drop
   g.controls.forget
-  if ear != nil: ear.show screen
+  if ear != nil: show ear, screen
 
 proc quieten(g: var Game; p: Picture; d: Desk; loser: int8) =
   ## The stadium without a match; the core of `loser` is gone.
-  p.restart Nobody, NoTeam, d.aspect, g.seed
-  p.takeNobody loser
+  restart p, Nobody, NoTeam, d.aspect, g.seed
+  takeNobody p, loser
 
 proc goTitle(g: var Game; p: Picture; ear: nil Ear; d: Desk) =
-  g.quieten p, d, NoTeam
-  g.enter ear, Title
+  quieten g, p, d, NoTeam
+  enter g, ear, Title
 
 proc beginPlay(g: var Game; p: Picture; ear: nil Ear; d: Desk) =
   ## The heroes are chosen.
-  p.restart g.me, (if g.isPlayed: teamOf(int(g.me)) else: NoTeam), d.aspect, g.seed
+  restart p, g.me, (if g.isPlayed: teamOf(int(g.me)) else: NoTeam), d.aspect, g.seed
   p.dry
   g.hand = Hand()
   g.guides = Guides()
   g.inset = CoreWatch()
   g.lessons = Lessons(learnt: g.profile.learnt)
   g.scene.events.len = 0
-  g.enter ear, Play
+  enter g, ear, Play
 
 proc beginMatch(g: var Game; p: Picture; ear: nil Ear; d: Desk; isFirst = false) =
   ## With bots at once, or first the hero select; `isFirst`: the guided match.
@@ -131,15 +131,15 @@ proc beginMatch(g: var Game; p: Picture; ear: nil Ear; d: Desk; isFirst = false)
       if g.options.hero.isSome: setup.seats[Player] = SeatSetup(hasHero: true, hero: g.hero)
     g.match = newMatch(setup)
   if g.isPlayed and not g.isFirst:
-    g.quieten p, d, NoTeam
-    g.match.pick int(Player), g.hero
-    g.enter ear, Select
-  else: g.beginPlay p, ear, d
+    quieten g, p, d, NoTeam
+    pick g.match, int(Player), g.hero
+    enter g, ear, Select
+  else: beginPlay g, p, ear, d
 
 proc start*(g: var Game; p: Picture; ear: nil Ear; d: Desk) =
   ## Everything is loaded.
-  if g.options.bots: g.beginMatch p, ear, d
-  else: g.goTitle p, ear, d
+  if g.options.bots: beginMatch g, p, ear, d
+  else: goTitle g, p, ear, d
 
 proc finishMatch(g: var Game; ear: nil Ear) =
   let hasWon = g.isPlayed and g.match.world.winner == g.scene.team
@@ -148,17 +148,17 @@ proc finishMatch(g: var Game; ear: nil Ear) =
     g.profile.learnt = g.lessons.learnt
     g.scene.isFirstWin = g.profile.finished(g.match.world.heroes[g.me].kind, hasWon, g.isFirst)
     g.keep
-  g.enter ear, Verdict
+  enter g, ear, Verdict
 
 proc goPodium(g: var Game; p: Picture; ear: nil Ear; d: Desk) =
   let winner = g.match.world.winner
   var heroes = default(array[MaxHeroes, HeroKind])
   for h in 0..<MaxHeroes: heroes[h] = g.match.world.heroes[h].kind
-  g.stand.openPodium heroes, g.me, g.scene.team, winner == g.scene.team
+  openPodium g.stand, heroes, g.me, g.scene.team, winner == g.scene.team
   g.scene.podiumSeats = g.stand.seats
   g.scene.showsTable = false
-  g.quieten p, d, 1 - winner
-  g.enter ear, Podium
+  quieten g, p, d, 1 - winner
+  enter g, ear, Podium
 
 # What the interface asks
 
@@ -173,7 +173,7 @@ proc change(g: var Game; settings: Settings) =
   g.keep
 
 proc takeCard(g: var Game; item: ItemKind) =
-  if g.isPlayed and g.flow.screen == Play: g.match.world.takeItem asHero(g.me), item
+  if g.isPlayed and g.flow.screen == Play: takeItem g.match.world, asHero(g.me), item
 
 proc obey*(g: var Game; p: Picture; ear: nil Ear; d: var Desk) =
   ## Carries out the last frame's answer.
@@ -181,40 +181,40 @@ proc obey*(g: var Game; p: Picture; ear: nil Ear; d: var Desk) =
   for i in 0..<count:
     let ask = g.answer.asks.items[i]
     case ask.kind
-    of Play: g.beginMatch p, ear, d, isFirst = not g.profile.hasPlayed
-    of Again: g.beginMatch p, ear, d
+    of Play: beginMatch g, p, ear, d, isFirst = not g.profile.hasPlayed
+    of Again: beginMatch g, p, ear, d
     of Leave:
       if g.isInMatch and g.isPlayed:
         g.profile.learnt = g.lessons.learnt
         g.keep
       if g.options.bots: d.isClosed = true # the title is for players
-      else: g.goTitle p, ear, d
+      else: goTitle g, p, ear, d
     of Quit: d.isClosed = true
     of Open:
-      g.flow.open ask.page
+      open g.flow, ask.page
       g.controls.drop
     of Close: g.flow.close
     of PickHero:
       if g.flow.screen == Select and g.match.pick(int(Player), ask.hero) and ear != nil:
-        ear.introduce ask.hero
+        introduce ear, ask.hero
     of Lock:
-      if g.flow.screen == Select: g.match.lock int(Player)
+      if g.flow.screen == Select: lock g.match, int(Player)
     of ChooseHero:
       g.hero = ask.hero
       g.profile.hero = ask.hero
-      if ear != nil: ear.introduce ask.hero
+      if ear != nil: introduce ear, ask.hero
       g.keep
-    of TakeCard: g.takeCard ask.item
+    of TakeCard: takeCard g, ask.item
     of SkipVerdict:
-      if g.flow.screen == Verdict: g.goPodium p, ear, d
+      if g.flow.screen == Verdict: goPodium g, p, ear, d
     of ToggleTable: g.scene.showsTable = not g.scene.showsTable
-    of Change: g.change ask.settings
+    of Change: change g, ask.settings
     of Rename:
       g.profile.name = cleaned(ask.name)
       g.keep
   g.answer.asks.len = 0       # it stays as it is while the window is hidden
   if count > 0: g.showProfile
-  d.setTyping g.answer.isTyping
+  setTyping d, g.answer.isTyping
 
 proc readKeys*(g: var Game) =
   ## Those that work without a match.
@@ -227,7 +227,7 @@ proc readKeys*(g: var Game) =
 proc loseKeys*(g: var Game) =
   ## Another window has them: a match waits.
   g.controls.drop
-  if g.flow.isPlaying and g.isPlayed: g.flow.open Pause
+  if g.flow.isPlaying and g.isPlayed: open g.flow, Pause
 
 # Ticks
 
@@ -238,16 +238,16 @@ proc useKeys(g: var Game) =
   if Card1 in g.controls.taps or Confirm in g.controls.taps: chosen = 0
   if Card2 in g.controls.taps: chosen = 1
   if Card3 in g.controls.taps: chosen = 2
-  if chosen >= 0 and chosen < hand.len: g.takeCard hand.items[chosen]
+  if chosen >= 0 and chosen < hand.len: takeCard g, hand.items[chosen]
   if Attack in g.controls.taps and g.match.world.heroes[g.me].where == Sky:
     g.hand.askLanding
 
 proc hear(g: var Game; p: Picture; ear: nil Ear) =
   ## What the tick has brought.
-  if ear != nil: ear.hear p.views, p.fx[]
-  g.scene.hear p.views.now.events
+  if ear != nil: hear ear, p.views, p.fx[]
+  hear g.scene, p.views.now.events
   if g.isPlayed:
-    g.lessons.hear p.views.now.events, g.match.world, asHero(g.me), p.fx.now
+    hear g.lessons, p.views.now.events, g.match.world, asHero(g.me), p.fx.now
     if not g.profile.hasPlayed:
       for i in 0..<p.views.now.events.len:
         if p.views.now.events.items[i].kind == CoreSlammed:
@@ -267,11 +267,11 @@ proc tick(g: var Game; p: Picture; ear: nil Ear; d: Desk) =
   g.match.decide
   g.match.stepMatch
   if g.flow.screen == Select and g.match.phase != Select:
-    g.beginPlay p, ear, d
+    beginPlay g, p, ear, d
   if g.isInMatch:
-    p.take g.match.world, g.me, if g.isPlayed: teamOf(int(g.me)) else: NoTeam
-    g.hear p, ear
-  if isPlaying and g.match.phase == Over: g.finishMatch ear
+    take p, g.match.world, g.me, if g.isPlayed: teamOf(int(g.me)) else: NoTeam
+    hear g, p, ear
+  if isPlaying and g.match.phase == Over: finishMatch g, ear
 
 proc simulate*(g: var Game; p: Picture; ear: nil Ear; d: Desk; dt: float32) =
   if g.flow.screen in {Screen.Select, Play, Verdict} and not g.flow.isPaused:
@@ -279,36 +279,36 @@ proc simulate*(g: var Game; p: Picture; ear: nil Ear; d: Desk; dt: float32) =
     var count = int(g.unspent)
     g.unspent -= float32(count)
     if count > MostTicks: count = MostTicks
-    for i in 0..<count: g.tick p, ear, d
+    for i in 0..<count: tick g, p, ear, d
   if g.flow.screen == Verdict and g.flow.age > VerdictFor:
-    if g.isPlayed: g.goPodium p, ear, d
-    else: g.beginMatch p, ear, d
+    if g.isPlayed: goPodium g, p, ear, d
+    else: beginMatch g, p, ear, d
 
 # The picture
 
 proc moveOn(g: var Game; p: Picture; r: var Renderer; dt: float32; finest: Quality) =
   let isFree = g.flow.isPlaying and g.isPlayed
-  p.begin g.unspent, dt, Cursor(x: g.input.mouse.x / g.scene.width * 2 - 1,
+  begin p, g.unspent, dt, Cursor(x: g.input.mouse.x / g.scene.width * 2 - 1,
     y: 1 - g.input.mouse.y / g.scene.height * 2, on: isFree and g.input.isHere)
   g.hand.at = p.follow.aim
   if g.isPlayed:
     let w = addr g.match.world
     var ready: set[Slot] = {}
     for slot in Slot:
-      if w.heroes[g.me].readyAt[slot] <= w.tick: ready.incl slot
+      if w.heroes[g.me].readyAt[slot] <= w.tick: incl ready, slot
     let aiming = if g.controls.isAiming(g.now): g.controls.aiming else: Basic
-    g.guides.draw p.fx[], g.match.world, g.hand.at, aiming, ready, g.settings.aimLine, isFree
-    if g.isCoached: g.lessons.update g.match.world, p.fx[], asHero(g.me), g.match.tutorial.chapter
-  p.finish r, finest
-  g.inset.update p.fx[], InsetWide / InsetHigh
+    draw g.guides, p.fx[], g.match.world, g.hand.at, aiming, ready, g.settings.aimLine, isFree
+    if g.isCoached: update g.lessons, g.match.world, p.fx[], asHero(g.me), g.match.tutorial.chapter
+  finish p, r, finest
+  update g.inset, p.fx[], InsetWide / InsetHigh
 
 proc showMatch(g: var Game; p: Picture; r: var Renderer; dt: float32; finest: Quality) =
   p.follow.camera.reduceMotion = g.settings.isCalm
   p.follow.shakes = not g.settings.isCalm
   p.follow.camera.eye.aspect = g.scene.width / g.scene.height
-  if g.flow.isPlaying: p.follow.camera.wheel float64(g.input.wheel)
-  if g.flow.isPaused and p.isShown: p.hold g.scene.width / g.scene.height
-  else: g.moveOn p, r, dt, finest
+  if g.flow.isPlaying: wheel p.follow.camera, float64(g.input.wheel)
+  if g.flow.isPaused and p.isShown: hold p, g.scene.width / g.scene.height
+  else: moveOn g, p, r, dt, finest
   let k = toZoom(g.scene.width, g.scene.height)
   g.scene.corner =
     if g.inset.isShown and g.flow.screen == Play:
@@ -317,45 +317,45 @@ proc showMatch(g: var Game; p: Picture; r: var Renderer; dt: float32; finest: Qu
     else: rect(0, 0, 0, 0)
   g.scene.isGuided = g.isCoached
   g.scene.showsTable = Table in g.controls.held and g.flow.isPlaying
-  g.scene.showMatch g.match, p.fx[], g.heights, g.hand.at, g.controls, g.lessons
+  showMatch g.scene, g.match, p.fx[], g.heights, g.hand.at, g.controls, g.lessons
 
 proc showStand(g: var Game; p: Picture; r: var Renderer; dt: float32; finest: Quality) =
   let u = toUnits(g.scene.width, g.scene.height)
   let page = if g.flow.pages.len > 0: g.flow.pages.items[g.flow.pages.len - 1] else: Pause
-  p.beginStill dt
+  beginStill p, dt
   p.bodies.isPosing = true
   if g.flow.screen == Podium and page != Roster:
-    g.stand.fillPodium dt, p.fx.seen
+    fillPodium g.stand, dt, p.fx.seen
     p.fx.eye = g.stand.lookAtPodium(g.heights, g.settings.isCalm, Room(
       width: g.scene.width, height: g.scene.height, left: PodiumWide * u, under: NameRoom * u))
   else:
     g.stand.isClose = g.flow.screen == Select or page == Roster
     let shown = if g.flow.screen == Select: g.match.seats[Player].hero else: g.hero
-    g.stand.show shown
-    g.stand.fill dt, p.fx.seen
-    g.stand.showOff p.fx[]
+    show g.stand, shown
+    fill g.stand, dt, p.fx.seen
+    showOff g.stand, p.fx[]
     let room = Room(width: g.scene.width, height: g.scene.height, left: TitleWide * u,
       under: FootRoom * u)
     p.fx.eye = g.stand.look(dt, g.heights[shown], g.settings.isCalm, room)
     let greets = g.stand.point(g.input.mouse, g.input.moved, g.answer.hasMouse, room)
-    if greets != Nobody and p.isOpen: p.bodies.call greets
+    if greets != Nobody and p.isOpen: call p.bodies, greets
     p.bodies.gazer = g.stand.gazer
     p.bodies.gaze = g.stand.gaze(p.fx.eye)
   p.fx.focus = PorchFocus
-  p.finish r, finest
+  finish p, r, finest
   g.scene.corner = rect(0, 0, 0, 0)
   g.scene.lens = lensOf(p.fx.eye, g.scene.width, g.scene.height)
   for i in 0..2: g.scene.podium[i] = g.scene.lens.through(g.stand.foot(i))
   if g.flow.screen == Select:
     g.scene.me = Player
     g.scene.team = teamOf(int(Player))
-    g.scene.showSelect g.match, Player
+    showSelect g.scene, g.match, Player
 
 proc show*(g: var Game; p: Picture; r: var Renderer; dt: float32; finest: Quality) =
   ## Works out the picture and what the interface reads. A match that is
   ## paused keeps its last picture.
-  if g.isInMatch: g.showMatch p, r, dt, finest
-  else: g.showStand p, r, dt, finest
+  if g.isInMatch: showMatch g, p, r, dt, finest
+  else: showStand g, p, r, dt, finest
 
 proc showProgram*(g: var Game; d: Desk; dt, loaded: float32) =
   ## The part of the scene that is there on every screen.

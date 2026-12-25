@@ -25,7 +25,7 @@ proc enterPhase(w: var World; phase: MoonPhase; time: int32) =
   w.moon.since = w.tick
   w.moon.until = w.tick + time
   w.units[MoonPlace].alive = phase == Play
-  w.tell Event(kind: MoonTurned, count: int16(ord(phase)), at: w.units[MoonPlace].p,
+  tell w, Event(kind: MoonTurned, count: int16(ord(phase)), at: w.units[MoonPlace].p,
     unit: w.moon.by)
 
 proc dropMoon(w: var World) =
@@ -39,7 +39,7 @@ proc dropMoon(w: var World) =
   w.moon = Moon(slams: w.moon.slams, rollsTo: p.x)
   w.moonAt = p
   w.hasMoonAt = true
-  w.enterPhase Drop, MoonDropFor
+  enterPhase w, Drop, MoonDropFor
 
 proc callMoon*(w: var World) =
   ## Drops a moon that is still up. For the tutorial.
@@ -56,25 +56,25 @@ proc landAt(w: var World; tick: int32) =
 # The harm it does
 
 proc crush(w: var World; by: MaybeUnit; h: HeroId; damage: float32) =
-  w.hurt Hit(origin: Origin(unit: by), target: h, kind: Arena, cause: ByMoon,
+  hurt w, Hit(origin: Origin(unit: by), target: h, kind: Arena, cause: ByMoon,
     damage: damage, secondary: true, comesFrom: w.units[MoonPlace].p)
 
 proc moonLands(w: var World; isFirst: bool) =
   ## Harms heroes under the moon and makes room for it.
   let p = w.units[MoonPlace].p
-  w.show CoreMoonDrop, p, r = MoonDropRadius
+  show w, CoreMoonDrop, p, r = MoonDropRadius
   for h in 0..<MaxHeroes:
     if w.onField(h) and within(p, w.units[h].p, MoonDropRadius + w.units[h].r):
       w.moon.crushAgainAt[h] = w.tick + CrushAgainAfter
-      w.crush Nobody, h, MoonDropDamage
+      crush w, Nobody, h, MoonDropDamage
       let away = direction(p, w.units[h].p, w.units[h].face)
       let r = w.units[h].r
       if isFirst:
         let far = max(2'f32, MoonRadius + r + 1.5 - distance(p, w.units[h].p))
-        w.throwUp h, MoonAirFor, Origin(), away * far
+        throwUp w, h, MoonAirFor, Origin(), away * far
       if w.units[h].motion.kind == Free and w.onField(h) and
           within(p, w.units[h].p, MoonRadius + r):
-        w.leap h, offset(p, away, MoonRadius + r + 0.4), ticks(0.3), 1.1
+        leap w, h, offset(p, away, MoonRadius + r + 0.4), ticks(0.3), 1.1
 
 proc slipOver(w: var World; h: HeroId; back: Point) =
   ## Someone with no room left ahead of the moon goes over it.
@@ -85,14 +85,14 @@ proc slipOver(w: var World; h: HeroId; back: Point) =
       back.dot(w.units[h].p - p) <= 0:
     let ahead = offset(p, direction(p, w.units[h].p, -back), near + 0.02)
     if not w.hasRoom(ahead, w.units[h].r * 0.97, w.units[h].team, {TheMoon}):
-      w.leap h, offset(p, back, near + 1.5), SlipFor, SlipPeak
-      w.tell Event(kind: Squeezed, unit: h, at: w.units[h].p)
+      leap w, h, offset(p, back, near + 1.5), SlipFor, SlipPeak
+      tell w, Event(kind: Squeezed, unit: h, at: w.units[h].p)
 
 proc runOver(w: var World; speed: float32) =
   ## A moon that rolls at a hero's own core hurts them, unless they push it.
   let v = w.units[MoonPlace].v
   if speed < 0.5: return
-  for h in 0..<MaxHeroes: w.slipOver h, normalized(-v)
+  for h in 0..<MaxHeroes: slipOver w, h, normalized(-v)
   let hit = min(speed, v.length)
   if hit >= MoonDangerous and not w.over:
     let p = w.units[MoonPlace].p
@@ -103,7 +103,7 @@ proc runOver(w: var World; speed: float32) =
           v.dot(w.units[h].p - p) >= 0 and w.units[h].h <= 3.5 and w.units[h].h >= -0.3 and
           w.moon.grips[h].at != w.tick and w.tick >= w.moon.crushAgainAt[h]:
         w.moon.crushAgainAt[h] = w.tick + CrushAgainAfter
-        w.crush w.moon.last[other(side)], h, MoonHurt + MoonHurtPerSpeed * hit
+        crush w, w.moon.last[other(side)], h, MoonHurt + MoonHurtPerSpeed * hit
 
 # The slam
 
@@ -117,7 +117,7 @@ func slamHelpers(w: World; by: HeroId): Bits =
   for h in 0..<MaxHeroes:
     if h != by and w.units[h].team == team and w.moon.work[h] >= sum * MoonPart and
         w.moon.work[h] >= MoonLeast:
-      result.incl h
+      incl result, h
 
 proc slam(w: var World; team: int8) =
   ## The moon has hit this team's core and breaks a window.
@@ -140,16 +140,16 @@ proc slam(w: var World; team: int8) =
   w.units[core].hp = float32(w.windows[team])
   w.lastSlam = LastSlam(team: team, by: by, helpers: helpers, windows: w.windows[team],
     isOwn: isOwn, isFed: w.moon.isFed, isKnocked: isKnocked)
-  w.enterPhase Slam, MoonSlamFor
-  w.show CoreSlam, Cores[team], dir = direction(Cores[team], w.units[MoonPlace].p), r = 12
-  w.tell Event(kind: CoreSlammed, unit: by, other: core, at: Cores[team],
+  enterPhase w, Slam, MoonSlamFor
+  show w, CoreSlam, Cores[team], dir = direction(Cores[team], w.units[MoonPlace].p), r = 12
+  tell w, Event(kind: CoreSlammed, unit: by, other: core, at: Cores[team],
     count: int16(w.windows[team]))
   if w.windows[team] == 0:
     w.units[core].alive = false
     w.over = true
     w.winner = foes
     w.overAt = w.tick
-    w.tell Event(kind: MatchOver, count: int16(foes))
+    tell w, Event(kind: MatchOver, count: int16(foes))
 
 proc feedUp(w: var World) =
   ## Out of patience, the moon marches to the core on its side.
@@ -161,20 +161,20 @@ proc feedUp(w: var World) =
   w.moon.owner = NoTeam
   w.moon.by = Nobody
   w.moon.until = w.tick + FedFor
-  w.tell Event(kind: MoonFedUp, count: int16(w.moon.goal), at: w.units[MoonPlace].p)
+  tell w, Event(kind: MoonFedUp, count: int16(w.moon.goal), at: w.units[MoonPlace].p)
 
 # Dawn
 
 proc clearAway(w: var World) =
   ## Removes everything that heroes have put on the field, but for the props
   ## that stay until they are removed.
-  for i in 0..<w.shots.top: w.endShot i, Gone
-  for i in 0..<w.zones.top: w.zones.finish w.zones.handle(i)
-  for i in 0..<w.waves.top: w.waves.finish w.waves.handle(i)
-  for i in 0..<w.walls.top: w.walls.finish w.walls.handle(i)
-  for i in 0..<w.tracks.top: w.tracks.finish w.tracks.handle(i)
+  for i in 0..<w.shots.top: endShot w, i, Gone
+  for i in 0..<w.zones.top: finish w.zones, w.zones.handle(i)
+  for i in 0..<w.waves.top: finish w.waves, w.waves.handle(i)
+  for i in 0..<w.walls.top: finish w.walls, w.walls.handle(i)
+  for i in 0..<w.tracks.top: finish w.tracks, w.tracks.handle(i)
   for i in 0..<w.props.top:
-    if w.props.items[i].until < high(int32): w.remove w.props.handle(i)
+    if w.props.items[i].until < high(int32): remove w, w.props.handle(i)
   w.lights.len = 0
   w.eclipseUntil = 0
   w.dimUntil = [0, 0]
@@ -183,20 +183,20 @@ proc startDawn(w: var World) =
   ## Everybody goes back up, healed, with everything ready.
   w.dawnAt = w.tick
   w.hasMoonAt = false
-  w.tell Event(kind: DawnBroke, count: int16(w.night))
-  w.tell Event(kind: CrabsTurned, marks: {Awake})
+  tell w, Event(kind: DawnBroke, count: int16(w.night))
+  tell w, Event(kind: CrabsTurned, marks: {Awake})
   for h in 0..<MaxHeroes:
     if w.units[h].team != NoTeam:
       # First what the hero does to others, while they are still there.
-      w.cancel h, Dawn
-      if w.heroes[h].where != Sky: w.toSky h, false
+      cancel w, h, Dawn
+      if w.heroes[h].where != Sky: toSky w, h, false
       w.heroes[h].isDawn = true
       w.heroes[h].isOpening = false
       w.heroes[h].skySince = w.tick
       w.units[h].hp = w.units[h].stats.maxHp
       for item in ItemKind: w.heroes[h].itemState.readyAt[item] = w.tick
       for slot in Slot: w.heroes[h].readyAt[slot] = w.tick
-  w.landAt w.tick + FirstSkyFor
+  landAt w, w.tick + FirstSkyFor
   w.clearAway
 
 # The phases
@@ -214,8 +214,8 @@ proc announceMoon(w: var World) =
   inc w.night
   w.units[MoonPlace].p = p
   w.units[CrabPlace].alive = false
-  w.tell Event(kind: CrabsTurned)
-  w.tell Event(kind: MoonSoon, at: p, count: int16(w.night))
+  tell w, Event(kind: CrabsTurned)
+  tell w, Event(kind: MoonSoon, at: p, count: int16(w.night))
 
 func isChoosing(w: World): bool =
   ## Whether somebody in the sky still has cards to choose from.
@@ -226,7 +226,7 @@ func isChoosing(w: World): bool =
 proc stepUp(w: var World) =
   if not w.moon.warned: w.units[MoonPlace].p = w.mark
   if w.over: return
-  if w.downAt > w.tick + SoonFor and not w.isChoosing: w.landAt w.tick + SoonFor
+  if w.downAt > w.tick + SoonFor and not w.isChoosing: landAt w, w.tick + SoonFor
   if not w.isSandbox:
     if not w.moon.warned and w.tick >= w.moon.until - MoonWarnFor: w.announceMoon
     if w.tick >= w.moon.until: w.dropMoon
@@ -238,23 +238,23 @@ proc stepDrop(w: var World) =
   w.lookAhead
   if w.tick >= w.moon.until:
     w.units[MoonPlace].h = 0
-    w.enterPhase Play, MoonPatience
-    w.moonLands true
+    enterPhase w, Play, MoonPatience
+    moonLands w, true
 
 proc stepPlay(w: var World) =
   let isFlying = w.units[MoonPlace].motion.kind != Free
   if w.over: w.moon.isFed = false
   elif w.tick >= w.moon.until and not isFlying:
     if w.moon.isFed:
-      w.slam w.moon.goal
+      slam w, w.moon.goal
       return
     w.feedUp
   let speed = w.units[MoonPlace].v.length
   let hit = w.rollMoon
-  if hit != NoTeam: w.slam hit
+  if hit != NoTeam: slam w, hit
   elif isFlying:
-    if w.units[MoonPlace].motion.kind == Free: w.moonLands false
-  else: w.runOver speed
+    if w.units[MoonPlace].motion.kind == Free: moonLands w, false
+  else: runOver w, speed
   if w.units[MoonPlace].motion.kind != Free and not w.zones.has(w.moon.shadow):
     w.moon.shadow = w.zones.keep(Zone(kind: CoreShadow, bornAt: w.tick,
       p: w.units[MoonPlace].motion.goal, r: MoonDropRadius + 0.75,
@@ -273,7 +273,7 @@ proc stepBack(w: var World) =
     w.moon.owner = NoTeam
     w.moon.by = Nobody
     w.moon.isFed = false
-    w.enterPhase Up, max(0, w.downAt - w.tick) + DayFor
+    enterPhase w, Up, max(0, w.downAt - w.tick) + DayFor
 
 proc stepDay*(w: var World) =
   case w.moon.phase
@@ -283,6 +283,6 @@ proc stepDay*(w: var World) =
   of Slam:
     if not w.over and w.dawnAt < w.moon.since and w.tick >= w.moon.since + DawnAfter:
       w.startDawn
-    if w.tick >= w.moon.until: w.enterPhase Back, MoonBackFor
+    if w.tick >= w.moon.until: enterPhase w, Back, MoonBackFor
   of Back: w.stepBack
   if w.isDay and not w.isSandbox and not w.over and not w.units[CrabPlace].alive: w.wakeCrab

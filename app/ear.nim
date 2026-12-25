@@ -26,25 +26,25 @@ proc apply*(e: Ear; settings: Settings) =
   if e.volume != settings.volume or e.music != settings.music:
     e.volume = settings.volume
     e.music = settings.music
-    e.sounds.volume float64(e.volume), float64(e.music)
-  e.sounds.band.pick settings.band
+    volume e.sounds, float64(e.volume), float64(e.music)
+  pick e.sounds.band, settings.band
 
 proc show*(e: Ear; screen: Screen) =
-  if screen != Loading: e.director.show e.sounds, screen
+  if screen != Loading: show e.director, e.sounds, screen
 
 proc hear*(e: Ear; views: Views; fx: Effects) =
   ## After each tick.
-  e.director.hear e.sounds, views, fx.focus
+  hear e.director, e.sounds, views, fx.focus
 
-proc introduce*(e: Ear; hero: HeroKind) = e.director.introduce e.sounds, hero
+proc introduce*(e: Ear; hero: HeroKind) = introduce e.director, e.sounds, hero
 
 proc update*(e: Ear; views: Views; fx: Effects; eclipse: float32; isPaused: bool; answer: Answer;
     treads: openArray[Tread]; dt: float32) =
   ## Once a frame.
-  for i in 0..<answer.sounds.len: e.sounds.play answer.sounds.items[i]
+  for i in 0..<answer.sounds.len: play e.sounds, answer.sounds.items[i]
   var view = SoundFrame(focus: fx.focus, height: fx.eye.at.y, night: fx.night,
     eclipse: eclipse, isPaused: isPaused)
   view.ways = fx.threats.ways
-  e.director.update e.sounds, views, view, treads, dt
+  update e.director, e.sounds, views, view, treads, dt
 
 proc close*(e: Ear) = e.sounds.close

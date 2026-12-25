@@ -258,11 +258,11 @@ proc add(to: var array[9, float32]; way: Vec3; much, along: float32) =
 proc hit*(d: var Dent; way: Vec3; much: float32; along: float32 = 1) =
   ## A blow against the side that `way` points to; `along` says how far it
   ## shifts the ball.
-  d.v.add way, much * 27, along
+  add d.v, way, much * 27, along
 
 proc hold*(d: var Dent; way: Vec3; much: float32; along: float32 = 1) =
   ## Keeps it squashed for this frame.
-  d.aim.add way, much, along
+  add d.aim, way, much, along
 
 proc step(d: var Dent; dt: float32) =
   const
@@ -295,7 +295,7 @@ proc update*(m: var MoonRig; v: MoonView; bones: var openArray[Mat4]) =
   ## Goes on by `v.dt` and writes `MoonBones` matrices. Move the face on with
   ## `go` first.
   m.time += v.dt
-  m.dent.step v.dt
+  step m.dent, v.dt
   let dent = m.dent.x
   let at = v.at + vec3(dent[6], dent[7], dent[8]) * v.size
   let squash = Axes(x: vec3(1 + dent[0], dent[3], dent[4]), y: vec3(dent[3], 1 + dent[1], dent[5]),
@@ -306,8 +306,8 @@ proc update*(m: var MoonRig; v: MoonView; bones: var openArray[Mat4]) =
   # the eyes
   let socket = m.sockets[0].at
   let to = (v.look - at).seenFrom(m.turned) - vec3(0, socket.y, socket.z * 0.6)
-  m.gazeX.follow bounded(arctan2(to.x, max(to.z, -0.4 * abs(to.x))), 0.62), 38, v.dt
-  m.gazeY.follow bounded(arctan2(to.y, max(0.2'f32, length(to.x, to.z))), 0.5), 38, v.dt
+  follow m.gazeX, bounded(arctan2(to.x, max(to.z, -0.4 * abs(to.x))), 0.62), 38, v.dt
+  follow m.gazeY, bounded(arctan2(to.y, max(0.2'f32, length(to.x, to.z))), 0.5), 38, v.dt
   let pupils = m.face.now[Pupils] * (1 + 0.012 * wave(m.time, 9.1))
   let (up, level) = (sin(m.gazeY.x), cos(m.gazeY.x))
   for i in 0..<2:
@@ -320,12 +320,12 @@ proc update*(m: var MoonRig; v: MoonView; bones: var openArray[Mat4]) =
   let above = cross(toEye, right)
   let full = clamp(v.full, 0, 1)
   let ahead = m.turned.z
-  m.lit.follow m.lit.x + wrapAngle(
+  follow m.lit, m.lit.x + wrapAngle(
     arctan2(0.2 + dot(ahead, above), dot(ahead, right) - 0.46) - m.lit.x), 11, v.dt
   let light = (above * sin(m.lit.x) + right * cos(m.lit.x)) * (2 * sqrt(full * (1 - full))) +
     toEye * (2 * full - 1)
   m.light = vec4(light.x, light.y, light.z, -1.4 * smoother((full - 0.88) / 0.12))
-  m.writeFace ball, bones
+  writeFace m, ball, bones
   # stars round its head
   let stars = m.face.now[Stars]
   if stars > 0.01:
@@ -408,12 +408,12 @@ proc step*(m: var MoonRoll; dt: float32; by, v, toEye, way: Vec3; free: float32;
   ## the face passes the camera (`toEye`) more often.
   let rolls = cross(Upright.y, v) * (1 / MoonRadius)
   let fast = length(rolls)
-  m.q.turnBy cross(Upright.y, by) * (1 / MoonRadius)
+  turnBy m.q, cross(Upright.y, by) * (1 / MoonRadius)
   var twist: float32 = 0
   if fast > 0.12:
     twist = bestTwist(axesOf(m.q).z, toEye, rolls, m.twist.x) * smoother((fast - 0.12) * 2.5)
-  m.twist.follow twist, 12, dt
-  m.q.turnBy vec3(0, m.twist.x * dt, 0)
+  follow m.twist, twist, 12, dt
+  turnBy m.q, vec3(0, m.twist.x * dt, 0)
   # what is left to turn, about which axis and how fast
   var left = facing(way) * inverse(m.q)
   if left.w < 0: left = -left
@@ -424,7 +424,7 @@ proc step*(m: var MoonRoll; dt: float32; by, v, toEye, way: Vec3; free: float32;
   let goal = unit(axis) * speed
   m.time += dt
   let pace = 7 + 5 * haste
-  m.turnX.follow goal.x, pace, dt
-  m.turnY.follow goal.y, pace, dt
-  m.turnZ.follow goal.z, pace, dt
-  m.q.turnBy vec3(m.turnX.x, m.turnY.x, m.turnZ.x) * dt
+  follow m.turnX, goal.x, pace, dt
+  follow m.turnY, goal.y, pace, dt
+  follow m.turnZ, goal.z, pace, dt
+  turnBy m.q, vec3(m.turnX.x, m.turnY.x, m.turnZ.x) * dt

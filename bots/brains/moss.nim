@@ -54,7 +54,7 @@ func seedWorth(b: Bot; w: World; s: Scene; dir: Point): float32 =
       let friend = s.friends.items[k]
       let at = w.meets(friend, start, leg, far, flown)
       if friend notin healed and at < stop:
-        healed.incl friend
+        incl healed, friend
         let heal = power * (1 + min(BankMost, float32(i - 1) * BankPerBounce))
         result += min(heal, w.units[friend].stats.maxHp - w.units[friend].hp) *
           fading(flown + at)
@@ -62,7 +62,7 @@ func seedWorth(b: Bot; w: World; s: Scene; dir: Point): float32 =
     flown += far
 
 func addBanks(ways: var List[MostWays, BankShot]; banks: Banks) =
-  for i in 0..<min(3, banks.len): ways.add banks.items[i]
+  for i in 0..<min(3, banks.len): add ways, banks.items[i]
 
 func throwSeed(b: var Bot; w: World; s: Scene) =
   ## Through a hurt friend, or at the foe.
@@ -71,11 +71,11 @@ func throwSeed(b: var Bot; w: World; s: Scene) =
   let windup = Heroes[Moss].abilities[Q].windup
   var ways = List[MostWays, BankShot]()
   if foe != Nobody and b.rivalFar(w) < 36 and b.mood != Walk:
-    ways.addBanks b.findBanks(w, foe, BankSpeed, windup)
+    addBanks ways, b.findBanks(w, foe, BankSpeed, windup)
   for i in 0..<s.friends.len:
     let friend = s.friends.items[i]
     if w.units[friend].stats.maxHp - w.units[friend].hp > 70:
-      ways.addBanks b.findBanks(w, friend, BankSpeed, windup)
+      addBanks ways, b.findBanks(w, friend, BankSpeed, windup)
   var best = w.slotDamage(Origin(unit: me, slot: Q)) * 0.6
   var pick = -1
   for i in 0..<ways.len:
@@ -84,7 +84,7 @@ func throwSeed(b: var Bot; w: World; s: Scene) =
       if worth > best:
         best = worth
         pick = i
-  if pick >= 0: b.press w, Q, offset(w.units[me].p, ways.items[pick].dir, 10)
+  if pick >= 0: press b, w, Q, offset(w.units[me].p, ways.items[pick].dir, 10)
 
 # R
 
@@ -139,11 +139,11 @@ func cutBetween(b: var Bot; w: World; s: Scene): bool =
   let p = w.units[me].p
   var near = List[3, UnitId]()
   for i in 0..<b.foes.len:
-    if near.len < 3 and within(w.units[b.foes.items[i]].p, p, 18): near.add b.foes.items[i]
+    if near.len < 3 and within(w.units[b.foes.items[i]].p, p, 18): add near, b.foes.items[i]
   if near.len < 2: return
   var us = List[3, UnitId]()
-  us.add me
-  for i in 0..<s.friends.len: us.add s.friends.items[i]
+  add us, me
+  for i in 0..<s.friends.len: add us, s.friends.items[i]
   var hurt: float32 = 0
   for i in 0..<us.len:
     let h = us.items[i]
@@ -177,7 +177,7 @@ func cutBetween(b: var Bot; w: World; s: Scene): bool =
       best = worth
       way = dir
   result = best > 0
-  if result: b.press w, R, offset(p, way, 10)
+  if result: press b, w, R, offset(p, way, 10)
 
 func growHedge(b: var Bot; w: World; s: Scene): bool =
   ## In front of the moon first of all.
@@ -195,11 +195,11 @@ func growHedge(b: var Bot; w: World; s: Scene): bool =
     if way.dot(direction(ball, home)) > 0.9 - 0.3 * s.heat and
         ahead > MoonRadius + 1.2 + speed * 0.5 and
         ahead < distance(ball, home) - CoreRadius - 1:
-      b.press w, R, offset(p, perpendicular(way), 10)
+      press b, w, R, offset(p, perpendicular(way), 10)
       return true
   if b.mood != Walk:
     if b.cutsBehind(w, s):
-      b.press w, R, offset(p, perpendicular(direction(p, Cores[other(team)])), 10)
+      press b, w, R, offset(p, perpendicular(direction(p, Cores[other(team)])), 10)
       result = true
     else: result = b.cutBetween(w, s)
 
@@ -218,7 +218,7 @@ func sendShotBack(b: var Bot; w: World): bool =
       if at.along > 2 and at.along < 9 and
           abs(at.side) < w.shots.items[i].r + w.units[me].r:
         let runs = b.rivalFar(w) < 6 and w.share(me) < 0.5
-        b.press w, Space, if runs: b.wayOut(w, SpinFar) else: offset(p, dir, -SpinFar)
+        press b, w, Space, if runs: b.wayOut(w, SpinFar) else: offset(p, dir, -SpinFar)
         return true
 
 func spin(b: var Bot; w: World; s: Scene): bool =
@@ -228,7 +228,7 @@ func spin(b: var Bot; w: World; s: Scene): bool =
   let goal = Cores[other(w.units[me].team)]
   if b.skill > 0.9 and b.sendShotBack(w): return true
   if b.mood == Flee and b.rivalFar(w) < 6:
-    b.press w, Space, b.wayOut(w, SpinFar)
+    press b, w, Space, b.wayOut(w, SpinFar)
     return true
   if w.moon.phase == Up and not w.moon.warned and b.skill > 0.6 and w.share(me) > 0.35:
     for i in 0..<b.foes.len:
@@ -237,11 +237,11 @@ func spin(b: var Bot; w: World; s: Scene): bool =
         for k in 0..<s.friends.len:
           let friend = s.friends.items[k]
           if within(w.units[friend].p, foe, 3.5) and w.share(friend) < 0.5:
-            b.press w, Space, foe
+            press b, w, Space, foe
             return true
   result = b.mood == Ball and w.isLooseMoon and s.gap < 6 and within(ball, goal, 34) and
     direction(p, ball).dot(direction(ball, goal)) > (if b.skill > 0.8: 0.93'f32 else: 0.8'f32)
-  if result: b.pressOnMoon w, Space
+  if result: pressOnMoon b, w, Space
 
 func thinkMoss*(b: var Bot; w: World) =
   let me = b.me
@@ -249,11 +249,11 @@ func thinkMoss*(b: var Bot; w: World) =
   let ball = w.units[MoonPlace].p
   var s = Scene(gap: distance(p, ball) - MoonRadius - w.units[me].r, heat: w.moonHeat)
   for i in 0..<b.friends.len:
-    if within(w.units[b.friends.items[i]].p, p, FriendsNear): s.friends.add b.friends.items[i]
+    if within(w.units[b.friends.items[i]].p, p, FriendsNear): add s.friends, b.friends.items[i]
   # If the moon comes at his core and he can spin into it, he waits for that.
   if w.isLooseMoon and w.comesAt(w.units[me].team) and b.isReady(w, Space) and s.gap < 8 and
       b.isFree(w, ball):
     return
   if b.isReady(w, R) and b.growHedge(w, s): return
   if b.isReady(w, Space) and b.spin(w, s): return
-  if b.isReady(w, Q): b.throwSeed w, s
+  if b.isReady(w, Q): throwSeed b, w, s

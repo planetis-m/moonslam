@@ -69,7 +69,7 @@ proc forget(ui: var UiInput) =
   ui.wheel = 0
   ui.keys.len = 0
   ui.repeats = {}
-  ui.typed.setLen 0
+  setLen ui.typed, 0
 
 proc read*(d: var Desk; ui: var UiInput; c: var Controls; plays, clicks: bool;
     now: float32; settings: Settings) =
@@ -94,14 +94,14 @@ proc read*(d: var Desk; ui: var UiInput; c: var Controls; plays, clicks: bool;
         if key == Key.F11 or (key == Key.Return and isAlt):
           if not e.key.repeat: d.toggleFullscreen
         else:
-          ui.keys.add key
-          if e.key.repeat: ui.repeats.incl key
-          elif plays: c.press key, now, settings
+          add ui.keys, key
+          if e.key.repeat: incl ui.repeats, key
+          elif plays: press c, key, now, settings
     of uint32(SDL_EVENT_KEY_UP):
       let code = int(e.key.scancode)
       if code <= ord(high(Key)):
-        c.release Key(code), now, settings
-    of uint32(SDL_EVENT_TEXT_INPUT): ui.typed.add fromCString(e.text.text)
+        release c, Key(code), now, settings
+    of uint32(SDL_EVENT_TEXT_INPUT): add ui.typed, fromCString(e.text.text)
     of uint32(SDL_EVENT_MOUSE_MOTION):
       ui.mouse = vec2(e.motion.x, e.motion.y)
       ui.isHere = true
@@ -112,12 +112,12 @@ proc read*(d: var Desk; ui: var UiInput; c: var Controls; plays, clicks: bool;
       if button == MouseButton.Left:
         ui.down = true
         ui.isDown = true
-      if clicks: c.press button, now, settings
+      if clicks: press c, button, now, settings
     of uint32(SDL_EVENT_MOUSE_BUTTON_UP):
       let button = buttonOf(e.button.button)
       if button == MouseButton.Left:
         ui.up = true
         ui.isDown = false
-      c.release button, now, settings
+      release c, button, now, settings
     of uint32(SDL_EVENT_MOUSE_WHEEL): ui.wheel -= e.wheel.y
     else: discard

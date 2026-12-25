@@ -93,7 +93,7 @@ proc openBodies*(figures: Figures): Bodies =
   for hero in HeroKind: result.stiff[hero] = figures.models[hero].stiffened
   result.posed = Posed(figures: newSeqOfCap[Drawn](MostFigures),
     bones: newSeqOfCap[Mat4](MostFigures * 16), numbers: newSeqOfCap[Vec4](MostFigures * 16))
-  for i in 0..<MostPlayers: result.spare.add newPlayer(result.models)
+  for i in 0..<MostPlayers: add result.spare, newPlayer(result.models)
   for u in 0..<MaxHeroes:
     result.tappedAt[u] = LongAgo
     for item in ItemKind: result.usedAt[u][item] = LongAgo
@@ -185,8 +185,8 @@ proc actorOf(fx: Effects; unit: UnitSeen; u: UnitId; target: MaybeUnit): Actor =
     windup: seconds(Heroes[unit.hero].attack.windup))
   for slot in Slot.Q..Slot.R:
     result.windups[ord(slot) - 1] = seconds(Heroes[unit.hero].abilities[slot].windup)
-  result.looksAround fx, unit, u, target
-  result.findsOwn fx, unit, u
+  looksAround result, fx, unit, u, target
+  findsOwn result, fx, unit, u
   if unit.hero == Digby and unit.team != NoTeam:
     result.wayShut = within(-unit.p, Cores[1 - unit.team], 14)
 
@@ -223,14 +223,14 @@ proc trail(fx: var Effects; p: Player) =
     var place = Place(axes: Axes(x: vec3(back.z, 0, -back.x), y: vec3(0, 1, 0), z: back),
       at: flame.at) * turnAbout(vec3(1, 0, 0), arcsin(clamp(flame.way.y, -1, 1)))
     place.axes = place.axes.scaled(vec3(flame.wide, flame.wide, flame.long))
-    fx.show Thing(model: SkatesFlame, place: place.matrix, team: fx.teamColor(p.unit.team),
+    show fx, Thing(model: SkatesFlame, place: place.matrix, team: fx.teamColor(p.unit.team),
       shadow: false)
   for i in 0..<p.wears.sparks.len:
-    fx.spray voice, Spray(kind: Spark, at: p.wears.sparks.items[i], count: 2,
+    spray fx, voice, Spray(kind: Spark, at: p.wears.sparks.items[i], count: 2,
       color: Color(0xffe08aFF'u32), second: Color(0xff9d2eFF'u32), size: 0.12,
       speed: 4, spread: 0.6, life: 0.25, dir: (-p.unit.face).at(0.5))
   for i in 0..<p.wears.gleams.len:
-    fx.burst voice, Burst(kind: Glint, at: p.wears.gleams.items[i], r: 0.55, color: Cream,
+    burst fx, voice, Burst(kind: Glint, at: p.wears.gleams.items[i], r: 0.55, color: Cream,
       second: Color(0xf2b838FF'u32), pull: 1)
 
 proc toldOf(b: Bodies; fx: Effects; p: Player; item: ItemKind; u: UnitId): WornTold =
@@ -255,7 +255,7 @@ proc dress(b: var Bodies; fx: var Effects; p: Player; u: UnitId; figure: Figure)
   for i in max(0, p.unit.worn.len - 4)..<p.unit.worn.len:
     clothes[count] = p.unit.worn.items[i]
     inc count
-  p.wears.dress p.c.performer, clothes.toOpenArray(0, count - 1), b.joints
+  dress p.wears, p.c.performer, clothes.toOpenArray(0, count - 1), b.joints
   if p.aimedAt != Nobody and fx.seen.units[p.aimedAt].isSeen:
     p.aim = fx.seen.units[p.aimedAt].p.at(fx.seen.units[p.aimedAt].h + 1)
   p.wears.flames.len = 0
@@ -263,7 +263,7 @@ proc dress(b: var Bodies; fx: var Effects; p: Player; u: UnitId; figure: Figure)
   p.wears.gleams.len = 0
   for i in 0..<p.wears.things.len:
     let item = ItemKind(ord(p.wears.things.items[i].kind))
-    p.wears.live i, p.c.performer, int(u) + 1, b.toldOf(fx, p, item, u)
+    live p.wears, i, p.c.performer, int(u) + 1, b.toldOf(fx, p, item, u)
     if p.isShown:
       for seat in 0..<p.wears.things.items[i].seats.len:
         let count = p.wears.hang(i, seat, p.c.performer, b.bones)
@@ -271,8 +271,8 @@ proc dress(b: var Bodies; fx: var Effects; p: Player; u: UnitId; figure: Figure)
           mirrored: p.wears.things.items[i].seats.items[seat].mirrored, figure: figure)
         d.figure.shadow = false
         d.figure.flash = 0
-        b.posed.add d, b.bones, count, p.wears.numbersOf(i, seat, p.c.performer)
-  if p.isShown: fx.trail p
+        add b.posed, d, b.bones, count, p.wears.numbersOf(i, seat, p.c.performer)
+  if p.isShown: trail fx, p
 
 proc show(b: var Bodies; fx: var Effects; p: Player; u: UnitId) =
   ## Lists it, its bones being in `bones`.
@@ -288,8 +288,8 @@ proc show(b: var Bodies; fx: var Effects; p: Player; u: UnitId) =
     figure.fade = Glass
     figure.faded = b.cover
   p.isShown = p.fade < 1
-  if p.isShown: b.posed.add p.c, b.bones, figure
-  b.dress fx, p, u, figure
+  if p.isShown: add b.posed, p.c, b.bones, figure
+  dress b, fx, p, u, figure
 
 proc treadOf(p: Player; u: UnitId): Tread =
   template body: untyped = p.c.performer
@@ -304,7 +304,7 @@ proc noteHand(fx: var Effects; p: Player; u: UnitId) =
   let bone = if p.c.hero == Moss: Acorn
     elif model.body.arms.len == 0: Head
     elif turns: MittL else: MittR
-  fx.hasHand.incl int(u)
+  incl fx.hasHand, int(u)
   fx.hands[u] = p.c.performer.rig.at(bone)
 
 # Who is in sight
@@ -328,7 +328,7 @@ proc pose(b: var Bodies; fx: Effects; p: Player; u: UnitId): bool =
 proc enters(b: var Bodies; unit: UnitSeen; u: UnitId): Player =
   let known = b.players[u]
   result = if known != nil: known else: b.take
-  b.begin result, unit, u
+  begin b, result, unit, u
   if unit.isImage and unit.owner >= 0:
     let owner = b.players[unit.owner]
     if owner != nil: result.c = initReflection(owner.c)
@@ -345,11 +345,11 @@ proc track(b: var Bodies; fx: var Effects; unit: UnitSeen; u: UnitId) =
   let wasBorn = p.c.performer.born
   p.isShown = false
   if b.pose(fx, p, u):
-    p.paint fx, false, fx.isMine(u)
+    paint p, fx, false, fx.isMine(u)
     if unit.isImage: p.c.performer.numbers[2] = vec(1, 0, 0, 0)
-    b.show fx, p, u
-    if not unit.isImage and not p.c.performer.isFlung: b.treads.add p.treadOf(u)
-    if u < MaxHeroes and p.isShown: fx.noteHand p, u
+    show b, fx, p, u
+    if not unit.isImage and not p.c.performer.isFlung: add b.treads, p.treadOf(u)
+    if u < MaxHeroes and p.isShown: noteHand fx, p, u
   elif wasBorn: p.fade = 1
 
 proc goes(fx: Effects; p: Player): bool =
@@ -377,10 +377,10 @@ proc leave(b: var Bodies; fx: var Effects; u: UnitId) =
       p.unit.p += p.push * fx.dt
       stays = (p.rises or p.age <= LingerFor) and b.pose(fx, p, u)
       if stays:
-        p.paint fx, not p.rises, fx.isMine(u)
-        b.show fx, p, u
+        paint p, fx, not p.rises, fx.isMine(u)
+        show b, fx, p, u
     if not stays:
-      b.spare.add p
+      add b.spare, p
       b.players[u] = nil
 
 proc trade(b: var Bodies; fx: Effects) =
@@ -407,7 +407,7 @@ proc sweep(b: var Bodies) =
             let other = b.players[i]
             if i != u and other != nil and not other.isGone and
                 within(other.unit.p, p.unit.p, 4.5):
-              other.c.performer.onSwept way.from1
+              onSwept other.c.performer, way.from1
 
 proc fly(b: var Bodies; fx: var Effects; u: UnitId) =
   ## Somebody who was knocked off the map.
@@ -418,11 +418,11 @@ proc fly(b: var Bodies; fx: var Effects; u: UnitId) =
     p.unit.h += fx.dt * (14 + p.age * 42)
     p.unit.age += fx.dt
     if p.age > FlyFor:
-      b.spare.add p
+      add b.spare, p
       b.flying[u] = nil
     elif p.c.update(actorOf(fx, p.unit, u, Nobody), b.bones):
-      p.paint fx, false, fx.isMine(u)
-      b.show fx, p, u
+      paint p, fx, false, fx.isMine(u)
+      show b, fx, p, u
 
 proc noteTrails(b: var Bodies; fx: Effects) =
   ## A hot trail is no event: its beginning tells of it.
@@ -441,16 +441,16 @@ proc update*(b: var Bodies; fx: var Effects) =
   let covered: float32 = if fx.seen.isHiding: 1 else: 0
   b.cover = toward(b.cover, covered, (if covered == 1: 9'f32 else: 16), fx.dt)
   if abs(b.cover - covered) < 0.01: b.cover = covered
-  b.noteTrails fx
-  b.trade fx
-  for u in 0..<MaxHeroes: b.fly fx, u
+  noteTrails b, fx
+  trade b, fx
+  for u in 0..<MaxHeroes: fly b, fx, u
   for u in 0..<MaxUnits:
     let unit = fx.seen.units[u]
-    if unit.isSeen and unit.isLikeHero: b.track fx, unit, u
-    else: b.leave fx, u
+    if unit.isSeen and unit.isLikeHero: track b, fx, unit, u
+    else: leave b, fx, u
   b.sweep
-  if fx.seen.units[MoonPlace].isSeen: b.moon.update b.posed, fx, b.bones
-  b.haul.update b.posed, fx, b.moon, b.bones
+  if fx.seen.units[MoonPlace].isSeen: update b.moon, b.posed, fx, b.bones
+  update b.haul, b.posed, fx, b.moon, b.bones
   var stars = default(array[MaxHeroes, HeldBall])
   for u in 0..<MaxHeroes:
     let p = b.players[u]
@@ -459,8 +459,8 @@ proc update*(b: var Bodies; fx: var Effects) =
       if star.there:
         stars[u] = HeldBall(isOn: true, at: star.at, r: star.r, up: star.up)
         fx.balls[u] = star.at
-        fx.hasBall.incl u
-  b.props.update b.posed, fx, stars, b.bones
+        incl fx.hasBall, u
+  update b.props, b.posed, fx, stars, b.bones
 
 # News
 
@@ -473,7 +473,7 @@ proc drill(b: var Bodies; fx: Effects; v: Snapshot; e: Event) =
     if by != Nobody:
       if fx.now - b.drilled[by].at < 0.2: digger = b.drilled[by].p
       elif v.units[by].isSeen: digger = v.units[by].p
-    p.c.performer.onDrill by == to, e.amount != 0, e.at.at, (-e.at).at, digger.at
+    onDrill p.c.performer, by == to, e.amount != 0, e.at.at, (-e.at).at, digger.at
   if by != Nobody and by == to: b.drilled[by] = Drilled(p: e.at, at: fx.now)
 
 proc tapped(p: Player; v: Snapshot; e: Event) =
@@ -498,11 +498,11 @@ proc unmask(b: var Bodies; fx: var Effects; e: Event) =
       let p = b.players[u]
       if i < 0 and p != nil and p.unit.isPaper and not p.isGone and
           within(p.unit.p, e.at, 3):
-        b.props.unmask fx, p.unit, p.c.hero
-        b.spare.add p
+        unmask b.props, fx, p.unit, p.c.hero
+        add b.spare, p
         b.players[u] = nil
         i = b.props.boardAt(e.at)
-  if i >= 0: b.props.tip fx, i, e.amount > 0
+  if i >= 0: tip b.props, fx, i, e.amount > 0
 
 func usedOf(fx: Fx): (bool, ItemKind) =
   ## The item that an effect shows at work.
@@ -532,27 +532,27 @@ proc shown(b: var Bodies; fx: var Effects; v: Snapshot; e: Event) =
     if isUse: b.usedAt[by][item] = fx.now
     if e.fx == ItemDoubleTap: b.tappedAt[by] = fx.now
   case e.fx
-  of DigbyDrill: b.drill fx, v, e
-  of KhepBurst: b.props.bursts fx, e
-  of ItemCardboardGone: b.unmask fx, e
+  of DigbyDrill: drill b, fx, v, e
+  of KhepBurst: bursts b.props, fx, e
+  of ItemCardboardGone: unmask b, fx, e
   of ItemPianoCrash:
     if e.other >= 0:
       let under = b.players[e.other]
-      if under != nil: under.c.performer.onFlattened 0.66
+      if under != nil: onFlattened under.c.performer, 0.66
   of KhepMerge:
     if p != nil and p.c.hero == Khep:
-      p.c.khep.star.comesHome e.amount, p.c.performer.t
-      p.c.performer.feels Happy, 1, 1.2
+      comesHome p.c.khep.star, e.amount, p.c.performer.t
+      feels p.c.performer, Happy, 1, 1.2
   of KhepGrow:
-    if p != nil: p.c.performer.feels Happy, 0.8, 1
+    if p != nil: feels p.c.performer, Happy, 0.8, 1
   of ItemLeadBoots:
-    if p != nil: p.c.performer.onClonk e.dir.at
+    if p != nil: onClonk p.c.performer, e.dir.at
   of ItemParachute:
     if p != nil:
       p.chute = if e.amount != 0: e.amount else: 1.5
-      p.c.performer.onParachute p.chute
+      onParachute p.c.performer, p.chute
   of ItemDoubleTapHit:
-    if p != nil: p.tapped v, e
+    if p != nil: tapped p, v, e
   of ItemCactus:
     if p != nil:
       p.hasThorns = true
@@ -569,9 +569,9 @@ proc flies(b: var Bodies; v: Snapshot; killer, fallen: MaybeUnit) =
     unit.look = default(array[4, float32])
     let last = b.flying[fallen]
     let copy: Player = if last != nil: last else: b.take
-    b.begin copy, unit, fallen
+    begin b, copy, unit, fallen
     swap copy.wears, p.wears
-    copy.c.performer.takeOver p.c.performer
+    takeOver copy.c.performer, p.c.performer
     copy.push = unit.face
     if killer != Nobody and v.units[killer].isSeen and
         not within(v.units[killer].p, unit.p, 0.5):
@@ -583,11 +583,11 @@ proc hear*(b: var Bodies; fx: var Effects; v: Views) =
   ## After each tick.
   for i in 0..<v.now.events.len:
     let e = v.now.events.items[i]
-    b.moon.hear v.now, e
+    hear b.moon, v.now, e
     let by = e.unit
     let p = if by != Nobody: b.players[by] else: nil
     case e.kind
-    of FxShown: b.shown fx, v.now, e
+    of FxShown: shown b, fx, v.now, e
     of HasCast:
       if p != nil: p.c.performer.onCast(if Repeated in e.marks: Again[e.slot] else: Casts[e.slot])
     of Attacked:
@@ -597,15 +597,15 @@ proc hear*(b: var Bodies; fx: var Effects; v: Views) =
     of Hopped:
       if p != nil: p.c.performer.onHop
     of UnitHit:
-      if e.other == CrabPlace: b.haul.struck fx, e
+      if e.other == CrabPlace: struck b.haul, fx, e
       elif e.other >= 0:
         let struck = b.players[e.other]
         if struck != nil:
-          struck.c.performer.onHit e.amount, e.dir.at, Dot in e.marks,
+          onHit struck.c.performer, e.amount, e.dir.at, Dot in e.marks,
             Shielded in e.marks
-    of RopeTaken: b.haul.wonBy int(by)
+    of RopeTaken: wonBy b.haul, int(by)
     of HeroKilled:
-      b.flies v.now, by, e.other
+      flies b, v.now, by, e.other
       if p != nil: p.c.performer.onKill
       for helper in v.now.knockOuts[e.other].helpers:
         let friend = b.players[helper]
@@ -613,7 +613,7 @@ proc hear*(b: var Bodies; fx: var Effects; v: Views) =
     of MatchOver:
       for u in 0..<MaxUnits:
         let player = b.players[u]
-        if player != nil: player.c.performer.onOver player.unit.team == v.now.winner
+        if player != nil: onOver player.c.performer, player.unit.team == v.now.winner
     of DawnBroke:
       for u in 0..<MaxHeroes:
         b.tappedAt[u] = LongAgo

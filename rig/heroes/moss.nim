@@ -137,7 +137,7 @@ proc follows(p: var Performer; d: var Tree) =
     d.doing = act
     d.last = began
   let now = course(d.act, p.since(d.start), d.hit)
-  for i in 0..<3: d.left[i].follow 0, 17, dt
+  for i in 0..<3: follow d.left[i], 0, 17, dt
   let shown = Sway(ahead: now.ahead + d.left[0].x, aside: now.aside + d.left[1].x,
     grown: now.grown + d.left[2].x)
   if dt > 0:
@@ -162,28 +162,28 @@ proc bird(p: var Performer; d: var Tree; hidden, walks, step: float32) =
   let way = if throws and since > 0 and since < 1.2: -130'f32
     elif looks: (scatter(round + 0.5) - 0.5) * 150
     else: d.birdWay.x
-  d.birdWay.follow way, 13, dt
+  follow d.birdWay, way, 13, dt
   let hops = if looks: 0.03 * pulse(float32(time - floor(time)) * 5) else: 0'f32
-  p.rig.move Bird, vec3(0, 0.075 * flaps * abs(sin(since * 17)) + hops +
+  move p.rig, Bird, vec3(0, 0.075 * flaps * abs(sin(since * 17)) + hops +
     flies * (0.34 + 0.08 * wave(p.t, 21)) - 0.11 * ducks, 0)
-  p.rig.turn Bird, 14 * walks * sin(2 * step) - 16 * flaps * sin(since * 34), d.birdWay.x,
+  turn p.rig, Bird, 14 * walks * sin(2 * step) - 16 * flaps * sin(since * 34), d.birdWay.x,
     12 * flies * wave(p.t, 26)
-  p.rig.stretch Bird, vec3(1 + 0.12 * ducks, 1 - 0.22 * ducks, 1 + 0.12 * ducks)
+  stretch p.rig, Bird, vec3(1 + 0.12 * ducks, 1 - 0.22 * ducks, 1 + 0.12 * ducks)
 
 proc lily(p: var Performer; d: var Tree; walks, step: float32) =
   ## It floats in its pond.
   let dt = p.actor.dt
-  d.windX.follow p.now.v.x, 5, dt
-  d.windZ.follow p.now.v.z, 5, dt
+  follow d.windX, p.now.v.x, 5, dt
+  follow d.windZ, p.now.v.z, 5, dt
   let late = p.now.v - vec3(d.windX.x, 0, d.windZ.x)
   let ahead = heading(p.now.yaw)
   let side = vec3(ahead.z, 0, -ahead.x)
-  d.tiltX.follow -clamp(0.02 * dot(late, side), -0.075, 0.075), 9, dt
-  d.tiltZ.follow -clamp(0.02 * dot(late, ahead), -0.075, 0.075), 9, dt
+  follow d.tiltX, -clamp(0.02 * dot(late, side), -0.075, 0.075), 9, dt
+  follow d.tiltZ, -clamp(0.02 * dot(late, ahead), -0.075, 0.075), 9, dt
   let (x, z) = (d.tiltX.x, d.tiltZ.x)
-  p.rig.move Lily, vec3(x + 0.012 * wave(p.t, 0.8) + 0.02 * walks * sin(step),
+  move p.rig, Lily, vec3(x + 0.012 * wave(p.t, 0.8) + 0.02 * walks * sin(step),
     0.008 * wave(p.t, 1.7), z + 0.012 * wave(p.t, 0.63))
-  p.rig.turn Lily, 60 * z, 22 * wave(p.t, 0.31), -60 * x
+  turn p.rig, Lily, 60 * z, 22 * wave(p.t, 0.31), -60 * x
 
 proc brows(p: var Performer) =
   ## Brows and moustache are bones; they show the last frame's face.
@@ -199,14 +199,14 @@ proc brows(p: var Performer) =
     let side = sideOf(i)
     let brow = if i == 0: BrowL else: BrowR
     let tash = if i == 0: TashL0 else: TashR0
-    p.rig.move brow, vec3(0, browUp, 0)
-    p.rig.turn brow, 0, 0, side * browTurn
-    p.rig.move tash, vec3(0, 0.02 * face[Mouth] - 0.02 * smiles, 0)
-    p.rig.turn tash, 0, 0, side * tashTurn
-    p.rig.turn tash + 1, 0, 0, side * curl
+    move p.rig, brow, vec3(0, browUp, 0)
+    turn p.rig, brow, 0, 0, side * browTurn
+    move p.rig, tash, vec3(0, 0.02 * face[Mouth] - 0.02 * smiles, 0)
+    turn p.rig, tash, 0, 0, side * tashTurn
+    turn p.rig, tash + 1, 0, 0, side * curl
 
 proc sways(p: var Performer; d: var Tree; hidden, walks, step: float32) =
-  p.follows d
+  follows p, d
   let dt = p.actor.dt
   let act = p.doing
   let since = p.since(d.start)
@@ -217,23 +217,23 @@ proc sways(p: var Performer; d: var Tree; hidden, walks, step: float32) =
     walks * 8 * sin(step + 2.4) - 14 * droops
   for i in 0..<5:
     let t = course(d.act, since - (float32(i) - BranchMiddle) * 0.006, d.hit)
-    p.rig.turn Tree0 + i, Branches[i] * (t.ahead + ahead), 0, Branches[i] * (t.aside + aside)
-  p.rig.scale Tree0, 1 + d.shown.grown
+    turn p.rig, Tree0 + i, Branches[i] * (t.ahead + ahead), 0, Branches[i] * (t.aside + aside)
+  scale p.rig, Tree0, 1 + d.shown.grown
   if d.loaded and since >= d.hit:
     d.loaded = false
     d.thrown = p.t
     d.acorn = startAt(0)
   let grows = (act != Q or since >= d.hit + 0.3) and (d.loaded or p.since(d.thrown) > 0.32)
-  d.acorn.follow one(grows), (if d.loaded: 40'f32 elif act == Q: 60 else: 11), dt
-  p.rig.scale Acorn, max(0'f32, d.acorn.x)
-  p.bird d, hidden, walks, step
-  p.lily d, walks, step
+  follow d.acorn, one(grows), (if d.loaded: 40'f32 elif act == Q: 60 else: 11), dt
+  scale p.rig, Acorn, max(0'f32, d.acorn.x)
+  bird p, d, hidden, walks, step
+  lily p, d, walks, step
   p.brows
   let shows = p.actor.posing != InPlay
   let bud = clamp(d.bud.eased((if shows: 0.7'f32 else: p.actor.values[0]), dt, 0.22), 0, 1)
   p.numbers[2] = vec4(bud, 0, 0, 0)
   p.numbers[3] = vec4(d.beds.eased((if shows: 5'f32 else: p.actor.values[1]), dt, 0.5), 0, 0, 0)
-  p.rig.scale Bud, 0.65 + 1.35 * bud + 0.05 * smoother((bud - 0.8) * 5) * wave(p.t, 19)
+  scale p.rig, Bud, 0.65 + 1.35 * bud + 0.05 * smoother((bud - 0.8) * 5) * wave(p.t, 19)
 
 func neckFor(act: Move; time, hit: float32; bored: bool): tuple[pull, stretch, pace: float32] =
   ## How far the neck draws in and reaches out, and how fast.
@@ -291,27 +291,27 @@ proc spins(p: Performer; d: var MossParts; spinning, falls: bool) =
     d.turns = startAt(d.angle - far, d.rate - fast)
     d.goal = Tau * nearest((d.turns.x + d.turns.v / 9) / Tau)
   let (far, fast) = turnedBy(kind, d.sinceKind(p.t), fall)
-  d.turns.follow d.goal, 9, e.dt
+  follow d.turns, d.goal, 9, e.dt
   d.angle = far + d.turns.x
   d.rate = fast + d.turns.v
 
 proc spinsShell(p: var Performer; d: var MossParts; much: float32) =
   let e = p.actor
   let fast = much * clamp(abs(d.rate) / 22, 0, 1)
-  p.rig.put Hips, Place(axes: aboutAxis(Upright.y, p.puppet.hipYaw), at: e.at + vec3(0, 0.33, 0)),
+  put p.rig, Hips, Place(axes: aboutAxis(Upright.y, p.puppet.hipYaw), at: e.at + vec3(0, 0.33, 0)),
     much
   let wobble = much * d.wobbles.eased((if Air in e.flags: 0.2'f32 else: 0.1), e.dt, 0.3) *
     (1 - 0.6 * fast)
   let axes = aboutAxis(vec3(wave(p.t, 13, 1.5707963), 0, wave(p.t, 13)), wobble) *
     aboutAxis(Upright.y, d.angle)
-  p.rig.whole Place(axes: axes, at: e.at - axes * e.at)
+  whole p.rig, Place(axes: axes, at: e.at - axes * e.at)
   if fast > 0.01:
     # the bunting flies out
     let hips = p.rig.place(Hips).axes
     for i in 0..<7:
       let out1 = heading((27 + 306 * (float32(i) + 0.5) / 7) * Degree)
       let flag = FlagA0 + i
-      p.rig.aim flag, p.rig.at(flag) + unit(hips * (out1 + vec3(0, 0.12, 0))) * 5,
+      aim p.rig, flag, p.rig.at(flag) + unit(hips * (out1 + vec3(0, 0.12, 0))) * 5,
         unit(out1 - vec3(0, 0.5, 0)), 0.9 * fast
 
 proc mossParts*(p: var Performer; d: var MossParts) =
@@ -324,7 +324,7 @@ proc mossParts*(p: var Performer; d: var MossParts) =
   let flung = Air in e.flags
   if e.hp < d.hp - 0.012 * e.maxHp: d.hurtAt = p.t
   d.hp = e.hp
-  p.spins d, spinning, falls
+  spins p, d, spinning, falls
   # legs, tail and head go in, and come out one after the other
   if spinning or falls or flung:
     d.inAt = p.t
@@ -342,9 +342,9 @@ proc mossParts*(p: var Performer; d: var MossParts) =
   let shell = d.shell.inside(out1, 0.02, soon, 0.26, dt, d.shellSoon)
   let moves = length(p.now.v) > 1 and e.at.y < 0.2
   let walks = d.walks.eased(moves, dt, 0.5)
-  p.strides d.phase, 7
+  strides p, d.phase, 7
   let step = Tau * d.phase
-  p.sways d.tree, head, walks, step
+  sways p, d.tree, head, walks, step
   d.seedShown = act == Q and time < hit
   if d.seedShown:
     let grown = clamp(time / hit, 0, 1)
@@ -362,39 +362,39 @@ proc mossParts*(p: var Performer; d: var MossParts) =
   let hears = d.hears.eased((bored and now > 14 and now < 16.6) or p.since(p.called) < 1.7, dt,
     0.55)
   let sleeps = d.sleeps.eased(naps, dt, (if naps: 3.2'f32 else: 0.22))
-  if e.posing == Portrait: p.feels Surprised, 0.4, 9
-  if bored and now > 6.8 and now < 6.8 + dt: p.feels Proud, 1, 2.2
-  if bored and now > 22.4 and now < 22.4 + dt: p.feels Asleep, 1, 4
-  if bored and now > 26.5 and now < 26.5 + dt: p.feels Surprised, 0.9, 0.7
+  if e.posing == Portrait: feels p, Surprised, 0.4, 9
+  if bored and now > 6.8 and now < 6.8 + dt: feels p, Proud, 1, 2.2
+  if bored and now > 22.4 and now < 22.4 + dt: feels p, Asleep, 1, 4
+  if bored and now > 26.5 and now < 26.5 + dt: feels p, Surprised, 0.9, 0.7
   # neck and head
   let speed = dot(p.now.v, heading(p.puppet.hipYaw))
-  d.speed.follow speed, 5, dt
-  d.brake.follow clamp(0.075 * (speed - d.speed.x), -0.2, 0.26), 11, dt
+  follow d.speed, speed, 5, dt
+  follow d.brake, clamp(0.075 * (speed - d.speed.x), -0.2, 0.26), 11, dt
   var neck = neckFor(act, time, hit, d.rest > 1)
   if p.since(d.hurtAt) < 0.16: neck = (pull: max(neck.pull, 0.5), stretch: 0'f32, pace: 24'f32)
-  d.pull.follow neck.pull, neck.pace, dt
-  d.stretch.follow neck.stretch + 0.3 * admires + 0.12 * hears - 0.05 * sleeps, neck.pace, dt
+  follow d.pull, neck.pull, neck.pace, dt
+  follow d.stretch, neck.stretch + 0.3 * admires + 0.12 * hears - 0.05 * sleeps, neck.pace, dt
   let (pull, stretch) = (d.pull.x, d.stretch.x)
   let peek = pulse((out1 - (if d.hid: 0.4'f32 else: 0.14)) * 2)
-  p.rig.move Waist, vec3(walks * 0.1 * sin(step + 0.9),
+  move p.rig, Waist, vec3(walks * 0.1 * sin(step + 0.9),
     walks * 0.03 * sin(2 * step + 0.7) - 0.3 * pull,
     walks * (0.13 + 0.1 * sin(2 * step - 0.6)) + 0.16 * peek - d.brake.x - 0.46 * pull)
-  p.rig.scale Waist, 1 - 0.14 * max(0'f32, pull)
-  p.rig.move Neck, vec3(0, 0.5 * stretch, 0.1 * stretch)
-  p.rig.move Head, vec3(0, 0.5 * stretch, 0)
-  p.rig.turn Waist, 14 * sleeps, 40 * admires, 0
-  p.rig.turn Chest, 10 * sleeps, 34 * admires, 0
-  p.rig.turn Neck, 8 * sleeps - 6 * hears, 26 * admires, -9 * hears
-  p.rig.turn Head, 10 * sleeps + 6 * admires, 30 * admires - 26 * hears, -16 * hears
-  p.rig.scale Horn, 1 + 0.4 * hears
+  scale p.rig, Waist, 1 - 0.14 * max(0'f32, pull)
+  move p.rig, Neck, vec3(0, 0.5 * stretch, 0.1 * stretch)
+  move p.rig, Head, vec3(0, 0.5 * stretch, 0)
+  turn p.rig, Waist, 14 * sleeps, 40 * admires, 0
+  turn p.rig, Chest, 10 * sleeps, 34 * admires, 0
+  turn p.rig, Neck, 8 * sleeps - 6 * hears, 26 * admires, -9 * hears
+  turn p.rig, Head, 10 * sleeps + 6 * admires, 30 * admires - 26 * hears, -16 * hears
+  scale p.rig, Horn, 1 + 0.4 * hears
   if head > 1e-4:
-    p.rig.scale Waist, mix(1, 0.32, head)
-    p.rig.move Waist, vec3(0, 0.05, -0.62) * head
-    p.rig.scale Tail0, mix(1, 0.4, head)
-    p.rig.move Tail0, vec3(0, 0.1, 0.55) * head
+    scale p.rig, Waist, mix(1, 0.32, head)
+    move p.rig, Waist, vec3(0, 0.05, -0.62) * head
+    scale p.rig, Tail0, mix(1, 0.4, head)
+    move p.rig, Tail0, vec3(0, 0.1, 0.55) * head
   for i in 0..<4:
     let much = if i < 2: front else: hind
     if much > 1e-4:
-      p.rig.scale LegBones[i], mix(1, 0.04, much)
-      p.rig.move LegBones[i], vec3(0, 0.08 * much, 0)
-  if shell > 1e-4 or abs(sin(d.angle / 2)) > 1e-4: p.spinsShell d, shell
+      scale p.rig, LegBones[i], mix(1, 0.04, much)
+      move p.rig, LegBones[i], vec3(0, 0.08 * much, 0)
+  if shell > 1e-4 or abs(sin(d.angle / 2)) > 1e-4: spinsShell p, d, shell

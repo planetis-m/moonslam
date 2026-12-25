@@ -28,7 +28,7 @@ proc main() {.raises.} =
   if paramCount() < 4: quit "nights FOLDER day|night|slam|end SECONDS X,Z [high=30] [team=1]"
   let scene = paramStr(2)
   var ticks: seq[int] = @[]
-  for part in paramStr(3).split(','): ticks.add int(numberOf(part) * 60)
+  for part in paramStr(3).split(','): add ticks, int(numberOf(part) * 60)
   let xz = paramStr(4).split(',')
   let start = point(numberOf(xz[0]), numberOf(xz[1]))
   var high: float32 = 30
@@ -39,17 +39,17 @@ proc main() {.raises.} =
     elif paramStr(i) == "team=1": team = 1
     elif paramStr(i) == "follow": follows = true
   var w = newWorld(5)
-  w.enter 0, Thump, 0, start + point(-6, 5)
-  w.enter 3, Thump, 1, start + point(7, 5)
+  enter w, 0, Thump, 0, start + point(-6, 5)
+  enter w, 3, Thump, 1, start + point(7, 5)
   case scene
   of "day":
     w.moon.until = w.tick + ticks(14)
     w.hasMoonAt = false
-  of "night": w.raiseMoon start, Point()
+  of "night": raiseMoon w, start, Point()
   else:
     if scene == "end": w.windows[1] = 1
     w.units[coreOf(1)].hp = float32(w.windows[1])
-    w.raiseMoon Cores[1] - point(13, 3), point(9, 2)
+    raiseMoon w, Cores[1] - point(13, 3), point(9, 2)
   if not SDL_Init(SDL_INIT_VIDEO): quit "no video"
   let art = path("art")
   var r = openRenderer(Width, Height, path("gfx/shaders/spv"))
@@ -61,23 +61,23 @@ proc main() {.raises.} =
   var buildings = Buildings()
   var stadium = Stadium()
   var sky = Sky(dt: float64(Tick), far: 1, lamps: @[], shades: @[], eyes: @[])
-  stage.rest night, 5
+  rest stage, night, 5
   var spent = 0.0
   var endedFor: float32 = 0
   for t in 0..ticks[ticks.len - 1]:
     w.step
     if scene == "day" and t == 60: w.units[CrabPlace].team = 0
-    if scene == "night" and t == 120: w.kickMoon 0, point(0.8, 1), 14
+    if scene == "night" and t == 120: kickMoon w, 0, point(0.8, 1), 14
     if scene == "night" and t == 20:
-      w.hole start + point(1, 8), ticks(0.6), ticks(4), Origin(unit: 0)
+      hole w, start + point(1, 8), ticks(0.6), ticks(4), Origin(unit: 0)
     if scene == "night" and t == 30:
-      w.zone Zone(kind: CoreLanding, origin: Origin(unit: 3), team: 1, p: start + point(5, 6),
+      zone w, Zone(kind: CoreLanding, origin: Origin(unit: 3), team: 1, p: start + point(5, 6),
         r: LandingRadius, armAt: w.tick + 60, until: w.tick + 60)
-    views.take w, 0, team
-    fx.hear views
-    buildings.hear views.now.events
-    stadium.hear stage, fx, views.now.events
-    views.between 1, fx.seen
+    take views, w, 0, team
+    hear fx, views
+    hear buildings, views.now.events
+    hear stadium, stage, fx, views.now.events
+    between views, 1, fx.seen
     if fx.seen.moon.phase in {MoonPhase.Drop, Play, Slam}: night = 1
     fx.night = blend(fx.night, night, 0.05)
     let focus = if follows: fx.seen.units[MoonPlace].p else: start
@@ -92,27 +92,27 @@ proc main() {.raises.} =
       fx.focus = core
       fx.eye = lookingAt(vec3(core.x - 17 - 16 * k, 8 + 15 * k, core.z + side * (15 + 9 * k)),
         vec3(core.x - 3 * k, 3.5 - 2 * k, core.z), 38, float32(Width) / float32(Height))
-    fx.begin fx.now + Tick, Tick
+    begin fx, fx.now + Tick, Tick
     let before = SDL_GetTicksNS()
-    buildings.update fx
+    update buildings, fx
     spent += float64(SDL_GetTicksNS() - before)
     fx.draw
-    stadium.update stage, r, fx
+    update stadium, stage, r, fx
     var isWanted = false
     for i in 0..<ticks.len:
       if ticks[i] == t: isWanted = true
     if isWanted:
       r.begin
-      stage.draw r
-      buildings.draw stage, r, fx
-      painter.paint r, fx
+      draw stage, r
+      draw buildings, stage, r, fx
+      paint painter, r, fx
       sky.now = float64(fx.now)
       sky.night = float64(fx.night)
       sky.focus = focus
       sky.moonShines = fx.night > 0.5
       let moon = w.units[MoonPlace]
       sky.moon = MoonAt(p: moon.p, h: float64(moon.h))
-      r.lighting.light sky
+      light r.lighting, sky
       var pixels = r.finishAndRead(fx.eye, float64(Tick))
       saveSolid paramStr(1) & "/" & scene & "-" & $t & ".png", pixels, Width, Height
   echo "saved ", ticks.len, ", buildings took us a frame: ",

@@ -43,7 +43,7 @@ func saveCore(b: var Bot; w: World): bool =
     else:
       result = w.isLooseMoon and b.isReady(w, Space) and
         within(w.units[me].p, w.units[MoonPlace].p, MoonNear - 0.5)
-    if result: b.pressOnMoon w, Space
+    if result: pressOnMoon b, w, Space
 
 func thinkHalley*(b: var Bot; w: World) =
   let me = b.me
@@ -53,14 +53,14 @@ func thinkHalley*(b: var Bot; w: World) =
   let far = b.rivalFar(w)
   if b.isReady(w, Q) and far < ThrowFar and b.mood != Walk:
     let banks = b.findBanks(w, foe, BankSpeed, Heroes[Halley].abilities[Q].windup)
-    if banks.len > 0: b.press w, Q, offset(w.units[me].p, banks.items[0].dir, 10)
+    if banks.len > 0: press b, w, Q, offset(w.units[me].p, banks.items[0].dir, 10)
   if w.heroes[me].again[Q].again == HalleyBend and b.isOffCourse(w, foe):
-    b.press w, Q, b.lead(w, foe, 50, 0)
+    press b, w, Q, b.lead(w, foe, 50, 0)
   if b.isReady(w, R) and far < 13 and b.mood in {Fight, Ball, Chase}:
-    b.press w, R, w.units[foe].p
+    press b, w, R, w.units[foe].p
   if b.isReady(w, Space):
     if b.mood == Ball and w.units[MoonPlace].alive and
         within(w.units[me].p, w.units[MoonPlace].p, MoonRadius + 3) and far < 12:
-      b.pressOnMoon w, Space
+      pressOnMoon b, w, Space
     let scared: float32 = if b.mood == Flee: 8 elif b.mood == Fight: 3.5 else: 0
-    if far < scared and not w.canMount(me): b.press w, Space, b.wayOut(w, 9)
+    if far < scared and not w.canMount(me): press b, w, Space, b.wayOut(w, 9)

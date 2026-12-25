@@ -54,8 +54,8 @@ proc blend(s: var Paper; i: int; ink: Dye; much: float32) =
 # Shapes
 
 proc loop*(o: var Loops; points: openArray[Vec2]) =
-  for i in 0..<points.len: o.points.add points[i]
-  o.ends.add o.points.len
+  for i in 0..<points.len: add o.points, points[i]
+  add o.ends, o.points.len
 
 proc sortCrossings(s: var Paper) =
   for i in 1..<s.crossings.len:
@@ -84,21 +84,21 @@ proc scan(s: var Paper; o: Loops; y: int; isEvenOdd = false) =
   for x in 0..<s.width: s.row[x] = 0
   for strip in 0..<Strips:
     let at = s.left.y + float32(y) + (float32(strip) + 0.5) / float32(Strips)
-    s.crossings.shrink 0
+    shrink s.crossings, 0
     var first = 0
     for e in 0..<o.ends.len:
       for i in first..<o.ends[e]:
         let a = o.points[i]
         let b = o.points[if i + 1 < o.ends[e]: i + 1 else: first]
         if (a.y <= at) != (b.y <= at):
-          s.crossings.add Meeting(x: a.x - s.left.x + (b.x - a.x) * (at - a.y) / (b.y - a.y),
+          add s.crossings, Meeting(x: a.x - s.left.x + (b.x - a.x) * (at - a.y) / (b.y - a.y),
             way: if b.y > a.y: 1 else: -1)
       first = o.ends[e]
     s.sortCrossings
     var winding = 0
     for i in 0..<s.crossings.len:
       let isIn = if isEvenOdd: i mod 2 == 1 else: winding != 0
-      if isIn: s.cover s.crossings[i - 1].x, s.crossings[i].x
+      if isIn: cover s, s.crossings[i - 1].x, s.crossings[i].x
       winding += s.crossings[i].way
 
 func rows(s: Paper; o: Loops): (int, int) =
@@ -112,23 +112,23 @@ func rows(s: Paper; o: Loops): (int, int) =
 proc fill*(s: var Paper; o: Loops; ink: Dye; isEvenOdd = false) =
   let (first, last) = s.rows(o)
   for y in first..last:
-    s.scan o, y, isEvenOdd
+    scan s, o, y, isEvenOdd
     for x in 0..<s.width:
-      if s.row[x] > 0.002: s.blend y * s.width + x, ink, min(1'f32, s.row[x])
+      if s.row[x] > 0.002: blend s, y * s.width + x, ink, min(1'f32, s.row[x])
 
 proc fill*(s: var Paper; points: openArray[Vec2]; ink: Dye) =
   var o = Loops()
-  o.loop points
-  s.fill o, ink
+  loop o, points
+  fill s, o, ink
 
 proc clipTo*(s: var Paper; points: openArray[Vec2]) =
   ## Until `unclip`, everything stays inside.
   var o = Loops()
-  o.loop points
+  loop o, points
   for i in 0..<s.mask.len: s.mask[i] = 0
   let (first, last) = s.rows(o)
   for y in first..last:
-    s.scan o, y
+    scan s, o, y
     for x in 0..<s.width: s.mask[y * s.width + x] = min(1'f32, s.row[x])
   s.hasMask = true
 
@@ -146,7 +146,7 @@ proc strokeInto(o: var Loops; a, b: Vec2; half: float32) =
     let t = float32(i) / float32(Steps) * Pi
     points[i] = polar(b, angle - Pi / 2 + t, half)
     points[Steps + 1 + i] = polar(a, angle + Pi / 2 + t, half)
-  o.loop points
+  loop o, points
 
 proc line*(s: var Paper; o: Loops; width: float32; ink: Dye) =
   ## Along the loops of a shape, on both sides of its edge.
@@ -154,15 +154,15 @@ proc line*(s: var Paper; o: Loops; width: float32; ink: Dye) =
   var first = 0
   for e in 0..<o.ends.len:
     for i in first..<o.ends[e]:
-      lines.strokeInto o.points[i], o.points[if i + 1 < o.ends[e]: i + 1 else: first], width / 2
+      strokeInto lines, o.points[i], o.points[if i + 1 < o.ends[e]: i + 1 else: first], width / 2
     first = o.ends[e]
-  s.fill lines, ink
+  fill s, lines, ink
 
 proc line*(s: var Paper; points: openArray[Vec2]; width: float32; ink: Dye) =
   ## A closed one.
   var o = Loops()
-  o.loop points
-  s.line o, width, ink
+  loop o, points
+  line s, o, width, ink
 
 # Comic ink
 
@@ -182,7 +182,7 @@ proc star*(at: Vec2; near, far: float32; points, seed: int; wide: float32 = 1): 
       else: near * (0.85 + 0.3 * lot(i, seed + 2))
     var p = polar(vec2(0, 0), angle, r)
     p.x *= wide
-    result.add at + p
+    add result, at + p
 
 proc rays*(s: var Paper; at: Vec2; near, far, width: float32; count, seed: int; ink: Dye;
     first: float32 = 0; last: float32 = 360) =
@@ -195,8 +195,8 @@ proc rays*(s: var Paper; at: Vec2; near, far, width: float32; count, seed: int; 
     let tip = polar(at, angle, start)
     let foot = polar(at, angle, far)
     let side = polar(vec2(0, 0), angle + Pi / 2, half)
-    o.loop [tip, foot + side, foot - side]
-  s.fill o, ink
+    loop o, [tip, foot + side, foot - side]
+  fill s, o, ink
 
 proc streaks*(s: var Paper; at, way: Vec2; spread, width: float32; count, seed: int; ink: Dye) =
   ## Speed lines side by side: from `at` they thin out along `way`.
@@ -208,8 +208,8 @@ proc streaks*(s: var Paper; at, way: Vec2; spread, width: float32; count, seed: 
     let half = width * (0.3 + 0.7 * lot(i, seed + 1)) / 2
     let a = at + side * off + way * (0.25 * lot(i, seed + 3))
     let b = a + way * (0.45 + 0.55 * lot(i, seed + 2))
-    o.loop [a - side * half, a + side * half, b]
-  s.fill o, ink
+    loop o, [a - side * half, a + side * half, b]
+  fill s, o, ink
 
 proc dots*(s: var Paper; a, b: Vec2; cell: float32; ink: Dye) =
   ## Halftone: full at `a`, gone at `b`, in a grid that stands on its corner.
@@ -230,7 +230,7 @@ proc dots*(s: var Paper; a, b: Vec2; cell: float32; ink: Dye) =
               let dx = float32(x) + 0.5 - on.x
               let dy = float32(y) + 0.5 - on.y
               let inside = r - sqrt(dx * dx + dy * dy) + 0.5
-              if inside > 0: s.blend y * s.width + x, ink, min(1'f32, inside)
+              if inside > 0: blend s, y * s.width + x, ink, min(1'f32, inside)
 
 # Pictures, twice as large as they are printed
 
@@ -260,7 +260,7 @@ proc picture*(s: var Paper; pixels, without: seq[uint8]; width, height, x0, y0: 
             sum.b += float32(pixels[i + 2]) / 255
             count += 1
         if count > 0:
-          s.blend py * s.width + px,
+          blend s, py * s.width + px,
             (if isBlack: Dye(a: 1) else: Dye(r: sum.r / count, g: sum.g / count,
               b: sum.b / count, a: 1)), count / 4
 
@@ -290,7 +290,7 @@ proc sprite*(s: var Paper; pixels: seq[uint8]; width, height: int; middle, at: V
           sum.b += float32(pixels[i + 2]) / 255 * a
           sum.a += a
       if sum.a > 0:
-        s.blend y * s.width + x, Dye(r: sum.r / sum.a, g: sum.g / sum.a, b: sum.b / sum.a, a: 1),
+        blend s, y * s.width + x, Dye(r: sum.r / sum.a, g: sum.g / sum.a, b: sum.b / sum.a, a: 1),
           sum.a * Step * Step
 
 proc rim*(s: var Paper; pixels, without: seq[uint8]; width, height, x0, y0: int; wide: float32;
@@ -324,13 +324,13 @@ proc rim*(s: var Paper; pixels, without: seq[uint8]; width, height, x0, y0: int;
     nearer i, -1, 1, 1.4142
   for i in 0..<far.len:
     let much = clamp(wide - far[i] + 0.5, 0, 1)
-    if much > 0: s.blend i, ink, much
+    if much > 0: blend s, i, ink, much
 
 func oval*(at: Vec2; wide, high: float32): seq[Vec2] =
   result = @[]
   for i in 0..<40:
     let turn = float32(i) * Pi / 20
-    result.add Vec2(x: at.x + cos(turn) * wide / 2, y: at.y + sin(turn) * high / 2)
+    add result, Vec2(x: at.x + cos(turn) * wide / 2, y: at.y + sin(turn) * high / 2)
 
 proc hatch*(s: var Paper; at: Vec2; wide, high, gap, width: float32; ink: Dye) =
   ## An oval of parallel lines, falling to the right as the arena's shadows do.
@@ -347,14 +347,14 @@ proc hatch*(s: var Paper; at: Vec2; wide, high, gap, width: float32; ink: Dye) =
     if under > 0:
       let x1 = (-b - sqrt(under)) / (2 * a)
       let x2 = (-b + sqrt(under)) / (2 * a)
-      lines.strokeInto vec2(at.x + x1, at.y + x1 - c), vec2(at.x + x2, at.y + x2 - c), width / 2
-  s.fill lines, ink
+      strokeInto lines, vec2(at.x + x1, at.y + x1 - c), vec2(at.x + x2, at.y + x2 - c), width / 2
+  fill s, lines, ink
 
 proc curve*(s: var Paper; points: openArray[Vec2]; width: float32; ink: Dye) =
   ## An open line.
   var lines = Loops()
-  for i in 1..<points.len: lines.strokeInto points[i - 1], points[i], width / 2
-  s.fill lines, ink
+  for i in 1..<points.len: strokeInto lines, points[i - 1], points[i], width / 2
+  fill s, lines, ink
 
 proc bytes*(s: Paper): seq[uint8] =
   result = newSeq[uint8](s.width * s.height * 4)

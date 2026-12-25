@@ -121,10 +121,10 @@ proc reach(s: var ArmState; b: Body; arm: Arm; t: Trunk) =
   let on = t.joints[arm.on]
   s.headDeep = -9
   if b.halfHead.x > 0.05:
-    s.headClear b, arm, (t.joints[Head] * b.skull - on.at).intoArm(on.axes, arm.side) - s.shoulder
+    headClear s, b, arm, (t.joints[Head] * b.skull - on.at).intoArm(on.axes, arm.side) - s.shoulder
   let turn = aboutVector(s.away)
   s.way = ArmWay(along: turn * s.way.along, elbow: turn * s.way.elbow)
-  if dot(s.clear, s.clear) > 1e-12: s.pushed arm, s.clear
+  if dot(s.clear, s.clear) > 1e-12: pushed s, arm, s.clear
   let e = elbowOff(arm, s.elbow)
   let elbow = (s.way.along * e.along + s.way.elbow * e.across) * arm.upper
   let wrist = s.way.along * s.far
@@ -163,7 +163,7 @@ proc lower(s: var ArmState; arm: Arm; press, meet: float32; t: Trunk) =
   ## Lifts the hand off the ground and away from the other one, then says where
   ## the elbow, the forearm and the hand end up.
   if abs(press) + abs(meet) > 1e-6:
-    s.pushed arm, Upright.y.intoArm(t.joints[arm.on].axes, arm.side) * press + vec3(meet, 0, 0)
+    pushed s, arm, Upright.y.intoArm(t.joints[arm.on].axes, arm.side) * press + vec3(meet, 0, 0)
   let e = elbowOff(arm, s.elbow)
   s.upperWay = s.way.along * e.along + s.way.elbow * e.across
   s.foreWay = (s.way.along * s.far - s.upperWay * arm.upper) * (1 / arm.fore)
@@ -191,7 +191,7 @@ proc touches*(a: var Arms; b: Body; s: var Springs; t: Trunk) =
   ## each other.
   for i in 0..<b.arms.len:
     template arm: untyped = a.each[i]
-    arm.reach b, b.arms[i], t
+    reach arm, b, b.arms[i], t
     let fall = if arm.known: clamp((arm.height - arm.wasHigh) / Step, -90, 90) else: 0'f32
     arm.wasHigh = arm.height
     arm.known = true
@@ -200,14 +200,14 @@ proc touches*(a: var Arms; b: Body; s: var Springs; t: Trunk) =
     let high = arm.height + fall * 1.5 * FallAhead + s.x1[PressAt + i]
     let up = Upright.y.intoArm(t.joints[b.arms[i].on].axes, b.arms[i].side)
     let deepHead = arm.toHead.guess(arm.headDeep, HeadAhead)
-    s.goal.put AwayAt + i * 3, arm.headAxis * min(1.5'f32, softMax(deepHead, 0, 0.05))
-    arm.bodyClear b, b.arms[i], t
+    put s.goal, AwayAt + i * 3, arm.headAxis * min(1.5'f32, softMax(deepHead, 0, 0.05))
+    bodyClear arm, b, b.arms[i], t
     let deepBody = arm.toBody.guess(arm.bodyDeep, HeadAhead)
-    s.goal.put ClearAt + i * 3, arm.bodyWay * softMax(deepBody, 0, ClearMost * b.arms[i].hand)
+    put s.goal, ClearAt + i * 3, arm.bodyWay * softMax(deepBody, 0, ClearMost * b.arms[i].hand)
     # the palm's place counts without the ground's push
     let palm = arm.palmAt
-    arm.lower b.arms[i], s.x1[PressAt + i], s.x1[MeetAt + i div 2], t
-    s.goal.put LieAt + i * 3,
+    lower arm, b.arms[i], s.x1[PressAt + i], s.x1[MeetAt + i div 2], t
+    put s.goal, LieAt + i * 3,
       flatTurn(arm.handWay, up, clamp(handSlope(b.arms[i].hand, b.arms[i].palm, high), -0.1, 1.6))
     let at = t.joints[b.arms[i].on] * palm.mirrored(b.arms[i].side)
     arm.fast = if t.known: (at - arm.at) * (1 / Step) else: Zero
@@ -250,8 +250,8 @@ proc bones*(a: var Arms; b: Body; i: int; x: Lane; t: Trunk; into: var Joints) =
   ## Writes the arm's six bones.
   template s: untyped = a.each[i]
   template arm: untyped = b.arms[i]
-  s.reach b, arm, t
-  s.lower arm, x[PressAt + i], x[MeetAt + i div 2], t
+  reach s, b, arm, t
+  lower s, arm, x[PressAt + i], x[MeetAt + i div 2], t
   let on = t.joints[arm.on]
   let trunk = Place(axes: on.axes, at: into[arm.on].at)
   let side = arm.side

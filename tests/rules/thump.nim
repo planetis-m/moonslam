@@ -31,30 +31,30 @@ proc untilShot(w: var World): int =
 
 proc testBeat() =
   var w = newField(point(-17.5, 5))
-  w.run LookEvery
+  run w, LookEvery
   w.heroes[0].input.aim = w.units[3].p
   w.heroes[0].input.attack = true
   while w.heroes[0].strikes < 2: w.step
-  w.run 13
+  run w, 13
   check near(w.lost(3), Fist * 2) and w.units[0].look[0] == 2 and w.waves.alive == 0
   while w.heroes[0].strikes < 3: w.step
   w.heroes[0].input.attack = false
-  w.run 13
+  run w, 13
   check w.units[0].look[0] == 0 and w.waves.alive == 2, "a ring and its encore"
-  w.run 12
+  run w, 12
   check near(w.lost(3), Fist * 3.4)
-  w.run 74
+  run w, 74
   check near(w.lost(3), Fist * 3.56)
-  w.run 14
+  run w, 14
   check w.waves.alive == 0
 
 # Q
 
 proc testBass() =
   var w = newField(point(-14, 5))
-  w.enter 4, Halley, point(-20, 10)
-  w.enter 5, Halley, point(4, 5)
-  w.press Q, point(0, 5)
+  enter w, 4, Halley, point(-20, 10)
+  enter w, 5, Halley, point(4, 5)
+  press w, Q, point(0, 5)
   check w.heroes[0].readyAt[Q] == w.tick + ticks(11)
   while w.lost(3) == 0 and w.tick < 100: w.step
   check w.tick in 31'i32..35'i32, "17 ticks of windup and 16 of the way"
@@ -71,13 +71,13 @@ proc testBass() =
   check near(w.lost(3), Bass * 1.4)
   let again = w.buffOf(3, Echoed)
   check again >= 0 and w.units[3].buffs.items[again].until - w.tick == ticks(0.6)
-  w.run 60
+  run w, 60
   check w.waves.alive == 0 and w.firstShot < 0, "an encore has no ripple"
 
 proc testRippleOffWall() =
   # The gong stands at z -14.5.
   var w = newField(point(0, -9), point(0, -5))
-  w.press Q, point(0, -14)
+  press w, Q, point(0, -14)
   let i = w.untilShot
   check near(w.shots.items[i].p.z, -12.85)
   while w.shots.place[i] in {New, Used}: w.step
@@ -85,7 +85,7 @@ proc testRippleOffWall() =
 
 proc testHopRipple() =
   var w = newField(point(4, 5))
-  w.press Q, point(0, 5)
+  press w, Q, point(0, 5)
   discard w.untilShot
   w.heroes[3].hopUntil = w.tick + 30
   var cleared = 0
@@ -97,48 +97,48 @@ proc testHopRipple() =
 proc testCopy() =
   # The backfire: 0.6 of the damage, all of the slow, and the moon ignores it.
   var w = newField(point(-14, 5))
-  w.castCopy 0, Q, point(0, 5), 0.6
-  w.run 40
+  castCopy w, 0, Q, point(0, 5), 0.6
+  run w, 40
   check near(w.lost(3), Bass * 0.6) and w.hasBuff(3, Slowed)
-  w.run 60
+  run w, 60
   check near(w.lost(3), Bass * 0.6 * 1.4)
   w = newField(point(30, 5))
-  w.rollIn point(-12, 5)
-  w.castCopy 0, Q, point(0, 5), 0.6
-  w.run 150
+  rollIn w, point(-12, 5)
+  castCopy w, 0, Q, point(0, 5), 0.6
+  run w, 150
   check w.units[MoonPlace].v == Point()
 
 proc testBassKick() =
   var w = newField(point(30, 5))
-  w.rollIn point(-12, 5)
-  w.press Q, point(0, 5)
+  rollIn w, point(-12, 5)
+  press w, Q, point(0, 5)
   while w.units[MoonPlace].v == Point() and w.tick < 100: w.step
   check near(w.units[MoonPlace].v.length, KickAbility, 0.2)
-  w.run 150
+  run w, 150
   check w.heroes[0].score.kicks == 1, "neither ripple nor encore kick again"
 
 # SPACE
 
 proc testFlop() =
   var w = newField(point(-12, 5))
-  w.press Space, w.units[3].p
+  press w, Space, w.units[3].p
   let flight = w.units[0].motion
   check flight.kind == Leap and flight.until - w.tick == ticks(0.8)
   check near(distance(flight.goal, Start), 8) and w.isMarked
   while w.units[0].motion.kind == Leap: w.step
   check near(w.lost(3), Cannonball) and Air in w.units[3].flags and not w.isMarked
   check w.units[3].airUntil - w.tick == ticks(0.6)
-  w.run 100
+  run w, 100
   check near(w.lost(3), Cannonball * 1.4) and w.waves.alive == 0
 
   w = newField(point(30, 5))
-  w.press Space, point(5, 5)
+  press w, Space, point(5, 5)
   check near(distance(w.units[0].motion.goal, Start), 10), "no further"
 
 proc testDunk() =
   var w = newField(point(30, 5))
-  w.rollIn point(-12, 5)
-  w.press Space, point(-12, 5)
+  rollIn w, point(-12, 5)
+  press w, Space, point(-12, 5)
   var shown = 0
   while w.units[MoonPlace].motion.kind == Free and w.tick < 100:
     w.step
@@ -149,15 +149,15 @@ proc testDunk() =
   let way = direction(point(-12, 5), Cores[1])
   check near(distance(flight.goal, offset(point(-12, 5), way, 6)), 0)
   check w.moon.owner == 0 and w.moon.by == 0
-  w.run 60
+  run w, 60
   check w.isLooseMoon and w.units[MoonPlace].v.length < 0.3, "it lies where it falls"
 
 # R
 
 proc testTour() =
   var w = newField(point(-10, 5))
-  w.enter 4, Halley, point(-20, -5)
-  w.press R, w.units[3].p
+  enter w, 4, Halley, point(-20, -5)
+  press w, R, w.units[3].p
   check w.heroes[0].readyAt[R] == w.tick + ticks(40) and w.waves.alive == 3
   # They go along when something moves him.
   w.units[0].p = point(-20, 5.5)
@@ -188,11 +188,11 @@ proc testTour() =
 
 proc testTourKick() =
   var w = newField(point(30, 5))
-  w.rollIn point(-12, 5)
-  w.press R, point(-12, 5)
+  rollIn w, point(-12, 5)
+  press w, R, point(-12, 5)
   while w.units[MoonPlace].v == Point() and w.tick < 200: w.step
   check near(w.units[MoonPlace].v.length, KickAbility, 0.2)
-  w.run 220
+  run w, 220
   check w.heroes[0].score.kicks == 1
 
 # Stopped
@@ -200,32 +200,32 @@ proc testTourKick() =
 proc newTour(): World =
   ## In the windup of R.
   result = newField(point(-10, 5))
-  result.press R, point(-10, 5)
-  result.run 20
+  press result, R, point(-10, 5)
+  run result, 20
   check result.waves.alive == 3
 
 proc newLeap(): World =
   ## In the middle of a leap.
   result = newField(point(-12, 5))
-  result.press Space, point(-12, 5)
-  result.run 20
+  press result, Space, point(-12, 5)
+  run result, 20
   check result.isMarked
 
 proc testStunned() =
   let foe = Origin(unit: 3, slot: Q, press: 99)
   var w = newTour()
   check w.stun(0, 30, foe)
-  w.run 2
+  run w, 2
   check w.waves.alive == 0 and w.heroes[0].readyAt[R] - w.tick <= ticks(3)
-  w.run 200
+  run w, 200
   check w.lost(3) == 0
 
   # In the air it doesn't stop him.
   w = newLeap()
   check w.stun(0, 30, foe)
-  w.run 2
+  run w, 2
   check w.isMarked
-  w.run 40
+  run w, 40
   check near(w.lost(3), Cannonball) and not w.isMarked
 
 proc testThrown() =
@@ -233,33 +233,33 @@ proc testThrown() =
   let foe = Origin(unit: 3, slot: Q, press: 99)
   var w = newTour()
   check w.shove(0, point(0, 2), 10, foe)
-  w.run 2
+  run w, 2
   check w.waves.alive == 0
   w = newLeap()
   check w.throwUp(0, 30, foe)
-  w.run 2
+  run w, 2
   check not w.isMarked
-  w.run 60
+  run w, 60
   check w.lost(3) == 0, "thrown out of his leap he hurts nobody"
 
 proc testFelled() =
   var w = newTour()
   w.knockOut
-  w.run 2
+  run w, 2
   check w.waves.alive == 0
   w = newLeap()
   w.knockOut
-  w.run 2
+  run w, 2
   check w.heroes[0].where == Sky and not w.isMarked
-  w.run 60
+  run w, 60
   check w.lost(3) == 0
 
   # What he has already sent goes on without him.
   w = newField(point(-10, 5))
-  w.press R, point(-10, 5)
-  w.run 55
+  press w, R, point(-10, 5)
+  run w, 55
   w.knockOut
-  w.run 30
+  run w, 30
   check w.heroes[0].where == Sky and near(w.lost(3), Tour)
 
 proc testDawn() =

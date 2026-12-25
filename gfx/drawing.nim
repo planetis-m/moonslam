@@ -31,12 +31,12 @@ func place*(x, z: float64): Place = Place(x: x, z: z)
 func `*`(p: Place; k: float64): Place = place(p.x * k, p.z * k)
 
 func add*(d: var seq[Part]; more: seq[Part]) =
-  for i in 0..<more.len: d.add more[i]
+  for i in 0..<more.len: add d, more[i]
 
 func all*(drawings: openArray[seq[Part]]): seq[Part] =
   result = @[]
   for i in 0..<drawings.len:
-    for p in drawings[i]: result.add p
+    for p in drawings[i]: add result, p
 
 func drop*(ax, ay, bx, by, r0, r1: float64): seq[Part] =
   @[Part(kind: Drop, cut: false, a: place(ax, ay), b: place(bx, by), r0: r0,
@@ -52,7 +52,7 @@ func taper*(thick, thin: float64; points: openArray[float64]): seq[Part] =
   let n = points.len div 2 - 1
   let by = (thin - thick) / float64(n)
   for i in 0..<n:
-    result.add drop(points[i * 2], points[i * 2 + 1], points[i * 2 + 2],
+    add result, drop(points[i * 2], points[i * 2 + 1], points[i * 2 + 2],
       points[i * 2 + 3], thick + by * float64(i), thick + by * float64(i + 1))
 
 func stroke*(r: float64; points: openArray[float64]): seq[Part] =
@@ -78,15 +78,15 @@ func arc*(x, y, radius, start, stop: float64; count = 7): seq[float64] =
   for i in 0..<count:
     let a = (start + (stop - start) * float64(i) / float64(count - 1)) * PI /
       180
-    result.add x + radius * cos(a)
-    result.add y + radius * sin(a)
+    add result, x + radius * cos(a)
+    add result, y + radius * sin(a)
 
 func rays*(count: int; near, far, r0, r1: float64; turn: float64 = 0):
     seq[Part] =
   result = @[]
   for i in 0..<count:
     let a = (float64(i) / float64(count) * 360 + turn) * PI / 180
-    result.add drop(near * cos(a), near * sin(a), far * cos(a), far * sin(a),
+    add result, drop(near * cos(a), near * sin(a), far * cos(a), far * sin(a),
       r0, r1)
 
 func moved*(d: seq[Part]; x, y: float64): seq[Part] =
@@ -203,7 +203,7 @@ func lettered*(text: string; size, r: float64): seq[Part] =
         continue
       let here = place(float64(ord(lines[i]) - ord('0')) * unit - left + pen,
         float64(ord(lines[i + 1]) - ord('0')) * unit - size / 2)
-      if open: result.add drop(last.x, last.z, here.x, here.z, r)
+      if open: add result, drop(last.x, last.z, here.x, here.z, r)
       last = here
       open = true
       i += 2
@@ -311,7 +311,7 @@ func logo*(): seq[LogoLetter] =
   ## MOONSLAM as the title has it (`WordLetters` in ui/icondata.nim), its second
   ## O the moon with the face left bare.
   var face: seq[Part] = @[]
-  for (line, half) in LogoFace: face.add stroke(half, line)
+  for (line, half) in LogoFace: add face, stroke(half, line)
   face = cut([face])
   result = @[
     logoM(0),

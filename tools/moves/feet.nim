@@ -104,10 +104,10 @@ proc placeFeet*(p: var Puppet) =
     foot.v = Zero
     foot.v1 = Zero
     let e = footAt(i)
-    p.springs.put e, 0
-    p.springs.put e + 1, p.way + sideOf(i) * p.splay
-    p.springs.put e + 2, 0
-    p.springs.put FlatAt + i, 1
+    put p.springs, e, 0
+    put p.springs, e + 1, p.way + sideOf(i) * p.splay
+    put p.springs, e + 2, 0
+    put p.springs, FlatAt + i, 1
 
 func aloft*(f: Feet): bool =
   result = f.n > 0
@@ -193,7 +193,7 @@ proc keepHeel(f: Foot; s: var Springs; e: int) =
 proc lift(p: var Puppet; i: int; high, time: float32) =
   ## Starts a step of `time` seconds.
   template foot: untyped = p.feet.each[i]
-  if foot.mode == Down: foot.keepHeel p.springs, footAt(i)
+  if foot.mode == Down: keepHeel foot, p.springs, footAt(i)
   foot.mode = Swinging
   foot.left = time
   foot.gone = 0
@@ -210,13 +210,13 @@ proc letGo(p: var Puppet; i: int) =
   ## Lets a foot hang from its leg, going on as it moved.
   template foot: untyped = p.feet.each[i]
   let e = footAt(i)
-  if foot.mode == Down: foot.keepHeel p.springs, e
+  if foot.mode == Down: keepHeel foot, p.springs, e
   let most = FreeSpeed * p.model.body.legLength
   let off = foot.at - foot.hang
   let speed = foot.v - foot.hangV
   let slow = min(1'f32, most / max(1e-6'f32, length(speed)))
   for k in 0..<3:
-    p.springs.put e + 3 + k, 0
+    put p.springs, e + 3 + k, 0
   p.springs.x[e + 3] = off.x
   p.springs.x[e + 4] = off.y
   p.springs.x[e + 5] = off.z
@@ -343,8 +343,8 @@ proc swing(p: var Puppet; i: int; runs: bool; facing: float32) =
     accY = -bend
     timeY = toPeak
   var level = foot
-  foot.solve left, vec3(foot.to.x, foot.at.y, foot.to.z), Zero, brake
-  level.solve timeY, vec3(0, toY, 0), Zero, vec3(0, accY, 0)
+  solve foot, left, vec3(foot.to.x, foot.at.y, foot.to.z), Zero, brake
+  solve level, timeY, vec3(0, toY, 0), Zero, vec3(0, accY, 0)
   foot.at1.y = level.at1.y
   foot.v1.y = level.v1.y
   foot.acc1.y = level.acc1.y
@@ -367,7 +367,7 @@ proc swing(p: var Puppet; i: int; runs: bool; facing: float32) =
     proc speed(f: Foot; t: float32): Vec3 {.nimcall.} =
       f.v + (f.acc + (f.path[0] * 3 + (f.path[1] * 4 + f.path[2] * (5 * t)) * t) * t) * t
     let pulled = p.v * KickPull + vec3(0, 1.2 * high * p.feet.rate, 0)
-    foot.solve toKick, rest(foot, toKick) * (1 - much) + there * much,
+    solve foot, toKick, rest(foot, toKick) * (1 - much) + there * much,
       speed(foot, toKick) * (1 - much) + pulled * much, Zero
 
 # -----------------------------------------------------------------------------
@@ -496,8 +496,8 @@ proc ready(p: var Puppet; i: int; g: Going) =
   let short = min(1'f32, 0.93 * long / length(vec3(to.x, y, to.z)))
   let (e, f) = (legAt(i), footAt(i))
   for k in 0..<3:
-    p.springs.tune e + k, 24, 0.95, 60
-    p.springs.tune f + 3 + k, 34, 0.95, 80
+    tune p.springs, e + k, 24, 0.95, 60
+    tune p.springs, f + 3 + k, 34, 0.95, 80
   p.feet.each[i].reached = true
   p.springs.goal[e] = (sideOf(i) * to.x * short - b.legs[i].wide * 0.5) / long
   p.springs.goal[e + 1] = y * short / long + 0.97
@@ -527,9 +527,9 @@ proc stand(p: var Puppet; i: int; g: Going; lifted: bool; long0: float32) =
   foot.asked = 0
   if (lifted and not p.airborne and p.feet.othersStand(i)) or
       (p.airborne and (strained or p.at.y > 1.5 * long)):
-    p.letGo i
+    letGo p, i
   elif asked != 0:
-    p.lift i, 0.6, asked
+    lift p, i, 0.6, asked
   elif not p.airborne and strained and
       (g.runs or foot.miss > 0.05 or foot.stretch > StretchMost):
     if not p.feet.on and p.springs.x[Gait] < 0.003:
@@ -540,12 +540,12 @@ proc stand(p: var Puppet; i: int; g: Going; lifted: bool; long0: float32) =
       let slack = clamp(nearFraction(-phase), -0.25, 0.25) / g.beat
       let most = 0.42 + max(2.7 * (0.6 - p.gait.cadence), max(air + 0.25 / g.beat - 0.42, 0'f32)) *
         smooth(1.5 * p.pace)
-      p.lift i, 1, (if foot.since < 0.03: 0.15'f32 else: clamp(air + slack, 0.14, most))
+      lift p, i, 1, (if foot.since < 0.03: 0.15'f32 else: clamp(air + slack, 0.14, most))
     else:
-      p.lift i, 1, clamp(air, 0.16, 0.34)
+      lift p, i, 1, clamp(air, 0.16, 0.34)
   elif p.feet.on and phase < p.feet.swing * 0.5 and foot.since > 0.09 and
       (g.runs or foot.need > 0.05):
-    p.lift i, 1, max(0.12'f32, (p.feet.swing - phase) / g.beat)
+    lift p, i, 1, max(0.12'f32, (p.feet.swing - phase) / g.beat)
   if foot.mode == Swinging and g.runs:
     foot.kicks = smooth((dot(p.joint[i] - foot.at, p.v) / g.speed / long - 0.15) / 0.5) *
       min(1'f32, p.pace * p.pace * 1.2) * max(0'f32, 1 - 2 * p.feet.back)
@@ -554,7 +554,7 @@ proc land(p: var Puppet; i: int; g: Going) =
   ## A hanging foot meets the ground, or soon will.
   template foot: untyped = p.feet.each[i]
   let phase = fraction(p.phaseOf(i))
-  p.catch i
+  catch p, i
   if not p.airborne and p.feet.fell < -32 and p.feet.down < 0.05:
     foot.v = Zero
     foot.acc = Zero
@@ -568,16 +568,16 @@ proc land(p: var Puppet; i: int; g: Going) =
       let first = p.feet.first
       let later = if i == first: 0'f32
         else: fraction(p.phaseOf(first) - p.phaseOf(i)) / max(g.beat, 1.5)
-      p.lift i, one(i != first),
+      lift p, i, one(i != first),
         max(0.02'f32, p.landIn + max(0'f32, p.springs.x[SwayY]) / g.fast) + later
     elif g.runs and p.feet.on:
-      p.lift i, 1, clamp((p.feet.swing - phase) / g.beat, (if g.dashEnds: DashLate else: 0.17'f32),
+      lift p, i, 1, clamp((p.feet.swing - phase) / g.beat, (if g.dashEnds: DashLate else: 0.17'f32),
         0.4)
       foot.gone = clamp(phase / p.feet.swing, 0, 0.6)
     elif p.airborne:
-      p.lift i, 0, clamp(1.6 * foot.at.y / max(1'f32, -foot.v.y), 0.02, 0.1) + float32(i) * 0.006
+      lift p, i, 0, clamp(1.6 * foot.at.y / max(1'f32, -foot.v.y), 0.02, 0.1) + float32(i) * 0.006
     else:
-      p.lift i, 0, (if p.feet.down < 0.03 and not g.dashEnds: 0.045'f32 else: 0.17)
+      lift p, i, 0, (if p.feet.down < 0.03 and not g.dashEnds: 0.045'f32 else: 0.17)
 
 func swingHeel(p: Puppet; i: int; facing: float32): float32 =
   ## How far the heel is up in a step.
@@ -604,7 +604,7 @@ proc tickFeet*(p: var Puppet) =
   let b = p.model.body
   let long = b.legLength
   let g = p.goingOf
-  p.keepStride g
+  keepStride p, g
   p.feet.dashed = g.dash
   p.feet.tug = Zero
   let hips = p.trunk.joints[Hips].axes
@@ -616,7 +616,7 @@ proc tickFeet*(p: var Puppet) =
     let free = freeness(s.x[e + 2])
     if free == 0 or free == 1:
       let turns = nearest((pelvis - s.x[e + 1]) / Tau)
-      if turns != 0: s.shift e + 1, turns * Tau
+      if turns != 0: shift s, e + 1, turns * Tau
     let yaw = s.x[e + 1]
     let way = p.way + Tau * nearest((yaw - pelvis) / Tau)
     let lifted = foot.lifted and not g.landing
@@ -644,24 +644,24 @@ proc tickFeet*(p: var Puppet) =
 
     # what it does next
     if g.landing:
-      p.ready i, g
+      ready p, i, g
     elif foot.reached and foot.mode == Down:
       foot.reached = false
       for k in 0..<3:
-        p.base legAt(i) + k
-        p.base e + 3 + k
+        base p, legAt(i) + k
+        base p, e + 3 + k
     case foot.mode
     of Down:
-      p.stand i, g, lifted, stretch0
+      stand p, i, g, lifted, stretch0
     of Swinging:
       if (lifted and p.feet.othersStand(i)) or
           (p.airborne and (p.climb > 0 or p.landIn > 0.2)):
-        p.letGo i
+        letGo p, i
     of Free:
       let soon = if g.runsOn: min(0.11'f32, 0.5 * p.feet.early) else: 0.15 / g.fast + 0.03
       if not lifted and (not p.airborne or
           (not g.dash and p.climb < 0 and p.climb > -32 and p.landIn < soon)):
-        p.land i, g
+        land p, i, g
 
     let facing = if p.pace > 0.1: cos(yawOf(p.v) - yaw) else: 1'f32
     case foot.mode
@@ -672,7 +672,7 @@ proc tickFeet*(p: var Puppet) =
       if foot.aimed: foot.to += (to - foot.to) * (clamp((foot.left - 0.04) / 0.06, 0, 1) * Steer)
       else: foot.to = to
       foot.aimed = true
-      p.swing i, g.runs, facing
+      swing p, i, g.runs, facing
       var heel = p.swingHeel(i, facing)
       if heel > 0.2 and b.boot.toe > 0.5 * b.boot.shaft:
         # a leg folded up high can't lift its heel

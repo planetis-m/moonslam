@@ -97,11 +97,11 @@ proc update*(s: var StarState; e: Actor; now: Seconds) =
     s = StarState(star: Star(there: true, r: ball.r, way: vec3(0, 0, 1), far: 1, home: 99),
       r: startAt(ball.r), up: startAt(e.values[2]), known: true, id: ball.id, seen: LongAgo,
       blow: LongAgo, at: LongAgo, jolt: LongAgo, wind: 0.16, big: 0, off: 0, offV: 0, hard: 0)
-  s.strikes e, now, ball.values[0]
+  strikes s, e, now, ball.values[0]
   if ball.r < s.r.x - 0.12: s.r = startAt(ball.r)
   let dt = min(0.1'f32, float32(now - s.seen))
-  s.up.follow e.values[2], 45, dt
-  s.r.follow ball.r, 26, dt
+  follow s.up, e.values[2], 45, dt
+  follow s.r, ball.r, 26, dt
   s.seen = now
   template star: untyped = s.star
   star.r = s.r.x

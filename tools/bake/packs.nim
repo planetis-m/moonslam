@@ -46,8 +46,8 @@ func frames*(s: Samples): int {.inline.} = s.data.len div s.channels
 
 proc warnOnce(p: var Packs; msg: string) =
   if msg notin p.warned:
-    p.warned.add msg
-    stderr.writeLine msg
+    add p.warned, msg
+    writeLine stderr, msg
 
 proc parsePacks*(text: string; folder, music: Path): Packs {.raises.} =
   ## Reads a pack index. Raises `SyntaxError` when it is malformed.
@@ -85,7 +85,7 @@ proc parsePacks*(text: string; folder, music: Path): Packs {.raises.} =
             raise SyntaxError
           let full = packName & "/" & substr(clipName, 0, dot - 1)
           var versions = result.catalog.clips.getOrDefault(full, @[])
-          versions.add clip
+          add versions, clip
           var at = versions.len - 1
           while at > 0 and versions[at - 1].version > versions[at].version:
             swap(versions[at - 1], versions[at])

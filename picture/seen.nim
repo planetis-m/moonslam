@@ -232,7 +232,7 @@ proc takeEvents(s: var Snapshot; w: World) =
       if e.kind notin {HeroKilled, HeroFalling, CoreSlammed, CardTaken}:
         e.unit = w.named(s.team, e.unit)
         e.other = w.named(s.team, e.other)
-      s.events.add e
+      add s.events, e
     if e.kind == ShotEnded:
       let shot = s.shots.find(e.shot)
       if shot >= 0: s.shots.items[shot].fate = e.fate
@@ -249,7 +249,7 @@ func isShown(w: World; team: int8; u: UnitId): bool =
 
 proc addEyes(s: var Snapshot; eyes: EyesSeen) =
   ## In the order of their places: that of the units would tell who it is.
-  s.eyes.add eyes
+  add s.eyes, eyes
   var i = s.eyes.len - 1
   while i > 0 and (s.eyes.items[i - 1].p.x > eyes.p.x or
       (s.eyes.items[i - 1].p.x == eyes.p.x and s.eyes.items[i - 1].p.z > eyes.p.z)):
@@ -307,9 +307,9 @@ proc takeUnit(s: var Snapshot; w: World; u: UnitId) =
       s.units[u].left = seconds(w.props.items[u - FirstProp].until - w.tick)
       if w.props.items[u - FirstProp].isDecoy and s.team != NoTeam and
           s.team != w.units[u].team:
-        s.units[u].takeCopy w, w.props.items[u - FirstProp].owner
+        takeCopy s.units[u], w, w.props.items[u - FirstProp].owner
   elif w.onField(u) and w.isUnknown(s.team, u):
-    s.addEyes EyesSeen(p: w.units[u].p, v: v, face: w.units[u].face, h: w.units[u].h)
+    addEyes s, EyesSeen(p: w.units[u].p, v: v, face: w.units[u].face, h: w.units[u].h)
 
 # What is on the field
 
@@ -317,7 +317,7 @@ proc takeShots(s: var Snapshot; w: World) =
   for i in 0..<w.shots.top:
     if w.shots.place[i] != Free:
       let shot = w.shots.items[i]
-      s.shots.add ShotSeen(handle: w.shots.handle(i), kind: shot.kind, team: shot.team,
+      add s.shots, ShotSeen(handle: w.shots.handle(i), kind: shot.kind, team: shot.team,
         by: w.named(s.team, shot.origin.unit), p: shot.p, dir: shot.dir, h: shot.h, r: shot.r,
         speed: shot.speed, flown: shot.flown, range: shot.range,
         strength: shot.origin.strength, grown: shot.grown, bounces: shot.bounces,
@@ -333,7 +333,7 @@ proc takeZones(s: var Snapshot; w: World) =
       # Another team's healing is only shown near the player.
       if zone.affects != Allies or s.team == NoTeam or zone.team == s.team or
           (s.me != Nobody and within(zone.p, w.units[s.me].p, HealsNear)):
-        s.zones.add ZoneSeen(handle: w.zones.handle(i), kind: zone.kind, team: zone.team,
+        add s.zones, ZoneSeen(handle: w.zones.handle(i), kind: zone.kind, team: zone.team,
           by: w.named(s.team, zone.origin.unit), shape: zone.shape, affects: zone.affects,
           p: zone.p, dir: zone.dir, r: zone.r, width: zone.width, look: zone.look,
           delay: seconds(zone.armAt - zone.bornAt), wait: seconds(zone.armAt - w.tick),
@@ -346,7 +346,7 @@ proc takeWaves(s: var Snapshot; w: World) =
       let by = w.named(s.team, wave.origin.unit)
       # One that still goes with its hero would tell where a hidden one is.
       if by != Nobody or w.tick >= wave.startAt or wave.kind != ThumpTour:
-        s.waves.add WaveSeen(handle: w.waves.handle(i), kind: wave.kind, team: wave.team,
+        add s.waves, WaveSeen(handle: w.waves.handle(i), kind: wave.kind, team: wave.team,
           by: by, nth: int8(wave.nth), canHit: s.me == Nobody or s.me notin wave.hits,
           p: wave.p, dir: wave.dir, front: wave.front, half: wave.half, reach: wave.reach,
           speed: wave.speed, thick: wave.thick, strength: wave.origin.strength,
@@ -356,7 +356,7 @@ proc takeWalls(s: var Snapshot; w: World) =
   for i in 0..<w.walls.top:
     if w.walls.place[i] != Free:
       let wall = w.walls.items[i]
-      s.walls.add WallSeen(handle: w.walls.handle(i), kind: wall.kind, team: wall.team,
+      add s.walls, WallSeen(handle: w.walls.handle(i), kind: wall.kind, team: wall.team,
         by: w.named(s.team, wall.owner), a: wall.a, b: wall.b, half: wall.half,
         age: seconds(w.tick - wall.bornAt), wait: seconds(wall.solidAt - w.tick),
         left: seconds(wall.until - w.tick))
@@ -365,7 +365,7 @@ proc takeTracks(s: var Snapshot; w: World) =
   for i in 0..<w.tracks.top:
     if w.tracks.place[i] != Free:
       let track = w.tracks.items[i]
-      s.tracks.add TrackSeen(handle: w.tracks.handle(i), kind: track.kind, team: track.team,
+      add s.tracks, TrackSeen(handle: w.tracks.handle(i), kind: track.kind, team: track.team,
         by: w.named(s.team, track.origin.unit), p: track.p, dir: track.dir, tail: track.tail,
         head: track.head, half: track.half, age: seconds(w.tick - track.bornAt),
         life: seconds(track.life),
@@ -384,19 +384,19 @@ proc takeLights(s: var Snapshot; w: World) =
   for i in 0..<w.lights.len:
     let light = w.lights.items[i]
     if light.unit == Nobody:
-      s.lights.add LightSeen(p: light.p, r: light.r, unit: Nobody)
+      add s.lights, LightSeen(p: light.p, r: light.r, unit: Nobody)
     elif s.units[light.unit].isSeen and w.units[light.unit].alive and
         not w.isSecret(s.team, light.unit):
-      s.lights.add LightSeen(p: w.units[light.unit].p, r: light.r, unit: light.unit)
+      add s.lights, LightSeen(p: w.units[light.unit].p, r: light.r, unit: light.unit)
 
 proc takeWay(s: var Snapshot; w: World) =
   if s.moon.phase == Play and s.moon.side != NoTeam and not s.moon.isHidden:
     # On fixed ticks, else the dashes wobble where the way bends.
-    s.moon.way.add w.moonIn(0)
+    add s.moon.way, w.moonIn(0)
     var time = 15 - w.tick mod 15
     var isPast = false
     while s.moon.way.len < s.moon.way.items.len and not isPast:
-      s.moon.way.add w.moonIn(time)
+      add s.moon.way, w.moonIn(time)
       isPast = time >= w.hitsIn
       time += 15
 
@@ -421,16 +421,16 @@ proc take*(v: var Views; w: World; me: MaybeUnit; team: int8) =
   if me != Nobody:
     for item in ItemKind:
       v.now.rests[item] = seconds(max(0'i32, w.heroes[me].itemState.readyAt[item] - w.tick))
-  v.now.takeCrab w
-  for u in 0..<MaxUnits: v.now.takeUnit w, u
-  v.now.takeShots w
-  v.now.takeZones w
-  v.now.takeWaves w
-  v.now.takeWalls w
-  v.now.takeTracks w
-  v.now.takeLights w
-  v.now.takeWay w
-  v.now.takeEvents w
+  takeCrab v.now, w
+  for u in 0..<MaxUnits: takeUnit v.now, w, u
+  takeShots v.now, w
+  takeZones v.now, w
+  takeWaves v.now, w
+  takeWalls v.now, w
+  takeTracks v.now, w
+  takeLights v.now, w
+  takeWay v.now, w
+  takeEvents v.now, w
 
 # Between two ticks
 

@@ -13,7 +13,7 @@ proc press(w: var World; tick: int) =
   ## All four use everything, at each other and at the moon, and walk about.
   for u in Seats:
     let foe = (u + 3) mod 6
-    if w.heroes[u].where != Ground: w.put u, point(if u < 3: -3'f32 else: 3'f32, float32(u))
+    if w.heroes[u].where != Ground: put w, u, point(if u < 3: -3'f32 else: 3'f32, float32(u))
     let at = (tick + int(u) * 31) mod Turn
     if at == 0:
       # Every other turn begins badly hurt, so that soup and parachute wake.
@@ -32,7 +32,7 @@ proc press(w: var World; tick: int) =
     w.heroes[u].input = input
     if (at == 300 or at == 304) and w.units[foe].alive:
       # Pianos fall on whom a blow meets in the air.
-      w.hurt Hit(origin: Origin(unit: u, slot: R, press: int32(tick)), target: foe, damage: 5,
+      hurt w, Hit(origin: Origin(unit: u, slot: R, press: int32(tick)), target: foe, damage: 5,
         airFor: if at == 300: 60 else: 0)
       w.settle
 
@@ -41,21 +41,21 @@ proc fight(heroes: array[4, HeroKind]; hasItems: bool): set[Fx] =
   let f = newFight(heroes)
   if hasItems:
     for u in Seats:
-      for item in ItemKind: f.w.heroes[u].has.incl item
-    for u in 3..4: f.w.heroes[u].has.excl LeadBoots # so that somebody is thrown up
+      for item in ItemKind: incl f.w.heroes[u].has, item
+    for u in 3..4: excl f.w.heroes[u].has, LeadBoots # so that somebody is thrown up
   var alone = f.w
   let who = $heroes[0] & " and others"
   result = {}
   var memory: int64 = 0
   for tick in 0..<6 * Turn:
-    f.w.press tick
+    press f.w, tick
     f.w.step
-    alone.press tick
+    press alone, tick
     alone.step
-    f.look 2
+    look f, 2
     for i in 0..<f.views.now.events.len:
       if f.views.now.events.items[i].kind == FxShown:
-        result.incl f.views.now.events.items[i].fx
+        incl result, f.views.now.events.items[i].fx
     let missed = f.fx.missed
     check missed == "", who & ", too many " & missed
     if tick == 60: memory = getOccupiedMem()
@@ -63,12 +63,12 @@ proc fight(heroes: array[4, HeroKind]; hasItems: bool): set[Fx] =
   check sameMatch(f.w, alone), "looking changes the match, " & who
 
   for u in Seats: f.w.heroes[u].input = Input(aim: f.w.units[u].p)
-  f.go 1500
+  go f, 1500
   check f.w.shots.top == 0 and f.w.waves.top == 0 and f.fx.lasting == 0, "it goes on, " & who
   # What the moon and living heroes always show, a new picture shows too.
   let fresh = watch(f.w)
-  f.go 240
-  fresh.go 240
+  go f, 240
+  go fresh, 240
   let left = sameFrame(f.fx, fresh.fx)
   check left == "", "left over, " & who & ": " & left
 
@@ -87,18 +87,18 @@ proc testFights() =
 proc play(w: var World; tick: int) =
   ## Kicks, a throw and holes among them, the same in every run.
   if tick mod 200 == 50:
-    w.kickMoon Player, point(1, if tick mod 400 == 50: 1'f32 else: -0.6'f32), 9
-  if tick mod 700 == 300: w.throwMoon Player, point(0.3, 1), 9, ticks(0.8)
-  if tick mod 900 == 400: w.flipMoon Rival
-  if tick mod 500 == 100: w.hole point(-9, 11), ticks(0.5), ticks(3), Origin(unit: Player)
+    kickMoon w, Player, point(1, if tick mod 400 == 50: 1'f32 else: -0.6'f32), 9
+  if tick mod 700 == 300: throwMoon w, Player, point(0.3, 1), 9, ticks(0.8)
+  if tick mod 900 == 400: flipMoon w, Rival
+  if tick mod 500 == 100: hole w, point(-9, 11), ticks(0.5), ticks(3), Origin(unit: Player)
   if tick mod 500 == 120:
-    w.zone Zone(kind: CoreLanding, origin: Origin(unit: Rival), p: point(-15, 9), r: LandingRadius,
+    zone w, Zone(kind: CoreLanding, origin: Origin(unit: Rival), p: point(-15, 9), r: LandingRadius,
       armAt: w.tick + 40, until: w.tick + 40)
   if tick == 100: w.units[CrabPlace].team = 0
 
 proc testMatch() =
   let f = watch(newWorld(7))
-  for u in [Player, Rival]: f.w.enter u, Thump, point(if u == Player: -20'f32 else: 20'f32, 12)
+  for u in [Player, Rival]: enter f.w, u, Thump, point(if u == Player: -20'f32 else: 20'f32, 12)
   f.w.moon.until = f.w.tick + ticks(12)
   var alone = f.w
   var heard: set[EventKind] = {}
@@ -110,14 +110,14 @@ proc testMatch() =
   while sinceOver < 3000: # rockets fly for 40 s
     # A step begins with no events, so that those of `play` come after it.
     f.w.step
-    f.w.play tick
+    play f.w, tick
     alone.step
-    alone.play tick
+    play alone, tick
     f.look
-    phases.incl f.w.moon.phase
+    incl phases, f.w.moon.phase
     for i in 0..<f.views.now.events.len:
-      heard.incl f.views.now.events.items[i].kind
-      if f.views.now.events.items[i].kind == FxShown: shows.incl f.views.now.events.items[i].fx
+      incl heard, f.views.now.events.items[i].kind
+      if f.views.now.events.items[i].kind == FxShown: incl shows, f.views.now.events.items[i].fx
     let missed = f.fx.missed
     check missed == "", "too many " & missed
     if tick == 60: memory = getOccupiedMem()
@@ -131,7 +131,7 @@ proc testMatch() =
     check kind in heard, "hasn't happened: " & $kind
   check {CoreMoonDrop, CoreSlam} <= shows and {Up, Drop, Play, Slam, Back} <= phases
   f.w.zones.top = 0
-  f.goQuietly 60
+  goQuietly f, 60
   check f.fx.lasting == 0, "an effect doesn't end"
   check f.fx.frame.strokes.len == 0 and f.fx.frame.held.len == 0, "a stroke stays"
 

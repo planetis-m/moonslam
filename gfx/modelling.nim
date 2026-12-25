@@ -25,7 +25,7 @@ func whole(x, top: float32): int = int(clamp(x, -1, 1) * top)
 
 proc add*(m: var Modeller; c: SurfacePoint): uint32 {.discardable.} =
   result = uint32(m.shape.vertices.len)
-  m.shape.vertices.add Vertex(position: c.p,
+  add m.shape.vertices, Vertex(position: c.p,
     normal: [int16(whole(c.n.x, 32767)), int16(whole(c.n.y, 32767)),
       int16(whole(c.n.z, 32767)), 0'i16],
     climb: [int8(whole(c.grain.x, 127)), int8(whole(c.grain.y, 127)),
@@ -34,13 +34,13 @@ proc add*(m: var Modeller; c: SurfacePoint): uint32 {.discardable.} =
     part: [uint8(m.ink), uint8(m.piece), 127'u8, 0'u8])
 
 proc triangle*(m: var Modeller; a, b, c: uint32) =
-  m.shape.triangles.add a
-  m.shape.triangles.add b
-  m.shape.triangles.add c
+  add m.shape.triangles, a
+  add m.shape.triangles, b
+  add m.shape.triangles, c
 
 proc quad*(m: var Modeller; a, b, c, d: uint32) =
-  m.triangle a, b, c
-  m.triangle a, c, d
+  triangle m, a, b, c
+  triangle m, a, c, d
 
 proc join*(m: var Modeller; first: uint32; across, down: int; wrap = false;
     flip = false) =
@@ -51,8 +51,8 @@ proc join*(m: var Modeller; first: uint32; across, down: int; wrap = false;
       let a = first + uint32(r * across + c)
       let b = first + uint32(r * across + (c + 1) mod across)
       let (d, e) = (b + uint32(across), a + uint32(across))
-      if flip: m.quad a, e, d, b
-      else: m.quad a, b, d, e
+      if flip: quad m, a, e, d, b
+      else: quad m, a, b, d, e
 
 proc unit(a: Vec3): Vec3 =
   safeNormalize(a, a, 1e-9)
@@ -71,7 +71,7 @@ proc tube*(m: var Modeller; lift: float32; a, b: Vec3; r: float32; ink: int;
     for i in 0..<sides:
       let turn = float32(i) / float32(sides) * float32(2 * PI)
       let n = side * cos(turn) + up * sin(turn)
-      m.add corner(at + n * r + vec3(0, lift, 0), n, float32(end0),
+      add m, corner(at + n * r + vec3(0, lift, 0), n, float32(end0),
         float32(end0))
   m.join(first, sides, 2, wrap = true)
 
@@ -87,7 +87,7 @@ proc ball*(m: var Modeller; lift: float32; at, size: Vec3; across, down: int;
       let turn = float32(i) / float32(across) * float32(2 * PI)
       let d = vec3(sin(up) * sin(turn) * size.x, -cos(up) * size.y,
         sin(up) * cos(turn) * size.z)
-      m.add corner(at + d + vec3(0, lift, 0),
+      add m, corner(at + d + vec3(0, lift, 0),
         unit(vec3(d.x / size.x / size.x, d.y / size.y / size.y,
           d.z / size.z / size.z)), d.y, turn, v)
   m.join(start, across, down, wrap = true)
@@ -107,11 +107,11 @@ proc slab*(m: var Modeller; lift: float32; outline: openArray[(float32, float32)
     let middle = m.add corner(vec3(cx + at.x, cy + at.y + lift, z), n, cy, cx,
       cy)
     for (x, y) in outline:
-      m.add corner(vec3(x + at.x, y + at.y + lift, z), n, y, x, y)
+      add m, corner(vec3(x + at.x, y + at.y + lift, z), n, y, x, y)
     for i in 0..<count:
       let (a, b) = (middle + 1 + uint32(i), middle + 1 + uint32((i + 1) mod count))
-      if side > 0: m.triangle middle, a, b
-      else: m.triangle middle, b, a
+      if side > 0: triangle m, middle, a, b
+      else: triangle m, middle, b, a
   for i in 0..<count:
     let (ax, ay) = outline[i]
     let (bx, by) = outline[(i + 1) mod count]
@@ -119,10 +119,10 @@ proc slab*(m: var Modeller; lift: float32; outline: openArray[(float32, float32)
     let (front, back) = (at.z + half, at.z - half)
     let y = at.y + lift
     let first = m.add corner(vec3(ax + at.x, ay + y, front), n, 1, 99)
-    m.add corner(vec3(ax + at.x, ay + y, back), n, -1, 99)
-    m.add corner(vec3(bx + at.x, by + y, back), n, -1, 99)
-    m.add corner(vec3(bx + at.x, by + y, front), n, 1, 99)
-    m.quad first, first + 1, first + 2, first + 3
+    add m, corner(vec3(ax + at.x, ay + y, back), n, -1, 99)
+    add m, corner(vec3(bx + at.x, by + y, back), n, -1, 99)
+    add m, corner(vec3(bx + at.x, by + y, front), n, 1, 99)
+    quad m, first, first + 1, first + 2, first + 3
 
 proc finished*(m: Modeller): Shape =
   ## The shape; its hull is the whole of it.

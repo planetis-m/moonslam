@@ -17,8 +17,8 @@ proc newField(): World =
   const seats: array[4, HeroId] = [0, 1, 3, 4]
   for i in 0..3:
     let h = seats[i]
-    result.addHero h, Laika, (if h < 3: 0'i8 else: 1'i8)
-    result.put h, point(if h < 3: -20'f32 else: 20'f32, float32(i) * 3 - 4.5)
+    addHero result, h, Laika, (if h < 3: 0'i8 else: 1'i8)
+    put result, h, point(if h < 3: -20'f32 else: 20'f32, float32(i) * 3 - 4.5)
 
 proc aim(w: var World; h: UnitId; at: Point) = w.heroes[h].input.aim = at
 
@@ -61,13 +61,13 @@ proc testArena() =
 
 proc testFlights() =
   var w = newField()
-  w.leap 0, w.units[0].p + point(6, 0), 30, 4
+  leap w, 0, w.units[0].p + point(6, 0), 30, 4
   let goal = w.units[0].motion.goal
   check not near(goal, w.units[0].p, 1)
-  w.run 15
+  run w, 15
   check w.units[0].h > 3, "at its peak halfway"
   check near(w.placeIn(0, 15), goal, 0.01)
-  w.run 15
+  run w, 15
   check w.units[0].motion.kind == Free and near(w.units[0].p, goal, 0.02)
   check w.units[0].h == 0
 
@@ -75,36 +75,36 @@ proc testWalk() =
   var w = newField()
   let start = w.units[0].p
   w.heroes[0].input = Input(walk: Along, way: East, aim: point(30, 0))
-  w.run 60
+  run w, 60
   let went = distance(start, w.units[0].p)
   check went > 5.5 and went < 6.1, "at a speed of 6"
   w.heroes[0].input = Input(walk: To, way: start, aim: point(30, 0))
-  w.run 120
+  run w, 120
   check within(w.units[0].p, start, 0.2)
 
 proc testWallsStop() =
   var w = newField()
   let p = point(-10, 4)
-  w.put 0, p
-  w.put 3, point(-16, 4)
-  w.wall Wall(kind: MossHedge, owner: 0, a: point(-13, 0), b: point(-13, 8),
+  put w, 0, p
+  put w, 3, point(-16, 4)
+  wall w, Wall(kind: MossHedge, owner: 0, a: point(-13, 0), b: point(-13, 8),
     solidAt: w.tick, until: w.tick + 200)
   w.step
   check not w.isClear(point(-16, 4), p, 1) and w.isClear(point(-16, 4), p, 0)
   w.heroes[3].input = Input(walk: Along, way: East, aim: p)
-  w.run 60
+  run w, 60
   check w.units[3].p.x < -13, "a hedge stops the enemy"
   w.heroes[0].input = Input(walk: Along, way: -East, aim: p)
-  w.run 60
+  run w, 60
   check w.units[0].p.x < -13, "and lets friends through"
-  w.run 120
+  run w, 120
   check w.walls.top == 0
 
 # The moon
 
 proc testKicks() =
   var w = newField()
-  w.rollIn Point(), naps = false
+  rollIn w, Point(), naps = false
   check near(w.kicked(0, East, 6.5), point(6.5, 0))
   w.units[MoonPlace].v = point(8, 0)
   check near(w.kicked(0, East, 6.5), point(11.25, 0))
@@ -117,29 +117,29 @@ proc testKicks() =
 
 proc testHitMoon() =
   var w = newField()
-  w.rollIn Point(), naps = false
-  w.put 0, point(-5, 0)
+  rollIn w, Point(), naps = false
+  put w, 0, point(-5, 0)
   check w.hurt(blow(0, MoonPlace, 50))
   check near(w.units[MoonPlace].v, normalized(East + towardCore(Point(), 1) * 0.54) * 6.5, 0.05),
     "mostly away from the hero, a little along the way to the core"
   check w.hits.len == 0, "a kick isn't a hit"
   check w.moon.owner == 0 and w.moon.by == 0 and w.heroes[0].score.kicks == 1
   let v = w.units[MoonPlace].v
-  w.hurt blow(0, MoonPlace, 50)
+  hurt w, blow(0, MoonPlace, 50)
   check w.units[MoonPlace].v == v, "one press kicks once"
   var copy = blow(0, MoonPlace, 50, press = 2)
   copy.origin.isCopy = true
-  w.hurt copy
+  hurt w, copy
   check w.units[MoonPlace].v == v
-  w.hurt blow(0, MoonPlace, 50, press = 3, slot = R)
+  hurt w, blow(0, MoonPlace, 50, press = 3, slot = R)
   check w.units[MoonPlace].v.x > v.x + 5
 
 proc testRolling() =
   var w = newField()
   check near(w.slope, 0)
-  w.rollIn point(10, 0), naps = false
+  rollIn w, point(10, 0), naps = false
   check near(w.slope, SlopeStart) and near(w.slope(600), SlopeStart + 0.4)
-  w.run 60
+  run w, 60
   check w.units[MoonPlace].p.x > 10, "downhill, away from the middle"
   let side = w.moon.ahead.side
   let expected = w.tick + w.hitsIn
@@ -149,7 +149,7 @@ proc testRolling() =
   check w.scores(ball.p, ball.v, w.hitsIn - 15) == NoTeam
   check w.scores(point(-30, 0), point(-20, 0), 120) == 0
   let soon = w.moonIn(60)
-  w.run 60
+  run w, 60
   check near(w.units[MoonPlace].p, soon, 0.3)
   while w.moon.phase == Play: w.step
   check w.lastSlam.team == side and w.windows[1] == CoreWindows - 1
@@ -157,7 +157,7 @@ proc testRolling() =
 
 proc testBounce() =
   var w = newField()
-  w.rollIn point(0, -8), point(0, -12), naps = false
+  rollIn w, point(0, -8), point(0, -12), naps = false
   var rung = 0
   var most: float32 = 0
   for i in 0..<60:
@@ -168,26 +168,26 @@ proc testBounce() =
 
 proc testThrowAndFlip() =
   var w = newField()
-  w.rollIn point(-6, 0), naps = false
+  rollIn w, point(-6, 0), naps = false
   check w.throwMoon(0, East, 9, 30)
   check not w.isLooseMoon and not w.throwMoon(1, East, 9, 30)
   let goal = w.units[MoonPlace].motion.goal
   check near(goal, point(3, 0), 0.3)
-  w.run 30
+  run w, 30
   check w.isLooseMoon and near(w.units[MoonPlace].p, goal, 0.2)
   check near(w.units[MoonPlace].v.x, 5, 0.3)
 
-  w.rollIn point(-12, 3), naps = false
+  rollIn w, point(-12, 3), naps = false
   check w.flipMoon(0)
   let p = w.units[MoonPlace].p
   check p.x > 0 and distance(p, Cores[1]) > MoonFlipGap - 1
-  w.run 60
+  run w, 60
   check near(w.units[MoonPlace].p, p, 0.05), "it naps"
 
 proc testMoonHurts() =
   var w = newField()
-  w.rollIn point(4, 0), point(8, 0), naps = false
-  w.put 3, point(7.4, 0)
+  rollIn w, point(4, 0), point(8, 0), naps = false
+  put w, 3, point(7.4, 0)
   let before = w.units[3].hp
   let armor = w.units[3].stats.armor
   w.step
@@ -203,8 +203,8 @@ proc testDamage() =
   check w.hurt(blow(0, 3, 100))
   check near(full - w.units[3].hp, 80, 0.01)
   check w.hits.len == 1 and near(w.hits.items[0].done, 80, 0.01)
-  w.shield 3, 50, 60
-  w.hurt blow(0, 3, 100)
+  shield w, 3, 50, 60
+  hurt w, blow(0, 3, 100)
   check near(full - w.units[3].hp, 110, 0.01), "the shield took 50"
   check near(w.shieldOf(3), 0)
   check not w.hurt(blow(1, 0, 100)), "not a friend"
@@ -222,17 +222,17 @@ proc testStun() =
     check w.stun(3, ticks(0.7), origin)
     let at = w.buffOf(3, Stunned)
     holds[i] = w.units[3].buffs.items[at].until - w.tick
-    w.unbuff 3, Stunned
+    unbuff w, 3, Stunned
   check holds == [ticks(0.7), ticks(0.455), ticks(0.28)]
-  w.run 300
+  run w, 300
   check w.stun(3, 60, origin)
   check Stun in w.units[3].flags
   check w.units[3].buffs.items[0].until - w.tick == HoldLongest
   let p = w.units[3].p
   w.heroes[3].input = Input(walk: Along, way: East)
-  w.run 30
+  run w, 30
   check near(w.units[3].p, p), "stunned heroes stay"
-  w.run 30
+  run w, 30
   check w.units[3].p.x > p.x
 
 proc testThrown() =
@@ -248,19 +248,19 @@ proc testThrown() =
   w.step
   check Air notin w.units[3].flags
   check not w.throwUp(3, ticks(0.5), origin), "not again so soon"
-  w.run AirPause
+  run w, AirPause
   check w.throwUp(3, ticks(0.5), origin)
 
 proc testSlowAndLead() =
   var w = newField()
   let origin = Origin(unit: 0, slot: Q, press: 1)
   let speed = w.units[3].stats.speed
-  w.slow 3, 0.3, 60, origin
-  w.slow 3, 0.5, 30, origin, Pricked
+  slow w, 3, 0.3, 60, origin
+  slow w, 3, 0.5, 30, origin, Pricked
   check near(w.units[3].stats.speed, speed * 0.5, 0.01), "only the strongest"
-  w.run 40
+  run w, 40
   check near(w.units[3].stats.speed, speed * 0.7, 0.01)
-  w.heroes[4].has.incl LeadBoots
+  incl w.heroes[4].has, LeadBoots
   check not w.throwUp(4, 30, origin) and not w.shove(4, East * 3, 20, origin)
   check w.stun(4, 30, origin)
   check w.shove(3, East * 2, 20, origin)
@@ -274,41 +274,41 @@ proc testRiders() =
   hit.airFor = 30
   hit.throw = East * 2
   let p = w.units[3].p
-  w.hurt hit
+  hurt w, hit
   check w.units[3].flags * {Stun, Air, Slow} == {Stun, Air, Slow}
   check w.hits.len == 1, "one hit with all that came with it"
-  w.run 31
+  run w, 31
   check near(w.units[3].p, p + East * 2, 0.1)
 
 proc testMoreOfShots() =
   # A shot brings a stun along, and heroes can hop over one in the floor.
   var w = newField()
-  w.put 0, point(-6, 0)
-  w.put 3, point(4, 0)
-  w.shoot Shot(kind: MossAcorn, origin: Origin(unit: 0, slot: Q, press: 1),
+  put w, 0, point(-6, 0)
+  put w, 3, point(4, 0)
+  shoot w, Shot(kind: MossAcorn, origin: Origin(unit: 0, slot: Q, press: 1),
     p: point(-5, 0), dir: East, speed: 30, damage: 10, range: 20, stunFor: 40)
-  w.run 30
+  run w, 30
   check Stun in w.units[3].flags and w.stopped.isEmpty
 
   w = newField()
-  w.put 0, point(-6, 0)
-  w.put 3, point(4, 0)
+  put w, 0, point(-6, 0)
+  put w, 3, point(4, 0)
   let i = w.shoot(Shot(kind: ThumpRipple, origin: Origin(unit: 0, slot: Q, press: 1),
     p: point(3, 0), dir: East, speed: 10, damage: 10, range: 20)).index
   w.heroes[3].hopUntil = w.tick + 30
-  w.letHop i
+  letHop w, i
   check 3 in w.shots.items[i].hits
   w.shots.items[i].p = point(10, 0)
-  w.letHop i
+  letHop w, i
   check 3 notin w.shots.items[i].hits
-  w.stopShot i, Gone
-  w.stopShot i, Gone
+  stopShot w, i, Gone
+  stopShot w, i, Gone
   check w.count(ShotEnded) == 1
 
 proc testKnockOut() =
   var w = newField()
-  w.hurt blow(1, 3, 10)
-  w.hurt blow(0, 3, 9999)
+  hurt w, blow(1, 3, 10)
+  hurt w, blow(0, 3, 9999)
   check not w.units[3].alive and w.heroes[3].where == Sky
   check w.hits.items[1].felled
   check w.kills[0] == 1 and w.heroes[0].score.kills == 1
@@ -322,8 +322,8 @@ proc testKnockOut() =
 
 proc testLandingKnocksOut() =
   var w = newField()
-  w.put 0, point(0, 6)
-  w.hurt blow(0, 3, 9999)
+  put w, 0, point(0, 6)
+  hurt w, blow(0, 3, 9999)
   w.heroes[3].input = Input(picksLand: true, land: point(1, 6))
   while w.heroes[3].where != Ground and w.tick < 1000:
     w.units[0].hp = 1
@@ -335,20 +335,20 @@ proc testLandingKnocksOut() =
 
 proc testShots() =
   var w = newField()
-  w.put 0, point(-6, 0)
-  w.put 3, point(4, 0)
+  put w, 0, point(-6, 0)
+  put w, 3, point(4, 0)
   let full = w.units[3].hp
   let shot = w.shoot(Shot(kind: MossAcorn, origin: Origin(unit: 0, slot: Q, press: 1),
     p: point(-5, 0), dir: East, speed: 30, damage: 100, range: 20))
   w.step
   check w.shots.items[shot.index].flown == 0, "it flies from the next tick on"
-  w.run 40
+  run w, 40
   check not w.shots.has(shot) and w.units[3].hp < full
 
   # Over two cushions, then back into the enemy.
   w = newField()
-  w.put 0, point(-6, 0)
-  w.put 3, point(6, 0)
+  put w, 0, point(-6, 0)
+  put w, 3, point(6, 0)
   let bank = w.shoot(Shot(kind: MossAcorn, origin: Origin(unit: 0, slot: Q, press: 1),
     p: Point(), dir: point(0, -1), speed: BankSpeed, damage: 100, banks: true))
   var bounces = 0
@@ -357,28 +357,28 @@ proc testShots() =
     bounces += w.count(ShotBounced)
   check bounces >= 1
   check near(bankBonus(w.shots.items[bank.index]), float32(bounces) * BankPerBounce)
-  w.run 400
+  run w, 400
   check w.shots.top == 0
 
 proc testReflect() =
   var w = newField()
-  w.put 0, point(-6, 0)
-  w.put 3, point(4, 0)
-  w.buff 3, Buff(kind: MossSpin, by: 3, until: w.tick + 100, flags: {Reflect})
+  put w, 0, point(-6, 0)
+  put w, 3, point(4, 0)
+  buff w, 3, Buff(kind: MossSpin, by: 3, until: w.tick + 100, flags: {Reflect})
   let full = w.units[0].hp
-  w.shoot Shot(kind: MossAcorn, origin: Origin(unit: 0, slot: Q, press: 1),
+  shoot w, Shot(kind: MossAcorn, origin: Origin(unit: 0, slot: Q, press: 1),
     p: point(-5, 0), dir: East, speed: 30, damage: 100, range: 20)
-  w.run 60
+  run w, 60
   check w.units[3].hp == w.units[3].stats.maxHp and w.units[0].hp < full
 
 proc testWaves() =
   var w = newField()
-  w.put 0, point(-6, 0)
-  w.put 3, point(0, 0)
-  w.put 4, point(0, 5)
+  put w, 0, point(-6, 0)
+  put w, 3, point(0, 0)
+  put w, 4, point(0, 5)
   let wave = w.wave(Wave(kind: ThumpRing, origin: Origin(unit: 0, slot: Q, press: 1),
     p: point(-6, 0), speed: 12, reach: 12, damage: 50))
-  w.run 20
+  run w, 20
   check w.waveComes(3)
   w.heroes[3].readyAt[Space] = w.tick + 300
   w.heroes[3].input.casts = {Space}
@@ -389,13 +389,13 @@ proc testWaves() =
     w.step
     cleared += w.count(WaveCleared)
   check cleared == 1
-  w.run 40
+  run w, 40
   check not w.waves.has(wave)
 
 proc testZones() =
   var w = newField()
-  w.put 0, point(-6, 0)
-  w.put 3, point(2, 0)
+  put w, 0, point(-6, 0)
+  put w, 3, point(2, 0)
   let zone = Zone(kind: CoreShadow, origin: Origin(unit: 0), team: 0, p: Point(), dir: East,
     r: 3, armAt: 0, until: 0)
   check 3 in w.inside(zone)
@@ -416,29 +416,29 @@ proc testZones() =
   check 3 notin w.inside(strip)
   let kept = w.zone(Zone(kind: CoreShadow, origin: Origin(unit: 0), p: Point(), r: 3,
     armAt: w.tick + 10, until: w.tick + 40, every: 10))
-  w.run 10
+  run w, 10
   check w.zones.has(kept) and w.zones.items[kept.index].isArmed
-  w.run 32
+  run w, 32
   check not w.zones.has(kept)
 
 proc testTracks() =
   var w = newField()
-  w.put 0, point(-6, 0)
-  w.put 3, point(-20, 8)
-  w.put 4, point(-20, -8)
+  put w, 0, point(-6, 0)
+  put w, 3, point(-20, 8)
+  put w, 4, point(-20, -8)
   let shot = w.shoot(Shot(kind: MossAcorn, origin: Origin(unit: 0, slot: Q, press: 1),
     p: point(-5, 0), dir: East, speed: 20, damage: 10, range: 10))
   let track = w.track(Track(kind: DigbyRidge, origin: Origin(unit: 0), half: 1, life: 30,
     shot: shot))
-  w.run 21
+  run w, 21
   check w.tracks.has(track)
   let i = track.index
   check near(w.tracks.items[i].head, w.shots.items[shot.index].flown, 0.5)
   check w.tracks.items[i].tail == 0
-  w.run 25
+  run w, 25
   check w.tracks.has(track) and w.tracks.items[i].tail > 2
   check near(w.tracks.items[i].head, 10, 0.2)
-  w.run 40
+  run w, 40
   check not w.tracks.has(track), "the tail has caught up"
 
 proc testProps() =
@@ -449,26 +449,26 @@ proc testProps() =
   check w.units[u].team == 0 and w.units[u].alive
   w.step
   check w.hurt(blow(3, u, 10)) and w.units[u].hp == 30
-  w.hurt blow(3, u, 100)
+  hurt w, blow(3, u, 100)
   check not w.units[u].alive and not w.props.has(prop)
   w.step
   let other = w.prop(Prop(kind: LaikaSputnik, owner: 0, until: w.tick + 5),
     Unit(p: point(-3, 0)))
-  w.run 8
+  run w, 8
   check not w.props.has(other) and not w.units[unitOf(other)].alive
 
 # Keys
 
 proc testCasts() =
   var w = newField()
-  w.aim 0, point(0, 0)
+  aim w, 0, point(0, 0)
   w.heroes[0].input.casts = {Q}
   w.step
   check w.count(HasCast) == 1 and w.heroes[0].casting.slot == Q
   check w.heroes[0].readyAt[Q] - w.tick == Heroes[Laika].abilities[Q].cooldown
   check w.heroes[0].input.casts == {}
   let press = w.heroes[0].press[Q]
-  w.run 60
+  run w, 60
   check w.heroes[0].casting.slot == Basic
   w.heroes[0].readyAt[Q] = w.tick + 10
   w.heroes[0].input.casts = {Q}
@@ -483,32 +483,32 @@ proc testCasts() =
 proc testCutOff() =
   # A cast that is stopped before it fires comes back soon; R as well.
   var w = newField()
-  w.aim 0, Point()
+  aim w, 0, Point()
   w.heroes[0].input.casts = {R}
   w.step
   check w.heroes[0].casting.slot == R and not w.heroes[0].casting.fired
   check w.stun(0, 30, Origin(unit: 3, slot: Q, press: 9))
   check w.heroes[0].casting.slot == Basic
   check w.heroes[0].readyAt[R] - w.tick == ticks(3)
-  w.run 60
+  run w, 60
   w.heroes[0].readyAt[R] = w.tick
   w.heroes[0].input.casts = {R}
   w.step
-  w.hurt blow(3, 0, 9999)
+  hurt w, blow(3, 0, 9999)
   check w.heroes[0].casting.slot == Basic
   check w.heroes[0].readyAt[R] - w.tick == ticks(3)
 
 proc testAttack() =
   var w = newField()
-  w.put 0, point(-3, 0)
-  w.put 3, point(1, 0)
-  w.aim 0, point(1, 0)
+  put w, 0, point(-3, 0)
+  put w, 3, point(1, 0)
+  aim w, 0, point(1, 0)
   w.heroes[0].input.attack = true
   let full = w.units[3].hp
   check w.target(0) == Nobody or w.target(0) == 3
-  w.run LookEvery
+  run w, LookEvery
   check w.target(0) == 3
-  w.run 60
+  run w, 60
   let power = w.units[0].stats.power
   let one = power * 100 / (100 + w.units[3].stats.armor)
   check near(full - w.units[3].hp, one, 0.5), "one attack in a second"
@@ -516,21 +516,21 @@ proc testAttack() =
 proc testVentAndHole() =
   var w = newField()
   let vent = TheArena.vents[0]
-  w.put 0, vent.p
+  put w, 0, vent.p
   w.step
   check w.units[0].motion.kind == Vent
   let goal = w.units[0].motion.goal
-  w.run VentFor
+  run w, VentFor
   check near(w.units[0].p, goal, 0.05) and distance(goal, vent.p) > 5
 
-  w.put 1, point(-8, 5)
+  put w, 1, point(-8, 5)
   check w.hole(point(-8, 5), 10, 120, Origin(unit: 0))
-  w.run 13
+  run w, 13
   check w.units[1].motion.kind == Tunnel
-  w.run HoleFor + 2
+  run w, HoleFor + 2
   check w.units[1].motion.kind == Free and w.units[1].p.x > 6
   let p = w.units[1].p
-  w.run 60
+  run w, 60
   check near(w.units[1].p, p, 0.1), "not back at once"
 
 # The crab
@@ -542,15 +542,15 @@ proc testCrab() =
   w.step
   check w.units[CrabPlace].alive and w.units[CrabPlace].hp == CrabHp
   let armor = w.units[CrabPlace].stats.armor
-  w.hurt blow(0, CrabPlace, 100)
+  hurt w, blow(0, CrabPlace, 100)
   check near(CrabHp - w.units[CrabPlace].hp, 32000 / (100 + armor), 0.1)
-  w.hurt blow(0, CrabPlace, 9999)
+  hurt w, blow(0, CrabPlace, 9999)
   check w.units[CrabPlace].team == 0 and w.units[CrabPlace].hp == CrabHp
   check w.heroes[0].score.crabs == 1
-  w.hurt blow(3, CrabPlace, 9999)
+  hurt w, blow(3, CrabPlace, 9999)
   check near(w.units[CrabPlace].hp, CrabHp * CrabKeeps, 0.5), "it can't turn at once"
   let x = w.units[CrabPlace].p.x
-  w.run 60
+  run w, 60
   check near(w.units[CrabPlace].p.x - x, HaulSpeed, 0.1)
 
 # Sight
@@ -558,13 +558,13 @@ proc testCrab() =
 proc testSight() =
   var w = newField()
   let far = point(-14, 0)
-  w.put 0, far
-  w.put 1, point(-38, 0)
-  w.put 3, far + point(21, 0)
-  w.run LookEvery
+  put w, 0, far
+  put w, 1, point(-38, 0)
+  put w, 3, far + point(21, 0)
+  run w, LookEvery
   check w.canSee(0, 3) and not w.isNight
-  w.put 3, far + point(23, 0)
-  w.run LookEvery
+  put w, 3, far + point(23, 0)
+  run w, LookEvery
   check w.sight[0][3] == Unseen and w.isHidden(0, 3)
   # At night, away from every light.
   w.eclipseUntil = w.tick + 1000
@@ -581,18 +581,18 @@ proc testSight() =
             dark = p
             isFound = true
   check isFound
-  w.put 3, dark
-  w.put 0, dark - point(9, 0)
-  w.run LookEvery
+  put w, 3, dark
+  put w, 0, dark - point(9, 0)
+  run w, LookEvery
   check w.sight[0][3] == Seen
-  w.put 0, dark - point(14, 0)
-  w.run LookEvery
+  put w, 0, dark - point(14, 0)
+  run w, LookEvery
   check w.sight[0][3] == Eyes and 3 in w.known[0], "known, for they were made out"
-  w.put 0, dark - point(19, 0)
-  w.run LookEvery
+  put w, 0, dark - point(19, 0)
+  run w, LookEvery
   check w.sight[0][3] == Unseen and 3 notin w.known[0]
-  w.put 0, dark - point(14, 0)
-  w.run LookEvery
+  put w, 0, dark - point(14, 0)
+  run w, LookEvery
   check w.sight[0][3] == Eyes and 3 notin w.known[0], "only somebody's eyes"
 
 # The day
@@ -606,7 +606,7 @@ proc runTo(w: var World; phase: MoonPhase; most: int32): int32 =
 
 proc testDay() =
   var w = newWorld(3)
-  for h in 0..<MaxHeroes: w.addHero h, Laika, (if h < 3: 0'i8 else: 1'i8)
+  for h in 0..<MaxHeroes: addHero w, h, Laika, (if h < 3: 0'i8 else: 1'i8)
   w.step
   check w.heroes[0].where == Sky
   let day = w.runTo(Drop, 4000)
@@ -630,7 +630,7 @@ proc testDay() =
 proc testMorningForgets() =
   ## Each night goes by its own crab, and each morning by the new one.
   var w = newWorld(3)
-  for h in 0..<MaxHeroes: w.addHero h, Laika, (if h < 3: 0'i8 else: 1'i8)
+  for h in 0..<MaxHeroes: addHero w, h, Laika, (if h < 3: 0'i8 else: 1'i8)
   for x in [19'f32, -19'f32]:
     w.units[CrabPlace].p = point(x, 0)
     while w.moon.phase != Drop and w.tick < 20000:
@@ -648,11 +648,11 @@ proc testMorningForgets() =
 proc testLastWindow() =
   var w = newField()
   w.windows[1] = 1
-  w.rollIn point(30, 0), point(12, 0), naps = false
+  rollIn w, point(30, 0), point(12, 0), naps = false
   discard w.runTo(Slam, 600)
   check w.over and w.winner == 0
   check not w.hurt(blow(0, 3, 10))
-  w.run 300
+  run w, 300
 
 proc testGround*() =
   testArena()

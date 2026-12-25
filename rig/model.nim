@@ -19,14 +19,14 @@ proc lying(b: Body): (float32, float32) =
     template rest(bone: Bone): Vec3 = b.skeleton.rest[bone]
     let pivot = b.high * 1.24
     var balls: seq[Vec3] = @[]          # height, how far ahead, radius
-    template ball(at: Vec3; r: float32) = balls.add vec3(at.y, at.z, r)
+    template ball(at: Vec3; r: float32) = add balls, vec3(at.y, at.z, r)
     ball rest(Hips), b.halfHips.z
     ball rest(Chest), max(b.shape.lie, b.halfRibs.z)
     ball rest(Head) + b.skull, b.halfHead.z
     var firm = {Hips..Head}
     for l in b.shape.lumps:
       if l.on in firm:
-        firm.incl l.bone
+        incl firm, l.bone
         ball l.at, l.thick
     var best: float32 = 1e9
     result = (0'f32, 0'f32)

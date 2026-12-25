@@ -79,7 +79,7 @@ proc openSounds*(bank: sink Bank; music: Path; style = Style.Brass; seed = 1'u32
   ## Plays `bank` and its tunes, which are in the folder `music`. Raises
   ## `ResourceExhaustedError` when there is no sound card.
   result = newSounds(bank, style, seed)
-  result.mixer.reader.prepare result.mixer.bank, music
+  prepare result.mixer.reader, result.mixer.bank, music
   result.mixer.reader.start
   result.output = openOutput(result.mixer)
 
@@ -145,14 +145,14 @@ func holdGate*(s: var Sounds; name: string; until: float64; number = 0) =
 func gate*(s: var Sounds; name: string; seconds: float64; number = 0): bool =
   ## True at most once per `seconds` for each name and number.
   result = s.gateOpens(name, number) <= s.now
-  if result: s.holdGate name, s.now + seconds, number
+  if result: holdGate s, name, s.now + seconds, number
 
 proc play*(s: var Sounds; name: SoundName; o = PlayOptions()): VoiceId {.discardable.} =
   ## Plays a sound once. Of two that start together at one spot, only the first
   ## is heard. Gives none when nothing plays.
   result = VoiceId()
   if s.loudness > 0:
-    if s.noting: s.requests.add Request(name: name, options: o)
+    if s.noting: add s.requests, Request(name: name, options: o)
     let now = s.voices.now
     let near = hypot(o.spot.x - s.justSpot[name].x, o.spot.z - s.justSpot[name].z)
     let again = o.placed and o.delay == 0 and now - s.justAt[name] < Rate div 20 and
@@ -166,7 +166,7 @@ proc play*(s: var Sounds; name: SoundName; o = PlayOptions()): VoiceId {.discard
 proc loop*(s: var Sounds; name: SoundName; key = 0; o = PlayOptions()) =
   ## Keeps a sound going, one for each `key`, as long as every frame asks for it.
   if s.voices.loop(name, key, o) and s.noting:
-    s.requests.add Request(name: name, options: o, loop: true)
+    add s.requests, Request(name: name, options: o, loop: true)
 
 proc crowd*(s: var Sounds; reaction: Reaction; vol = 1.0; delay = 0.0) =
   ## The crowd reacts, unless it is busy with something bigger.
@@ -290,7 +290,7 @@ proc rallyPitch*(s: var Sounds): float64 =
 
 proc restart*(s: var Sounds) =
   ## Forgets the last match: fades out everything but loops and the interface.
-  s.voices.silence 0.4, {UiOver..UiLose}
+  silence s.voices, 0.4, {UiOver..UiLose}
   s.gates = default(array[Gates, Gate])
   for name in SoundName: s.justAt[name] = LongAgo
   s.signRank = 0
@@ -303,10 +303,10 @@ proc restart*(s: var Sounds) =
 proc volume*(s: var Sounds; master, music: float64) =
   ## The player's settings, 0..1. A `music` of 0.5 is the level it was mixed for.
   s.loudness = master
-  s.voices.volume pow(master, 1.5)
+  volume s.voices, pow(master, 1.5)
   let vol = pow(music / 0.5, 1.3)
-  s.band.listen vol > 0
-  s.voices.level Music, vol, 0.05
+  listen s.band, vol > 0
+  level s.voices, Music, vol, 0.05
 
 proc update*(s: var Sounds) =
   ## Call it once per frame, after the frame's sounds.
@@ -317,6 +317,6 @@ proc update*(s: var Sounds) =
 
 proc mixBlock*(s: var Sounds; mix: var Stereo) =
   ## Mixes the next block. Only for sound that nobody plays.
-  s.mixer.mixBlock mix
+  mixBlock s.mixer, mix
   s.voices.now = s.mixer.clock
   s.band.now = s.voices.now

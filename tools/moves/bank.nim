@@ -65,7 +65,7 @@ proc tune*(s: var Springs; e: int; pace, damping, follow: float32) =
 
 proc initSprings*(): Springs =
   result = default(Springs)
-  for e in 0..<Channels: result.tune e, 20, 0.7, 60
+  for e in 0..<Channels: tune result, e, 20, 0.7, 60
 
 func flowOf(s: Springs; e: int; time: float32): Flow =
   flowed(s.pace[e], s.damp[e] * s.pace[e], s.follow[e], time)

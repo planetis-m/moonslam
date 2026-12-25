@@ -23,7 +23,7 @@ proc base*(p: var Puppet; e: int) =
   let own = e >= PaceX and e < HangAt
   let pace = ownPace(e) * (if own: 1'f32 else: p.model.bearing.quick)
   let loose = (1 - Tunings[e].damp) * (if own: 1'f32 else: p.model.bearing.loose)
-  p.springs.tune e, pace, 1 - min(0.96'f32, loose), 2.4 * pace
+  tune p.springs, e, pace, 1 - min(0.96'f32, loose), 2.4 * pace
 
 proc tune*(p: var Puppet; e: int; feel: Feel; span: float32) =
   ## Tunes a channel to get somewhere in `span` seconds with that feel.
@@ -32,7 +32,7 @@ proc tune*(p: var Puppet; e: int; feel: Feel; span: float32) =
   if feel in {Slam, Bite}: wants += 0.17 * max(0'f32, 5 - Tunings[e].lag)
   var pace = max(wants / span, abs(p.springs.v[e]) * SpeedShare)
   pace = clamp(pace, 1.6, 90)
-  p.springs.tune e, pace,
+  tune p.springs, e, pace,
     max(min(0.58'f32, pace / 75), 1 - min(0.94'f32, (1 - pull.damp) * p.model.bearing.loose)),
     max(12'f32, pull.follow * pace)
 

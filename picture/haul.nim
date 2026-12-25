@@ -40,7 +40,7 @@ proc on(a, b, c: Vec3; share: float32): Vec3 =
 proc row(v: Vec3; w: float32): Vec4 = vec(v.x, v.y, v.z, w)
 
 proc add(fx: var Effects; a, b, c, d: Vec4; solid, pen, kind: float32) =
-  for i in 0..<Stretches: fx.print Rope, [a, b, c, d, vec(solid, pen, float32(i), kind)]
+  for i in 0..<Stretches: print fx, Rope, [a, b, c, d, vec(solid, pen, float32(i), kind)]
 
 proc shade(fx: var Effects; a, b, c: Vec3; reach, k: float32) =
   ## A faint line on the ground, as far as the rope is near it.
@@ -52,7 +52,7 @@ proc shade(fx: var Effects; a, b, c: Vec3; reach, k: float32) =
       points[n] = p
       inc n
   let ink = fx.inkFor(Violet)
-  fx.path points.toOpenArray(0, n - 1), Route(ink: ink.light, width: 0.24, k: 0.42 * k, dark: 0,
+  path fx, points.toOpenArray(0, n - 1), Route(ink: ink.light, width: 0.24, k: 0.42 * k, dark: 0,
     fades: true, rank: Under)
 
 proc pull(h: var Haul; fx: var Effects; tie: Vec3) =
@@ -101,10 +101,10 @@ proc pull(h: var Haul; fx: var Effects; tie: Vec3) =
   let second = row(c, ends)
   let third = row(m, 0.022 * unit(pull) * (0.4 + 0.6 * unit(1.2 - h.jerk)))
   let fourth = vec(long, h.jerk * 70, 0.55 * max(0'f32, 1 - h.jerk * 1.6), 0.5 * unit(slack))
-  fx.add first, second, third, fourth, solid, pen, RopeKind
-  if fx.eye.at.y < 74: fx.add first, second, third, fourth, solid, pen, FadingRope
+  add fx, first, second, third, fourth, solid, pen, RopeKind
+  if fx.eye.at.y < 74: add fx, first, second, third, fourth, solid, pen, FadingRope
   let k = (1 - gone) * (1 - fx.night)
-  if k > 0.02: fx.shade a, m, c, far, k
+  if k > 0.02: shade fx, a, m, c, far, k
 
 proc updateRope(h: var Haul; fx: var Effects; moon: MoonBody) =
   let held = moon.isTied and h.body.rope.on and h.body.rope.free < 0.5
@@ -124,10 +124,10 @@ proc updateRope(h: var Haul; fx: var Effects; moon: MoonBody) =
   h.jerk += fx.dt
   if held: h.last = h.body.rope.at
   if held or h.off <= Leaves:
-    h.pull fx, moon.tie
+    pull h, fx, moon.tie
     if moon.isTied:
       let far = length(fx.eye.at - moon.ring) - moon.reach
-      fx.add row(moon.ring, 0.15 * unit((far - 0.4) / 1.6)), row(moon.up, moon.reach), Vec4(),
+      add fx, row(moon.ring, 0.15 * unit((far - 0.4) / 1.6)), row(moon.up, moon.reach), Vec4(),
         Vec4(), 1, 1, RingKind
 
 proc update*(h: var Haul; list: var Posed; fx: var Effects; moon: MoonBody;
@@ -154,19 +154,19 @@ proc update*(h: var Haul; list: var Posed; fx: var Effects; moon: MoonBody;
     h.isKnown = true
     h.body = initCrab(CrabPlace, view)
   if h.body.update(view, heroes.toOpenArray(0, count - 1), bones):
-    list.add Drawn(body: Crab, figure: Figure(group: CrabPlace + 1,
+    add list, Drawn(body: Crab, figure: Figure(group: CrabPlace + 1,
       team: fx.teamColor(crab.team), outline: true)), bones, CrabBones,
       [h.body.gaze, h.body.face, h.body.state]
-  h.updateRope fx, moon
+  updateRope h, fx, moon
 
 proc struck*(h: var Haul; fx: Effects; e: Event) =
   ## Somebody has hit the crab.
   if h.isKnown:
     let isDot = Dot in e.marks
     let hard = min(1.8'f32, 0.4 + e.amount / 110) * (if isDot: 0.3'f32 else: 1)
-    h.body.struck CrabView(now: float64(fx.now), dug: h.isDug), e.dir.at, hard,
+    struck h.body, CrabView(now: float64(fx.now), dug: h.isDug), e.dir.at, hard,
       isDot or e.unit < 0 or e.unit >= MaxHeroes
 
 proc wonBy*(h: var Haul; by: int) =
   ## The hero `by` has beaten the crab for their team.
-  if h.isKnown: h.body.wonBy by + 1
+  if h.isKnown: wonBy h.body, by + 1

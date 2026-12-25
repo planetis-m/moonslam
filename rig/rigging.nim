@@ -40,12 +40,12 @@ proc carry(j: var Joint; by: Place) {.inline.} =
 
 proc whole*(r: var Rig; by: Place) =
   ## Moves every bone.
-  for i in 0..<r.skeleton.order.len: r.joints[r.skeleton.order[i]].carry by
+  for i in 0..<r.skeleton.order.len: carry r.joints[r.skeleton.order[i]], by
 
 proc stretchAll*(r: var Rig; by, at: Vec3) =
   ## Moves every bone's place by `by` along the world's axes and then `at`,
   ## and stretches its axes the same way.
-  r.whole Place(axes: Upright.scaled(by), at: at)
+  whole r, Place(axes: Upright.scaled(by), at: at)
 
 proc carry(r: var Rig; bone: Bone; by: Place) =
   ## Moves the bone and all that hangs from it.
@@ -53,23 +53,23 @@ proc carry(r: var Rig; bone: Bone; by: Place) =
   for i in 0..<r.skeleton.order.len:
     let b = r.skeleton.order[i]
     if r.skeleton.parent[b] in moved or b == bone:
-      moved.incl b
-      r.joints[b].carry by
+      incl moved, b
+      carry r.joints[b], by
 
 proc put*(r: var Rig; bone: Bone; to: Place; share: float32 = 1) =
   ## Puts the bone, and all that hangs from it, there, or part of the way.
   if share > 0:
     let now = r.place(bone)
-    r.carry bone, (if share < 1: toward(now, to, share) else: to) * now.inverse
+    carry r, bone, (if share < 1: toward(now, to, share) else: to) * now.inverse
 
 proc turn*(r: var Rig; bone: Bone; x, y, z: float32; share: float32 = 1) =
   ## Turns the bone about its own axes, in degrees.
   let k = Degree * share
-  r.put bone, r.place(bone) * turnXYZ(x * k, y * k, z * k)
+  put r, bone, r.place(bone) * turnXYZ(x * k, y * k, z * k)
 
 proc move*(r: var Rig; bone: Bone; by: Vec3) =
   ## Moves the bone along its own axes.
-  r.carry bone, place(r.joints[bone].axes * by)
+  carry r, bone, place(r.joints[bone].axes * by)
 
 proc aim*(r: var Rig; bone: Bone; at: Vec3; axis = Vec3(x: 0, y: 0, z: 1); share: float32 = 1) =
   ## Turns the bone so that `axis` points at a place.
@@ -78,7 +78,7 @@ proc aim*(r: var Rig; bone: Bone; at: Vec3; axis = Vec3(x: 0, y: 0, z: 1); share
   if share > 0 and dot(to, to) >= 1e-8:
     let turn = rotationBetween(unit(now.axes * axis), unit(to))
     let part = if share < 1: slerp(QuatIdentity, turn, share) else: turn
-    r.put bone, Place(axes: axesOf(part) * now.axes, at: now.at)
+    put r, bone, Place(axes: axesOf(part) * now.axes, at: now.at)
 
 proc scale*(r: var Rig; bone: Bone; size: float32) =
   ## Makes the bone and all that hangs from it bigger.
@@ -87,7 +87,7 @@ proc scale*(r: var Rig; bone: Bone; size: float32) =
   for i in 0..<r.skeleton.order.len:
     let b = r.skeleton.order[i]
     if r.skeleton.parent[b] in grown or b == bone:
-      grown.incl b
+      incl grown, b
       r.joints[b].at = about + (r.joints[b].at - about) * size
       r.joints[b].size = r.joints[b].size * size
 

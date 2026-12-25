@@ -71,7 +71,7 @@ proc onBack(p: var Performer) =
   let chest = p.rig.place(Chest)
   let hips = p.rig.place(Hips).axes
   let turn = -0.95 * yawOf(chest.axes.z.seenFrom(hips))
-  p.rig.put Board, turnAround(chest.at, hips.y, turn) * p.rig.place(Board)
+  put p.rig, Board, turnAround(chest.at, hips.y, turn) * p.rig.place(Board)
 
 func pats(time: float32): float32 =
   ## Now and then the fingers pat the board twice: 0 to 1.
@@ -93,10 +93,10 @@ proc byHand(p: var Performer; d: var HalleyParts; much: float32) =
   let turn = clamp(arctan2(dot(chest, side), dot(chest, e.face)) - ChestTurn, -0.3, 0.3)
   let up = unit(vec3(0, 1, 0) + side * lean + e.face * nods)
   let ahead = unit((e.face + side * (0.42 + 0.6 * turn)).across(up))
-  p.rig.seat BoardTail, Place(axes: Axes(x: cross(up, ahead), y: up, z: ahead), at: tail), much
+  seat p.rig, BoardTail, Place(axes: Axes(x: cross(up, ahead), y: up, z: ahead), at: tail), much
   let holds = smooth((much - 0.4) / 0.6)
-  p.hold d.limbs, 1, BoardEdge, holds, elbow = side * 0.3 - Upright.y - e.face * 0.6
-  p.rig.turn MittR, 0, 0, -12 * pats(d.held) * holds
+  hold p, d.limbs, 1, BoardEdge, holds, elbow = side * 0.3 - Upright.y - e.face * 0.6
+  turn p.rig, MittR, 0, 0, -12 * pats(d.held) * holds
 
 func flies(p: Performer): bool =
   ## Whether she has the front arm free to point where she flies. In a menu
@@ -124,7 +124,7 @@ proc punch(p: var Performer; d: var HalleyParts; reach, much: float32) =
   let fingers = way * reach + up * bent
   let back = up * reach - way * bent
   let palm = way * ((arm.upper + arm.fore) * reach) + fingers * arm.palm - back * (arm.hand * 0.55)
-  p.grip d.limbs, 0, p.rig.at(UpperL) + palm * p.actor.size, fingers, back, much, 1, elbow = -up
+  grip p, d.limbs, 0, p.rig.at(UpperL) + palm * p.actor.size, fingers, back, much, 1, elbow = -up
 
 proc underFeet(p: var Performer; d: var HalleyParts; much: float32) =
   ## The board goes where the move has the feet, and they stand across it.
@@ -136,28 +136,28 @@ proc underFeet(p: var Performer; d: var HalleyParts; much: float32) =
   let up = unit(Upright.y.across(nose))
   let right = cross(nose, up)
   let deck = (l + r) * 0.5 - up * (AnkleHigh * e.size)
-  p.rig.seat BoardDeck, Place(axes: Axes(x: -right, y: up, z: nose),
+  seat p.rig, BoardDeck, Place(axes: Axes(x: -right, y: up, z: nose),
     at: deck + (nose * BoardAhead - flat(nose) * (3.2 * (1 - much))) * e.size), much
   for i in 0..1:
     let toes = nose * cos(Toes[i]) + right * sin(Toes[i])
     let ankle = nose * Stance[i] + up * (AnkleHigh + Tucks * (1 - much)) -
       right * (ShoeAhead * sin(Toes[i]))
-    p.step d.limbs, i, deck + ankle * e.size, toes, up, toes, much
+    step p, d.limbs, i, deck + ankle * e.size, toes, up, toes, much
 
 proc halleyParts*(p: var Performer; d: var HalleyParts) =
   let e = p.actor
   p.onBack
   let holds = d.holds.eased(p.doing == PoseStill, e.dt, 0.4)
   d.held = if p.doing == PoseStill: d.held + e.dt else: 0'f32
-  if holds > 0.001: p.byHand d, holds
+  if holds > 0.001: byHand p, d, holds
   let on = e.where == Ground and (e.values[0] == 1 or
     (e.act == Space and e.values[0] == 0 and e.actT < 0.3 and e.at.y > 0.02))
   let rides = d.rides.eased(on, e.dt,
     (if not on: 0.32'f32 elif e.posing == InPlay: 0.13 else: 0.3))
-  if rides > 0.001: p.underFeet d, rides
+  if rides > 0.001: underFeet p, d, rides
   let flies = p.flies
   let punches = d.punches.eased(flies, e.dt, (if flies: 0.1'f32 else: 0.16))
-  if punches > 0.001: p.punch d, thrust(d.flown), punches
+  if punches > 0.001: punch p, d, thrust(d.flown), punches
   # a blow on the way doesn't begin the flight anew
   d.flown = if punches > 0.001 or p.doing == RideAttack: d.flown + e.dt else: 0'f32
   for i in 0..<ScarfBones:

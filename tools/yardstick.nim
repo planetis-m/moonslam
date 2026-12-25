@@ -78,7 +78,7 @@ proc main() =
       inc ended
       inc wins[o.winner]
     for h in 0..<MaxSeats:
-      records[m.world.heroes[h].kind].add m.world.heroes[h].score,
+      add records[m.world.heroes[h].kind], m.world.heroes[h].score,
         o.ended and teamOf(h) == o.winner
   echo ended, " of ", matches, " ended; mean ", ticks div matches, " ticks, ",
     spent / float64(matches), " us a tick; ", missed, " dropped by full pools"

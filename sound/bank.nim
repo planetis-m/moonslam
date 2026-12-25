@@ -56,9 +56,9 @@ func add*(b: var Bank; name: SoundName; take: Take; samples: openArray[int16];
   t.fades = int32(fades.len)
   if b.count[name] == 0: b.first[name] = int32(b.takes.len)
   inc b.count[name]
-  for x in samples: b.samples.add x
-  for x in fades: b.fades.add x
-  b.takes.add t
+  for x in samples: add b.samples, x
+  for x in fades: add b.fades, x
+  add b.takes, t
 
 func checkOfNames(): uint32 =
   ## Changes with the list of sounds, so that an old file is noticed.
@@ -88,7 +88,7 @@ proc save*(b: Bank; streams: seq[Stream]; data: seq[uint8]; file: Path) {.raises
     f.put(addr streams[0], streams.len) and f.put(addr data[0], data.len)
   for style in Style:
     for part in Part:
-      f.write b.tunes[style][part].file & "\n" & $b.tunes[style][part].origin & "\n"
+      write f, b.tunes[style][part].file & "\n" & $b.tunes[style][part].origin & "\n"
   f.close
   if not ok: raise IOError
 

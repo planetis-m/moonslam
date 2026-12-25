@@ -15,9 +15,9 @@ proc testPool() =
   pool.sweep
   check pool.place[0] == Used and pool.top == 2
 
-  pool.finish a
+  finish pool, a
   check not pool.has(a)
-  pool.add 3
+  add pool, 3
   check pool.items[2] == 3, "a place that is done isn't free until the sweep"
   pool.sweep
   let c = pool.keep(4)
@@ -25,25 +25,25 @@ proc testPool() =
   check pool.has(c) and not pool.has(a), "the old handle doesn't find the new entry"
   check pool.handle(0) == c
 
-  pool.add 5
+  add pool, 5
   check pool.missed == 0
   let none = pool.keep(6)
   check pool.missed == 1 and not pool.has(none)
 
-  pool.finish b
-  for i in 2..3: pool.finish pool.handle(i)
+  finish pool, b
+  for i in 2..3: finish pool, pool.handle(i)
   pool.sweep
   check pool.top == 1, "steps end at the last entry"
-  pool.finish b
+  finish pool, b
   check pool.has(c)
 
 proc testGenerations() =
   var pool = Pool[1, int]()
   let first = pool.keep(0)
   for i in 0..<65535:
-    pool.finish pool.handle(0)
+    finish pool, pool.handle(0)
     pool.sweep
-    pool.add i
+    add pool, i
   check pool.generation[0] != 0
   check pool.has(pool.handle(0))
   check pool.has(first), "after 65535 others a handle comes back"
@@ -100,8 +100,8 @@ proc testWorld() =
   check a.units[3].hurtBy[2] == Never and a.moon.last[1] == Nobody
   check a.moon.owner == NoTeam and a.windows[0] == CoreWindows
   a.units[3].hp = 700
-  a.heroes[3].items.add Straw
-  a.heroes[3].has.incl Straw
+  add a.heroes[3].items, Straw
+  incl a.heroes[3].has, Straw
   let shot = a.shots.keep(Shot(kind: MossSeed, origin: Origin(unit: 3, slot: Q), damage: 50))
   a.step
   check a.shots.has(shot)
@@ -111,9 +111,9 @@ proc testWorld() =
   check b.tick == a.tick and b.units[3].hp == 700 and b.shots.has(shot)
   b.step
   b.units[3].hp = 100
-  b.heroes[3].items.add Soup
+  add b.heroes[3].items, Soup
   b.shots.items[shot.index].damage = 1
-  b.shots.finish shot
+  finish b.shots, shot
   b.thump[2].beat = 3
   discard b.chance.roll
   check a.tick == 1 and b.tick == 2
@@ -126,7 +126,7 @@ proc testWorld() =
 
 proc testSettle() =
   var w = newWorld(1)
-  for u in [3, MoonPlace, CrabPlace, 3]: w.hits.add Hit(target: u, felled: u == 3)
+  for u in [3, MoonPlace, CrabPlace, 3]: add w.hits, Hit(target: u, felled: u == 3)
   w.settle
   check w.settled == 4
   w.settle

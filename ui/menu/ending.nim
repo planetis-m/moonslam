@@ -27,7 +27,7 @@ proc drawVerdict*(ui: var Ui; s: Scene) =
   let y = s.height * 0.225
   let age = if ui.isCalm: Settled else: s.age
   if ui.isCalm: ui.canvas.opacity = unit(s.age / 0.12)
-  ui.canvas.verdict s.hasWon, middle, y, high, age
+  verdict ui.canvas, s.hasWon, middle, y, high, age
   if not s.hasWon and age >= NoteAt:
     let text = s.missing
     let right = middle + 2 * high
@@ -38,7 +38,7 @@ proc drawVerdict*(ui: var Ui; s: Scene) =
       Night.fade(InPlay), 141, 0.5)
     if pull >= 1: ui.canvas.text(text, right, low, NoteSize * u, Paper, Right, Bold)
   ui.canvas.opacity = 1
-  if s.age > 0.6 and (ui.input.down or ui.wentDown(Key.Return)): ui.ask SkipVerdict
+  if s.age > 0.6 and (ui.input.down or ui.wentDown(Key.Return)): ask ui, SkipVerdict
 
 func deedsOf(r: Row): tuple[count: int, one, many: string] =
   ## The best a player has done.
@@ -104,8 +104,8 @@ proc drawPodium*(ui: var Ui; s: Scene) =
     hasInk = false)
   if not s.hasWon: ui.canvas.text(s.missing, x, 36.5 * u, Normal * u, Shade)
   if ui.mainButton(Again, "Again", "Enter", rect(x - 4 * u, 43 * u, 80 * u, 14.5 * u)):
-    ui.ask Again
+    ask ui, Again
   if ui.row(Wid.Table, "Table", x, 68 * u, s.keys[Control.Table], isOn = s.showsTable):
-    ui.ask ToggleTable
-  if ui.row(Leave, "Leave", x, 77.5 * u): ui.ask Leave
+    ask ui, ToggleTable
+  if ui.row(Leave, "Leave", x, 77.5 * u): ask ui, Leave
   ui.canvas.x = 0

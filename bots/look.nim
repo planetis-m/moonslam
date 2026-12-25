@@ -58,12 +58,12 @@ func insert[N: static int](list: var List[N, UnitId]; w: World; u: UnitId; p: Po
 func isFooled(b: var Bot; w: World; prop: Handle): bool =
   ## Whether the bot takes this decoy for a hero. Later it knows better.
   for i in countdown(b.beliefs.len - 1, 0):
-    if not w.props.has(b.beliefs.items[i].prop): b.beliefs.remove i
+    if not w.props.has(b.beliefs.items[i].prop): remove b.beliefs, i
   for i in 0..<b.beliefs.len:
     if b.beliefs.items[i].prop == prop: return w.tick < b.beliefs.items[i].until
   var until = w.tick
   if b.roll < 1 - 0.3 * b.skill: until += ticks(2 + b.roll * (5 - 2 * b.skill))
-  b.beliefs.add Belief(prop: prop, until: until)
+  add b.beliefs, Belief(prop: prop, until: until)
   result = w.tick < until
 
 func findFoes(b: var Bot; t: TeamView; w: World) =
@@ -73,12 +73,12 @@ func findFoes(b: var Bot; t: TeamView; w: World) =
   for h in 0..<MaxHeroes:
     if t.seen[h].isKnown and t.seen[h].at == w.tick and w.tick - t.seen[h].since > wait and
         w.onField(h):
-      b.foes.insert w, h, p
+      insert b.foes, w, h, p
   for i in 0..<w.props.top:
     let u = FirstProp + i
     if w.props.place[i] == Used and w.props.items[i].isDecoy and w.units[u].alive and
         w.units[u].team != t.team and w.canSee(t.team, u) and b.isFooled(w, w.props.handle(i)):
-      b.foes.insert w, u, p
+      insert b.foes, w, u, p
 
 func look*(b: var Bot; t: TeamView; w: World) =
   let me = b.me
@@ -86,12 +86,12 @@ func look*(b: var Bot; t: TeamView; w: World) =
   let p = w.units[me].p
   b.friends.len = 0
   for h in 0..<MaxHeroes:
-    if h != me and w.units[h].team == team and w.onField(h): b.friends.insert w, h, p
-  b.findFoes t, w
+    if h != me and w.units[h].team == team and w.onField(h): insert b.friends, w, h, p
+  findFoes b, t, w
   b.others.len = 0
   for h in 0..<MaxHeroes:
     if t.seen[h].isKnown and w.tick - t.seen[h].at < ticks(2.5):
-      b.others.add Body(p: w.guess(t.seen[h]), r: w.units[h].r)
+      add b.others, Body(p: w.guess(t.seen[h]), r: w.units[h].r)
   for i in 0..<b.foes.len:
     let foe = b.foes.items[i]
     if foe < MaxHeroes and w.heroes[foe].strike.until > 0 and
@@ -102,8 +102,8 @@ func look*(b: var Bot; t: TeamView; w: World) =
   elif b.alarmAt == Never: b.alarmAt = w.tick + b.reaction * 3 div 2
   b.dangers = w.dangers(me)
   for i in 0..<b.dangers.len:
-    b.notice w, b.dangers.items[i].id, b.oddsToSee(b.dangers.items[i].id.kind)
+    notice b, w, b.dangers.items[i].id, b.oddsToSee(b.dangers.items[i].id.kind)
   for i in 0..<w.waves.top:
     if w.waves.place[i] in {New, Used} and w.waves.items[i].team != team and
         within(w.waves.items[i].p, p, max(WavesNear, w.waves.items[i].reach)):
-      b.notice w, w.waveId(i), b.oddsToSee(FromWave)
+      notice b, w, w.waveId(i), b.oddsToSee(FromWave)

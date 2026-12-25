@@ -43,11 +43,11 @@ proc framed*(c: var Canvas; hero: HeroKind; place: Rect; edge: float32; color = 
   c.axis = vec2(c.x + (box.x + w / 2) * c.zoom, c.y + (box.y + h / 2) * c.zoom)
   c.lean = frame.tilt * askew * Pi / 180
   if edge > 0:
-    c.plate box, edge + place.w / 60, Night
-    c.plate box, edge, color
-  c.plate box, 0, half(Heroes[hero].color)
-  if not isFree: c.plate box, 0, Night.fade(0.6)
-  c.portrait hero, rect(box.x, place.y, w, place.h), tint = if isFree: Paper else: Dark
+    plate c, box, edge + place.w / 60, Night
+    plate c, box, edge, color
+  plate c, box, 0, half(Heroes[hero].color)
+  if not isFree: plate c, box, 0, Night.fade(0.6)
+  portrait c, hero, rect(box.x, place.y, w, place.h), tint = if isFree: Paper else: Dark
   if not isFree:
     # Pen lines falling to the right, from edge to edge.
     let wide = place.w / 26

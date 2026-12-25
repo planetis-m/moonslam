@@ -23,7 +23,7 @@ proc numberOf*(s: string): float32 =
 
 proc enter*(w: var World; u: HeroId; hero: HeroKind; team: int8; p: Point) =
   ## Without the fall from the sky.
-  w.addHero u, hero, team
+  addHero w, u, hero, team
   w.units[u].alive = true
   w.units[u].p = p
   w.units[u].prev = p

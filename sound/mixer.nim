@@ -132,14 +132,14 @@ proc obeyVoice(m: Mixer; c: Command) =
       start: max(c.at, m.time), stop: c.stop, fadeOut: c.fadeOut,
       gain: ramp(if c.fadeIn > 0: 0'f32 else: c.value), pitch: ramp(c.pitch),
       place: c.place, goal: c.place)
-    if c.fadeIn > 0: m.channels[i].gain.go c.value, c.fadeIn
-  of Gain: m.channels[i].gain.go c.value, c.time
-  of Pitch: m.channels[i].pitch.go c.value, c.time
+    if c.fadeIn > 0: go m.channels[i].gain, c.value, c.fadeIn
+  of Gain: go m.channels[i].gain, c.value, c.time
+  of Pitch: go m.channels[i].pitch, c.value, c.time
   of Move: m.channels[i].goal = c.place
   else:                         # Fade
     if m.channels[i].start > m.time: m.channels[i].take = -1
     else:
-      m.channels[i].gain.go 0, c.time
+      go m.channels[i].gain, 0, c.time
       m.channels[i].fadeOut = 0
       m.channels[i].stop = m.time + c.time
 
@@ -152,15 +152,15 @@ proc obeyDeck(m: Mixer; c: Command) =
     m.decks[i].stop = high(int64)
     m.decks[i].part = 0
     m.decks[i].gain = ramp(if c.fadeIn > 0: 0'f32 else: c.value)
-    if c.fadeIn > 0: m.decks[i].gain.go c.value, c.fadeIn
+    if c.fadeIn > 0: go m.decks[i].gain, c.value, c.fadeIn
     m.decks[i].rate = ramp(1)
     m.decks[i].tone = ramp(c.pitch)
     m.decks[i].filter = newFilter(Lowpass, hertz(c.pitch))
-  of DeckGain: m.decks[i].gain.go c.value, c.time
-  of DeckTone: m.decks[i].tone.go c.value, c.time
-  of DeckRate: m.decks[i].rate.go c.value, c.time
+  of DeckGain: go m.decks[i].gain, c.value, c.time
+  of DeckTone: go m.decks[i].tone, c.value, c.time
+  of DeckRate: go m.decks[i].rate, c.value, c.time
   else:                         # DeckStop
-    m.decks[i].gain.go 0, c.time
+    go m.decks[i].gain, 0, c.time
     m.decks[i].stop = m.time + c.time
 
 proc obey(m: Mixer) =
@@ -170,7 +170,7 @@ proc obey(m: Mixer) =
   m.waits = 0
   for i in 0 ..< count:
     let c = m.waiting[i]
-    if c.at < ends: m.obeyDeck c
+    if c.at < ends: obeyDeck m, c
     else:
       m.waiting[m.waits] = c
       inc m.waits
@@ -179,14 +179,14 @@ proc obey(m: Mixer) =
   while head < tail:
     let c = m.queue[head and (Queue - 1)]
     case c.kind
-    of Start..CommandKind.Fade: m.obeyVoice c
-    of Level: m.buses[Bus(c.target)].level.go c.value, c.time
-    of Dip: m.buses[Bus(c.target)].dip.go c.value, c.time
+    of Start..CommandKind.Fade: obeyVoice m, c
+    of Level: go m.buses[Bus(c.target)].level, c.value, c.time
+    of Dip: go m.buses[Bus(c.target)].dip, c.value, c.time
     of Veil:
-      m.veilTone.go VeilOpen + (VeilShut - VeilOpen) * c.value, c.time
-    of Volume: m.volume.go c.value, c.time
+      go m.veilTone, VeilOpen + (VeilShut - VeilOpen) * c.value, c.time
+    of Volume: go m.volume, c.value, c.time
     else:
-      if c.kind == DeckStart or c.at < ends or m.waits == Waiting: m.obeyDeck c
+      if c.kind == DeckStart or c.at < ends or m.waits == Waiting: obeyDeck m, c
       else:
         m.waiting[m.waits] = c
         inc m.waits
@@ -203,13 +203,13 @@ proc read(m: Mixer; i: int; left, right: var Signal): bool =
   let fades = m.channels[i].stop - m.channels[i].fadeOut
   if m.channels[i].fadeOut > 0 and fades < m.time + BlockLen:
     m.channels[i].fadeOut = 0
-    m.channels[i].gain.go 0, max(1, m.channels[i].stop - m.time)
+    go m.channels[i].gain, 0, max(1, m.channels[i].stop - m.time)
   result = first < last
   if result:
     var gain {.noinit.}: Signal
     var pitch {.noinit.}: Signal
-    m.channels[i].gain.fill gain
-    m.channels[i].pitch.fill pitch
+    fill m.channels[i].gain, gain
+    fill m.channels[i].pitch, pitch
     let frames = int(take.frames)
     let step = int(take.channels)
     let base = int(take.first)
@@ -282,8 +282,8 @@ proc mixDeck(m: Mixer; i: int) =
     m.buses[Music].heard[Dry] = true
     var gain {.noinit.}: Signal
     var rate {.noinit.}: Signal
-    m.decks[i].gain.fill gain
-    m.decks[i].rate.fill rate
+    fill m.decks[i].gain, gain
+    fill m.decks[i].rate, rate
     let tone = float64(m.decks[i].tone.value)
     let toTone = float64(m.decks[i].tone.skip)
     let written = atomicLoad(m.reader.reels[i].written)
@@ -292,7 +292,7 @@ proc mixDeck(m: Mixer; i: int) =
     var k = first
     while k < last:
       if tone != toTone and k mod Smooth == 0:
-        m.decks[i].filter.tune Lowpass,
+        tune m.decks[i].filter, Lowpass,
           pow(2, tone + (toTone - tone) * float64(k) / float64(BlockLen))
       if at + 1 >= written:
         if atomicLoad(m.reader.reels[i].ended) == 0: discard atomicFetchAdd(m.starved, 1)
@@ -310,7 +310,7 @@ proc mixDeck(m: Mixer; i: int) =
           part -= 1
           inc at
         inc k
-    if tone != toTone: m.decks[i].filter.tune Lowpass, pow(2, toTone)
+    if tone != toTone: tune m.decks[i].filter, Lowpass, pow(2, toTone)
     m.decks[i].part = part
     atomicStore(m.reader.reels[i].read, at)
   if last < BlockLen: m.decks[i].on = false
@@ -333,8 +333,8 @@ proc leave(m: Mixer; bus: Bus) =
   ## Applies a bus's own volume and passes it on.
   var level {.noinit.}: Signal
   var dip {.noinit.}: Signal
-  m.buses[bus].level.fill level
-  m.buses[bus].dip.fill dip
+  fill m.buses[bus].level, level
+  fill m.buses[bus].dip, dip
   for i in 0 ..< BlockLen: level[i] *= dip[i]
   for send in Send:
     if m.buses[bus].heard[send]:
@@ -361,7 +361,7 @@ proc liftVeil(m: Mixer) =
   let tone = m.veilTone.value
   if m.veilTone.skip != tone:
     for send in Send:
-      m.veil[send].tune Lowpass, hertz(m.veilTone.value), q = 0.5
+      tune m.veil[send], Lowpass, hertz(m.veilTone.value), q = 0.5
   for send in Send:
     if m.clothHeard[send]:
       m.mainHeard[send] = true
@@ -374,21 +374,21 @@ proc mixBlock*(m: Mixer; mix: var Stereo) =
   m.obey
   m.clear
   for i in 0 ..< Channels:
-    if m.channels[i].take >= 0 and m.channels[i].start < m.time + BlockLen: m.mixVoice i
+    if m.channels[i].take >= 0 and m.channels[i].start < m.time + BlockLen: mixVoice m, i
   for i in 0 ..< DeckCount:
-    if m.decks[i].on: m.mixDeck i
-  m.leave Others                # it goes through the world's
+    if m.decks[i].on: mixDeck m, i
+  leave m, Others                # it goes through the world's
   for bus in Bus:
-    if bus != Others: m.leave bus
+    if bus != Others: leave m, bus
   m.liftVeil
   mix = m.main[Dry]
   let court = m.main[Send.Court]
-  m.court.run court, m.mainHeard[Send.Court], RoomGain, mix
+  run m.court, court, m.mainHeard[Send.Court], RoomGain, mix
   let stadium = m.main[Send.Stadium]
-  m.stadium.run stadium, m.mainHeard[Send.Stadium], RoomGain, mix
-  m.limiter.run mix
+  run m.stadium, stadium, m.mainHeard[Send.Stadium], RoomGain, mix
+  run m.limiter, mix
   var volume {.noinit.}: Signal
-  m.volume.fill volume
+  fill m.volume, volume
   for ch in 0..1:
     for i in 0 ..< BlockLen: mix[ch][i] *= volume[i]
   m.time += BlockLen

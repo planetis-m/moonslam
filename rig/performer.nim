@@ -147,7 +147,7 @@ proc onAttack*(p: var Performer) = p.blowAt = p.t
 proc onHop*(p: var Performer) = p.hopAt = p.t
 
 proc feels*(p: var Performer; mood: Mood; much, time: float32) =
-  p.face.feel p.puppet.model.temper, mood, much, time
+  feel p.face, p.puppet.model.temper, mood, much, time
 
 proc onHit*(p: var Performer; damage: float32; way: Vec3; steady, light: bool) =
   ## `steady` damage comes bit by bit; `way` may be nothing.
@@ -157,13 +157,13 @@ proc onHit*(p: var Performer; damage: float32; way: Vec3; steady, light: bool) =
     p.flash = p.t
     p.bright = bright
   if dot(way, way) > 0:
-    p.puppet.hit way, clamp(0.35 + 5 * share, 0.35, 1.7) * (if steady: 0.25'f32 else: 1) *
+    hit p.puppet, way, clamp(0.35 + 5 * share, 0.35, 1.7) * (if steady: 0.25'f32 else: 1) *
       (if light: 0.45'f32 else: 1)
   if not steady or p.face.chance.roll > 0.7:
-    p.feels Hurt, (if light: 0.4'f32 else: min(1'f32, 0.55 + 4 * share)),
+    feels p, Hurt, (if light: 0.4'f32 else: min(1'f32, 0.55 + 4 * share)),
       (if steady: 0.12'f32 else: 0.24 + min(0.3'f32, 2 * share))
 
-proc onKill*(p: var Performer) = p.feels Happy, 1, 1.7
+proc onKill*(p: var Performer) = feels p, Happy, 1, 1.7
 
 proc onCalled*(p: var Performer) =
   ## Somebody points at it in the menu: it looks at the camera.
@@ -171,7 +171,7 @@ proc onCalled*(p: var Performer) =
   p.looking = TheCamera
   p.eyesOn = p.t + 1.3
   p.face.blink
-  p.feels Happy, 0.6, 0.9
+  feels p, Happy, 0.6, 0.9
 
 proc onDrill*(p: var Performer; own, goes: bool; hole, out1, digger: Vec3) =
   ## Digby's drill opens a hole under it; when it `goes` through the moon,
@@ -180,7 +180,7 @@ proc onDrill*(p: var Performer; own, goes: bool; hole, out1, digger: Vec3) =
   if not (own and p.tunnel.busy(p.t)):
     let late = (if own and p.doing == R: clamp(p.now.t - p.now.hit, 0, 0.38) else: 0'f32) +
       (if goes: 0.0167'f32 else: 0)
-    p.tunnel.dive Dive(at: p.t - late, late: late, from1: hole, to: (if goes: out1 else: hole),
+    dive p.tunnel, Dive(at: p.t - late, late: late, from1: hole, to: (if goes: out1 else: hole),
       high: max(0'f32, p.actor.at.y), hasLead: not own, lead: digger)
 
 proc onSwept*(p: var Performer; digger: Vec3) =
@@ -189,7 +189,7 @@ proc onSwept*(p: var Performer; digger: Vec3) =
     var way = wayOut(p.actor, p.t)
     way.hasLead = true
     way.lead = digger
-    p.tunnel.dive way
+    dive p.tunnel, way
 
 proc trade*(a, b: var Performer) =
   ## The two change bodies, for a jump to where the other one was.
@@ -213,8 +213,8 @@ proc trade*(a, b: var Performer) =
     p.now.time += by
     p.gone = Zero
     p.goneFor = 0
-  a.shifted later
-  b.shifted -later
+  shifted a, later
+  shifted b, -later
 
 proc onOver*(p: var Performer; won: bool) =
   p.over = if won: Win else: Lose
@@ -227,7 +227,7 @@ proc onFlattened*(p: var Performer; flat: float32 = 0.6) =
 
 proc onClonk*(p: var Performer; way: Vec3) =
   ## Its lead boots come down as it is pushed that way.
-  p.puppet.hit way, 0.85
+  hit p.puppet, way, 0.85
 
 proc onParachute*(p: var Performer; time: float32) =
   ## Hangs from an open parachute for `time` seconds.
@@ -243,12 +243,12 @@ proc squash*(p: var Performer) =
       1 - p.flatness * min(1'f32, hit / 0.035) * exp(-6.5 * hit) * cos(17 * hit))
     let wide = 1 / sqrt(tall)
     let size = vec3(wide, tall, wide)
-    p.rig.stretchAll size, p.actor.at - times(p.actor.at, size)
+    stretchAll p.rig, size, p.actor.at - times(p.actor.at, size)
   let hangs = p.since(p.chuteAt)
   if hangs >= 0 and hangs < p.chuteFor:
     func sway(t, long: float32): float32 {.nimcall.} =
       sin(t * 5.4 + 0.5) * smooth(t / 0.35) * smooth((long - t) / 0.35)
-    p.rig.whole p.tip(12 * sway(hangs, p.chuteFor), 5 * sway(hangs * 0.8 + 0.3, p.chuteFor),
+    whole p.rig, p.tip(12 * sway(hangs, p.chuteFor), 5 * sway(hangs * 0.8 + 0.3, p.chuteFor),
       3 * p.actor.size)
 
 func flashes*(p: Performer): float32 =
@@ -465,7 +465,7 @@ proc goes*(p: var Performer; e: Actor; hasFloor: bool; floor: float32) =
   ## on when that isn't the ground, such as Halley's board.
   p.actor = e
   p.t += e.dt
-  p.size.follow e.size, 9, e.dt
+  follow p.size, e.size, 9, e.dt
   p.big = p.size.x * p.puppet.model.body.shape.big
   let hop = min(1'f32, p.since(p.hopAt) / HopTime)
   let hops = 4 * HopHeight * hop * (1 - hop)
@@ -473,7 +473,7 @@ proc goes*(p: var Performer; e: Actor; hasFloor: bool; floor: float32) =
   let on = stands and (p.hasFloor or not p.born)
   let high = (if on: floor else: e.at.y) + hops
   if p.born:
-    p.measure flat(e.at - p.at), e.dt
+    measure p, flat(e.at - p.at), e.dt
   else:
     p.v = flat(e.v)
     p.lastV = p.v
@@ -508,24 +508,24 @@ proc poses*(p: var Performer) =
   p.now.yaw = faces
   p.now.aim = p.aim
   p.now.flags = {}
-  if Air in e.flags: p.now.flags.incl Flung
-  if Stun in e.flags: p.now.flags.incl Dazed
-  if Root in e.flags: p.now.flags.incl Held
-  if e.posing != InPlay: p.now.flags.incl Posing
-  if p.tunnel.used and not p.digs: p.tunnel.surface e, p.t, p.puppet, p.now
+  if Air in e.flags: incl p.now.flags, Flung
+  if Stun in e.flags: incl p.now.flags, Dazed
+  if Root in e.flags: incl p.now.flags, Held
+  if e.posing != InPlay: incl p.now.flags, Posing
+  if p.tunnel.used and not p.digs: surface p.tunnel, e, p.t, p.puppet, p.now
   var now = p.now
   now.at += flat(p.stand)
   now.v += flat(p.drifts)
-  p.puppet.update now
-  p.rig.resize p.now.at, p.big, p.shift
+  update p.puppet, now
+  resize p.rig, p.now.at, p.big, p.shift
   if p.tunnel.used and not p.digs:
-    p.tunnel.tumble e, p.t, p.puppet, p.puppet.model.body.shape.top, true
+    tumble p.tunnel, e, p.t, p.puppet, p.puppet.model.body.shape.top, true
   if p.isFlung:
     # knocked off the map: it turns head over heels
     let gone = p.since(p.flung)
     let turns = if p.rose == LongAhead: 5.5 * gone * gone + 2.5 * gone
       else: Tau * RiseTurns * (1 - (1 - gone / RiseTime) * (1 - gone / RiseTime))
-    p.rig.whole turnAround(p.rig.at(Hips), unit(vec3(e.face.z, 0.35, -e.face.x)), turns)
+    whole p.rig, turnAround(p.rig.at(Hips), unit(vec3(e.face.z, 0.35, -e.face.x)), turns)
   p.born = true
 
 # -----------------------------------------------------------------------------
@@ -573,7 +573,7 @@ proc looks*(p: var Performer) =
     of TheCamera: to = e.camera
     of ASpot: to = p.rig.at(Chest, p.spot.x * 4, p.spot.y * 3 + 0.6, p.spot.z * 4)
   p.face.awake = e.posing == Portrait
-  p.face.update p.puppet.model.temper, e.dt, p.puppet.face, p.rig.place(head).axes, eyes, to,
+  update p.face, p.puppet.model.temper, e.dt, p.puppet.face, p.rig.place(head).axes, eyes, to,
     has, not p.stiff and (Stun in e.flags or p.isFlung)
 
 proc plainNumbers*(p: var Performer) =

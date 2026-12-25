@@ -78,9 +78,9 @@ proc openSet*(r: var Renderer; art = Art): Set {.raises.} =
     face: initMoon(1), camera: openCamera(16 / 9))
   for (name, m) in [("digby", Digby), ("halley", Halley), ("khep", Khep),
       ("mira", Mira), ("moss", Moss), ("nox", Nox)]:
-    result.dolls.add r.doll(art, "heroes_" & name & ".body", m)
+    add result.dolls, r.doll(art, "heroes_" & name & ".body", m)
   for w in TheArena.walls:
-    r.walls.add Blocker(a: w.a, b: w.b, radius: float64(w.r), height: 2.4)
+    add r.walls, Blocker(a: w.a, b: w.b, radius: float64(w.r), height: 2.4)
 
 proc moonNumbers(face: MoonRig): seq[Vec4] =
   result = newSeq[Vec4](49)
@@ -105,11 +105,11 @@ proc start*(s: Set; scene: Scene) =
   s.camera = openCamera(16 / 9)
   s.camera.snapFar(if scene.isFar: 1.0 else: 0.0)
   s.camera.cut(middleOf(scene))
-  s.stage.rest float32(nightOf(scene))
+  rest s.stage, float32(nightOf(scene))
   s.face = initMoon(1)
   # A match that never moves on: only its buildings show.
-  s.views.take newWorld(5), 0, 0
-  s.views.between 1, s.fx.seen
+  take s.views, newWorld(5), 0, 0
+  between s.views, 1, s.fx.seen
   s.fx.night = float32(nightOf(scene))
   s.buildings = Buildings()
 
@@ -140,27 +140,27 @@ proc put*(s: Set; r: var Renderer; scene: Scene; frame: int) {.raises.} =
       of 2: p = point(middle.x - 1.4, middle.z + 0.3)
       of 4: p = point(middle.x + 0.9, middle.z + 0.7)
       else: discard
-    people.add Someone(p: p, team: i div 3)
-    walkers.add Walker(id: i, p: p, v: point(4, 0), startles: true)
+    add people, Someone(p: p, team: i div 3)
+    add walkers, Walker(id: i, p: p, v: point(4, 0), startles: true)
   let watched = Watched(now: now, dt: Step, night: night, team: 0,
     moon: MoonIs.Playing, moonAt: vec3(4, 2.8, 0), moonAge: 9, heroes: people)
   if frame == 2: s.stage.crowd.react(Happening.Slam, true, MoonSpot)
   s.fx.eye = s.eye
   s.fx.focus = s.camera.focus
-  s.fx.begin float32(now), float32(Step)
+  begin s.fx, float32(now), float32(Step)
   let holes = scene == Holes
   if holes:
-    s.fx.frame.discs.add FloorDisc(p: point(-9, -2), r: 5.2, inner: 1.75,
+    add s.fx.frame.discs, FloorDisc(p: point(-9, -2), r: 5.2, inner: 1.75,
       angle: 0.9, color: Friend)
-    s.fx.frame.discs.add FloorDisc(p: point(3, 8), r: 5, inner: 2, isOver: true)
-  s.buildings.update s.fx
+    add s.fx.frame.discs, FloorDisc(p: point(3, 8), r: 5, inner: 2, isOver: true)
+  update s.buildings, s.fx
   s.stage.update(r, s.fx, watched, walkers, Scoreboard(homeward: float32(47.5 - now),
     isFriendly: true, left: 9, health: [0.8'f32, 0.4'f32]))
   var lamps: seq[Lamp] = @[]
   for team in 0..1:
-    lamps.add Lamp(kind: Core, p: Cores[team])
+    add lamps, Lamp(kind: Core, p: Cores[team])
     for p in Lighthouses[team]:
-      lamps.add Lamp(kind: Lighthouse, p: p)
+      add lamps, Lamp(kind: Lighthouse, p: p)
 
   r.begin()
   r.lighting.light(Sky(now: now, dt: Step, night: night, focus: s.camera.focus,
@@ -169,7 +169,7 @@ proc put*(s: Set; r: var Renderer; scene: Scene; frame: int) {.raises.} =
   if scene == Opening: discard s.stage.paintIn(r, 1.4)
   s.stage.draw(r)
   if holes: r.openFloor(people[0].p, 2.2)
-  s.buildings.draw s.stage, r, s.fx
+  draw s.buildings, s.stage, r, s.fx
 
   let e = s.eye
   s.face.update(MoonView(dt: float32(Step), at: vec3(4, 2.8, 0), turn: QuatIdentity,

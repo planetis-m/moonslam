@@ -45,7 +45,7 @@ func light(b: var Bot; w: World; s: Scene): bool =
           direction(at, ball).dot(s.toCore) > 0.6:
         result = true
       if result:
-        b.press w, Q, if b.rival != Nobody: w.units[b.rival].p else: at
+        press b, w, Q, if b.rival != Nobody: w.units[b.rival].p else: at
         return
 
 func roll(b: var Bot; w: World; s: Scene) =
@@ -54,15 +54,15 @@ func roll(b: var Bot; w: World; s: Scene) =
   let foe = b.rival
   if b.mood == Ball and w.isLooseMoon and within(p, ball, 18) and
       direction(p, ball).dot(s.toCore) > 0.5:
-    b.press w, Q, ball
+    press b, w, Q, ball
   elif foe != Nobody and w.isLow(foe) and b.rivalFar(w) < 26:
     let banks = b.findBanks(w, foe, Apple.speed, Apple.windup)
-    if banks.len > 0: b.press w, Q, offset(p, banks.items[0].dir, 10)
+    if banks.len > 0: press b, w, Q, offset(p, banks.items[0].dir, 10)
   elif b.skill > 1 and not b.isAtPeace:
     for i in 0..<s.targets.len:
       let banks = b.findBanks(w, s.targets.items[i], Apple.speed, Apple.windup)
       if banks.len > 0:
-        b.press w, Q, offset(p, banks.items[0].dir, 10)
+        press b, w, Q, offset(p, banks.items[0].dir, 10)
         return
 
 # R
@@ -96,13 +96,13 @@ func lift(b: var Bot; w: World; s: Scene): bool =
   let ball = w.moonIn(ticks(LiftWait))
   let forMoon = b.liftMoonWorth(w)
   var spots = List[MostFoes, Point]()
-  for i in 0..<s.targets.len: spots.add w.placeSoon(s.targets.items[i], LiftWait)
+  for i in 0..<s.targets.len: add spots, w.placeSoon(s.targets.items[i], LiftWait)
   var places = List[MostSpots, Point]()
   for i in 0..<spots.len:
-    places.add spots.items[i]
+    add places, spots.items[i]
     if b.skill > 0.6:
-      for k in i + 1..<spots.len: places.add lerp(spots.items[i], spots.items[k], 0.5)
-  if forMoon > 0: places.add ball
+      for k in i + 1..<spots.len: add places, lerp(spots.items[i], spots.items[k], 0.5)
+  if forMoon > 0: add places, ball
   var best = 1.15 + b.skill * 0.2
   var pick = Point()
   result = false
@@ -118,7 +118,7 @@ func lift(b: var Bot; w: World; s: Scene): bool =
       best = max(best, worth)
       pick = at
       result = true
-  if result: b.press w, R, pick
+  if result: press b, w, R, pick
 
 func thinkNewt*(b: var Bot; w: World) =
   let ball = w.units[MoonPlace].p
@@ -127,9 +127,9 @@ func thinkNewt*(b: var Bot; w: World) =
     else: direction(ball, Cores[other(team)]))
   for i in 0..<b.foes.len:
     let foe = b.foes.items[i]
-    if w.isLow(foe) and Untouchable notin w.units[foe].flags: s.targets.add foe
+    if w.isLow(foe) and Untouchable notin w.units[foe].flags: add s.targets, foe
   if b.isReady(w, Space) and ((b.skill > 0.6 and b.isInDanger(w, ticks(0.3))) or
       (b.mood == Flee and b.rivalFar(w) < 9)):
-    b.press w, Space, b.wayOut(w, 9)
+    press b, w, Space, b.wayOut(w, 9)
   elif not b.light(w, s) and not (b.isReady(w, R) and b.lift(w, s)) and b.isReady(w, Q):
-    b.roll w, s
+    roll b, w, s

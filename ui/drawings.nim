@@ -86,13 +86,13 @@ proc flag(r: var Reader): bool =
 
 proc close(d: var Drawings) =
   let first = if d.ends.len > 0: d.ends[d.ends.len - 1] else: 0
-  if d.points.len > first: d.ends.add d.points.len
+  if d.points.len > first: add d.ends, d.points.len
 
 proc addCurve(d: var Drawings; a, b, c, e: Vec2) =
   for i in 1..Curve:
     let t = float32(i) / float32(Curve)
     let u = 1 - t
-    d.points.add a * (u * u * u) + b * (3 * u * u * t) + c * (3 * u * t * t) + e * (t * t * t)
+    add d.points, a * (u * u * u) + b * (3 * u * u * t) + c * (3 * u * t * t) + e * (t * t * t)
 
 proc addArc(d: var Drawings; a, b: Vec2; rx, ry: float32; isLarge, isRight: bool) =
   ## The SVG arc, never tilted. SVG specification, appendix B.2.4.
@@ -113,7 +113,7 @@ proc addArc(d: var Drawings; a, b: Vec2; rx, ry: float32; isLarge, isRight: bool
   let count = max(2, int(abs(turn) * 5))
   for i in 1..count:
     let t = start + turn * float32(i) / float32(count)
-    d.points.add Vec2(x: cx + (a.x + b.x) / 2 + rx * cos(t), y: cy + (a.y + b.y) / 2 + ry * sin(t))
+    add d.points, Vec2(x: cx + (a.x + b.x) / 2 + rx * cos(t), y: cy + (a.y + b.y) / 2 + ry * sin(t))
 
 proc addPath(d: var Drawings; r: var Reader) =
   ## Until the next part, `|`. Loops left open count as closed, as in SVG.
@@ -130,24 +130,24 @@ proc addPath(d: var Drawings; r: var Reader) =
     elif command in {'Z', 'z'}: inc r.at # not a path
     let base = if command in {'a'..'z'}: pen else: Vec2(x: 0, y: 0)
     let before = last
-    if before == 'Z' and command notin {'M', 'm', 'Z', 'z'}: d.points.add pen
+    if before == 'Z' and command notin {'M', 'm', 'Z', 'z'}: add d.points, pen
     last = 'L'
     case command
     of 'M', 'm':
       d.close
       pen = r.pair(base)
       first = pen
-      d.points.add pen
+      add d.points, pen
       command = if command == 'm': 'l' else: 'L' # more pairs are lines
     of 'L', 'l':
       pen = r.pair(base)
-      d.points.add pen
+      add d.points, pen
     of 'H', 'h':
       pen.x = base.x + r.number
-      d.points.add pen
+      add d.points, pen
     of 'V', 'v':
       pen.y = base.y + r.number
-      d.points.add pen
+      add d.points, pen
     of 'C', 'c', 'S', 's':
       var a = pen
       if command in {'C', 'c'}: a = r.pair(base)
@@ -217,11 +217,11 @@ proc addBand(d: var Drawings; line: seq[Vec2]; wide: float32; isRound: bool) =
       let across = Vec2(x: -(a.y + b.y), y: a.x + b.x)
       # A corner reaches further out, at most twice as far.
       let side = across * (way * wide / 2 / across.long * min(2'f32, 2 / across.long))
-      d.points.add line[i] + side
+      add d.points, line[i] + side
       if isRound and n == last:
         for k in 1..<RoundEnd:
           let t = float32(PI) * float32(k) / float32(RoundEnd)
-          d.points.add line[i] + side * cos(t) + b * (way * sin(t) * wide / 2)
+          add d.points, line[i] + side * cos(t) + b * (way * sin(t) * wide / 2)
 
 proc addPart(d: var Drawings; r: var Reader) =
   ## A letter's part: + filled, - and ~ lines, o a ring.
@@ -237,18 +237,18 @@ proc addPart(d: var Drawings; r: var Reader) =
       let far = radius + (if hole == 0: 10.5'f32 else: -10.5'f32)
       for i in 0..<40:
         let t = float32(2 * PI) * float32(i) / 40
-        d.points.add Vec2(x: middle.x + far * cos(t), y: middle.y + far * sin(t))
+        add d.points, Vec2(x: middle.x + far * cos(t), y: middle.y + far * sin(t))
       d.close
   of '-', '~':
     let wide = r.number
-    d.addPath r
+    addPath d, r
     var line: seq[Vec2] = @[]
-    for i in first..<d.points.len: line.add d.points[i]
-    d.points.shrink first
+    for i in first..<d.points.len: add line, d.points[i]
+    shrink d.points, first
     d.addBand(line, wide, kind == '~')
     d.close
   else:
-    d.addPath r
+    addPath d, r
     d.close
   for i in firstEnd..<d.ends.len:
     d.turnLoop(first, d.ends[i], isHole = i > firstEnd)
@@ -273,7 +273,7 @@ proc thin(d: var Drawings; off: float32) =
         inc made
     from0 = stop
     d.ends[e] = made
-  d.points.shrink made
+  shrink d.points, made
 
 proc readNeeded*(file: Path): string {.raises.} =
   ## The whole file. The error's message names it.
@@ -301,16 +301,16 @@ proc readDrawings*(file: Path): Drawings {.raises.} =
       var one = Drawings()
       if which.isLetter:
         while r.at < r.text.len:
-          one.addPart r
+          addPart one, r
           inc r.at
       else:
-        one.addPath r
+        addPath one, r
         one.close
       one.thin(if which.isLetter: 0.12'f32 else: 0.03'f32)
       result.spans[which] = Span(first: result.points.len, count: one.points.len,
         firstEnd: result.ends.len, ends: one.ends.len)
-      for p in one.points: result.points.add p
-      for e in one.ends: result.ends.add e
+      for p in one.points: add result.points, p
+      for e in one.ends: add result.ends, e
       inc next
     first = stop + 1
   if next <= ord(high(Drawing)):

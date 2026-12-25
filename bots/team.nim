@@ -113,7 +113,7 @@ func look*(t: var TeamView; w: World) =
     if w.units[h].team == t.team:
       if w.heroes[h].isHuman: t.jobs[h] = t.seemsBusy(w, h)
     elif w.heroes[h].where == Sky: t.seen[h].isKnown = false
-    elif w.canSee(t.team, h): t.note w, h
+    elif w.canSee(t.team, h): note t, w, h
     elif w.tick - t.seen[h].at > GoneAfter and t.seen[h].isKnown and
         t.isWatched(w, t.seen[h].p):
       t.seen[h].isKnown = false

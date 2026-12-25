@@ -40,13 +40,13 @@ proc halleyBend*(fx: var Effects; e: Event) =
   let color = fx.ownerColor(by)
   let voice = fx.voice(e.at, 2, 0.24, by)
   let at = e.at.at(1.1)
-  fx.burst voice, Burst(kind: Swoosh, at: at, r: 2, color: color, second: Comet, dir: e.dir.at,
+  burst fx, voice, Burst(kind: Swoosh, at: at, r: 2, color: color, second: Comet, dir: e.dir.at,
     points: 1.7, up: vec3(-e.dir.x * 0.3, 1, -e.dir.z * 0.3), dur: 0.24, pull: 0.6)
-  fx.burst voice, Burst(kind: Pop, at: at, r: 1.2, color: Comet, second: Ember, dur: 0.2,
+  burst fx, voice, Burst(kind: Pop, at: at, r: 1.2, color: Comet, second: Ember, dur: 0.2,
     points: 10, pull: 1)
-  fx.spray voice, Spray(kind: Star, at: at, count: 6, color: Comet, second: color, speed: 8,
+  spray fx, voice, Spray(kind: Star, at: at, count: 6, color: Comet, second: color, speed: 8,
     up: 2, size: 0.2)
-  fx.light voice, e.at.at(1), 5, Comet
+  light fx, voice, e.at.at(1), 5, Comet
 
 proc halleyTrail*(fx: var Effects; track: TrackSeen; gone: float32) =
   ## The comet's tail, on which her friends ride. Only what is near the player is
@@ -70,7 +70,7 @@ proc halleyTrail*(fx: var Effects; track: TrackSeen; gone: float32) =
     look.shade = look.light
     look.light = Mist
   else: look.shade = look.light
-  fx.stroke offset(track.p, track.dir, track.tail).at(0.07),
+  stroke fx, offset(track.p, track.dir, track.tail).at(0.07),
     offset(track.p, track.dir, track.head).at(0.07), look, track.tail, {Flat}
 
 # Getting on and off
@@ -81,39 +81,39 @@ proc behind(u: UnitSeen; side, back, high: float32): Vec3 =
 proc rush(fx: var Effects; e: Event; voice: Voice; dur: float32) =
   ## Three streaks behind her until she lands.
   let by = e.unit
-  fx.stop HalleyDash, by
-  fx.start Moment(kind: HalleyDash, by: by, dir: e.dir, ribbons: [
+  stop fx, HalleyDash, by
+  start fx, Moment(kind: HalleyDash, by: by, dir: e.dir, ribbons: [
     fx.ribbon(voice, 0.13, 0.26, Ice, Cream),
     fx.ribbon(voice, 0.34, 0.26, fx.ownerColor(by), Cream),
     fx.ribbon(voice, 0.13, 0.26, Ice, Cream)]), dur
 
 proc halleyDash*(fx: var Effects; m: Moment; age: float32) =
   if not fx.heroAt(m.by) or (age > 0.1 and fx.seen.units[m.by].h < 0.05):
-    fx.stop HalleyDash, m.by
+    stop fx, HalleyDash, m.by
   else:
     var she = fx.seen.units[m.by]
     she.face = m.dir
     for i in 0..2:
-      fx.push m.ribbons[i], she.behind(float32(i - 1) * 0.6, 0.3, WakeHigh[i])
+      push fx, m.ribbons[i], she.behind(float32(i - 1) * 0.6, 0.3, WakeHigh[i])
 
 proc halleyDash*(fx: var Effects; e: Event) =
   let voice = fx.voice(e.at, 1.1, 0.4, e.unit)
-  fx.burst voice, Burst(kind: Puff, at: e.at.at(0.4), r: 1.1, color: Cream, second: Frost,
+  burst fx, voice, Burst(kind: Puff, at: e.at.at(0.4), r: 1.1, color: Cream, second: Frost,
     dur: 0.4, dir: vec3(-e.dir.x, 0.2, -e.dir.z), go: 0.7)
-  fx.spray voice, Spray(kind: Star, at: e.at.at(0.6), count: 6, color: Ice, second: Cream,
+  spray fx, voice, Spray(kind: Star, at: e.at.at(0.6), count: 6, color: Ice, second: Cream,
     speed: 6, up: 2, size: 0.18)
-  fx.rush e, voice, DashFor
+  rush fx, e, voice, DashFor
 
 proc halleyMount*(fx: var Effects; e: Event) =
   ## Onto the moon.
   let voice = fx.voice(e.at, 1.3, 0.4, e.unit)
-  fx.burst voice, Burst(kind: Hoop, at: e.at.at(0.15), r: 1.3, color: Ice, second: Frost,
+  burst fx, voice, Burst(kind: Hoop, at: e.at.at(0.15), r: 1.3, color: Ice, second: Frost,
     up: Up, dur: 0.26)
-  fx.burst voice, Burst(kind: Puff, at: e.at.at(0.4), r: 1.1, color: Cream, second: Frost,
+  burst fx, voice, Burst(kind: Puff, at: e.at.at(0.4), r: 1.1, color: Cream, second: Frost,
     dur: 0.4)
-  fx.spray voice, Spray(kind: Star, at: e.at.at(0.5), count: 6, color: Ice, second: Cream,
+  spray fx, voice, Spray(kind: Star, at: e.at.at(0.5), count: 6, color: Ice, second: Cream,
     speed: 3, up: 8)
-  fx.rush e, voice, MountFor
+  rush fx, e, voice, MountFor
 
 proc hopOn(fx: var Effects; u: UnitId) =
   ## Onto a comet.
@@ -123,28 +123,28 @@ proc hopOn(fx: var Effects; u: UnitId) =
   let at = she.p.at(she.h + 0.3)
   fx.halley[u].ribbons = [fx.ribbon(voice, 0.1, 0.2, color), fx.ribbon(voice, 0.1, 0.2, Cream),
     fx.ribbon(voice, 0.1, 0.2, color)]
-  fx.burst voice, Burst(kind: Hoop, at: at, r: 1.3, color: Ice, second: Frost, up: Up,
+  burst fx, voice, Burst(kind: Hoop, at: at, r: 1.3, color: Ice, second: Frost, up: Up,
     dur: 0.26)
-  fx.spray voice, Spray(kind: Star, at: at, count: 6, color: Ice, second: Cream, speed: 6,
+  spray fx, voice, Spray(kind: Star, at: at, count: 6, color: Ice, second: Cream, speed: 6,
     up: 4, size: 0.18)
 
 proc halleySelf*(fx: var Effects; u: UnitId) =
   ## Streaks and stars while she rides a comet.
   let she = fx.seen.units[u]
   let rides = she.look[0] == 1
-  if rides and not fx.halley[u].rides: fx.hopOn u
+  if rides and not fx.halley[u].rides: hopOn fx, u
   elif fx.halley[u].rides and not rides:
-    fx.burst fx.plainVoice(she.p, u), Burst(kind: Glint, at: she.p.at(she.h + 0.3), r: 1,
+    burst fx, fx.plainVoice(she.p, u), Burst(kind: Glint, at: she.p.at(she.h + 0.3), r: 1,
       color: Ice)
   fx.halley[u].rides = rides
   if rides:
     for i in 0..2:
       let id = fx.halley[u].ribbons[i]
-      fx.push id, she.behind(float32(i - 1) * 0.55, 0.5, RideHigh[i])
+      push fx, id, she.behind(float32(i - 1) * 0.55, 0.5, RideHigh[i])
     fx.halley[u].due += fx.dt * RideStars
     if fx.halley[u].due > 1:
       fx.halley[u].due -= 1
-      fx.spray fx.plainVoice(she.p, u), Spray(kind: Star, at: she.p.at(she.h + 0.1), count: 1,
+      spray fx, fx.plainVoice(she.p, u), Spray(kind: Star, at: she.p.at(she.h + 0.1), count: 1,
         color: Ice, second: Cream, size: 0.14, speed: 4, up: 1, radius: 0.5, life: 0.45)
 
 # R
@@ -154,18 +154,18 @@ proc halleyShower*(fx: var Effects; e: Event) =
   let color = fx.ownerColor(by)
   let voice = fx.voice(e.at, 3, 0.34, by)
   let high: float32 = if fx.heroAt(by): 1.6 + fx.seen.units[by].h else: 1.6
-  fx.burst voice, Burst(kind: Pop, at: e.at.at(high), r: 2.1, color: Comet, second: Ember,
+  burst fx, voice, Burst(kind: Pop, at: e.at.at(high), r: 2.1, color: Comet, second: Ember,
     points: 13, dur: 0.26, pull: -1.6)
-  fx.burst voice, Burst(kind: Hoop, at: e.at.at(0.2), r: 3, start: 0.2, color: color, up: Up,
+  burst fx, voice, Burst(kind: Hoop, at: e.at.at(0.2), r: 3, start: 0.2, color: color, up: Up,
     points: 9, dur: 0.34)
-  fx.spray voice, Spray(kind: Star, at: e.at.at(high), count: 18, color: Comet, second: color,
+  spray fx, voice, Spray(kind: Star, at: e.at.at(high), count: 18, color: Comet, second: color,
     speed: 9, up: 5, size: 0.26, life: 0.7)
-  fx.light voice, e.at.at(1), 7, Comet, dur = 0.3
-  if within(e.at, fx.focus, 9): fx.shake 0.12, e.at
+  light fx, voice, e.at.at(1), 7, Comet, dur = 0.3
+  if within(e.at, fx.focus, 9): shake fx, 0.12, e.at
   if by != Nobody:
     let near = fx.plainVoice(e.at, by)
-    fx.stop HalleyShower, by
-    fx.start Moment(kind: HalleyShower, by: by, ribbons: [
+    stop fx, HalleyShower, by
+    start fx, Moment(kind: HalleyShower, by: by, ribbons: [
       fx.ribbon(near, 0.07, 0.12, Ice), fx.ribbon(near, 0.07, 0.12, Ice),
       fx.ribbon(near, 0.07, 0.12, Ice)]), e.amount
 
@@ -180,8 +180,8 @@ proc halleyShower*(fx: var Effects; m: Moment; age: float32) =
       let turn = fx.now * 3.6 + float32(i) * Pi * 2 / 3
       let high = 1.35 + 0.55 * sin(turn + 0.6) + 0.12 * sin(fx.now * 9 + float32(i) * 2)
       let at = offset(she.p, headingDir(turn), r).at(she.h + high)
-      fx.push m.ribbons[i], at
-      fx.hold Held(kind: HeadKind.Bolt, at: at, color: Ice, second: Frost, core: White,
+      push fx, m.ribbons[i], at
+      hold fx, Held(kind: HeadKind.Bolt, at: at, color: Ice, second: Frost, core: White,
         r: 0.24 * unit(age / 0.5) * (1 - gone * gone), heat: 0.5, seed: float32(i), pull: 0.2,
         side: fx.teamColor(she.team))
 
@@ -192,9 +192,9 @@ proc halleyCast*(fx: var Effects; e: Event) =
   let by = e.unit
   if e.slot == Q and Repeated in e.marks:
     let voice = fx.voice(e.at, 1.7, 0.3, by)
-    fx.burst voice, Burst(kind: Hoop, at: e.at.at(0.12), r: 0.5, start: 3.4, color: Ice,
+    burst fx, voice, Burst(kind: Hoop, at: e.at.at(0.12), r: 0.5, start: 3.4, color: Ice,
       second: Frost, up: Up, dur: 0.3, points: 6)
   elif e.slot == Q:
-    fx.charge by, Charge(dur: e.amount, color: Comet, second: Blaze, r: 0.7)
+    charge fx, by, Charge(dur: e.amount, color: Comet, second: Blaze, r: 0.7)
   elif e.slot == R:
-    fx.charge by, Charge(dur: e.amount, color: Comet, second: Blaze, r: 1.2, high: 3.1)
+    charge fx, by, Charge(dur: e.amount, color: Comet, second: Blaze, r: 1.2, high: 3.1)

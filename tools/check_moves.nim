@@ -96,11 +96,11 @@ proc checkArms(hero: HeroKind; b: Body; name: string; clip: Clip) =
   var level = 0
   for i in 0..<clip.frames:
     var m = default(Motion)
-    clip.sample float32(i) / FrameRate, b, m
+    sample clip, float32(i) / FrameRate, b, m
     let isT = isLevel(b.armWay(m, 0), b.armWay(m, 1))
     let hangs = b.hangs(m)
     if isT: inc level
-    frames.add (if isT and hangs: '#' elif isT: 'T' elif hangs: '=' else: '.')
+    add frames, (if isT and hangs: '#' elif isT: 'T' elif hangs: '=' else: '.')
   if level > 2:
     echo align(hero.fileName, 7), " ", alignLeft(name, 13), align($level, 4), " of ",
       alignLeft($clip.frames, 5), frames
@@ -116,7 +116,7 @@ proc checkWrists(hero: HeroKind; b: Body; name: string; clip: Clip) =
     var over = 0
     for i in 0..<clip.frames:
       var m = default(Motion)
-      clip.sample float32(i) / FrameRate, b, m
+      sample clip, float32(i) / FrameRate, b, m
       let elbow = between(along.seenFrom(axesOf(m.turns[7 + arm * 6])), along)
       let bend = between(axesOf(m.turns[8 + arm * 6]) * along, along)
       least = min(least, elbow)
@@ -144,7 +144,7 @@ proc acts(r: var Run; act: Move; t, start, long: float32) =
     r.e.actDur = long
     if t - start < Dt * 0.9:
       if act == Attack: r.c.performer.onAttack
-      else: r.c.performer.onCast act
+      else: onCast r.c.performer, act
 
 proc rises(r: var Run; share, high, long: float32) =
   ## Flies in a curve; `share` of it is over.
@@ -178,22 +178,22 @@ proc follow(r: var Run; course: Course; t: float32) =
   of Stops:
     if (t >= 0.5 and t <= 1.2) or t >= 2.1: speed = 0
   of Blows:
-    r.acts Attack, t, 0, 0.55
-    r.acts Attack, t, 0.9, 0.55
-    r.acts Q, t, 1.8, 0.7
+    acts r, Attack, t, 0, 0.55
+    acts r, Attack, t, 0.9, 0.55
+    acts r, Q, t, 1.8, 0.7
   of CutShort:
     if t < 1.35: speed = 0
-    r.acts Q, t, 0, 0.7
-    if t >= 0.2: r.acts R, t, 0.2, 1
-    if t >= 0.45: r.acts Attack, t, 0.45, 0.55
+    acts r, Q, t, 0, 0.7
+    if t >= 0.2: acts r, R, t, 0.2, 1
+    if t >= 0.45: acts r, Attack, t, 0.45, 0.55
   of Landing:
     speed = if t < 1: 4 else: 0
-    if t < 1: r.rises t / 0.8, 3, 0.8
-    else: r.rises (t - 1.4) / 0.5, 1.2, 0.5
+    if t < 1: rises r, t / 0.8, 3, 0.8
+    else: rises r, (t - 1.4) / 0.5, 1.2, 0.5
   of Hops:
     if t >= 0.55: speed = 0
-    r.rises t / 0.5, 1.4, 0.5
-  r.step speed
+    rises r, t / 0.5, 1.4, 0.5
+  step r, speed
 
 proc measure(hero: HeroKind; model: Model; course: Course): Slide =
   result = Slide()
@@ -202,7 +202,7 @@ proc measure(hero: HeroKind; model: Model; course: Course): Slide =
   var was = default(array[4, Vec3])
   var since = default(array[4, float32])
   for i in 0..<Before + After:
-    r.follow course, float32(i - Before) * Dt
+    follow r, course, float32(i - Before) * Dt
     for leg in 0..<b.legs.len:
       let toe = b.legs[leg].first + 3
       let at = r.c.performer.rig.at(toe)
@@ -230,10 +230,10 @@ proc checkFeet(hero: HeroKind; model: Model) =
 
 proc addRow(s: var Sheet) =
   for i in 0..<Width * Cell:
-    s.pixels.add 245'u8
-    s.pixels.add 240'u8
-    s.pixels.add 230'u8
-    s.depth.add -1e9'f32
+    add s.pixels, 245'u8
+    add s.pixels, 240'u8
+    add s.pixels, 230'u8
+    add s.depth, -1e9'f32
   inc s.rows
 
 proc skinned(shape: Shape; i: int; bones: seq[Mat4]): Vec3 =
@@ -329,10 +329,10 @@ proc drawStrip(s: var Sheet; row: string; art: Path) {.raises.} =
   let start = if parts.len > 2: number(parts[2]) else: 0'f32
   let step = if parts.len > 3: max(1, int(number(parts[3]))) else: 3
   let model = heroModel(hero)
-  model.loadMoves hero, art
+  loadMoves model, hero, art
   var shape = readShape(path(Art & "/models/heroes_" & hero.fileName & ".body.glb"),
     path(Art & "/cuts/heroes_" & hero.fileName & ".body.cut"))
-  shape.crease model.body
+  crease shape, model.body
   let zoom = 175 / (model.body.shape.top * model.body.shape.big)
   var r = initRun(hero, model)
   if act in {PoseStill, Win, Lose, Wave}:
@@ -343,15 +343,15 @@ proc drawStrip(s: var Sheet; row: string; art: Path) {.raises.} =
   let first = Before + int(start / Dt + 0.5)
   for i in 0..<first + step * (Columns - 1) + 1:
     let t = float32(i - Before) * Dt
-    if isCourse: r.follow course, t
+    if isCourse: follow r, course, t
     else:
       r.e.act = None
-      if r.e.posing == InPlay: r.acts act, t, 0, model.moves[act].length
-      r.step 0
+      if r.e.posing == InPlay: acts r, act, t, 0, model.moves[act].length
+      step r, 0
     if i >= first and (i - first) mod step == 0:
       let column = (i - first) div step
-      s.lineGround column, r.e.at, zoom
-      s.draw shape, r.bones, column, r.e.at, zoom
+      lineGround s, column, r.e.at, zoom
+      draw s, shape, r.bones, column, r.e.at, zoom
 
 proc save(s: var Sheet; file: string) =
   var name = file
@@ -370,7 +370,7 @@ proc main() {.raises.} =
     elif arg == "--front":
       sheet.yaw = -0.35
       sheet.tilt = 0.12
-    else: words.add arg
+    else: add words, arg
   let check = if words.len > 0: words[0] else: ""
   case check
   of "arms", "wrists", "feet":
@@ -378,7 +378,7 @@ proc main() {.raises.} =
     for hero in HeroKind:
       if words.len > 1 and hero.fileName notin words: continue
       let model = heroModel(hero)
-      model.loadMoves hero, art
+      loadMoves model, hero, art
       if check == "feet":
         if hero != Nox: checkFeet hero, model
         continue
@@ -390,8 +390,8 @@ proc main() {.raises.} =
         if model.moves[act].frames > 0: each $act, model.moves[act]
   of "strip":
     if words.len < 3: quit "check_moves strip FILE.png HERO:MOVE[:FROM[:STEP]] ..."
-    for i in 2..<words.len: sheet.drawStrip words[i], art
-    sheet.save words[1]
+    for i in 2..<words.len: drawStrip sheet, words[i], art
+    save sheet, words[1]
   else: quit "check_moves arms|wrists|feet|strip ...; the lines at the top of its file say more"
 
 try: main()

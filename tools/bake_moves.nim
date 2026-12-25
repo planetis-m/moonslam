@@ -13,12 +13,12 @@ proc main() {.raises.} =
   var names: seq[string] = @[]
   for arg in commandLineParams():
     if arg.startsWith("--art:"): art = path(arg.substr(6))
-    else: names.add arg
+    else: add names, arg
   createDir art / path"clips"
   for hero in HeroKind:
     if names.len == 0 or hero.fileName in names:
       let clips = hero.clipsOf
-      clips.save hero.clipFile(art)
+      save clips, hero.clipFile(art)
       echo hero, ": run ", clips.gaits[Run].length, " s a stride"
 
 try: main()

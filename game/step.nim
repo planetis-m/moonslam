@@ -29,7 +29,7 @@ proc step*(w: var World) =
   w.settle
   w.shade
   for u in 0..<MaxUnits:
-    if w.units[u].alive: w.refresh u
+    if w.units[u].alive: refresh w, u
   if w.tick mod LookEvery == 0: w.look
   for i in 0..<MaxHeroes:
     w.stepHero(if w.eastFirst: MaxHeroes - 1 - i else: i)

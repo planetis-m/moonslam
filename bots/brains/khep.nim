@@ -42,7 +42,7 @@ func callBack(b: var Bot; w: World; i: int; toCore: Point): bool =
   if not result:
     result = b.skill > 0.9 and w.isLooseMoon and not w.shots.items[i].spent and
       inFront(p, home, far, r + MoonRadius, w.units[MoonPlace].p) and home.dot(toCore) > 0.4
-  if result: b.press w, Q, w.units[me].p
+  if result: press b, w, Q, w.units[me].p
 
 func ride(b: var Bot; w: World; fights: bool): bool =
   let me = b.me
@@ -51,15 +51,15 @@ func ride(b: var Bot; w: World; fights: bool): bool =
   if b.isReady(w, Space):
     let far = b.rivalFar(w)
     let burns = w.zones.has(w.khep[me].sun)
-    if b.mood == Flee and far < 10: b.press w, Space, b.wayOut(w, 9)
+    if b.mood == Flee and far < 10: press b, w, Space, b.wayOut(w, 9)
     elif w.share(me) > 0.35 and far > 4 and far < 13 and
         (b.mood == Chase or (burns and fights)):
-      b.press w, Space, w.units[b.rival].p
+      press b, w, Space, w.units[b.rival].p
     elif b.mood == Ball and w.isLooseMoon and not within(w.units[me].p, goal, 14):
-      b.press w, Space, goal
+      press b, w, Space, goal
     else: result = false
   elif w.heroes[me].again[Space].again == KhepHopOff and b.isInDanger(w, ticks(0.3)):
-    b.press w, Space, if b.mood == Flee: b.wayOut(w, 6) else: goal
+    press b, w, Space, if b.mood == Flee: b.wayOut(w, 6) else: goal
   else: result = false
 
 func burn(b: var Bot; w: World; isAway, fights: bool): bool =
@@ -76,7 +76,7 @@ func burn(b: var Bot; w: World; isAway, fights: bool): bool =
     if not result and close > 0 and foe != Nobody:
       let life = w.share(foe)
       result = life > 0.25 and (life < 0.7 or b.friends.countWithin(w, p, 16) > 0)
-    if result: b.press w, R, p
+    if result: press b, w, R, p
 
 func kick(b: var Bot; w: World; toCore: Point) =
   let me = b.me
@@ -88,7 +88,7 @@ func kick(b: var Bot; w: World; toCore: Point) =
   if w.isLooseMoon and within(p, ball, 15) and b.isFree(w, ball) and
       direction(p, ball).dot(toCore) > (if saves: 0.2'f32 else: 0.75'f32) and
       (saves or b.skill < 0.8 or size > 1):
-    b.pressOnMoon w, Q
+    pressOnMoon b, w, Q
     return
   let foe = b.rival
   let far = b.rivalFar(w)
@@ -102,10 +102,10 @@ func kick(b: var Bot; w: World; toCore: Point) =
       for i in countdown(banks.len - 1, 0):
         if banks.items[i].bounces > 0: pick = i
     if pick >= 0:
-      b.press w, Q, offset(p, banks.items[pick].dir, 12)
+      press b, w, Q, offset(p, banks.items[pick].dir, 12)
       return
   if foe == Nobody and b.skill > 0.9 and size == 0 and b.mood != Ball:
-    b.press w, Q, Cores[other(team)]
+    press b, w, Q, Cores[other(team)]
 
 func thinkKhep*(b: var Bot; w: World) =
   let me = b.me
@@ -113,4 +113,4 @@ func thinkKhep*(b: var Bot; w: World) =
   let fights = b.mood in {Fight, Chase}
   let toCore = direction(w.units[MoonPlace].p, Cores[other(w.units[me].team)])
   if b.callBack(w, i, toCore) or b.ride(w, fights) or b.burn(w, i >= 0, fights): return
-  if i < 0 and b.mood != Flee and b.isReady(w, Q): b.kick w, toCore
+  if i < 0 and b.mood != Flee and b.isReady(w, Q): kick b, w, toCore

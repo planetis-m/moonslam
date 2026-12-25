@@ -51,7 +51,7 @@ proc stepsFor*(ratio, points: float64; hz = 60.0): seq[Step] =
   proc put(steps: var seq[Step]; points: float64; q: Quality; scale: float64;
       every: int) =
     let level = float64(ord(q))
-    steps.add Step(quality: q, scale: scale, every: every,
+    add steps, Step(quality: q, scale: scale, every: every,
       work: (0.8 + 0.05 * level + (0.48 + 0.02 * level) * scale * scale *
         points * 1e-6) / float64(every))
   proc list(steps: var seq[Step]; points, ratio, top, fair, floor0: float64;
@@ -109,7 +109,7 @@ proc wait*(t: var Tempo; seconds: float64) =
 
 proc forget(t: var Tempo) =
   t.failed = @[]
-  for i in 0..<t.steps.len: t.failed.add 0
+  for i in 0..<t.steps.len: add t.failed, 0
 
 proc openTempo*(steps: seq[Step]; work = Inf): Tempo =
   ## `work` is what the machine managed last time, if known.
@@ -123,7 +123,7 @@ proc turn*(t: var Tempo; steps: seq[Step]) =
   t.steps = steps
   t.at = t.near(work)
   t.forget()
-  t.wait 1
+  wait t, 1
 
 func isSure*(t: Tempo): bool = t.pause <= 0 and t.quiet > 5
 
@@ -168,10 +168,10 @@ proc frame*(t: var Tempo; took, refresh, processor: float64; card = 0.0;
     t.card = if t.card > 0: t.card + (card - t.card) * 0.2 else: card
     t.far = if card > every * 1.15: t.far + 1 else: 0
   elif guess > 0:
-    t.recent.add guess
+    add t.recent, guess
     if t.recent.len > 8:
       for i in 1..<t.recent.len: t.recent[i - 1] = t.recent[i]
-      t.recent.shrink 8
+      shrink t.recent, 8
     t.card = t.recent[0]
     for g in t.recent: t.card = min(t.card, g)
     t.far = if t.card > every * 1.15 and t.slip > 0.2: t.far + 1 else: 0
@@ -181,10 +181,10 @@ proc frame*(t: var Tempo; took, refresh, processor: float64; card = 0.0;
     t.heard = refresh
     if was > 0: t.at = t.near(t.step.work * share)
     t.forget()
-    t.wait 1
+    wait t, 1
     return t.at != was
   if took > 0.25:
-    t.wait 1.5
+    wait t, 1.5
     return false
   t.pause -= took
   if t.pause > 0:

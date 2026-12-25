@@ -124,7 +124,7 @@ proc risesOver(p: var Performer; d: var MiraParts; much: float32) =
   if e.posing != InPlay:
     turn = aboutAxis(vec3(ahead.z, 0, -ahead.x), 0.85) * turn
     at.y -= 0.2 * much
-  p.rig.put Fan, Place(axes: toward(fan, Place(axes: turn, at: at), much).axes, at: at)
+  put p.rig, Fan, Place(axes: toward(fan, Place(axes: turn, at: at), much).axes, at: at)
 
 proc fans(p: var Performer; d: var MiraParts) =
   ## The seven blades.
@@ -145,11 +145,11 @@ proc fans(p: var Performer; d: var MiraParts) =
     else: 0.63 * arcsin(clamp(dot(toEye, p.rig.place(Chest).axes.z) / far, -1, 1)) / Degree
   let open = d.open.eased((if blades.set1: blades.open
     else: 0.9 - 0.46 * runs + 0.05 * wave(p.t, 1.1) * calm), e.dt, 0.16)
-  p.rig.turn Fan, d.shows + d.up.eased(blades.up, e.dt, 0.22), 0, 0
-  if over > 0.001: p.risesOver d, over
+  turn p.rig, Fan, d.shows + d.up.eased(blades.up, e.dt, 0.22), 0, 0
+  if over > 0.001: risesOver p, d, over
   let fan = p.rig.place(Fan)
   # it beats a little late to the stride
-  p.strides d.step, 9
+  strides p, d.step, 9
   let strides = runs * (if blades.set1: 0.3'f32 else: 1)
   # and rattles when she is hurt
   let lost = (d.hp - e.hp) / e.maxHp
@@ -185,7 +185,7 @@ proc fans(p: var Performer; d: var MiraParts) =
     let turn = aboutAxis(vec3(cos(way), 0, sin(way)), lifts * Degree) *
       aboutAxis(Upright.y, step * shut)
     let above = (1.5 - out1) * 0.03 + (if i > 3: 0.015'f32 else: 0)
-    p.rig.put Fan0 + i, fan * Place(axes: turn, at: vec3(0, above * max(0'f32, shut), 0))
+    put p.rig, Fan0 + i, fan * Place(axes: turn, at: vec3(0, above * max(0'f32, shut), 0))
 
 proc holdsOne(p: var Performer; d: var MiraParts) =
   ## She takes one blade in her hand, to throw it or to look into it.
@@ -204,8 +204,8 @@ proc holdsOne(p: var Performer; d: var MiraParts) =
     let blade = -2 * BladeStep * Degree
     var turn = axesOf(rotationBetween(vec3(sin(blade), 0, -cos(blade)), way))
     if not throws: turn = aboutAxis(way, wrap(float32(p.t * 0.5), Tau)) * turn
-    p.rig.put Fan1, Place(axes: turn, at: p.rig.at(MittR, 0, -0.02, 0.03) - way * 0.3), d.held
-  if there < 0.999: p.rig.scale Fan1, max(0.001'f32, there)
+    put p.rig, Fan1, Place(axes: turn, at: p.rig.at(MittR, 0, -0.02, 0.03) - way * 0.3), d.held
+  if there < 0.999: scale p.rig, Fan1, max(0.001'f32, there)
 
 proc miraParts*(p: var Performer; d: var MiraParts) =
   let e = p.actor
@@ -218,8 +218,8 @@ proc miraParts*(p: var Performer; d: var MiraParts) =
   d.calm = if speed > 0.3 or (e.act != None and e.actT < e.actDur + 0.1) or e.at.y > 0.1 or
       e.flags - {Invisible, InLight, Revealed} != {} or (p.doing != None and p.doing != Stay): 0'f32
     else: d.calm + e.dt
-  p.fans d
-  p.holdsOne d
+  fans p, d
+  holdsOne p, d
   p.numbers[2] = vec4(0, 0, 0, 0)
 
 # -----------------------------------------------------------------------------
@@ -243,8 +243,8 @@ proc reflect*(p: var Performer; d: var MiraParts; owner: Performer; mirrored: Mi
         let now = toward(mine.place, theirs, hers)
         mine = Joint(at: now.at, axes: now.axes, size: mine.size + (size - mine.size) * hers)
     let blade = p.rig.place(Fan1)
-    p.rig.turn Fan, (d.shows - mirrored.shows) * (1 - mirrored.over) * hers, 0, 0
-    if mirrored.held > 0.001: p.rig.put Fan1, blade, mirrored.held
+    turn p.rig, Fan, (d.shows - mirrored.shows) * (1 - mirrored.over) * hers, 0, 0
+    if mirrored.held > 0.001: put p.rig, Fan1, blade, mirrored.held
 
 proc tradesPlaces*(d, twin: MiraParts; at: Vec3): bool =
   ## Whether she has jumped to where her image was.

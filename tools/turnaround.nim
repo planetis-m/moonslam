@@ -51,23 +51,23 @@ proc main() {.raises.} =
   let tall = if paramCount() == 6: numberOf(paramStr(6)) else: whole * 1.4
   if not SDL_Init(SDL_INIT_VIDEO): raise Failure
   var r = openRenderer(Cell, Cell, path"gfx/shaders/spv")
-  r.apply Middling, 1.5, 1
+  apply r, Middling, 1.5, 1
   let p = newPicture(path"art")
-  p.restart Nobody, NoTeam, 1, 5
+  restart p, Nobody, NoTeam, 1, 5
   p.takeNobody
-  while not p.isOpen: p.openNext r, path"art"
+  while not p.isOpen: openNext p, r, path"art"
   p.dry
   var stand = Stand(isClose: true)
-  stand.show hero
+  show stand, hero
   var sheet = newSeq[uint8](Width * Rows * Cell * 4)
   for frame in 0..first + step * (Columns - 1):
-    p.beginStill Dt
+    beginStill p, Dt
     p.bodies.isPosing = true
-    stand.fill Dt, p.fx.seen
-    stand.showOff p.fx[]
+    fill stand, Dt, p.fx.seen
+    showOff stand, p.fx[]
     p.fx.eye = stand.look(Dt, whole, true, Square)
     p.fx.focus = PorchFocus
-    p.finish r, Middling
+    finish p, r, Middling
     let isTaken = frame >= first and (frame - first) mod step == 0
     let one = p.fx.seen.units[0]
     let ahead = vec3(one.face.x, Raised, one.face.z)
@@ -82,15 +82,15 @@ proc main() {.raises.} =
         p.fx.eye = lookingAt(middle + ways[row] * away, middle, Fov, 1)
         # once more, for what the renderer smooths from picture to picture
         r.begin
-        p.draw r
-        r.finish p.fx.eye, float64(Dt)
+        draw p, r
+        finish r, p.fx.eye, float64(Dt)
         r.begin
-        p.draw r
-        sheet.copy r.finishAndRead(p.fx.eye, float64(Dt)), (frame - first) div step, row
+        draw p, r
+        copy sheet, r.finishAndRead(p.fx.eye, float64(Dt)), (frame - first) div step, row
     else:
       r.begin
-      p.draw r
-      r.finish p.fx.eye, float64(Dt)
+      draw p, r
+      finish r, p.fx.eye, float64(Dt)
   saveSolid paramStr(1), sheet, Width, Rows * Cell
   r.close
   SDL_Quit()

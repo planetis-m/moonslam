@@ -47,7 +47,7 @@ proc openPortrait(p: var Painter; r: var Renderer; hero: HeroKind; file: Path) {
     copyMem(addr pixels[0], picture.pixels, size * size * 4)
     for i in 0..<Sizes:
       p.portraits[hero][i] = r.openPicture(size, size, addr pixels[0])
-      pixels.halve size, size
+      halve pixels, size, size
       size = size div 2
   close(picture)
 
@@ -62,7 +62,7 @@ proc openHalved(r: var Renderer; file: Path; wide: var float32): array[2, Pictur
   wide = float32(width)
   result = default(array[2, PictureId])
   result[0] = r.openPicture(width, height, addr pixels[0])
-  pixels.halve width, height
+  halve pixels, width, height
   result[1] = r.openPicture(width div 2, height div 2, addr pixels[0])
 
 proc openNext(p: var Painter; r: var Renderer) {.raises.} =
@@ -100,7 +100,7 @@ proc showText(p: var Painter; r: var Renderer; c: Canvas; one: Command) {.raises
 proc show*(p: var Painter; r: var Renderer; c: Canvas) {.raises.} =
   ## Adds everything on the canvas to the renderer's frame.
   # One a frame, while the game loads: the window needn't wait for them.
-  if p.opened <= Frames + ord(high(ItemKind)): p.openNext r
+  if p.opened <= Frames + ord(high(ItemKind)): openNext p, r
   let k = r.pixelsPerPoint
   for i in 0..<c.commands.len:
     let kind = c.commands[i].kind

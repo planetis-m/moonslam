@@ -486,7 +486,7 @@ const
 func tones*(pairs: openArray[Pair]): seq[Tones] =
   result = newSeqOfCap[Tones](pairs.len)
   for p in pairs:
-    result.add Tones(light: Color(p[0] shl 8 or 0xFF),
+    add result, Tones(light: Color(p[0] shl 8 or 0xFF),
       shade: Color(p[1] shl 8 or 0xFF))
 
 proc lookOf*(m: Material): Look =

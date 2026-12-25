@@ -256,14 +256,14 @@ proc tick(c: var Chain; at: Vec3; axes: Axes; balls: array[3, Ball]; air: Air) =
       let way = unit(o[i] - back)
       aim = Axes(x: way, y: c.each[i - 1].side1, z: cross(way, c.each[i - 1].side1)) * link.rel
       back = o[i]
-  p.tighten n, c.seg
+  tighten p, n, c.seg
   for i in 0..n:
     c.each[i].q0 = c.each[i].q
     c.each[i].q = c.each[i].q1
     c.each[i].q1 = p[i] - at
     if i > 0: c.each[i].v = (p[i] - o[i]) * (1 / ChainStep)
   c.anchor = at
-  c.sides axes
+  sides c, axes
 
 proc linkAxes(rest: Axes; way, side: Vec3): Axes =
   ## The turn from the link's rest axes to these.
@@ -299,13 +299,13 @@ proc initLoose*(b: Body): Loose =
     let e = b.shape.lumps[i]
     let rest = b.joint(e.bone, e.on)
     let away = if length(rest.x, rest.z) > 0.04: unit(flat(rest)) else: Upright.z
-    result.lumps.add Lump(on: e.on, bone: e.bone, rest: rest, away: away,
+    add result.lumps, Lump(on: e.on, bone: e.bone, rest: rest, away: away,
       side: vec3(away.z, 0, -away.x), give: e.give, was: [origin, origin],
       tilt: clamp(max(e.give.x, e.give.z) / 0.25, 0.06, 0.5),
       way: (if e.on == Hips: 1'f32 else: -1), pace: Tau * e.hz, damp: 1 - (1 - e.damp) * 0.92)
   result.chains = newSeqOfCap[Chain](MostChains) # one size for all: play needs no more memory
   for i in 0..<b.shape.chains.len:
-    result.chains.add initChain(b.shape.chains[i], b, result.balls)
+    add result.chains, initChain(b.shape.chains[i], b, result.balls)
 
 proc hook(j: Joint; rest: Vec3): Vec3 {.inline.} = j.at + j.axes * times(rest, j.size)
   ## Where something at `rest` on a bone is now.
@@ -338,37 +338,37 @@ proc swing(l: var Lump; f: Joints) =
     l.way * LumpTilt * (away + 0.35 * acc.y), l.way * LumpTilt * aside]
   for i in 0..<5:
     let pace = l.pace * (if i < 3: 1'f32 else: 1.15)
-    l.sways[i].follow forces[i] / (pace * pace), pace, l.damp, ChainStep
+    follow l.sways[i], forces[i] / (pace * pace), pace, l.damp, ChainStep
 
 proc place*(l: var Loose; f: var Joints) =
   ## Puts everything at rest on the pose in `f`.
   for i in 0..<l.lumps.len:
     l.lumps.items[i].sways = default(array[5, Swing])
     l.lumps.items[i].known = 0
-    l.lumps.items[i].wobble 0, f
+    wobble l.lumps.items[i], 0, f
   for i in 0..<l.chains.len:
     let on = f[l.chains[i].on]
     l.chains[i].anchor = on.hook(l.chains[i].root)
-    l.chains[i].place on.axes
+    place l.chains[i], on.axes
 
 proc tick*(l: var Loose; b: Body; f: var Joints; time: Seconds; wind: float32) =
   for i in 0..<3: l.balls[i].at = f[l.balls[i].on].at + f[l.balls[i].on].axes * l.balls[i].from1
   for i in 0..<l.lumps.len:
-    l.lumps.items[i].swing f
-    l.lumps.items[i].wobble 0, f
+    swing l.lumps.items[i], f
+    wobble l.lumps.items[i], 0, f
   for i in 0..<l.chains.len:
     let on = f[l.chains[i].on]
     let now = time + Seconds(i) * 0.37
     template phase(pace: float32): float32 = float32(now * pace - Tau * floor(now * pace / Tau))
     let air = Air(wind: vec3(wind * 0.9, 0, wind * 0.5) + on.axes * b.shape.chains[i].wind,
       flap: phase(15), flap1: phase(11.3), calm: phase(2.2), calm1: phase(1.7))
-    l.chains[i].tick on.hook(l.chains[i].root), on.axes, l.balls, air
+    tick l.chains[i], on.hook(l.chains[i].root), on.axes, l.balls, air
 
 proc draw*(l: Loose; b: Body; f: var Joints; late: float32) =
   ## Writes the loose bones into a frame shown `late` seconds after the last tick.
-  for i in 0..<l.lumps.len: l.lumps.items[i].wobble late, f
+  for i in 0..<l.lumps.len: wobble l.lumps.items[i], late, f
   for i in 0..<l.chains.len:
-    l.chains[i].write f[l.chains[i].on].hook(l.chains[i].root),
+    write l.chains[i], f[l.chains[i].on].hook(l.chains[i].root),
       late / ChainStep, f
   for i in 0..<b.shape.own.len:
     let e = b.shape.own[i]

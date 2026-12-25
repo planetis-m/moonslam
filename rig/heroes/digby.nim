@@ -56,7 +56,7 @@ proc initDigby*(): DigbyParts =
 proc digbyRule*(p: var Performer; d: var DigbyParts): (bool, Move) =
   let e = p.actor
   p.digs = true
-  p.tunnel.surface e, p.t, p.puppet, p.now
+  surface p.tunnel, e, p.t, p.puppet, p.now
   if e.act == R:
     let now = p.now.time
     let gone = e.actT - 0.4
@@ -146,7 +146,7 @@ proc aimsDrill(p: var Performer; d: var DigbyParts; act: Move; hit: float32;
   let held = d.held.eased(aims.on or idle, e.dt, (if idle: 0.34'f32 else: 0.13))
   let chest = p.puppet.chestYaw
   if d.born: d.chest = startAt(chest)
-  d.chest.follow d.chest.x + wrapAngle(chest - d.chest.x), 20, e.dt
+  follow d.chest, d.chest.x + wrapAngle(chest - d.chest.x), 20, e.dt
   let still = 1 - 0.6 * walks
   let high = (0.2 + still * 0.08 * wave(p.t, 1.9, 2) +
     walks * 0.09 * sin(p.puppet.feet.phase * 2 * Tau)) * e.size
@@ -156,8 +156,8 @@ proc aimsDrill(p: var Performer; d: var DigbyParts; act: Move; hit: float32;
   let up = if aims.level:
       arcsin(clamp((e.at.y + high - p.rig.at(ForeR).y) / (Reach * e.size), -0.9, 0.9)) / Degree
     else: aims.up
-  d.yaw.follow round, pace, e.dt
-  d.pitch.follow up, pace, e.dt
+  follow d.yaw, round, pace, e.dt
+  follow d.pitch, up, pace, e.dt
   if held > 0.001:
     let turn = d.chest.x + d.yaw.x * Degree
     let pitch = d.pitch.x * Degree
@@ -170,7 +170,7 @@ proc aimsDrill(p: var Performer; d: var DigbyParts; act: Move; hit: float32;
       # the long way round goes in front, not through the body
       let front = vec3(-cos(d.chest.x), 0, sin(d.chest.x)) * (2 * both * against * against)
       let way = now * ((1 - held) * (1 - held) + straight) + goal * (held * held + straight) + front
-      p.rig.aim bone, p.rig.at(bone) + way, Along
+      aim p.rig, bone, p.rig.at(bone) + way, Along
 
 proc turnsDrill(p: var Performer; d: var DigbyParts; act: Move; hit, heat, walks: float32) =
   let e = p.actor
@@ -179,7 +179,7 @@ proc turnsDrill(p: var Performer; d: var DigbyParts; act: Move; hit, heat, walks
   let revs = d.revs.eased(fast, e.dt, soon)
   let shakes = (0.5 + 2.4 * clamp(revs / 8, 0, 1)) * clamp(revs * 4, 0, 1)
   d.turned = wrap(d.turned + revs * Tau * e.dt, Tau)
-  p.rig.turn Engine, shakes * wave(p.t, 57), 0, shakes * wave(p.t, 43, 1)
+  turn p.rig, Engine, shakes * wave(p.t, 57), 0, shakes * wave(p.t, 43, 1)
   # the bit is shot away, and a new one grows
   if act == Q:
     if d.was != Q or p.now.t < hit: d.bitGone = 9
@@ -187,7 +187,7 @@ proc turnsDrill(p: var Performer; d: var DigbyParts; act: Move; hit, heat, walks
   elif d.bitGone < 9: d.bitGone += e.dt * (if act != None and not habit: 4'f32 else: 1)
   d.was = act
   let grown = if d.bitGone < 9: smooth((d.bitGone - 0.52) / 0.3) else: 1'f32
-  p.rig.put Drill, p.rig.place(Drill) * turnAbout(Along, d.turned)
+  put p.rig, Drill, p.rig.place(Drill) * turnAbout(Along, d.turned)
   let way = p.rig.place(Drill).axes * Along
   # it goes no deeper than into whom it hits
   let tip = p.rig.at(Drill)
@@ -200,9 +200,9 @@ proc turnsDrill(p: var Performer; d: var DigbyParts; act: Move; hit, heat, walks
     # shorter along itself, and thinner while a new bit grows
     let thick = 0.25 + 0.75 * grown
     let long = Along * (grown * goes - thick)
-    p.rig.put Drill, p.rig.place(Drill) * Place(axes: Axes(x: vec3(thick, 0, 0) + long * Along.x,
+    put p.rig, Drill, p.rig.place(Drill) * Place(axes: Axes(x: vec3(thick, 0, 0) + long * Along.x,
       y: vec3(0, thick, 0) + long * Along.y, z: vec3(0, 0, thick)), at: Zero)
-  if grown < 0.02: p.rig.scale Drill, 0
+  if grown < 0.02: scale p.rig, Drill, 0
 
 proc digbyParts*(p: var Performer; d: var DigbyParts) =
   let e = p.actor
@@ -213,9 +213,9 @@ proc digbyParts*(p: var Performer; d: var DigbyParts) =
   let heat = d.heat.eased(e.values[0], e.dt, 0.12)
   let hit = if p.now.hit == 0 and act != None: p.puppet.model.moves[act].hit else: p.now.hit
   let idle = not busy and e.at.y < 0.05 and not p.puppet.helpless and Stun notin e.flags
-  p.aimsDrill d, act, hit, idle, walks
+  aimsDrill p, d, act, hit, idle, walks
   d.born = false
-  p.turnsDrill d, act, hit, heat, walks
+  turnsDrill p, d, act, hit, heat, walks
   let flickers = act == Lamp and p.now.t < 1.2
   let light = if act == Lose: 0'f32
     elif flickers: (if sin(p.now.t * 41) * sin(p.now.t * 23) > 0.1: 0.12'f32 else: 0.55)
@@ -227,16 +227,16 @@ proc digbyParts*(p: var Performer; d: var DigbyParts) =
   let beam = if e.partner.there: wrapAngle(yawOf(e.partner.face) - p.puppet.hipYaw) / Degree
     else: 0'f32
   let free = d.busy.eased((if busy: 0.35'f32 elif habit: 0 else: 1), e.dt, 0.3)
-  d.head.follow 70 * tanh(beam / 70), 9, e.dt
+  follow d.head, 70 * tanh(beam / 70), 9, e.dt
   if e.partner.there and not p.puppet.helpless:
-    p.rig.turn Neck, 0, d.head.x * 0.35 * free, 0
-    p.rig.turn Head, 0, d.head.x * 0.45 * free, 0
+    turn p.rig, Neck, 0, d.head.x * 0.35 * free, 0
+    turn p.rig, Head, 0, d.head.x * 0.45 * free, 0
   let afraid = d.fear.eased(busy or p.puppet.sinceHit < 1.5 or Stun in e.flags or e.at.y > 0.3,
     e.dt, 0.12)
   let peeps = if wave(p.t, 0.9) > 0: max(0'f32, wave(p.t, 7.3)) else: 0'f32
-  p.rig.move Canary, vec3(0, 0.035 * peeps * (1 - afraid) - 0.03 * afraid +
+  move p.rig, Canary, vec3(0, 0.035 * peeps * (1 - afraid) - 0.03 * afraid +
     0.006 * afraid * wave(p.t, 61), 0)
-  p.rig.turn Canary, 0, (1 - afraid) * 40 * wave(p.t, 0.7) + afraid * 9 * wave(p.t, 47), 0
+  turn p.rig, Canary, 0, (1 - afraid) * 40 * wave(p.t, 0.7) + afraid * 9 * wave(p.t, 47), 0
   # the leap head first into the ground
   let leaps = p.since(Space)
   if leaps < e.dt * 1.5:
@@ -244,12 +244,12 @@ proc digbyParts*(p: var Performer; d: var DigbyParts) =
     d.ahead = flat(e.at) + e.face * LeapAhead
     d.diving = true
     d.under = startAt(1)
-  d.under.follow one(Under in e.flags), 16, e.dt
+  follow d.under, one(Under in e.flags), 16, e.dt
   let top = p.puppet.model.body.shape.top
   if d.diving and leaps >= 0 and leaps <= LeapGone + 0.12:
     let high = (1 - smooth((leaps - LeapGone) / 0.1)) * d.under.x
     let over = smooth(leaps / LeapTime) * d.under.x
-    p.rig.turnsOver e, p.puppet.hipYaw, 0, LeapOver * over, 0, 0.42 * top * e.size,
+    turnsOver p.rig, e, p.puppet.hipYaw, 0, LeapOver * over, 0, 0.42 * top * e.size,
       flat(d.ahead - e.at) * over +
       vec3(0, high * (d.leapt + (LeapUp * leaps - LeapPull * leaps * leaps) * e.size - e.at.y), 0)
   let digs = act == R and p.now.t > hit - 0.04 and p.now.t < hit + 1
@@ -257,11 +257,11 @@ proc digbyParts*(p: var Performer; d: var DigbyParts) =
       not p.tunnel.busy(p.t):
     if p.t > e.dt * 1.5:
       let late = min(max(p.now.t - hit, e.dt) + (if e.wayShut: 0'f32 else: 0.0166667), 0.4)
-      p.tunnel.dive Dive(at: p.t - late, late: late, from1: flat(e.at),
+      dive p.tunnel, Dive(at: p.t - late, late: late, from1: flat(e.at),
         to: (if e.wayShut: flat(e.at) else: -flat(e.at)), high: d.dived)
-    else: p.tunnel.dive wayOut(e, p.t)
+    else: dive p.tunnel, wayOut(e, p.t)
   d.wasUnder = e.at.y < -0.05
   d.dived = max(0'f32, e.at.y)
-  p.tunnel.tumble e, p.t, p.puppet, top, false
+  tumble p.tunnel, e, p.t, p.puppet, top, false
   if act == Fall and p.now.t < hit + 0.02:
-    p.rig.whole p.tip(0, 172 + 188 * smooth((p.now.t - hit + 0.4) / 0.38), 0.42 * top * e.size)
+    whole p.rig, p.tip(0, 172 + 188 * smooth((p.now.t - hit + 0.4) / 0.38), 0.42 * top * e.size)

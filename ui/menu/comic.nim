@@ -63,14 +63,14 @@ proc drawHow*(ui: var Ui; s: Scene; age: float32) =
       else: easeOut((age - NextAfter * float32(ord(frame))) / FrameTime)
     let box = Frames[frame]
     ui.canvas.opacity = shown
-    ui.canvas.picture frame, rect(corner.x + (box.x + 90 * (1 - shown)) * k,
+    picture ui.canvas, frame, rect(corner.x + (box.x + 90 * (1 - shown)) * k,
       corner.y + box.y * k, box.w * k, box.h * k)
   # Over all frames, as those reach into each other.
   for frame in ComicFrame:
     let c = Captions[frame]
     if ui.isCalm or age > NextAfter * float32(ord(frame)) + FrameTime:
-      ui.caption c, ord(frame) + 1, vec2(corner.x + c.at.x * k, corner.y + c.at.y * k)
+      caption ui, c, ord(frame) + 1, vec2(corner.x + c.at.x * k, corner.y + c.at.y * k)
   ui.canvas.opacity = 1
   if ui.row(Back, "Back", x, corner.y + 1392 * k, "Esc"):
-    ui.ask Close
-    ui.play UiBack
+    ask ui, Close
+    play ui, UiBack

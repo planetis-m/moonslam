@@ -84,7 +84,7 @@ func aimWorth(b: Bot; w: World; image, foe: UnitId; at: Point; isHeld: bool): fl
     elif w.shatters(via, w.mira[me].cracks[foe][0]): result += 1.5 * viaWorth
 
 func addBanks(ways: var Ways; banks: Banks; most: int) =
-  for i in 0..<min(most, banks.len): ways.add banks.items[i].dir
+  for i in 0..<min(most, banks.len): add ways, banks.items[i].dir
 
 func tryAims(b: var Bot; w: World; image, foe: UnitId; plan: var Plan) =
   ## The foe seen from both sides, and where a way of hers crosses one of the
@@ -95,23 +95,23 @@ func tryAims(b: var Bot; w: World; image, foe: UnitId; plan: var Plan) =
   let first = w.leadShot(p, foe, BankSpeed, Shards.windup)
   let second = w.leadShot(q, foe, BankSpeed, Shards.windup)
   var aims = List[MostAims, Point]()
-  aims.add first
-  aims.add second
+  add aims, first
+  add aims, second
   var ways = Ways()
   var imageWays = Ways()
-  ways.add direction(p, first)
-  imageWays.add direction(q, second)
+  add ways, direction(p, first)
+  add imageWays, direction(q, second)
   if b.skill > 0.7:
     let most = if b.skill > 1.1: 5 else: 2
-    ways.addBanks b.findBanks(w, foe, BankSpeed, Shards.windup), most
-    imageWays.addBanks w.bankShots(image, foe, BankSpeed, Shards.windup, most > 2, ShardFar),
+    addBanks ways, b.findBanks(w, foe, BankSpeed, Shards.windup), most
+    addBanks imageWays, w.bankShots(image, foe, BankSpeed, Shards.windup, most > 2, ShardFar),
       most
   for i in 0..<ways.len:
     for k in 0..<imageWays.len:
       var at = Point()
       if meeting(p, ways.items[i], q, imageWays.items[k], at) and abs(at.x) < 54 and
           abs(at.z) < 30:
-        aims.add at
+        add aims, at
   for i in 0..<aims.len:
     let worth = b.aimWorth(w, image, foe, aims.items[i], isHeld)
     if worth > plan.worth: plan = Plan(at: aims.items[i], worth: worth)
@@ -134,12 +134,12 @@ func throwShards(b: var Bot; w: World; image: UnitId) =
   if b.skill > 0.5 and not b.isAtPeace:
     let first = b.nearestTo(w, p, w.units[image].p, Nobody)
     if first != Nobody:
-      b.tryAims w, image, first, plan
+      tryAims b, w, image, first, plan
       let second = b.nearestTo(w, p, w.units[image].p, first)
-      if second != Nobody: b.tryAims w, image, second, plan
+      if second != Nobody: tryAims b, w, image, second, plan
   elif foe != Nobody and b.isFree(w, w.units[foe].p):
     plan = Plan(at: w.units[foe].p, worth: 1)
-  if plan.worth >= (if b.rivalFar(w) < 26: 0.7'f32 else: 0.3'f32): b.press w, Q, plan.at
+  if plan.worth >= (if b.rivalFar(w) < 26: 0.7'f32 else: 0.3'f32): press b, w, Q, plan.at
 
 # R
 
@@ -232,7 +232,7 @@ func walkToFlip(b: var Bot; w: World; image: UnitId) =
       let at = w.units[foe].p
       if w.canFall(foe) and within(at, p, 18) and
           not within(at, ball, Flip.radius + MoonRadius + 1):
-        b.go w, offset(at, direction(at, p), 3)
+        go b, w, offset(at, direction(at, p), 3)
         break
   if w.mira[me].flipAt > w.tick and not b.isDesperate(w):
     let isForMoon = w.isLooseMoon and min(distance(ball, p), distance(ball, q)) < 22
@@ -249,7 +249,7 @@ func walkToFlip(b: var Bot; w: World; image: UnitId) =
           isAny = true
     if isAny:
       if distance(at, p) >= distance(at, q): at = -at
-      b.go w, offset(at, direction(at, p), if isForMoon: MoonRadius + 2 else: 4.5'f32)
+      go b, w, offset(at, direction(at, p), if isForMoon: MoonRadius + 2 else: 4.5'f32)
 
 # SPACE
 
@@ -298,9 +298,9 @@ func trade(b: var Bot; w: World; image: UnitId): bool =
     result = (isPressed and there < here - 0.2) or
       (b.skill > 0.6 and not isBack and life > 0.45 and b.mood != Flee and
       b.isBetterThere(w, q, here, there))
-    if result: b.press w, Space, q
+    if result: press b, w, Space, q
   elif canPress and b.mood == Flee and far < 7:
-    b.press w, Space, b.wayOut(w, 9)
+    press b, w, Space, b.wayOut(w, 9)
     result = true
 
 func thinkMira*(b: var Bot; w: World) =
@@ -310,7 +310,7 @@ func thinkMira*(b: var Bot; w: World) =
   if b.isReady(w, R):
     let least = if w.share(me) < 0.45 and b.rivalFar(w) < 8: 1.3'f32 else: 2'f32
     if b.flipWorth(w) >= min(least, 2 - 1.65 * w.moonHeat):
-      b.press w, R, w.units[me].p
+      press b, w, R, w.units[me].p
       return
-  b.walkToFlip w, image
-  if not b.trade(w, image) and b.isReady(w, Q): b.throwShards w, image
+  walkToFlip b, w, image
+  if not b.trade(w, image) and b.isReady(w, Q): throwShards b, w, image

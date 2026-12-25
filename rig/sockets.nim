@@ -25,10 +25,10 @@ proc at*(r: Rig; s: Socket): Place =
 
 proc seat*(r: var Rig; s: Socket; on: Place; share: float32 = 1) {.inline.} =
   ## Moves the socket's bone so that the socket lies on a place.
-  r.put s.bone, on * s.at.inverse, share
+  put r, s.bone, on * s.at.inverse, share
 
 proc hold*(p: var Performer; l: var Limbs; arm: int; s: Socket; share: float32; kind = 0;
     elbow = Zero) =
   ## Lays a hand on it, the elbow along `elbow` as in `grip`.
   let on = p.rig.at(s)
-  p.grip l, arm, on.at, on.axes.z, on.axes.y, share, kind, elbow
+  grip p, l, arm, on.at, on.axes.z, on.axes.y, share, kind, elbow

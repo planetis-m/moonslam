@@ -54,24 +54,24 @@ proc strike*(c: var Character; lines: seq[seq[string]]; at, face: Vec3;
     case words[0]
     of "turn":
       let by = words.vector(2)
-      c.performer.puppet.rig.turn boneOf(words[1]), by.x, by.y, by.z
+      turn c.performer.puppet.rig, boneOf(words[1]), by.x, by.y, by.z
     of "curl":
       let by = words.vector(3)
       for n in 0..<int(words.number(2)):
-        c.performer.puppet.rig.turn boneOf(words[1]) + n, by.x, by.y, by.z
-    of "shift": c.performer.puppet.rig.move boneOf(words[1]), words.vector(2)
+        turn c.performer.puppet.rig, boneOf(words[1]) + n, by.x, by.y, by.z
+    of "shift": move c.performer.puppet.rig, boneOf(words[1]), words.vector(2)
     of "aim":
-      c.performer.puppet.rig.aim boneOf(words[1]), words.vector(2), share = words.number(5)
+      aim c.performer.puppet.rig, boneOf(words[1]), words.vector(2), share = words.number(5)
     of "point":
       let bone = boneOf(words[1])
-      c.performer.point bone, boneOf(words[2]), c.performer.puppet.rig.at(bone) + words.vector(3)
+      point c.performer, bone, boneOf(words[2]), c.performer.puppet.rig.at(bone) + words.vector(3)
     of "hand":
       let fingers = unit(words.vector(5))
-      c.performer.grip limbs, int(words.number(1)), words.vector(2), fingers,
+      grip c.performer, limbs, int(words.number(1)), words.vector(2), fingers,
         unit(words.vector(8).across(fingers)), 1
     of "foot":
       let toes = unit(words.vector(5))
-      c.performer.step limbs, int(words.number(1)), words.vector(2), toes,
+      step c.performer, limbs, int(words.number(1)), words.vector(2), toes,
         unit(words.vector(8).across(toes)), words.vector(11), 1
     of "board":
       let nose = unit(words.vector(4))
@@ -79,8 +79,8 @@ proc strike*(c: var Character; lines: seq[seq[string]]; at, face: Vec3;
       # at rest the nose is up and the top looks ahead
       let axes = Axes(x: cross(nose, top), y: nose, z: top)
       let rest = c.performer.puppet.rig.skeleton.rest[Board] - BoardMiddle
-      c.performer.puppet.rig.put Board, Place(axes: axes, at: words.vector(1) + axes * rest)
-    of "grow": c.performer.puppet.rig.scale boneOf(words[1]), words.number(2)
+      put c.performer.puppet.rig, Board, Place(axes: axes, at: words.vector(1) + axes * rest)
+    of "grow": scale c.performer.puppet.rig, boneOf(words[1]), words.number(2)
     of "face":
       let first = if c.hero == Thump: 1 else: 0 # after what the drum's skin reads
       c.performer.numbers[first] = vec4(words.number(1), words.number(2), words.number(3),
@@ -89,14 +89,14 @@ proc strike*(c: var Character; lines: seq[seq[string]]; at, face: Vec3;
         words.number(8))
     else: tilt = words.vector(1)
   let hips = c.performer.puppet.rig.at(Hips)
-  c.performer.puppet.rig.whole place(at) * turnAbout(vec3(0, 1, 0), yawOf(face)) * place(hips) *
+  whole c.performer.puppet.rig, place(at) * turnAbout(vec3(0, 1, 0), yawOf(face)) * place(hips) *
     turnXYZ(tilt.x * Degree, tilt.y * Degree, tilt.z * Degree) * place(hips * -1)
   if c.hero == Halley:
     for i in 0..<c.halley.rope.len:
       let link = c.performer.puppet.rig.joints[Scarf0 + i]
       c.halley.rope[i] = link.at
       c.halley.wide[i] = link.axes.x
-  c.performer.puppet.rig.write bones
+  write c.performer.puppet.rig, bones
 
 proc movedPart*(lines: seq[seq[string]]; n: int; joint: Vec3): Mat4 =
   ## Where the lines `part N  X Y Z  TURNX TURNY TURNZ SIZE` bring part `n` of

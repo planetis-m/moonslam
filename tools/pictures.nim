@@ -67,21 +67,21 @@ proc main() {.raises.} =
   for i in first..paramCount():
     if paramStr(i).startsWith("scale="): discard parseFloat(paramStr(i), scale, 6)
     for s in Scene:
-      if $s == paramStr(i): wanted.add s
+      if $s == paramStr(i): add wanted, s
   if wanted.len == 0:
-    for s in Scene: wanted.add s
+    for s in Scene: add wanted, s
   if comparing:
     for s in wanted: compare paramStr(2), paramStr(3), $s
     return
   if not SDL_Init(SDL_INIT_VIDEO): raise Failure
   var r = openRenderer(Width, Height, Shaders)
-  r.apply Middling, scale, 1
+  apply r, Middling, scale, 1
   let show = openSet(r)
   for scene in wanted:
-    show.start scene
+    start show, scene
     for frame in 0..Frames:
-      show.put r, scene, frame
-      if frame < Frames: r.finish show.eye, 1 / 60, scene.corner
+      put show, r, scene, frame
+      if frame < Frames: finish r, show.eye, 1 / 60, scene.corner
     var pixels = r.finishAndRead(show.eye, 1 / 60, scene.corner)
     saveSolid paramStr(1) & "/" & $scene & ".png", pixels, Width, Height
     echo scene

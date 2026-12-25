@@ -52,7 +52,7 @@ func countUse(s: var Score; clip: string): int =
       result = u.count
       inc u.count
       found = true
-  if not found: s.used.add (clip, 1)
+  if not found: add s.used, (clip, 1)
 
 func spin(s: var Score; clip: Clip; start, origin, len, rate,
     vol, pan, soft, fade: float64; back, equalPower: bool) =
@@ -60,7 +60,7 @@ func spin(s: var Score; clip: Clip; start, origin, len, rate,
   if count >= 2:
     let fadeOut = min(count, roundHalfUp(fade * Hz))
     let fadeIn = min(count - fadeOut, roundHalfUp(soft * Hz))
-    s.spins.add Spin(clip: clip, first: roundHalfUp(start * Hz),
+    add s.spins, Spin(clip: clip, first: roundHalfUp(start * Hz),
       count: count,
       origin: (if back: (origin + len) * Hz - 1 else: origin * Hz),
       step: (if back: -rate else: rate), vol: vol, pan: pan, fadeIn: fadeIn,
@@ -95,7 +95,7 @@ func clip*(s: var Score; name: string; v = 0; vol = 1.0; pitch = 0.0;
     for i in 0 ..< versions.len:
       if versions[i].version == v: found = i
   if found < 0:
-    s.missing.add name
+    add s.missing, name
   else:
     let c = versions[found]
     if c.channels > 1: s.wide = true
@@ -198,7 +198,7 @@ func find(k: var Kernels; rate: float64): int =
       for i in 0 ..< width:
         weights[n * width + i] = float32(float64(weights[n * width + i]) / sum)
     result = k.made.len
-    k.made.add Kernel(rate: cut, width: width, weights: weights)
+    add k.made, Kernel(rate: cut, width: width, weights: weights)
 
 func shape(s: Spin; i: int): float64 =
   ## The fade at frame `i`.

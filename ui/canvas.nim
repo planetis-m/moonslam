@@ -76,9 +76,9 @@ proc begin*(c: var Canvas; width, height: float32) =
   ## Empties the canvas for a new frame.
   c.width = width
   c.height = height
-  c.commands.shrink 0
-  c.points.shrink 0
-  c.ends.shrink 0
+  shrink c.commands, 0
+  shrink c.points, 0
+  shrink c.ends, 0
   c.opacity = 1
   c.clip = Rect()
   c.x = 0
@@ -124,25 +124,25 @@ proc add(c: var Canvas; command: sink Command) =
     command.clip = c.clip
     command.lean = c.lean
     command.about = c.axis
-    c.commands.add command
+    add c.commands, command
 
 # Boxes and discs
 
 proc fill*(c: var Canvas; box: Rect; color: Color; radius: float32 = 0) =
   if box.w > 0 and box.h > 0:
-    c.add Command(kind: Box, box: c.placed(box), color: color, radius: radius * c.zoom)
+    add c, Command(kind: Box, box: c.placed(box), color: color, radius: radius * c.zoom)
 
 proc frame*(c: var Canvas; box: Rect; color: Color; line: float32; radius: float32 = 0) =
   ## A border inside the edge of `box`.
   if box.w > 0 and box.h > 0:
-    c.add Command(kind: Box, box: c.placed(box), color: NoColor, edge: color,
+    add c, Command(kind: Box, box: c.placed(box), color: NoColor, edge: color,
       radius: radius * c.zoom, line: line * c.zoom)
 
 proc line*(c: var Canvas; a, b: Vec2; color: Color; width: float32) =
   let way = b - a
   let long = sqrt(way.x * way.x + way.y * way.y)
   if long > 0:
-    c.add Command(kind: Box, color: color, turn: arctan2(way.y, way.x),
+    add c, Command(kind: Box, color: color, turn: arctan2(way.y, way.x),
       box: c.placed(rect((a.x + b.x - long) / 2, (a.y + b.y - width) / 2, long, width)))
 
 proc disc*(c: var Canvas; at: Vec2; r: float32; color: Color) =
@@ -152,7 +152,7 @@ proc arc*(c: var Canvas; at: Vec2; inner, outer, start, stop: float32; color: Co
   ## Part of a ring, or of a disc if `inner` is 0; `start` and `stop` in turns
   ## clockwise from the top.
   if stop > start and outer > 0:
-    c.add Command(kind: Arc, box: c.placed(rect(at.x, at.y, inner, outer)), color: color,
+    add c, Command(kind: Arc, box: c.placed(rect(at.x, at.y, inner, outer)), color: color,
       start: start, stop: stop)
 
 proc ring*(c: var Canvas; at: Vec2; r, width: float32; color: Color) =
@@ -167,19 +167,19 @@ proc start*(c: var Canvas) =
   c.firstEnd = c.ends.len
 
 proc point*(c: var Canvas; x, y: float32) =
-  c.points.add rotate(vec2(c.x + x * c.zoom, c.y + y * c.zoom), c.axis, c.lean)
+  add c.points, rotate(vec2(c.x + x * c.zoom, c.y + y * c.zoom), c.axis, c.lean)
 
-proc closeLoop(c: var Canvas) = c.ends.add c.points.len - c.first
+proc closeLoop(c: var Canvas) = add c.ends, c.points.len - c.first
 
 proc fillShape*(c: var Canvas; color: Color; isEvenOdd = false) =
   if c.ends.len == c.firstEnd: c.closeLoop
-  c.add Command(kind: Shape, color: color, isEvenOdd: isEvenOdd, first: c.first,
+  add c, Command(kind: Shape, color: color, isEvenOdd: isEvenOdd, first: c.first,
     count: c.points.len - c.first, firstEnd: c.firstEnd, ends: c.ends.len - c.firstEnd)
 
 proc polygon*(c: var Canvas; points: openArray[Vec2]; color: Color) =
   c.start
   for p in points: c.point(p.x, p.y)
-  c.fillShape color
+  fillShape c, color
 
 proc diamond*(c: var Canvas; at: Vec2; r: float32; color: Color) =
   c.polygon([vec2(at.x, at.y - r), vec2(at.x + r, at.y), vec2(at.x, at.y + r),
@@ -191,7 +191,7 @@ proc drawAt(c: var Canvas; which: Drawing; x, y, k: float32; color: Color) =
   for i in span.first..<span.first + span.count:
     let p = c.drawings.points[i]
     c.point(x + p.x * k, y + p.y * k)
-  for i in span.firstEnd..<span.firstEnd + span.ends: c.ends.add c.drawings.ends[i]
+  for i in span.firstEnd..<span.firstEnd + span.ends: add c.ends, c.drawings.ends[i]
   c.fillShape(color, isEvenOdd = not which.isLetter)
 
 proc icon*(c: var Canvas; which: Drawing; at: Vec2; size: float32; color: Color) =
@@ -249,22 +249,22 @@ proc text*(c: var Canvas; text: string; x, y, size: float32; color: Color;
     of Left: discard
     of Center: left -= c.wide(text, size, weight) / 2
     of Right: left -= c.wide(text, size, weight)
-    c.add Command(kind: Text, box: c.placed(rect(left, y, 0'f32, size)), text: text,
+    add c, Command(kind: Text, box: c.placed(rect(left, y, 0'f32, size)), text: text,
       color: color, weight: weight, line: line * 2 * c.zoom, edge: edge, zoom: c.zoom)
 
 # Portraits and pictures
 
 proc portrait*(c: var Canvas; hero: HeroKind; box: Rect; radius: float32 = 0; tint = Paper) =
   ## As much of it as fits a box that isn't square, from the top.
-  c.add Command(kind: Face, hero: hero, box: c.placed(box), color: tint,
+  add c, Command(kind: Face, hero: hero, box: c.placed(box), color: tint,
     radius: radius * c.zoom)
 
 proc picture*(c: var Canvas; which: ComicFrame; box: Rect) =
-  c.add Command(kind: Picture, frame: which, box: c.placed(box), color: Paper)
+  add c, Command(kind: Picture, frame: which, box: c.placed(box), color: Paper)
 
 proc card*(c: var Canvas; item: ItemKind; box: Rect) =
   ## The picture of a whole card, without its words.
-  c.add Command(kind: Card, item: item, box: c.placed(box), color: Paper)
+  add c, Command(kind: Card, item: item, box: c.placed(box), color: Paper)
 
 proc faceDisc*(c: var Canvas; hero: HeroKind; at: Vec2; r: float32; color: Color;
     width: float32) =

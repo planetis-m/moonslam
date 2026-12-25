@@ -397,7 +397,7 @@ proc needPipe(r: var Renderer; look: int; kind: PipeKind; skinned: bool)
   ## Waits for a pipeline that nobody prepared, or that isn't open yet.
   if r.looks[look].pipes[kind][skinned].isNone:
     r.ask(look, kind, skinned)
-  r.pipelines.need r.looks[look].pipes[kind][skinned]
+  need r.pipelines, r.looks[look].pipes[kind][skinned]
 
 proc askEffect(r: var Renderer; effect: int) {.raises.} =
   r.effects[effect].pipe = r.pipelines.ask(PipelineLook(
@@ -411,8 +411,8 @@ proc openEffect*(r: var Renderer; name: string; rows: int): EffectId {.raises.} 
   ## An effect of your own, from the shaders `<name>.vert` and `<name>.frag`: it
   ## takes `rows` vec4s for each copy of a square.
   result = EffectId(r.effects.len)
-  r.effects.add Effect(vertex: name & ".vert", fragment: name & ".frag", rows: rows)
-  r.askEffect int(result)
+  add r.effects, Effect(vertex: name & ".vert", fragment: name & ".frag", rows: rows)
+  askEffect r, int(result)
 
 # -----------------------------------------------------------------------------
 # Opening
@@ -421,7 +421,7 @@ proc openPicture*(r: var Renderer; width, height: int; pixels: nil pointer):
     PictureId {.raises.} =
   ## A picture from RGBA bytes, for the HUD.
   result = PictureId(r.pictures.len)
-  r.pictures.add uploadTexture(r.device, SceneFormat, width, height, 4, pixels)
+  add r.pictures, uploadTexture(r.device, SceneFormat, width, height, 4, pixels)
 
 proc updatePicture*(r: var Renderer; id: PictureId; x, y, width, height: int;
     pixels: nil pointer; rowPixels: int) {.raises.} =
@@ -560,7 +560,7 @@ proc setUp(r: var Renderer) {.raises.} =
   r.askOpenPipe
   r.askWindowPipe
   r.askRimPipes
-  for fit in Fit: r.askFitPipe fit
+  for fit in Fit: askFitPipe r, fit
 
 proc openRenderer(folder: Path): Renderer {.raises.} =
   let device = SDL_CreateGPUDevice(SDL_GPU_SHADERFORMAT_SPIRV, false, nil)
@@ -683,7 +683,7 @@ proc openShape*(r: var Renderer; s: Shape; lines = true;
     for v in s.vertices:
       radius = max(radius, length(v.position - center))
   result = ShapeId(r.shapes.len)
-  r.shapes.add GpuShape(skinned: s.skinning.len > 0,
+  add r.shapes, GpuShape(skinned: s.skinning.len > 0,
     bones: s.bones.len,
     vertices: r.upload(SDL_GPU_BUFFERUSAGE_VERTEX, s.vertices),
     skinning: r.upload(SDL_GPU_BUFFERUSAGE_VERTEX, s.skinning),
@@ -701,12 +701,12 @@ proc openShape*(r: var Renderer; s: Shape; lines = true;
     var quads = newSeqOfCap[uint32](r.strokeRoom * 6)
     for i in 0..<r.strokeRoom:
       let v = uint32(i * 4)
-      quads.add v
-      quads.add v + 1
-      quads.add v + 2
-      quads.add v + 2
-      quads.add v + 1
-      quads.add v + 3
+      add quads, v
+      add quads, v + 1
+      add quads, v + 2
+      add quads, v + 2
+      add quads, v + 1
+      add quads, v + 3
     close(r.device, r.strokeQuads)
     r.strokeQuads = uploadBuffer(r.device, SDL_GPU_BUFFERUSAGE_INDEX, quads)
 
@@ -724,15 +724,15 @@ proc paintFor(r: var Renderer; look: int; team: Color): int =
         (light, shade) = (tones.light, tones.shade)
       elif l.sides.len > 1 and l.sides[1] == i:
         (light, shade) = (tones.shade, tones.deep)
-      r.paints.add vec(light)
-      r.paints.add vec(shade)
+      add r.paints, vec(light)
+      add r.paints, vec(shade)
     r.paintOf[key] = result
 
 proc openLook*(r: var Renderer; look: Look): LookId {.raises.} =
   if look.inks.len == 0:
     fail(BadOperation, "a look needs at least one ink")
   result = LookId(r.looks.len)
-  r.looks.add GpuLook(look: look, kind: float32(familyOf(look.shader)[1]),
+  add r.looks, GpuLook(look: look, kind: float32(familyOf(look.shader)[1]),
     mover: float32(moverOf(look.howMoves)[1]), wet: Dry, drawn: 1)
   # A match shouldn't have to add paints, as they are sent all at once.
   for team in Teams: discard r.paintFor(int(result), team)
@@ -777,39 +777,39 @@ proc share*(r: var Renderer; look: LookId; numbers: openArray[Vec4]) =
   ## Numbers that all figures of a look read as `SHARED(i)`. They count from
   ## the next `begin` and stay until they are replaced.
   let l = int(look)
-  r.looks[l].shared.shrink 0
-  for n in numbers: r.looks[l].shared.add n
+  shrink r.looks[l].shared, 0
+  for n in numbers: add r.looks[l].shared, n
 
 proc fix*(r: var Renderer; looks: openArray[LookId];
     numbers: openArray[Vec4]) =
   ## Numbers that never change, sent to the GPU once. The figures of `looks`
   ## read them as `FIXED(i)`.
   for look in looks: r.looks[int(look)].firstFixed = r.paints.len
-  for n in numbers: r.paints.add n
+  for n in numbers: add r.paints, n
 
 proc begin*(r: var Renderer) =
   ## Forgets the last frame's figures, effects and HUD.
-  r.instances.shrink 0
-  r.seen.shrink 0
-  r.rows.shrink 0
-  r.single.shrink 0
-  r.hudRows.shrink 0
-  r.hudRuns.shrink 0
-  r.edges.shrink 0
-  r.passing.shrink 0
-  r.openings.shrink 0
+  shrink r.instances, 0
+  shrink r.seen, 0
+  shrink r.rows, 0
+  shrink r.single, 0
+  shrink r.hudRows, 0
+  shrink r.hudRuns, 0
+  shrink r.edges, 0
+  shrink r.passing, 0
+  shrink r.openings, 0
   r.nextMark = 0
-  r.groups.shrink 0
+  shrink r.groups, 0
   for l in 0..<r.looks.len:
     r.looks[l].firstShared = r.rows.len
     for i in 0..<r.looks[l].shared.len:
       let n = r.looks[l].shared[i]
-      r.rows.add n
+      add r.rows, n
   for b in 0..<r.batches.len:
-    r.batches[b].members.shrink 0
+    shrink r.batches[b].members, 0
   for layer in EffectLayer:
-    r.effectLists[layer].rows.shrink 0
-    r.effectLists[layer].runs.shrink 0
+    shrink r.effectLists[layer].rows, 0
+    shrink r.effectLists[layer].runs, 0
 
 func rowOf(m: Mat4; i: int): Vec4 =
   Vec4(x: m.m[0][i], y: m.m[1][i], z: m.m[2][i], w: m.m[3][i])
@@ -829,9 +829,9 @@ proc draw*(r: var Renderer; f: Figure; bones: openArray[Mat4];
   let firstBone = r.rows.len
   if skinned:
     for m in bones:
-      for i in 0..<3: r.rows.add rowOf(m, i)
+      for i in 0..<3: add r.rows, rowOf(m, i)
   let firstNumber = r.rows.len
-  for n in numbers: r.rows.add n
+  for n in numbers: add r.rows, n
 
   let whole = if skinned: f.place * bones[0] else: f.place
   let c = r.shapes[shape].center
@@ -865,18 +865,18 @@ proc draw*(r: var Renderer; f: Figure; bones: openArray[Mat4];
     if mark == 0:
       r.nextMark = r.nextMark mod 126 + 1
       mark = r.nextMark
-      if f.group != 0: r.groups.add (f.group, mark)
+      if f.group != 0: add r.groups, (f.group, mark)
     seen.mark = mark
     seen.group = f.group
-    r.single.add who
+    add r.single, who
   else:
     var batch = r.batchOf.getOrDefault((shape, look), -1)
     if batch < 0:
       batch = r.batches.len
-      r.batches.add Batch(shape: shape, look: look, members: newSeqOfCap[int](16))
+      add r.batches, Batch(shape: shape, look: look, members: newSeqOfCap[int](16))
       r.batchOf[(shape, look)] = batch
-    r.batches[batch].members.add who
-  r.seen.add seen
+    add r.batches[batch].members, who
+  add r.seen, seen
 
   let paint = r.paintFor(look, f.team)
   let edge = vec(if a(f.edge) == 0: f.team else: f.edge)
@@ -887,7 +887,7 @@ proc draw*(r: var Renderer; f: Figure; bones: openArray[Mat4];
   # Its place in its batch, which a look's shader reads as `uNth`.
   let place = if alone: 0 else: r.batches[
     r.batchOf.getOrDefault((shape, look), 0)].members.len - 1
-  r.instances.add InstanceData(
+  add r.instances, InstanceData(
     place: [rowOf(f.place, 0), rowOf(f.place, 1), rowOf(f.place, 2)],
     material: vec4(l.lift, l.calm, rays, l.glow),
     state: vec4(f.shine, f.flash, f.drawn * r.looks[look].drawn,
@@ -915,33 +915,33 @@ proc addEffects*(r: var Renderer; layer: EffectLayer; effect: EffectId;
   template list: untyped = r.effectLists[layer]
   let last = list.runs.len - 1
   if last < 0 or list.runs[last].effect != e:
-    list.runs.add EffectRun(effect: e, first: list.rows.len, count: count)
+    add list.runs, EffectRun(effect: e, first: list.rows.len, count: count)
   else: list.runs[last].count += count
-  for i in 0..<count * r.effects[e].rows: list.rows.add rows[i]
+  for i in 0..<count * r.effects[e].rows: add list.rows, rows[i]
 
 proc addEffect*(r: var Renderer; layer: EffectLayer; effect: EffectId;
     rows: openArray[Vec4]) =
   ## Adds one copy of an effect; copies in a row of one effect are drawn
   ## together. Later ones lie over earlier ones.
-  r.addEffects layer, effect, rows, 1
+  addEffects r, layer, effect, rows, 1
 
 proc hide*(r: var Renderer; wall: Blocker) =
   ## A wall for this frame only, such as a hedge: figures behind it show as
   ## behind `walls`.
-  r.passing.add wall
+  add r.passing, wall
 
 proc openFloor*(r: var Renderer; a, b, c: Point) =
   ## Leaves a triangle of the floor out of this frame, so that what is below
   ## it shows, or the sky. Ground effects are drawn over the gap.
-  r.openings.add vec4(a.x, a.z, b.x, b.z)
-  r.openings.add vec4(c.x, c.z, 0, 0)
+  add r.openings, vec4(a.x, a.z, b.x, b.z)
+  add r.openings, vec4(c.x, c.z, 0, 0)
 
 proc openFloor*(r: var Renderer; p: Point; radius: float32) =
   ## The same for a disc.
   const Corners = 48
   const Step: float32 = 2 * Pi / 48
   for i in 0..<Corners:
-    r.openFloor p, offset(p, headingDir(float32(i) * Step), radius),
+    openFloor r, p, offset(p, headingDir(float32(i) * Step), radius),
       offset(p, headingDir(float32(i + 1) * Step), radius)
 
 proc openFloor*(r: var Renderer; p, dir: Point; start, finish, half: float32) =
@@ -949,8 +949,8 @@ proc openFloor*(r: var Renderer; p, dir: Point; start, finish, half: float32) =
   ## to each side, with square ends.
   let side = perpendicular(dir) * -half
   let (a, b) = (p + dir * start, p + dir * finish)
-  r.openFloor a - side, a + side, b + side
-  r.openFloor a - side, b + side, b - side
+  openFloor r, a - side, a + side, b + side
+  openFloor r, a - side, b + side, b - side
 
 proc addBox*(r: var Renderer; picture: PictureId; clip: Rect;
     rows: array[HudRows, Vec4]) =
@@ -958,16 +958,16 @@ proc addBox*(r: var Renderer; picture: PictureId; clip: Rect;
   let last = r.hudRuns.len - 1
   if last < 0 or r.hudRuns[last].picture != picture or
       r.hudRuns[last].clip != clip:
-    r.hudRuns.add HudRun(picture: picture, clip: clip,
+    add r.hudRuns, HudRun(picture: picture, clip: clip,
       first: r.hudRows.len div HudRows, count: 1)
   else:
     inc r.hudRuns[last].count
-  for row in rows: r.hudRows.add row
+  for row in rows: add r.hudRows, row
 
 func hudEdges*(r: Renderer): int = r.edges.len
   ## How many edges the HUD's shapes have so far; see hud.nim.
 
-proc addHudEdge*(r: var Renderer; ends: Vec4) = r.edges.add ends
+proc addHudEdge*(r: var Renderer; ends: Vec4) = add r.edges, ends
 
 # -----------------------------------------------------------------------------
 # Who hides whom
@@ -1019,10 +1019,10 @@ proc findOthers(r: var Renderer; eye: Eye) =
     let s = r.seen[i]
     if s.yours and s.outline and not s.ghost and s.at.y >= 0 and
         (you < 0 or s.radius > r.seen[you].radius): you = i
-  r.others.shrink 0
+  shrink r.others, 0
   if you < 0: return
   let me = r.seen[you]
-  r.marks.shrink 0
+  shrink r.marks, 0
   for i in r.single:
     let s = r.seen[i]
     var isWall = false
@@ -1044,8 +1044,8 @@ proc findOthers(r: var Renderer; eye: Eye) =
         if r.others[known].radius < wall.radius: r.others[known] = wall
       elif r.others.len < 3 and wall.hides(me, min(float64(me.radius), 2.2),
           eye.at):
-        r.others.add wall
-        r.marks.add s.mark
+        add r.others, wall
+        add r.marks, s.mark
 
 func front(s: Seen): bool = s.hidden and (s.yours or s.bare)
   ## Whether it shows through what is before it.
@@ -1063,31 +1063,31 @@ proc findHidden(r: var Renderer; eye: Eye; dt: float64) =
   func size(s: Seen): float64 =
     if s.clear == Moon: MoonRadius else: min(float64(s.radius), 2.2)
   r.findOthers(eye)
-  r.used.shrink 0
+  shrink r.used, 0
   var (you, share) = (-1, 0.0)
   for k in 0..<r.single.len:
     let i = r.single[k]
     let s = r.seen[i]
     if s.isThere:
       let radius = s.size
-      r.stops.shrink 0
+      shrink r.stops, 0
       if moon.radius > 0 and s.clear != Moon and moon.hides(s, radius, eye.at):
-        r.stops.add moon
+        add r.stops, moon
       for w in r.walls:
         if r.stops.len < 3 and (w.group == 0 or w.group != s.group) and
             w.hides(s, radius, eye.at):
-          r.stops.add w
-          if w.group != 0: r.used.add w.group
+          add r.stops, w
+          if w.group != 0: add r.used, w.group
       for w in r.passing:
         if r.stops.len < 3 and (w.group == 0 or w.group != s.group) and
             w.hides(s, radius, eye.at):
-          r.stops.add w
-          if w.group != 0: r.used.add w.group
+          add r.stops, w
+          if w.group != 0: add r.used, w.group
       let tall = r.stops.len
       if s.yours:
         for w in r.others:
-          if r.stops.len < 3: r.stops.add w
-      r.instances[i].stopAt r.stops
+          if r.stops.len < 3: add r.stops, w
+      stopAt r.instances[i], r.stops
       r.seen[i].hidden = r.stops.len > 0
       r.seen[i].bare = r.stops.len > 0 and not s.yours
       for w in r.stops:
@@ -1151,24 +1151,24 @@ proc listView(r: var Renderer; view: View; sight: Frustum) =
   let lamp = view in {Moonlamp, Lamp1, Lamp2}
   let casting = view notin {View.Eye, Inset}
   let own = if view == Moonlamp: Moon else: Lamp
-  r.runs[view].shrink 0
-  r.singleSlots[view].shrink 0
+  shrink r.runs[view], 0
+  shrink r.singleSlots[view], 0
   for b in 0..<r.batches.len:
     let first = r.visible.len
     for i in r.batches[b].members:
       if (not casting or r.seen[i].shadow) and
           not (lamp and r.seen[i].clear == own) and
           sight.sees(r.seen[i].at, r.seen[i].reach):
-        r.visible.add uint32(i)
-    r.runs[view].add Run(first: first, count: r.visible.len - first)
+        add r.visible, uint32(i)
+    add r.runs[view], Run(first: first, count: r.visible.len - first)
   for i in r.single:
     if (not casting or r.seen[i].shadow) and
         not (lamp and r.seen[i].clear == own) and
         sight.sees(r.seen[i].at, r.seen[i].reach):
-      r.singleSlots[view].add r.visible.len
-      r.visible.add uint32(i)
+      add r.singleSlots[view], r.visible.len
+      add r.visible, uint32(i)
     else:
-      r.singleSlots[view].add -1
+      add r.singleSlots[view], -1
 
 proc listOutlines(r: var Renderer; view: View; eye: Eye; width, height: int) =
   ## Where outlined figures are on the screen.
@@ -1200,15 +1200,15 @@ proc listOutlines(r: var Renderer; view: View; eye: Eye; width, height: int) =
         let (x, y) = (at.x * m.m[0][0] / -at.z, at.y * m.m[1][1] / -at.z)
         low = vec2(max(x - rx, -1), max(y - ry, -1))
         high = vec2(min(x + rx, 1), min(y + ry, 1))
-      if view == Eye and s.front: rims[Front].put reach, low, high
+      if view == Eye and s.front: put rims[Front], reach, low, high
       else:
-        rims[Rims.Seen].put reach, low, high
-        if view == Eye and s.hidden: rims[Behind].put reach, low, high
+        put rims[Rims.Seen], reach, low, high
+        if view == Eye and s.hidden: put rims[Behind], reach, low, high
   r.outlines[view == Eye] = rims
   for kind in Rims:
     let o = rims[kind]
-    r.outlineRows.add vec4(o.low.x, o.low.y, o.high.x, o.high.y)
-    r.outlineRows.add vec4(float32(o.reach), float32(ord(kind)), 0, 0)
+    add r.outlineRows, vec4(o.low.x, o.low.y, o.high.x, o.high.y)
+    add r.outlineRows, vec4(float32(o.reach), float32(ord(kind)), 0, 0)
 
 # -----------------------------------------------------------------------------
 # Drawing
@@ -1606,7 +1606,7 @@ proc drawFrame(r: var Renderer; commands: GpuCommands; texture: GpuTexture;
       r.target.resolved.height == height: Copy
     elif r.target.resolved.width > width: Shrink
     else: Enlarge
-  r.pipelines.need r.fitPipes[fit]
+  need r.pipelines, r.fitPipes[fit]
   var color = SDL_GPUColorTargetInfo(texture: texture,
     load_op: SDL_GPU_LOADOP_DONT_CARE, store_op: SDL_GPU_STOREOP_STORE)
   let pass = SDL_BeginGPURenderPass(commands, addr color, 1, nil)
@@ -1620,7 +1620,7 @@ proc drawFrame(r: var Renderer; commands: GpuCommands; texture: GpuTexture;
   SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0)
 
   if r.hudRuns.len > 0:
-    r.pipelines.need r.hudPipe
+    need r.pipelines, r.hudPipe
     let k = r.pixelsPerPoint
     let screen = vec4(float32(width) / k, float32(height) / k, k, 0)
     pushVertexUniform(commands, 0, screen)
@@ -1692,14 +1692,14 @@ proc needPipes(r: var Renderer) {.raises.} =
       r.needPipe(s.look, Who, skinned)
   for layer in EffectLayer:
     for n in 0..<r.effectLists[layer].runs.len:
-      r.pipelines.need r.effects[r.effectLists[layer].runs[n].effect].pipe
-  r.pipelines.need r.skyPipe
-  r.pipelines.need r.tilePipe
-  r.pipelines.need r.spreadPipe
-  r.pipelines.need r.rimPipe
-  r.pipelines.need r.behindPipe
-  if r.openings.len > 0: r.pipelines.need r.openPipe
-  if r.hole.w > 0.01: r.pipelines.need r.windowPipe
+      need r.pipelines, r.effects[r.effectLists[layer].runs[n].effect].pipe
+  need r.pipelines, r.skyPipe
+  need r.pipelines, r.tilePipe
+  need r.pipelines, r.spreadPipe
+  need r.pipelines, r.rimPipe
+  need r.pipelines, r.behindPipe
+  if r.openings.len > 0: need r.pipelines, r.openPipe
+  if r.hole.w > 0.01: need r.pipelines, r.windowPipe
 
 proc render(r: var Renderer; commands: var GpuCommands; eye: Eye; dt: float64;
     corner: Corner; texture: GpuTexture; width, height: int) {.raises.} =
@@ -1711,12 +1711,12 @@ proc render(r: var Renderer; commands: var GpuCommands; eye: Eye; dt: float64;
   r.findHidden(eye, dt)
   r.findSmall(eye, r.target.color.height)
   r.needPipes()
-  r.visible.shrink 0
+  shrink r.visible, 0
   r.listView(Eye, sightOf(eye))
   r.coarsen(Eye, eye, r.target.color.height)
   var corner = corner
   let doubled = corner.box.w > 0 and corner.box.h > 0
-  r.outlineRows.shrink 0
+  shrink r.outlineRows, 0
   r.listOutlines(Eye, eye, r.target.color.width, r.target.color.height)
   if doubled:
     corner.eye.aspect = corner.box.w / corner.box.h

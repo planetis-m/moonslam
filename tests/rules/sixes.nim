@@ -17,9 +17,9 @@ proc testSixOf*(kind: HeroKind) =
   let why = "six " & $kind
   var w = newWorld(5)
   for h in 0..<MaxHeroes:
-    w.addHero h, (if kind == Moss: Gardeners[h mod 3] else: kind), (if h < 3: 0'i8 else: 1'i8)
+    addHero w, h, (if kind == Moss: Gardeners[h mod 3] else: kind), (if h < 3: 0'i8 else: 1'i8)
   for i in 0..<9000:
-    for h in 0..<MaxHeroes: w.command h
+    for h in 0..<MaxHeroes: command w, h
     w.step
     check w.settled == w.hits.len, why
     for h in 0..<MaxHeroes:

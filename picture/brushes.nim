@@ -127,9 +127,9 @@ proc turned*(m: Mat4; x, y, z: float32): Mat4 =
   ## Turns a model within its place: about its y, then x, then z axis. Mostly
   ## two of the angles are 0, and there are many such turns in a frame.
   result = m
-  if z != 0: result.turnColumns 0, 1, z
-  if x != 0: result.turnColumns 1, 2, x
-  if y != 0: result.turnColumns 2, 0, y
+  if z != 0: turnColumns result, 0, 1, z
+  if x != 0: turnColumns result, 1, 2, x
+  if y != 0: turnColumns result, 2, 0, y
 
 proc scaled*(m: Mat4; x, y, z: float32): Mat4 =
   result = m
@@ -166,7 +166,7 @@ proc hold*(fx: var Effects; h: Held) =
   let shade = if h.second == None: ink.shade else: h.second
   let side = if h.side == None: deepOf(h.color, ink) else: h.side
   let isHoop = h.kind == HeadKind.Hoop
-  fx.frame.held.add [vec(h.at.x, h.at.y, h.at.z, fx.now),
+  add fx.frame.held, [vec(h.at.x, h.at.y, h.at.z, fx.now),
     vec(x.x, x.y, x.z, float32(ord(h.kind))), vec(y.x, y.y, y.z, h.seed),
     vec(h.r, 0, if isHoop or h.kind == HeadKind.Charge: h.grown else: h.heat,
       if isHoop and h.points == 0: 7'f32 else: h.points),
@@ -185,7 +185,7 @@ proc stroke*(fx: var Effects; a, b: Vec3; wayA, wayB, ageA, ageB: float32;
   var flags = min(50000'f32, ceil(look.ahead * 64)) * 64
   for e in StrokeEnd:
     if e in ends: flags += float32(1 shl ord(e))
-  fx.frame.strokes.add [vec(a.x, a.y, a.z, wayA), vec(b.x, b.y, b.z, wayB),
+  add fx.frame.strokes, [vec(a.x, a.y, a.z, wayA), vec(b.x, b.y, b.z, wayB),
     vec(into.x, into.y, into.z, ageA), vec(next.x, next.y, next.z, ageB),
     vec(look.width, float32(ord(look.kind)), look.life, flags),
     vec(look.length, look.more, look.much, look.seed),
@@ -195,14 +195,14 @@ proc stroke*(fx: var Effects; a, b: Vec3; look: StrokeLook; way: float32 = 0;
     ends: set[StrokeEnd] = {Start, Finish}; age: float32 = 0) =
   ## A single straight one; `way` is where along its length it begins.
   let along = b - a
-  fx.stroke a, b, way, way + far(a, b), age, age, ends, look, along, along
+  stroke fx, a, b, way, way + far(a, b), age, age, ends, look, along, along
 
 proc chevrons*(fx: var Effects; a: Area; c: Chevrons) =
   if c.k <= 0.004: return
   var every = c.every
   if a.shape in {ZoneShape.Circle, Ring}:
     every = Pi * 2 * a.r / max(3'f32, floor(Pi * 2 * a.r / c.every + 0.5))
-  fx.frame.areas[c.rank].add [vec(a.p.x, a.p.z, a.dir.x, a.dir.z), vec(a.r, a.w, 0, 0),
+  add fx.frame.areas[c.rank], [vec(a.p.x, a.p.z, a.dir.x, a.dir.z), vec(a.r, a.w, 0, 0),
     ink(c.ink, c.k), ink(Umber, 0),
     vec(every, if c.isOutward: -c.size else: c.size, c.reach, float32(ord(a.shape) + 16)),
     vec(c.at, 0, 0.8, 0)]
@@ -229,7 +229,7 @@ proc path*(fx: var Effects; points: openArray[Point]; look: Route) =
       var j = i + 1
       while j < points.len and distance(points[j], q) < 1e-4: inc j
       let second = if j < points.len: mitre(dir, direction(q, points[j])) else: Point()
-      fx.frame.areas[look.rank].add [vec(p.x, p.z, q.x, q.z),
+      add fx.frame.areas[look.rank], [vec(p.x, p.z, q.x, q.z),
         vec(first.x, first.z, second.x, second.z), ink(look.ink, look.k), ink(look.second, 0),
         vec(width / 2, way, if look.fades: all else: -all, if look.isBand: 5'f32 else: 4'f32),
         vec(look.dash, look.run, if look.isBand: look.arrows else: look.dark,
@@ -241,14 +241,14 @@ proc path*(fx: var Effects; points: openArray[Point]; look: Route) =
 proc torn*(fx: var Effects; p: Point; r: float32; color: Color; width, deep, tear, seed: float32;
     fine: float32 = 9; rank = Calm) =
   ## A ring with a ragged inner side.
-  fx.frame.areas[rank].add [vec(p.x, p.z, 0, 1), vec(r, 0, seed, 0), ink(color, 1),
+  add fx.frame.areas[rank], [vec(p.x, p.z, 0, 1), vec(r, 0, seed, 0), ink(color, 1),
     ink(Umber, 0), vec(width, deep, tear, 6),
     vec(max(24'f32, floor(18 * sqrt(r) / 6 + 0.5) * 6), fine, 0.8, 0)]
 
 proc sign*(fx: var Effects; s: Sign) =
   if s.size > 0.004:
     let ink = fx.inkFor(s.ink)
-    fx.print Signs, [vec(s.at.x, s.at.y, s.at.z, s.size),
+    print fx, Signs, [vec(s.at.x, s.at.y, s.at.z, s.size),
       vec(float32(ord(s.kind)), s.turn, s.k, s.least), ink(ink.light, s.wide),
       ink(if s.shade == None: ink.shade else: s.shade, s.pull), vec(s.dx, s.dy, 0, 0)]
 
@@ -273,7 +273,7 @@ proc shout*(fx: var Effects; voice: Voice; text: string; at: Vec3; color: Color;
     let side: float32 = if i mod 2 == 1: 1 else: -1
     let half = width(text[i]) * size / 2
     x += half
-    fx.word.add [vec(at.x, at.y, at.z, fx.now),
+    add fx.word, [vec(at.x, at.y, at.z, fx.now),
       vec(x, (0.02 - 0.09 * m * m + 0.08 * side) * size, 0, size),
       vec(float32(Letters.find(text[i])), float32(i) * 0.035, life, 0.05 * side - 0.09 * m),
       vec(packed(ink.light), packed(ink.shade), packed(Cream), packed(deepOf(color, ink)))]
@@ -282,9 +282,9 @@ proc shout*(fx: var Effects; voice: Voice; text: string; at: Vec3; color: Color;
 
 proc flash*(fx: var Effects; voice: Voice; at: Vec3; size: float32; color: Color;
     dur: float32 = 0.2) =
-  fx.burst voice, Burst(kind: Glint, at: at, r: size * 0.5, color: Cream, second: color,
+  burst fx, voice, Burst(kind: Glint, at: at, r: size * 0.5, color: Cream, second: color,
     core: White, dur: dur)
-  fx.light voice, at, 2 + size * 1.4, color, 0.9, dur * 1.2
+  light fx, voice, at, 2 + size * 1.4, color, 0.9, dur * 1.2
 
 proc puffs*(fx: var Effects; voice: Voice; p: Point; reach: float32; count: int;
     size, dur: float32; color: Color; second = None) =
@@ -292,7 +292,7 @@ proc puffs*(fx: var Effects; voice: Voice; p: Point; reach: float32; count: int;
   for i in 0..<count:
     let c = float32(i)
     let dir = headingDir((c + 0.3 * sin(c * 7.1)) / float32(count) * Pi * 2)
-    fx.burst voice, Burst(kind: Puff, at: offset(p, dir, reach * 0.55).at(size * 0.35),
+    burst fx, voice, Burst(kind: Puff, at: offset(p, dir, reach * 0.55).at(size * 0.35),
       dir: dir.at(0.12), go: reach * (0.45 + 0.2 * sin(c * 9.1)),
       r: size * (0.72 + 0.5 * abs(sin(c * 3.3))), color: color, second: second,
       dur: dur * (0.8 + 0.35 * abs(sin(c * 5.7))), delay: float32(i mod 3) * 0.02, pull: 0.1)
@@ -301,7 +301,7 @@ proc spikes*(fx: var Effects; voice: Voice; p: Point; reach: float32; count: int
     high, width: float32; team = NoTeam) =
   ## Wedges that shoot up around `p`: cream ones without a team.
   if voice.loud >= 0.4:
-    fx.start Moment(kind: CoreSpikes, voice: voice, p: p, r: reach, nth: int32(count), h: high,
+    start fx, Moment(kind: CoreSpikes, voice: voice, p: p, r: reach, nth: int32(count), h: high,
       amount: width, team: team), 0.3
 
 proc drawSpikes*(fx: var Effects; m: Moment; age: float32) =
@@ -322,7 +322,7 @@ proc drawSpikes*(fx: var Effects; m: Moment; age: float32) =
       look.more = top - foot
       look.width = m.amount * m.voice.size * (0.6 + 0.9 * abs(sin(e * 1.9 + 0.6))) *
         (1 - t * t * t)
-      fx.stroke at.at(foot), at.at(top), look
+      stroke fx, at.at(foot), at.at(top), look
 
 proc run*(fx: var Effects; voice: Voice; ring: Runner) =
   if voice.loud > 0.3:
@@ -334,7 +334,7 @@ proc run*(fx: var Effects; voice: Voice; ring: Runner) =
     one.born = fx.now
     one.seed = floor(fx.roll * 97)
     one.teeth = unit(voice.loud * 2.5 - 1.4)
-    fx.runners.add one, fx.now + one.dur
+    add fx.runners, one, fx.now + one.dur
 
 proc stain*(fx: var Effects; voice: Voice; spot: Spot) =
   if voice.loud >= 0.32:
@@ -345,7 +345,7 @@ proc stain*(fx: var Effects; voice: Voice; spot: Spot) =
     if voice.loud <= 0.7: one.glow = 0
     one.born = fx.now
     one.seed = fx.roll
-    fx.spots.add one, fx.now + one.dur
+    add fx.spots, one, fx.now + one.dur
 
 proc ray*(fx: var Effects; voice: Voice; ray: Ray) =
   var one = ray
@@ -354,7 +354,7 @@ proc ray*(fx: var Effects; voice: Voice; ray: Ray) =
   one.born = fx.now
   one.seed = fx.roll * 97
   one.loud = voice.loud
-  fx.rays.add one, fx.now + one.dur
+  add fx.rays, one, fx.now + one.dur
 
 proc charge*(fx: var Effects; by: MaybeUnit; charge: Charge) =
   ## Takes the place of the one that `by` has. It goes when the cast is stopped.
@@ -370,20 +370,20 @@ proc draw(fx: var Effects; spot: Spot) =
   let gone = max(0'f32, 1 - (spot.dur - age) / max(0.25'f32, spot.dur * 0.45))
   let grown = max(0'f32, 1 - exp(-age * 22) * (1 + age * 6))
   let ink = fx.inkFor(spot.color)
-  fx.frame.stains.add [vec(spot.p.x, spot.p.z, spot.dir.x, spot.dir.z),
+  add fx.frame.stains, [vec(spot.p.x, spot.p.z, spot.dir.x, spot.dir.z),
     vec(spot.r, float32(ord(spot.kind)) + (if spot.glow > 0: 0.2'f32 else: 0'f32), grown, gone),
     ink(ink.light, spot.seed), ink(ink.deep, age)]
   if spot.glow > 0:
-    fx.glow spot.p.at(0.7), spot.r * 1.7, spot.color,
+    glow fx, spot.p.at(0.7), spot.r * 1.7, spot.color,
       min(1'f32, spot.glow) * (1 - gone) * exp(-age * 1.2)
 
 proc draw(fx: var Effects; ring: Runner) =
   let t = unit((fx.now - ring.born) / ring.dur)
-  fx.torn ring.p, ring.start + (ring.r - ring.start) * arrived(t), fx.inkFor(ring.color).light,
+  torn fx, ring.p, ring.start + (ring.r - ring.start) * arrived(t), fx.inkFor(ring.color).light,
     ring.width * (1 - t * 0.6), min(ring.r * 0.3, 0.7 + ring.width * 4) * min(1'f32, t * 5) *
       (1 - t * 0.5) * ring.teeth, unit((t - 0.25) / 0.75), ring.seed
   if ring.glow > 0:
-    fx.glow ring.p.at(0.8), ring.r * 1.5, ring.color, min(1'f32, ring.glow) * (1 - t)
+    glow fx, ring.p.at(0.8), ring.r * 1.5, ring.color, min(1'f32, ring.glow) * (1 - t)
 
 proc draw(fx: var Effects; ray: Ray) =
   let t = (fx.now - ray.born) / ray.dur
@@ -392,9 +392,9 @@ proc draw(fx: var Effects; ray: Ray) =
   look.width = ray.width
   look.length = far(ray.a, ray.b)
   look.seed = ray.seed
-  fx.stroke ray.a, ray.b, look, age = t
+  stroke fx, ray.a, ray.b, look, age = t
   if ray.loud > 0.6:
-    fx.glow (ray.a + ray.b) * 0.5, min(9'f32, 2 + look.length * 0.6), ray.color, 0.8 * (1 - t)
+    glow fx, (ray.a + ray.b) * 0.5, min(9'f32, 2 + look.length * 0.6), ray.color, 0.8 * (1 - t)
 
 proc drawCharge(fx: var Effects; u: HeroId) =
   let charge = fx.charges[u]
@@ -403,7 +403,7 @@ proc drawCharge(fx: var Effects; u: HeroId) =
   else:
     let above = fx.seen.units[u].p.at(fx.seen.units[u].h + charge.high)
     let at = if charge.high > 0: above else: fx.handOf(u)
-    fx.hold Held(kind: HeadKind.Charge, at: at, color: charge.color, second: charge.second,
+    hold fx, Held(kind: HeadKind.Charge, at: at, color: charge.color, second: charge.second,
       r: charge.r * sizeFor(fx.loudness(ground(at), u)), grown: 0.25 + 0.75 * t * t,
       side: fx.ownerColor(u), seed: float32(u), pull: 0.8)
 
@@ -429,7 +429,7 @@ proc lead(f: var Flight; p: Vec3; now: float32) =
     # A bent one keeps every place that is far enough from the one before.
     let isNear = far(f.points[last].p, f.points[last - 1].p) < max(0.1'f32, f.look.width * 0.5)
     if not f.isBent or (isNear and f.points[last].at - f.points[last - 1].at < 0.05): f.len = last
-  f.add p, now
+  add f, p, now
 
 func heightOf(f: Flight; shot: ShotSeen): float32 =
   if f.isFlat: 0.06'f32 else: shot.h
@@ -442,14 +442,14 @@ proc bounceBurst(fx: var Effects; at, off: Point; h: float32; bounces: int; colo
   let much = float32(min(4, bounces))
   let voice = fx.voice(at, 1, 0.2, by)
   let p = offset(at, off, -0.3).at(h)
-  fx.burst voice, Burst(kind: Pop, at: p, r: (0.8 + 0.2 * much) * size, color: color,
+  burst fx, voice, Burst(kind: Pop, at: p, r: (0.8 + 0.2 * much) * size, color: color,
     points: 9 + much * 2, dur: 0.2, pull: 1.4)
-  fx.spray voice, Spray(kind: Spark, at: p, count: 4 + 2 * int(much), color: Cream,
+  spray fx, voice, Spray(kind: Spark, at: p, count: 4 + 2 * int(much), color: Cream,
     second: if gong >= 0: Gold else: color, speed: 9 + 2 * much, dir: vec3(off.x, 0.25, off.z),
     spread: 1.25, up: 2, life: 0.3, size: 0.1)
-  fx.light voice, at.at(h), 3.4 + much, color, 1, 0.2
+  light fx, voice, at.at(h), 3.4 + much, color, 1, 0.2
   if gong >= 0 and voice.loud > 0.7:
-    fx.burst voice, Burst(kind: Hoop, at: p, start: 0.6, color: Gold, dur: 0.22,
+    burst fx, voice, Burst(kind: Hoop, at: p, start: 0.6, color: Gold, dur: 0.22,
       r: TheArena.gongs[gong].r + 0.3 + 0.15 * much, pull: 1.2)
 
 proc begin(fx: var Effects; shot: ShotSeen; look: ShotLook; size: float32): FlightId =
@@ -472,10 +472,10 @@ proc begin(fx: var Effects; shot: ShotSeen; look: ShotLook; size: float32): Flig
     turns: seedOf(shot.handle) * 0.3, speed: shot.speed, vivid: fx.loudness(shot.p, by),
     size: size, color: color)
   let back = min(shot.flown, 2.5)
-  fx.flights[result].add offset(shot.p, shot.dir, -back).at(fx.flights[result].heightOf(shot)),
+  add fx.flights[result], offset(shot.p, shot.dir, -back).at(fx.flights[result].heightOf(shot)),
     fx.now - back / max(4'f32, shot.speed)
   if shot.flown < 4 and not look.isQuiet:
-    fx.burst fx.plainVoice(shot.p, by), Burst(kind: Pop, color: color, dur: 0.13, points: 8,
+    burst fx, fx.plainVoice(shot.p, by), Burst(kind: Pop, color: color, dur: 0.13, points: 8,
       at: offset(shot.p, shot.dir, 0.5).at(shot.h), r: min(0.9'f32, size * 1.2),
       dir: shot.dir.at, stretch: 1.25, pull: 0.2)
 
@@ -494,13 +494,13 @@ proc turn(fx: var Effects; i: int; shot: ShotSeen) =
     corner = offset(fx.flights[i].p, dir, way)
   let at = fx.now - distance(shot.p, corner) / max(1'f32, shot.speed)
   if not fx.flights[i].isBent:
-    fx.flights[i].lead corner.at(fx.flights[i].heightOf(shot)), at
-    fx.flights[i].add shot.p.at(fx.flights[i].heightOf(shot)), fx.now
+    lead fx.flights[i], corner.at(fx.flights[i].heightOf(shot)), at
+    add fx.flights[i], shot.p.at(fx.flights[i].heightOf(shot)), fx.now
   if fx.flights[i].hasCorner:
     fx.flights[i].hasCorner = false
     fx.flights[i].was = fx.flights[i].bounces
     fx.flights[i].hitAt = at
-    fx.bounceBurst corner, normalized(shot.dir - fx.flights[i].dir), shot.h, shot.bounces,
+    bounceBurst fx, corner, normalized(shot.dir - fx.flights[i].dir), shot.h, shot.bounces,
       fx.flights[i].color, min(1.1'f32, 0.75 + fx.flights[i].size * 0.3), shot.by
 
 proc drop(fx: var Effects; i: int; shot: ShotSeen; look: ShotLook; size: float32) =
@@ -512,7 +512,7 @@ proc drop(fx: var Effects; i: int; shot: ShotSeen; look: ShotLook; size: float32
   while fx.flights[i].shed > every:
     fx.flights[i].shed -= every
     let p = offset(lerp(shot.p, was, unit(fx.flights[i].shed / gone)), shot.dir, -size - 0.2)
-    fx.spray fx.plainVoice(shot.p, shot.by), Spray(kind: look.shed.kind,
+    spray fx, fx.plainVoice(shot.p, shot.by), Spray(kind: look.shed.kind,
       at: p.at(shot.h), count: 1, second: fx.flights[i].color, size: look.shed.size,
       color: if look.shed.color == None: look.color else: look.shed.color,
       speed: 3 + shot.speed * 0.12, dir: vec3(-shot.dir.x, 0.25, -shot.dir.z), spread: 0.7,
@@ -526,8 +526,8 @@ proc fly*(fx: var Effects; shot: ShotSeen; gone: float32; look: ShotLook): Head 
   let size = if look.size > 0: look.size else: max(0.35'f32, shot.r * 1.4)
   var i = fx.flightOf(shot.handle)
   if i < 0: i = fx.begin(shot, look, size)
-  if fx.flights[i].dir.dot(shot.dir) < 0.9995: fx.turn i, shot
-  else: fx.flights[i].lead shot.p.at(fx.flights[i].heightOf(shot)), fx.now
+  if fx.flights[i].dir.dot(shot.dir) < 0.9995: turn fx, i, shot
+  else: lead fx.flights[i], shot.p.at(fx.flights[i].heightOf(shot)), fx.now
   let calm = fx.loudness(shot.p, shot.by)
   let vivid = fx.flights[i].vivid + (max(loud, calm) - fx.flights[i].vivid) *
     (1 - exp(-14 * fx.dt))
@@ -561,11 +561,11 @@ proc fly*(fx: var Effects; shot: ShotSeen; gone: float32; look: ShotLook): Head 
       held.stretch = 1
       held.pull = 0.2
       held.up = vec3(-shot.dir.x * 0.45, 1, -shot.dir.z * 0.45)
-    fx.hold held
+    hold fx, held
   if look.shed.every > 0 and not shot.under and vivid > 0.7:
-    fx.drop i, shot, look, size * result.size
+    drop fx, i, shot, look, size * result.size
   if vivid > 0.7:
-    fx.glow shot.p.at(shot.h), look.reach * 0.8 * sizeFor(vivid) * (1 + 0.1 * bounces),
+    glow fx, shot.p.at(shot.h), look.reach * 0.8 * sizeFor(vivid) * (1 + 0.1 * bounces),
       fx.flights[i].color, 0.8
   fx.flights[i].p = shot.p
   fx.flights[i].dir = shot.dir
@@ -578,9 +578,9 @@ proc spin*(fx: var Effects; head: Head; s: Spun) =
   let angle = head.turns * Pi * 2
   let place = placed(head.p.at(head.h), head.dir, s.size * head.size,
     1 + (head.long - 1.08) * 0.7)
-  fx.show Thing(model: s.model, team: color, count: s.count, numbers: s.numbers,
+  show fx, Thing(model: s.model, team: color, count: s.count, numbers: s.numbers,
     place: place.turned(angle * s.spin.x, angle * s.spin.y, angle * s.spin.z))
-  fx.hold Held(kind: Halo, at: head.p.at(head.h), color: color, core: s.core, side: color,
+  hold fx, Held(kind: Halo, at: head.p.at(head.h), color: color, core: s.core, side: color,
     r: (if s.star > 0: s.star else: s.extent * s.size * 1.42) * head.size,
     points: head.bounces, dir: head.dir.at, stretch: 1.1, seed: floor(head.seed * 97), pull: 0,
     loud: head.loud, heat: head.heat)
@@ -600,13 +600,13 @@ proc ended*(fx: var Effects; e: Event) =
   let color = fx.flights[i].color
   fx.flights[i].endedAt = fx.now
   if e.fate == Struck and not fx.flights[i].isFlat:
-    fx.flights[i].lead offset(e.at, e.dir, 0.6).at(h), fx.now
+    lead fx.flights[i], offset(e.at, e.dir, 0.6).at(h), fx.now
   if e.fate in {AtWall, OutOfRange, Gone}:
     let voice = fx.voice(e.at, 1, 0.16, e.unit)
-    fx.burst voice, Burst(kind: Glint, at: e.at.at(h), color: color, dur: 0.16,
+    burst fx, voice, Burst(kind: Glint, at: e.at.at(h), color: color, dur: 0.16,
       r: min(1.4'f32, fx.flights[i].size * 1.4))
     if e.fate != OutOfRange:
-      fx.spray voice, Spray(kind: Spark, at: e.at.at(h), count: 4, color: Cream, second: color,
+      spray fx, voice, Spray(kind: Spark, at: e.at.at(h), count: 4, color: Cream, second: color,
         speed: 7, up: 2, life: 0.28)
 
 proc drawFlight(fx: var Effects; i: FlightId) =
@@ -638,20 +638,20 @@ proc drawFlight(fx: var Effects; i: FlightId) =
       if hasNext: next = upright(flight.points[j + 1].p - b.p)
       if flight.isBent:
         if hasBefore: into = before + along
-        else: ends.incl Start
+        else: incl ends, Start
         if hasNext: next = next + along
-        else: ends.incl Finish
+        else: incl ends, Finish
       else:
         # Straight ones are mitred where they meet.
-        ends.incl Finish
-        if late <= 0: ends.incl Start
-        if hasNext: ends.incl TurnsOut
+        incl ends, Finish
+        if late <= 0: incl ends, Start
+        if hasNext: incl ends, TurnsOut
         if hasBefore:
           into = before
-          ends.incl TurnsIn
-      if flight.isFlat: ends.incl Flat
-      if flight.loud > 0 and not isOver: ends.incl Loud
-      fx.stroke a.p, b.p, a.way, b.way, fx.now - a.at, fx.now - b.at, ends, look, into, next
+          incl ends, TurnsIn
+      if flight.isFlat: incl ends, Flat
+      if flight.loud > 0 and not isOver: incl ends, Loud
+      stroke fx, a.p, b.p, a.way, b.way, fx.now - a.at, fx.now - b.at, ends, look, into, next
       before = along
       hasBefore = true
 
@@ -660,20 +660,20 @@ proc drawLasting*(fx: var Effects) =
   if fx.now < fx.wordEnds:
     for i in 0..<fx.word.len:
       let row = fx.word.items[i]
-      fx.print Words, row
+      print fx, Words, row
   for i in 0..<fx.spots.len:
     if fx.now < fx.spots.ends[i]:
       let spot = fx.spots.items[i]
-      fx.draw spot
+      draw fx, spot
   for i in 0..<fx.runners.len:
     if fx.now < fx.runners.ends[i]:
       let ring = fx.runners.items[i]
-      fx.draw ring
+      draw fx, ring
   for i in 0..<fx.rays.len:
     if fx.now < fx.rays.ends[i]:
       let ray = fx.rays.items[i]
-      fx.draw ray
+      draw fx, ray
   for u in 0..<MaxHeroes:
-    if fx.charges[u].dur > 0: fx.drawCharge u
+    if fx.charges[u].dur > 0: drawCharge fx, u
   for i in 0..<fx.flights.len:
-    if fx.flights[i].isOn: fx.drawFlight i
+    if fx.flights[i].isOn: drawFlight fx, i

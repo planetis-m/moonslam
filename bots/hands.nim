@@ -85,18 +85,18 @@ func pick*(b: var Bot; w: World) =
         var worth = 2.2 + (1 - w.share(foe)) * 2
         if foe == b.foe: worth += 0.6
         if w.units[foe].hp < power * 1.6: worth += 2
-        b.consider w, foe, worth, best
+        consider b, w, foe, worth, best
   if not flees and not b.isLed:
     if w.units[CrabPlace].alive and w.units[CrabPlace].team != team:
       var worth: float32 = if b.job.kind == TakeCrab: 1.9 else: 0.8
       if w.share(CrabPlace) < 0.12 and
           w.crab.share[team] > w.units[CrabPlace].stats.maxHp * 0.44:
         worth += 3
-      b.consider w, CrabPlace, worth, best
+      consider b, w, CrabPlace, worth, best
     let top = w.props.top
     for i in 0..<top:
       if w.props.place[i] == Used and w.props.items[i].isTarget and w.props.items[i].isSolid:
-        b.consider w, FirstProp + i, 0.9, best
+        consider b, w, FirstProp + i, 0.9, best
   if best.unit != b.target:
     b.target = best.unit
     b.targetAt = w.tick
@@ -192,7 +192,7 @@ func hopWaves(b: var Bot; w: World; input: var Input) =
         if k >= 0 and b.notices[k].will and w.tick >= b.notices[k].at and
             soon <= b.notices[k].lead:
           b.notices[k].will = false
-          input.casts.incl Space
+          incl input.casts, Space
           return
 
 func pressDue(b: var Bot; w: World; input: var Input) =
@@ -201,7 +201,7 @@ func pressDue(b: var Bot; w: World; input: var Input) =
   let me = b.me
   let press = b.presses.items[0]
   # The other one takes its place.
-  b.presses.remove 0
+  remove b.presses, 0
   if w.heroes[me].again[press.slot].again != Nothing or
       w.tick >= w.heroes[me].readyAt[press.slot]:
     let u = press.follows
@@ -209,7 +209,7 @@ func pressDue(b: var Bot; w: World; input: var Input) =
     if u == MoonPlace: aim += w.units[u].p - press.was
     elif u != Nobody and w.onField(u) and w.canSee(w.units[me].team, u):
       aim = offset(aim, w.units[u].p - press.was, 0.8)
-    input.casts.incl press.slot
+    incl input.casts, press.slot
     input.aim = aim
     b.cursor = aim
     if press.slot == Space:
@@ -225,9 +225,9 @@ func useHands*(b: var Bot; w: World; input: var Input) =
   let isShown = b.target != Nobody and w.units[b.target].alive and
     w.canSee(w.units[me].team, b.target)
   let taps = b.tapsMoon(w)
-  b.moveCursor w, taps, isShown
+  moveCursor b, w, taps, isShown
   input.aim = b.cursor
-  b.keepBeat w
+  keepBeat b, w
   input.attack = b.wantsToHit(w, taps, isShown)
-  if w.heroes[me].again[Space].again == Nothing and not w.isStuck(me): b.hopWaves w, input
-  b.pressDue w, input
+  if w.heroes[me].again[Space].again == Nothing and not w.isStuck(me): hopWaves b, w, input
+  pressDue b, w, input

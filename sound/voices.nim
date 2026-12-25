@@ -173,7 +173,7 @@ proc level*(v: var Voices; bus: Bus; vol: float64; ease = 0.3) =
   if abs(vol - v.buses[bus].vol) >= 0.012 * vol + 0.001 or
       (vol == 0 and v.buses[bus].vol != 0):
     v.buses[bus].vol = vol
-    v.mixer.send Command(kind: Level, target: ord(bus), value: float32(vol),
+    send v.mixer, Command(kind: Level, target: ord(bus), value: float32(vol),
       time: samples(2 * ease))
 
 func dip*(v: var Voices; bus: Bus; depth, seconds: float64; delay = 0.0) =
@@ -202,19 +202,19 @@ proc stepDips(v: var Voices; bus: Bus) =
   let low = v.buses[bus].low
   if abs(least - low) >= 0.01:
     v.buses[bus].low = least
-    v.mixer.send Command(kind: CommandKind.Dip, target: ord(bus), value: float32(least),
+    send v.mixer, Command(kind: CommandKind.Dip, target: ord(bus), value: float32(least),
       time: samples(2 * (if least < low: 0.015 else: v.buses[bus].back)))
 
 proc volume*(v: Voices; vol: float64) =
   ## The whole game's volume, 0..1.
-  v.mixer.send Command(kind: Volume, value: float32(vol), time: Rate div 16)
+  send v.mixer, Command(kind: Volume, value: float32(vol), time: Rate div 16)
 
 proc veil*(v: var Voices; amount: float64) =
   ## Muffles crowd, air and music, 0..1.
   if abs(amount - v.veiled) >= 0.02 or
       (amount != v.veiled and (amount <= 0 or amount >= 1)):
     v.veiled = amount
-    v.mixer.send Command(kind: Veil, value: float32(amount), time: Rate div 20)
+    send v.mixer, Command(kind: Veil, value: float32(amount), time: Rate div 20)
 
 func stranger(v: Voices; by: int; yours: bool): bool =
   v.me != Nobody and by != Nobody and by != v.me and not yours
@@ -269,11 +269,11 @@ proc hushAt(v: var Voices; i: int; ease: float64) =
     let time = samples(ease * 2)
     v.voices[i].going = true
     v.voices[i].until = if v.voices[i].starts > v.now: v.now else: v.now + time
-    v.mixer.send Command(kind: Fade, target: i, time: time)
+    send v.mixer, Command(kind: Fade, target: i, time: time)
 
 proc hush*(v: var Voices; id: VoiceId; ease = 0.05) =
   ## Fades a sound out and frees its voice.
-  if v.holds(id): v.hushAt int(id.index), ease
+  if v.holds(id): hushAt v, int(id.index), ease
 
 proc findChannel(v: var Voices; rank: float64): int =
   ## A free channel, taken from the least important voice if need be; -1 when
@@ -293,7 +293,7 @@ proc findChannel(v: var Voices; rank: float64): int =
         weakest = i
   if count >= Heard:
     if weakest < 0: result = -1
-    elif result >= 0: v.hushAt weakest, 0.02
+    elif result >= 0: hushAt v, weakest, 0.02
 
 func floorOf(v: Voices; name: SoundName; by: int; yours: bool): float64 =
   if v.stranger(by, yours) and Specs[name].prio < 4: max(Least, v.din - UnderDin)
@@ -369,21 +369,21 @@ proc start*(v: var Voices; name: SoundName; take: int; vol: float64; at: int64; 
         length = enough
         c.fadeOut = Rate div 10
         c.stop = c.at + samples(length)
-    v.mixer.send c
+    send v.mixer, c
     result = v.claim(i, name, take, o.by, bus, rank, loud, c.at, c.at + samples(length))
     # Make room for it.
     let heard = loud + v.db(bus)
     let delay = seconds(c.at - v.now)
     if spec.signs:
       for other in [World, Crowd, Air, Music]:
-        v.dip other, spec.sign.depth, min(length, spec.sign.seconds), delay
+        dip v, other, spec.sign.depth, min(length, spec.sign.seconds), delay
     elif heard > -12.5 and bus != Desk:
-      v.dip Music, min(0.7, (heard + 14.5) * 0.09), min(1.2, length * 0.4), delay
+      dip v, Music, min(0.7, (heard + 14.5) * 0.09), min(1.2, length * 0.4), delay
     if spec.way.depth > 0 and close and v.me != Nobody:
       let time = min(length, spec.way.seconds)
-      v.dip Others, spec.way.depth, time, delay
-      v.dip Music, spec.way.depth * 0.8, time, delay
-      v.dip Crowd, spec.way.depth * 0.6, time, delay
+      dip v, Others, spec.way.depth, time, delay
+      dip v, Music, spec.way.depth * 0.8, time, delay
+      dip v, Crowd, spec.way.depth * 0.6, time, delay
 
 func nextTake(v: var Voices; name: SoundName): int =
   ## Deals the takes like cards, so that none repeats at once.
@@ -440,12 +440,12 @@ proc cut*(v: var Voices; names: set[SoundName]; ease = 0.08; by: int = Nobody; w
   for i in 0 ..< Channels:
     if v.voices[i].name in names and (by == Nobody or int(v.voices[i].by) == by) and
         seconds(v.now - v.voices[i].starts) < within:
-      v.hushAt i, ease
+      hushAt v, i, ease
 
 proc silence*(v: var Voices; ease: float64; spare: set[SoundName] = {}) =
   ## Hushes everything but loops and `spare`.
   for i in 0 ..< Channels:
-    if v.voices[i].name notin spare and not v.voices[i].loops: v.hushAt i, ease
+    if v.voices[i].name notin spare and not v.voices[i].loops: hushAt v, i, ease
 
 # Loops
 
@@ -476,7 +476,7 @@ proc beginLoop(v: var Voices; i: int; vol: float64; h: Hearing) =
     if to < 0: v.wishes[i].tryAt = v.now + samples(Again)
     else:
       let t = v.mixer.bank.takes[take]
-      v.mixer.send Command(kind: Start, target: to, at: v.now, take: int32(take),
+      send v.mixer, Command(kind: Start, target: to, at: v.now, take: int32(take),
         bus: bus, value: float32(vol), pitch: o.pitch, loops: true, fadeIn: Rate div 10,
         pos: v.random.next() * float64(t.frames - 1), place: placeOf(h, t.channels > 1))
       v.wishes[i].voice = v.claim(to, name, take, o.by, bus, rank, loud, v.now, Forever)
@@ -502,23 +502,23 @@ proc stepLoop(v: var Voices; i: int) =
     let least = v.floorOf(name, o.by, o.yours)
     let bus = v.busOf(name, o.by, o.yours, false)
     if loud + v.db(bus) < least - (if id.isSome: 4.0 else: 0.0):
-      v.hush id, 0.2
+      hush v, id, 0.2
       v.wishes[i].voice = VoiceId()
-    elif not id.isSome: v.beginLoop i, vol, h
+    elif not id.isSome: beginLoop v, i, vol, h
     else:
       let to = int(id.index)
       v.voices[to].loud = float32(loud)
       if abs(vol - float64(v.wishes[i].vol)) > 0.03 * vol:
         v.wishes[i].vol = float32(vol)
-        v.mixer.send Command(kind: Gain, target: to, value: float32(vol),
+        send v.mixer, Command(kind: Gain, target: to, value: float32(vol),
           time: Rate div 10)
       if abs(o.pitch - v.wishes[i].pitch) > 0.004:
         v.wishes[i].pitch = o.pitch
-        v.mixer.send Command(kind: Pitch, target: to, value: o.pitch,
+        send v.mixer, Command(kind: Pitch, target: to, value: o.pitch,
           time: Rate div 10)
       if abs(h.pan - v.wishes[i].spot.pan) > 0.015 or abs(h.far - v.wishes[i].spot.far) > 0.02:
         v.wishes[i].spot = h
-        v.mixer.send Command(kind: Move, target: to,
+        send v.mixer, Command(kind: Move, target: to,
           place: placeOf(h, v.mixer.bank.takes[int(v.voices[to].take)].channels > 1))
 
 # Once per frame
@@ -528,11 +528,11 @@ proc update*(v: var Voices) =
   var i = 0
   while i < v.wished:
     if v.wishes[i].fresh:
-      v.stepLoop i
+      stepLoop v, i
       v.wishes[i].fresh = false
       inc i
     else:
-      v.hush v.wishes[i].voice, 0.12
+      hush v, v.wishes[i].voice, 0.12
       dec v.wished
       v.wishes[i] = v.wishes[v.wished]
   var others = 1e-9
@@ -548,12 +548,12 @@ proc update*(v: var Voices) =
   let crowded = min(1.0, pow(OthersGoal / others, 0.35))
   let othersVol = v.buses[Others].vol
   if abs(crowded - othersVol) > 0.05 or (crowded == 1 and othersVol < 1):
-    v.level Others, crowded, if crowded < othersVol: 0.05 else: 0.3
+    level v, Others, crowded, if crowded < othersVol: 0.05 else: 0.3
   let calm = max(0.2, min(1.0, (AirGoal - 10 * log10(all)) / 14))
   let airVol = v.buses[Bus.Air].vol
   if abs(calm - airVol) > 0.05:
-    v.level Bus.Air, calm, if calm < airVol: 0.12 else: 1.2
-  for bus in [World, Others, Crowd, Air, Music]: v.stepDips bus
+    level v, Bus.Air, calm, if calm < airVol: 0.12 else: 1.2
+  for bus in [World, Others, Crowd, Air, Music]: stepDips v, bus
 
 func count*(v: Voices): int =
   ## How many sounds are playing.

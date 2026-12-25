@@ -28,7 +28,7 @@ proc run(ui: var Interface; s: var Scene; input = UiInput(); frames = 1): Answer
 
 proc press(ui: var Interface; s: var Scene; key: Key): Answer =
   var input = UiInput()
-  input.keys.add key
+  add input.keys, key
   result = ui.run(s, input)
 
 func placeOf(c: Canvas; text: string): Vec2 =
@@ -197,14 +197,14 @@ proc checkPlay() {.raises.} =
 
   s.windows = [3'i32, 1]
   s.lastSlam = LastSlam(team: 1, by: 0, windows: 1)
-  s.events.add Event(kind: CoreSlammed, unit: 0)
+  add s.events, Event(kind: CoreSlammed, unit: 0)
   discard ui.run(s)
   s.events.len = 0
   discard ui.run(s, frames = 30)
   check ui.canvas.shows("You slammed it in.")
   discard ui.run(s, frames = 160)
   check ui.canvas.shows("One more and you win.")
-  s.events.add Event(kind: HeroKilled, unit: 4, other: 0)
+  add s.events, Event(kind: HeroKilled, unit: 4, other: 0)
   discard ui.run(s)
   s.events.len = 0
   discard ui.run(s, frames = 30)
@@ -218,7 +218,7 @@ proc knockOut(blow: KnockOut; hero: HeroKind; width, height: float32): string {.
   s.bodies[4].hero = hero
   s.rows[4].name = "Regolith" # no bot's is longer
   s.knockOuts[0] = blow
-  s.events.add Event(kind: HeroKilled, unit: 4, other: 0)
+  add s.events, Event(kind: HeroKilled, unit: 4, other: 0)
   discard ui.run(s)
   s.events.len = 0
   discard ui.run(s, frames = 30)
@@ -257,7 +257,7 @@ proc checkCards() {.raises.} =
     var ui = openTest()
     var s = sample("cards", 1280, 720)
     s.you.hand.len = 0
-    s.you.hand.add item
+    add s.you.hand, item
     discard ui.run(s, frames = 40)
     var pictures = 0
     var lines = 0

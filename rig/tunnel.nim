@@ -123,7 +123,7 @@ proc turnsOver*(r: var Rig; e: Actor; yaw, first, over, last, up: float32; to: V
   ## and moves it.
   let middle = e.at + vec3(0, up, 0)
   let ahead = heading(yaw)
-  r.whole place(middle + to) * turnAbout(Upright.y, last) *
+  whole r, place(middle + to) * turnAbout(Upright.y, last) *
     turnAbout(vec3(ahead.z, 0, -ahead.x), over * Degree) * turnAbout(Upright.y, first) *
     place(-middle)
 
@@ -135,7 +135,7 @@ proc keep(t: var Tunnel; e: Actor; now: Seconds): float32 =
   if t.keeps.x == 1 and not gives:
     result = 1
   else:
-    t.keeps.follow 0, 16, e.dt
+    follow t.keeps, 0, 16, e.dt
     result = t.keeps.x
 
 proc tumble*(t: var Tunnel; e: Actor; now: Seconds; p: var Puppet; top: float32; dragged: bool) =
@@ -181,12 +181,12 @@ proc tumble*(t: var Tunnel; e: Actor; now: Seconds; p: var Puppet; top: float32;
       t.waits = true
       t.spot = flat(e.at)
     if t.waits:
-      t.stay.follow one(e.at.y <= 0.01 and t.stay.x >= 1), 20, e.dt
+      follow t.stay, one(e.at.y <= 0.01 and t.stay.x >= 1), 20, e.dt
       to += flat(t.spot - e.at) * (t.stay.x * (1 - smooth((i - 1.2) / 0.12)))
     if much < 1 and not t.whole:
       t.whole = true
       t.full = Tau * nearest(turn / Tau)
-    p.rig.turnsOver e, yaw, first * much, over * much,
+    turnsOver p.rig, e, yaw, first * much, over * much,
       (if much < 1: t.full + (turn - t.full) * much else: turn), up,
       vec3(to.x, at - e.at.y - up, to.z) * much
     if much < 0.003: t.on = false

@@ -265,7 +265,7 @@ proc think(f: var Face; fx: var Effects; p: Point; team: int8; broken: float32; 
   let to = Manners[mood]
   let dt = fx.dt
   let off = angleDelta(f.yaw.x, f.want)
-  f.yaw.follow f.yaw.x + off, to.pace, if mood == Afraid: 0.75'f32 else: 1'f32, dt
+  follow f.yaw, f.yaw.x + off, to.pace, if mood == Afraid: 0.75'f32 else: 1'f32, dt
   f.gaze = toward(f.gaze, clamp(off, -0.75, 0.75), 24, dt)
   if fx.now > f.blinkAt + 0.24: f.blinkAt = fx.now + 1.4 + 4 * fx.roll
   f.wince = toward(f.wince, if fx.now - f.flinchAt < 0.12: 0.8'f32 else: 0'f32, 20, dt)
@@ -366,7 +366,7 @@ func windowAt(c: Core; team: int8; way: float32; i: int): float32 =
 
 proc throwPart(c: var Core; fx: var Effects; bone: CoreBone; normal: Vec3; dir: Point;
     far, up: float32) =
-  c.parts[bone].comeOff c.bones[bone], middleOf(bone), normal,
+  comeOff c.parts[bone], c.bones[bone], middleOf(bone), normal,
     rotated(dir, (fx.roll - 0.5) * 0.6) * (far * (0.8 + 0.5 * fx.roll)), up * (0.8 + 0.4 * fx.roll),
     fx.now
 
@@ -382,16 +382,16 @@ proc breakSide(c: var Core; fx: var Effects; team: int8; nth: int) =
       let off = angleDelta(heading(moon), heading(dir))
       if abs(off) < 1.05: dir = headingDir(heading(moon) + (if off < 0: -1.05'f32 else: 1.05'f32))
       middle += dir
-      c.throwPart fx, wall(i), around(i, 0, 1), dir, 2.4, 4.5
-      c.throwPart fx, roof(i), roofNormal(i), dir, 4.2, 9
-      c.throwPart fx, petal(i), roofNormal(i), dir, 5.2, 8
-  if nth == 1: c.throwPart fx, Pier, vec3(0, 0, 1), normalized(middle), 3, 6.5
+      throwPart c, fx, wall(i), around(i, 0, 1), dir, 2.4, 4.5
+      throwPart c, fx, roof(i), roofNormal(i), dir, 4.2, 9
+      throwPart c, fx, petal(i), roofNormal(i), dir, 5.2, 8
+  if nth == 1: throwPart c, fx, Pier, vec3(0, 0, 1), normalized(middle), 3, 6.5
   c.rattleAt = fx.now
   let dir = normalized(middle) * way
   let voice = fixedVoice(1.5)
-  fx.throw voice, Throw(p: offset(c.p, dir, 2.2), count: 16, color: Honey, size: 0.55, speed: 7,
+  throw fx, voice, Throw(p: offset(c.p, dir, 2.2), count: 16, color: Honey, size: 0.55, speed: 7,
     up: 8, radius: 1.6)
-  fx.spray voice, Spray(kind: Dust, at: offset(c.p, dir, 1.8).at(0.8), count: 16,
+  spray fx, voice, Spray(kind: Dust, at: offset(c.p, dir, 1.8).at(0.8), count: 16,
     color: DustLight, second: DustDark, size: 1.2, speed: 7, up: 2, life: 0.9, radius: 1.6,
     dir: dir.at(0.8), spread: 1)
 
@@ -400,8 +400,8 @@ proc shatter(c: Core; fx: var Effects; i: int) =
   let dir = headingDir(petalAngle(i)) * fx.facing
   let p = offset(c.p, dir, 2.1)
   let voice = fixedVoice(1)
-  fx.flash voice, p.at(3.9), 2.6, Window
-  fx.spray voice, Spray(kind: Shard, at: p.at(3.8), count: 14, color: Glowing,
+  flash fx, voice, p.at(3.9), 2.6, Window
+  spray fx, voice, Spray(kind: Shard, at: p.at(3.8), count: 14, color: Glowing,
     second: Lamplight, size: 0.36, speed: 8, up: 4, life: 0.7, dir: dir.at(0.9), spread: 0.7)
 
 proc breakUp(c: var Core; fx: var Effects; team: int8) =
@@ -418,14 +418,14 @@ proc breakUp(c: var Core; fx: var Effects; team: int8) =
     let nth = int(CoreWindows) - c.windows
     dec c.windows
     c.brokeAt[nth] = if isShown: fx.now else: -99'f32
-    if isShown and nth < 2: c.breakSide fx, team, nth
+    if isShown and nth < 2: breakSide c, fx, team, nth
     elif nth < 2:
       for i in 0..<Petals:
         if SideOf[i] == sideAt(team, fx.facing, nth):
           for bone in [wall(i), roof(i), petal(i)]: c.parts[bone].since = 1e-6
       if nth == 1: c.parts[Pier].since = 1e-6
   for i in 0..<Petals:
-    if fx.isAt(fx.now, c.windowAt(team, fx.facing, i)): c.shatter fx, i
+    if fx.isAt(fx.now, c.windowAt(team, fx.facing, i)): shatter c, fx, i
 
 proc moveShutters(c: var Core; fx: var Effects; team: int8; brokenFor: float32) =
   ## They fall shut from the moon's side on; when it has gone, one peeps out.
@@ -445,7 +445,7 @@ proc moveShutters(c: var Core; fx: var Effects; team: int8; brokenFor: float32) 
     var goal = if isShut == late: Open else: 0'f32
     if isShut and not isScared and now - c.scaredAt > 0.55 and off < 0.32: goal = 0.75
     if brokenFor >= 0: goal = 1.9 + 0.7 * sin(now * 17 + float32(i) * 2.4)
-    c.petals[i].follow goal, if brokenFor >= 0: 24'f32 elif goal == 0: 17'f32 else: 11'f32,
+    follow c.petals[i], goal, if brokenFor >= 0: 24'f32 elif goal == 0: 17'f32 else: 11'f32,
       if goal == 0: 0.62'f32 else: 0.42'f32, fx.dt
     if c.petals[i].x < -0.04: c.petals[i] = Swing(x: -0.04, v: abs(c.petals[i].v) * 0.3)
 
@@ -458,29 +458,29 @@ proc burn(c: var Core; fx: var Effects; t: float32; at, speed: Vec3) =
   if t < LooseAt or t > FlightFor - 0.2: c.trail = 0
   else:
     if c.trail == 0: c.trail = fx.ribbon(voice, 1.5, 0.5, Lamplight, Glowing)
-    fx.push c.trail, at
+    push fx, c.trail, at
     c.crumbs += fx.dt * 20
     while c.crumbs > 1:
       c.crumbs -= 1
-      fx.spray voice, Spray(kind: Spark, at: at, count: 2, color: Glowing, second: Lamplight,
+      spray fx, voice, Spray(kind: Spark, at: at, count: 2, color: Glowing, second: Lamplight,
         size: 0.45, speed: 7, dir: back, spread: 0.55, life: 0.7)
       if fx.roll < 0.6:
-        fx.spray voice, Spray(kind: Smoke, at: at + back * 3.2, count: 1, color: Smoky,
+        spray fx, voice, Spray(kind: Smoke, at: at + back * 3.2, count: 1, color: Smoky,
           second: SmokyDark, size: 1.2, speed: 1.2, up: 0.6, life: 0.95)
 
 proc leave(c: var Core; fx: var Effects; t: float32) =
   ## What flies around as it lifts off and goes through the stands.
   let voice = fixedVoice(3)
   if fx.isAt(t, LooseAt):
-    fx.throw voice, Throw(p: c.p, count: 22, color: Honey, size: 0.5, speed: 9, up: 9, radius: 2.4)
-    fx.spray voice, Spray(kind: Dust, at: c.p.at(0.6), count: 16, color: DustLight,
+    throw fx, voice, Throw(p: c.p, count: 22, color: Honey, size: 0.5, speed: 9, up: 9, radius: 2.4)
+    spray fx, voice, Spray(kind: Dust, at: c.p.at(0.6), count: 16, color: DustLight,
       second: DustDark, size: 1.3, speed: 9, up: 2, life: 0.9, radius: 2)
-    fx.flash voice, c.p.at(1.5), 6, Window, 0.3
+    flash fx, voice, c.p.at(1.5), 6, Window, 0.3
   if fx.isAt(t, WallAt):
     let p = flyingCore(if c.p.x > 0: 1'i8 else: 0'i8, t)
-    fx.spray voice, Spray(kind: Shard, at: p, count: 24, color: Glowing, second: Brass,
+    spray fx, voice, Spray(kind: Shard, at: p, count: 24, color: Glowing, second: Brass,
       size: 0.5, speed: 13, up: 5, life: 0.9, dir: vec3(-c.p.x, 0, 0), spread: 1.2)
-    fx.flash voice, p, 7, Brass, 0.3
+    flash fx, voice, p, 7, Brass, 0.3
 
 func tornPart(i: int): CoreBone =
   ## What the flying core loses.
@@ -498,7 +498,7 @@ proc lose(c: var Core; fx: var Effects; t: float32; speed: Vec3) =
       let bone = tornPart(i)
       let normal = if bone == Gear or bone == RingB: Skyward else:
         roofNormal(ord(bone) - ord(Petal0))
-      c.throwPart fx, bone, normal, normalized(ground(speed)), 9, 7
+      throwPart c, fx, bone, normal, normalized(ground(speed)), 9, 7
 
 # How they stand
 
@@ -516,16 +516,16 @@ proc pose(c: var Core; fx: var Effects; team: int8) =
   let flies = brokenFor >= 0 and brokenFor < FlightFor + 0.3
   let isGone = brokenFor >= FlightFor + 0.3
   let broken = 1 - float32(c.windows) / float32(CoreWindows)
-  c.face.think fx, c.p, team, broken, brokenFor >= 0
-  c.moveShutters fx, team, brokenFor
+  think c.face, fx, c.p, team, broken, brokenFor >= 0
+  moveShutters c, fx, team, brokenFor
   let scare: float32 = if c.isShut: 1 else: 0
   let swayX = c.face.swayX.x * way
   let swayZ = c.face.swayZ.x * way
-  c.face.swayX.follow 0, 17, 0.12, dt
-  c.face.swayZ.follow 0, 17, 0.12, dt
-  c.face.press.follow if brokenFor < 0: -0.05 * scare else: 0'f32, 19, 0.26, dt
-  c.mast.follow 0, 23, 0.1, dt
-  c.lean.follow if c.brokeAt[1] < Far: Leaning else: 0'f32, 4.2, 0.3, dt
+  follow c.face.swayX, 0, 17, 0.12, dt
+  follow c.face.swayZ, 0, 17, 0.12, dt
+  follow c.face.press, if brokenFor < 0: -0.05 * scare else: 0'f32, 19, 0.26, dt
+  follow c.mast, 0, 23, 0.1, dt
+  follow c.lean, if c.brokeAt[1] < Far: Leaning else: 0'f32, 4.2, 0.3, dt
   c.pace = toward(c.pace, 1 + 2 * scare + (if flies: 5'f32 else: 0'f32), 3, dt)
   c.wheel += dt * 0.32 * c.pace
   c.rings += dt * 0.55 * c.pace
@@ -549,9 +549,9 @@ proc pose(c: var Core; fx: var Effects; team: int8) =
   c.bones[Body] = body
   c.bones[Crown] = crown
   for i in Walled:
-    c.put wall(i), middleOf(wall(i)), body, now
-    c.put roof(i), middleOf(roof(i)), crown, now
-  c.put Pier, middleOf(Pier), crown, now
+    put c, wall(i), middleOf(wall(i)), body, now
+    put c, roof(i), middleOf(roof(i)), crown, now
+  put c, Pier, middleOf(Pier), crown, now
   for i in 0..1:
     let nth = sideAt(team, way, i)
     c.bones[CoreBone(ord(Ruin0) + i)] = if c.brokeAt[nth] < Far: Mat4Identity else: Nowhere
@@ -563,7 +563,7 @@ proc pose(c: var Core; fx: var Effects; team: int8) =
   for i in 0..<Petals:
     let angle = petalAngle(i)
     let turn = about(hinge(i), vec3(cos(angle), 0, -sin(angle)), c.petals[i].x)
-    c.put petal(i), hinge(i), crown * turn, now
+    put c, petal(i), hinge(i), crown * turn, now
 
   # What leans once two sides are gone.
   if c.lean.x != 0:
@@ -573,14 +573,14 @@ proc pose(c: var Core; fx: var Effects; team: int8) =
   let mast = crown.moved(0, 4.3, 0).turned(
     swayZ * 1.1 + c.mast.x * 0.35 + shudder * sin(now * 9.3), 0,
     c.mast.x * 0.2 - swayX * 1.1 + shudder * sin(now * 7.1))
-  c.put Gear, middleOf(Gear), crown.turned(0, -c.wheel * 0.9, 0), now
+  put c, Gear, middleOf(Gear), crown.turned(0, -c.wheel * 0.9, 0), now
   c.bones[Mast] = mast.moved(0, -4.3, 0)
   let top = mast.moved(0, (CoreEye - 4.3) * (1 + press * 0.8), 0)
   let tilt = 0.34 - 0.2 * scare
   let turn = c.rings
   c.bones[RingA] = top.turned(0, turn * 0.35, 0).turned(tilt, 0, 0).turned(0, turn, 0)
     .moved(0, -CoreEye, 0)
-  c.put RingB, middleOf(RingB), top.turned(0, 2 - turn * 0.245, 0).turned(-1.25 * tilt, 0, 0)
+  put c, RingB, middleOf(RingB), top.turned(0, 2 - turn * 0.245, 0).turned(-1.25 * tilt, 0, 0)
     .turned(0, -0.7 * turn, 0).moved(0, -CoreEye, 0), now
   if flies:
     # It looks at the camera.
@@ -601,7 +601,7 @@ proc pose(c: var Core; fx: var Effects; team: int8) =
     .turned(0.12 * sin(now * 3.1), 0, 0.14 * sin(now * 2.3))
     .scaled(fire, fire * (1 + 0.08 * sin(now * 9) + 0.05 * sin(now * 15.7)), fire)
     .moved(0, -1.9, 0) else: Nowhere
-  if fire > 0: fx.glow c.p.at(2.2), 4, Lamplight, 0.8 * fire * fx.night
+  if fire > 0: glow fx, c.p.at(2.2), 4, Lamplight, 0.8 * fire * fx.night
   let face = c.face.numbers(now, if brokenFor < 0: 1'f32 else: glow, broken, fire)
   for i in 0..2: c.numbers[i] = face[i]
   c.numbers[3] = vec(glow, if flies: smooth((brokenFor - 0.12) / 0.3) else: 0'f32,
@@ -616,10 +616,10 @@ proc pose(c: var Core; fx: var Effects; team: int8) =
   if flies:
     let p = flyingCore(team, brokenFor)
     let speed = (flyingCore(team, brokenFor + 0.01) - p) * 100
-    c.leave fx, brokenFor
-    c.burn fx, brokenFor, p, speed
-    c.lose fx, brokenFor, speed * way
-    fx.glow p, 9, Lamplight, glow
+    leave c, fx, brokenFor
+    burn c, fx, brokenFor, p, speed
+    lose c, fx, brokenFor, speed * way
+    glow fx, p, 9, Lamplight, glow
   if brokenFor >= 0 and brokenFor < 9:
     # No part hangs from this bone, but the renderer leaves out what is beyond
     # its reach: let that be the whole stadium.
@@ -628,10 +628,10 @@ proc pose(c: var Core; fx: var Effects; team: int8) =
 proc pose(t: var Tower; fx: var Effects; team: int8) =
   let now = fx.now
   let way = fx.facing
-  t.face.think fx, t.p, team, 0, false
-  t.face.swayX.follow 0, 15, 0.12, fx.dt
-  t.face.swayZ.follow 0, 15, 0.12, fx.dt
-  t.face.press.follow 0, 21, 0.3, fx.dt
+  think t.face, fx, t.p, team, 0, false
+  follow t.face.swayX, 0, 15, 0.12, fx.dt
+  follow t.face.swayZ, 0, 15, 0.12, fx.dt
+  follow t.face.press, 0, 21, 0.3, fx.dt
   let swayX = t.face.swayX.x * way
   let swayZ = t.face.swayZ.x * way
   let press = t.face.press.x
@@ -673,7 +673,7 @@ proc hear*(b: var Buildings; events: List[MaxEvents, Event]) =
 
 proc slam(b: var Buildings; now: float32) =
   let team = b.slammed
-  b.cores[team].face.blow b.slamDir, 6, now
+  blow b.cores[team].face, b.slamDir, 6, now
   b.cores[team].mast.v += 9
   b.cores[team].flungAt = now
   b.cores[team].rattleAt = now
@@ -681,7 +681,7 @@ proc slam(b: var Buildings; now: float32) =
     b.cores[team].petals[i].v += 16 + 10 * lot(3, i, 5)
   b.cores[1 - team].face.happyAt = now
   for i in 0..1:
-    b.towers[team][i].face.blow b.slamDir, 2.5, now
+    blow b.towers[team][i].face, b.slamDir, 2.5, now
     b.towers[1 - team][i].face.happyAt = now
 
 func aimedAt(fx: Effects): int8 =
@@ -695,13 +695,13 @@ proc update*(b: var Buildings; fx: var Effects) =
   ## Moves them all on by `fx.dt`.
   let aimed = fx.aimedAt
   for team in 0'i8..1'i8:
-    b.cores[team].breakUp fx, team
-  if b.slammed != NoTeam: b.slam fx.now
+    breakUp b.cores[team], fx, team
+  if b.slammed != NoTeam: slam b, fx.now
   b.slammed = NoTeam
   for team in 0'i8..1'i8:
     b.cores[team].flash = toward(b.cores[team].flash, if aimed == team: 0.75'f32 else: 0'f32, 14,
       fx.dt)
-    b.cores[team].pose fx, team
+    pose b.cores[team], fx, team
     for i in 0..1:
       let p = Lighthouses[team][i]
       if b.towers[team][i].seed == 0:
@@ -709,18 +709,18 @@ proc update*(b: var Buildings; fx: var Effects) =
         b.towers[team][i].seed = 1 + float32(int(team) * 2 + i)
         b.towers[team][i].face.now = Manners[Mood.Calm]
       if b.knock > 0 and within(b.knockAt, p, LighthouseRadius + 0.5):
-        b.towers[team][i].face.blow direction(b.knockAt, p), min(4'f32, b.knock * 0.3), fx.now
-      b.towers[team][i].pose fx, team
+        blow b.towers[team][i].face, direction(b.knockAt, p), min(4'f32, b.knock * 0.3), fx.now
+      pose b.towers[team][i], fx, team
   b.knock = 0
 
 proc draw*(b: Buildings; stage: Stage; r: var Renderer; fx: Effects) {.raises.} =
   ## Adds them to the renderer's frame.
   for team in 0'i8..1'i8:
     let color = fx.teamColor(team)
-    stage.draw r, BuildingModel.Core, b.cores[team].p, color, b.cores[team].bones,
+    draw stage, r, BuildingModel.Core, b.cores[team].p, color, b.cores[team].bones,
       b.cores[team].numbers, if b.cores[team].flash < 0.01: 0'f32 else: b.cores[team].flash
     for i in 0..1:
       let face = b.towers[team][i].face.numbers(fx.now, 1, 0, 0)
       let p = b.towers[team][i].p
-      stage.draw r, if p.z > 0: South else: North, p,
+      draw stage, r, if p.z > 0: South else: North, p,
         color, b.towers[team][i].bones, [face[0], face[1], face[2], Vec4()]

@@ -15,14 +15,14 @@ import samples, staging
 proc tell(s: var Scene; name: string) =
   ## What happened a moment ago.
   if name == "play":
-    s.events.add Event(kind: UnitHit, unit: 0, other: 3, at: point(1108, 420) * (s.width / 1920),
+    add s.events, Event(kind: UnitHit, unit: 0, other: 3, at: point(1108, 420) * (s.width / 1920),
       amount: 62)
-    s.events.add Event(kind: UnitHit, unit: 4, other: 0, at: point(862, 420) * (s.width / 1920),
+    add s.events, Event(kind: UnitHit, unit: 4, other: 0, at: point(862, 420) * (s.width / 1920),
       amount: 134)
-    s.events.add Event(kind: Healed, unit: 0, other: 0, at: point(800, 460) * (s.width / 1920),
+    add s.events, Event(kind: Healed, unit: 0, other: 0, at: point(800, 460) * (s.width / 1920),
       amount: 28)
     s.lastSlam = LastSlam(team: 1, by: 0, windows: 2)
-    s.events.add Event(kind: CoreSlammed, unit: 0)
+    add s.events, Event(kind: CoreSlammed, unit: 0)
 
 proc main() {.raises.} =
   let folder = paramStr(1)
@@ -51,7 +51,7 @@ proc main() {.raises.} =
       s.now -= float32(steps) * s.dt
       for i in 0..steps:
         s.events.len = 0
-        if i == 1: s.tell name
+        if i == 1: tell s, name
         s.now += s.dt
         s.age = age - float32(steps - i) * s.dt
         var input = UiInput(isHere: true, mouse: vec2(-1, -1))

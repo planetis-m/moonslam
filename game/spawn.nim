@@ -33,7 +33,7 @@ proc newWorld*(seed: uint32): World =
         hp: 1)
   for i in 0..<MaxProps: result.units[FirstProp + i].kind = PropUnit
 
-proc tell*(w: var World; event: Event) = w.events.add event
+proc tell*(w: var World; event: Event) = add w.events, event
   ## `unit` did it to `other`, at `at`. Besides that:
   ## - `HasCast`, `Attacked`: `at` is the aim, `amount` the windup in seconds.
   ## - `HeroKilled`, `CoreSlammed`: more in `knockOuts` and `lastSlam`.
@@ -44,7 +44,7 @@ proc tell*(w: var World; event: Event) = w.events.add event
 proc show*(w: var World; fx: Fx; at: Point; by = Nobody; to = Nobody; dir = Point();
     r: float32 = 1; h: float32 = 0; amount: float32 = 0; team = NoTeam) =
   ## An effect. With a `team`, only that team may see it.
-  w.events.add Event(kind: FxShown, fx: fx, at: at, unit: by, other: to, dir: dir,
+  add w.events, Event(kind: FxShown, fx: fx, at: at, unit: by, other: to, dir: dir,
     r: r, h: h, amount: amount, team: team)
 
 func teamOf(w: World; origin: Origin): int8 =
@@ -64,7 +64,7 @@ proc shoot*(w: var World; shot: Shot): Handle {.discardable.} =
   one.bornAt = w.tick
   one.stops = not shot.under
   if one.banks: one.range = BankRange
-  one.corners.add shot.p
+  add one.corners, shot.p
   result = w.shots.keep(one)
 
 func swingFx(kind: HeroKind): Fx =
@@ -80,7 +80,7 @@ proc swingArc(w: var World; h: HeroId; target: MaybeUnit; at: Point; hit: Hit) =
   let dir = direction(p, at, w.units[h].face)
   let reach = w.units[h].stats.range + 0.5
   let isAmbush = kind == Nox and w.tick < w.nox[h].ambushUntil
-  w.tell Event(kind: FxShown, fx: swingFx(kind), unit: h, at: p, dir: dir, r: reach,
+  tell w, Event(kind: FxShown, fx: swingFx(kind), unit: h, at: p, dir: dir, r: reach,
     amount: float32(w.heroes[h].strikes), count: if isAmbush: 1 else: 0)
   for u in w.reached(p, reach, w.units[h].team):
     var isHit = u == target
@@ -93,7 +93,7 @@ proc swingArc(w: var World; h: HeroId; target: MaybeUnit; at: Point; hit: Hit) =
     if isHit:
       var one = hit
       one.target = u
-      w.hurt one
+      hurt w, one
 
 proc swing*(w: var World; h: HeroId; target: MaybeUnit; at: Point; origin: Origin) =
   ## The plain basic attack: a melee arc or a shot, `origin.strength` of it.
@@ -101,12 +101,12 @@ proc swing*(w: var World; h: HeroId; target: MaybeUnit; at: Point; origin: Origi
   let damage = w.units[h].stats.power * origin.strength
   let p = w.units[h].p
   if attack.isMelee:
-    w.swingArc h, target, at, Hit(origin: origin, kind: Basic, damage: damage,
+    swingArc w, h, target, at, Hit(origin: origin, kind: Basic, damage: damage,
       comesFrom: p, isMelee: true)
   else:
     let face = w.units[h].face
     let muzzle = offset(p, direction(p, at, face), Muzzle)
-    w.shoot Shot(kind: attack.shot, hurt: Basic, origin: origin, p: muzzle,
+    shoot w, Shot(kind: attack.shot, hurt: Basic, origin: origin, p: muzzle,
       dir: direction(muzzle, at, face), speed: attack.speed, r: attack.width, damage: damage,
       range: w.units[h].stats.range + 1.5, homing: target)
 
@@ -114,20 +114,20 @@ proc bend*(w: var World; i: ShotId; dir: Point) =
   ## Turns a shot; its way so far keeps the corner.
   let count = w.shots.items[i].corners.len
   if not within(w.shots.items[i].corners.items[count - 1], w.shots.items[i].p, 1):
-    w.shots.items[i].corners.add w.shots.items[i].p
+    add w.shots.items[i].corners, w.shots.items[i].p
   w.shots.items[i].dir = normalized(dir, w.shots.items[i].dir)
 
 proc sendBack*(w: var World; i: ShotId; by: UnitId) =
   ## The shot turns around and now belongs to `by`.
   inc w.shots.items[i].turns
-  w.bend i, -w.shots.items[i].dir
+  bend w, i, -w.shots.items[i].dir
   var owner: MaybeUnit = by
   if by >= FirstProp: owner = w.props.items[by - FirstProp].owner
   w.shots.items[i].team = w.units[by].team
   w.shots.items[i].origin.unit = owner
   w.shots.items[i].origin.isCopy = true
   w.shots.items[i].hits = Bits(0)
-  w.shots.items[i].hits.incl by
+  incl w.shots.items[i].hits, by
   let flown = w.shots.items[i].flown
   if w.shots.items[i].banks:
     w.shots.items[i].range = flown + BankRange
@@ -135,13 +135,13 @@ proc sendBack*(w: var World; i: ShotId; by: UnitId) =
   else:
     w.shots.items[i].homing = Nobody
     w.shots.items[i].range = flown + ReturnRange
-  w.show CoreReturn, w.shots.items[i].p, by = by, dir = w.shots.items[i].dir
+  show w, CoreReturn, w.shots.items[i].p, by = by, dir = w.shots.items[i].dir
 
 proc stopShot*(w: var World; i: int; fate: ShotFate) =
   ## Ends a shot without `rules.shotEnds`: for a hero whose own rule ends it.
   if w.shots.place[i] in {New, Used}:
     w.shots.place[i] = Done
-    w.tell Event(kind: ShotEnded, unit: w.shots.items[i].origin.unit, fate: fate,
+    tell w, Event(kind: ShotEnded, unit: w.shots.items[i].origin.unit, fate: fate,
       shot: w.shots.handle(i), at: w.shots.items[i].p, dir: w.shots.items[i].dir,
       count: int16(w.shots.items[i].bounces))
 
@@ -152,13 +152,13 @@ proc letHop*(w: var World; i: int) =
       w.shots.items[i].r + w.units[u].r + HopNear)
     if u in w.shots.items[i].hopping:
       if not isClose:
-        w.shots.items[i].hopping.excl u
-        w.shots.items[i].hits.excl u
+        excl w.shots.items[i].hopping, u
+        excl w.shots.items[i].hits, u
     elif isClose and u notin w.shots.items[i].hits and w.hopsOver(u) and
         w.canTouch(w.shots.items[i].team, u):
-      w.shots.items[i].hopping.incl u
-      w.shots.items[i].hits.incl u
-      w.tell Event(kind: WaveCleared, unit: u, at: w.units[u].p,
+      incl w.shots.items[i].hopping, u
+      incl w.shots.items[i].hits, u
+      tell w, Event(kind: WaveCleared, unit: u, at: w.units[u].p,
         other: w.shots.items[i].origin.unit)
 
 # Areas
@@ -233,15 +233,15 @@ proc remove*(w: var World; prop: Handle) =
   ## Takes it away without `rules.propEnds`.
   if w.props.has(prop):
     w.units[unitOf(prop)].alive = false
-    w.props.finish prop
+    finish w.props, prop
 
 proc light*(w: var World; light: Light) =
   ## In place of the owner's of that kind.
   if light.kind != Loose:
     for i in countdown(w.lights.len - 1, 0):
       if w.lights.items[i].kind == light.kind and w.lights.items[i].owner == light.owner:
-        w.lights.remove i
-  w.lights.add light
+        remove w.lights, i
+  add w.lights, light
 
 proc darken*(w: var World; team: int8; time: int32) =
   ## Night for everybody; the other team also sees less.
@@ -257,7 +257,7 @@ proc hole*(w: var World; p: Point; opensFor, time: int32; origin: Origin): bool 
   result = canArrive(p, 0) and canArrive(p, 1)
   if result:
     for q in [p, -p]:
-      w.zone Zone(kind: CoreHole, affects: Everyone, origin: origin, p: q, r: HoleRadius,
+      zone w, Zone(kind: CoreHole, affects: Everyone, origin: origin, p: q, r: HoleRadius,
         armAt: w.tick + opensFor, until: w.tick + opensFor + time, every: HoleEvery)
 
 proc holeTicks*(w: var World; i: ZoneId; inside: Bits) =
@@ -269,10 +269,10 @@ proc holeTicks*(w: var World; i: ZoneId; inside: Bits) =
       if isNew and w.units[h].motion.kind == Free and w.units[h].h <= 0.3 and
           w.units[h].flags * {Root, Under, Air} == {} and
           canArrive(-w.units[h].p, w.units[h].team):
-        w.show CoreFallIn, w.units[h].p, by = h, dir = w.units[h].face
-        w.interrupt h
-        w.tunnel h, HoleFor, IntoHole
+        show w, CoreFallIn, w.units[h].p, by = h, dir = w.units[h].face
+        interrupt w, h
+        tunnel w, h, HoleFor, IntoHole
 
 proc popOut*(w: var World; u: UnitId) =
   w.heroes[u].holeAt = w.tick
-  w.show CorePopOut, w.units[u].p, by = u, dir = w.units[u].face
+  show w, CorePopOut, w.units[u].p, by = u, dir = w.units[u].face

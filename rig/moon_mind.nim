@@ -106,7 +106,7 @@ func fidget(m: var MoonMind; bound: bool) =
       of 1: (Smug, 1'f32, 1'f32)
       else: (Bound, 2.5'f32, 1'f32)
     else: Pastimes[m.chance.pick(Pastimes.len)]
-  m.feel mood, time, 0, pace
+  feel m, mood, time, 0, pace
   m.idle = time + m.between(3, 7)
 
 func snore(m: var MoonMind) =
@@ -140,7 +140,7 @@ proc gaze(m: var MoonMind; e: Plight; heroes: openArray[MoonHero]; at: Glance) =
   of You: discard
   of Who, By:
     if at == Who:
-      if m.whoFor <= 0: m.choose e, heroes
+      if m.whoFor <= 0: choose m, e, heroes
       if m.who == 0: m.look = m.spot
     let whom = if at == Who: m.who else: m.by
     for i in 0..<heroes.len:
@@ -170,7 +170,7 @@ func inSky(m: var MoonMind; e: Plight; dt: float32): Feels =
     if e.ended and m.beatFor <= 0:
       let (mood, time) = if e.won: Won[m.nth] else: Lost[m.nth]
       m.nth = (m.nth + 1) mod Won.len
-      m.feel mood, time, 0, (if e.won: 1'f32 else: 0.6)
+      feel m, mood, time, 0, (if e.won: 1'f32 else: 0.6)
     let since = m.t - m.turnedAt
     if since < 0.7: result = (Startled, 1.4, By)
     elif since < 5: result = (Sceptic, 1, By)
@@ -183,7 +183,7 @@ func inSky(m: var MoonMind; e: Plight; dt: float32): Feels =
     else:
       result = (Polite, 0.7, By)
       m.idle -= dt
-      if m.idle < 0: m.fidget false
+      if m.idle < 0: fidget m, false
 
 func inPlay(m: var MoonMind; e: Plight; dt: float32): Feels =
   if m.beatFor > 0: result = (m.beat, m.pace, Who)
@@ -201,7 +201,7 @@ func inPlay(m: var MoonMind; e: Plight; dt: float32): Feels =
     m.more[MouthOpen] = 0.22 * wave(m.t, 9)
   elif e.hasPusher:
     result = (Shoved, 1, Who)
-    m.watch e.pusher, 0.5
+    watch m, e.pusher, 0.5
     m.more[MouthCrooked] = 0.3 * wave(m.t, 7)
   elif e.dark: result = (Spooked, 1, Who)
   elif e.speed > 10.5: result = (Whee, 1.2, Ahead)
@@ -212,7 +212,7 @@ func inPlay(m: var MoonMind; e: Plight; dt: float32): Feels =
     result = (Bound, 1, if wave(m.t, 0.9) > 0.45: Who else: Ahead)
     if e.speed < 3:
       m.idle -= dt
-      if m.idle < 0: m.fidget true
+      if m.idle < 0: fidget m, true
 
 proc step*(m: var MoonMind; e: Plight; heroes: openArray[MoonHero]; dt: float32) =
   m.t += dt
@@ -243,4 +243,4 @@ proc step*(m: var MoonMind; e: Plight; heroes: openArray[MoonHero]; dt: float32)
   m.more[Cheeks] += 0.03 * breath
   m.mood = feels.mood
   m.haste = feels.haste
-  m.gaze e, heroes, feels.at
+  gaze m, e, heroes, feels.at

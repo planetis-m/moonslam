@@ -14,11 +14,11 @@ const
 proc newField(foe: Point; p = Start): World =
   ## Halley as 0 and a foe as 3, without day, moon and crab.
   result = newDuel(Halley, foe, p)
-  result.run LookEvery
+  run result, LookEvery
 
 proc throwComet(w: var World; aim: Point): int =
   ## Gives the comet after its windup.
-  w.press Q, aim
+  press w, Q, aim
   let start = w.tick
   while w.firstShot < 0 and w.tick < start + 30: w.step
   result = w.firstShot
@@ -32,25 +32,25 @@ proc testComet() =
   check w.heroes[0].again[Q].again == HalleyBend and w.tracks.alive == 1
   while w.lost(3) == 0 and w.tick < 200: w.step
   check near(w.lost(3), Comet) and w.firstShot < 0
-  w.run 2
+  run w, 2
   check w.heroes[0].again[Q].again == Nothing, "nothing is left to bend"
 
 proc testTrail() =
   # It lies there for four seconds, hastens her and her friends, and hurts nobody.
   var w = newField(point(-15, 6.9))
-  w.enter 1, Halley, point(-10, 5.5)
+  enter w, 1, Halley, point(-10, 5.5)
   w.units[3].r = 0.1
   discard w.throwComet(point(20, 5))
-  w.run 12
+  run w, 12
   check w.hasBuff(0, Slipstream) and near(w.units[0].stats.speed, 8.4)
-  w.run 40
+  run w, 40
   check near(w.units[1].stats.speed, 7.5) and not w.hasBuff(3, Slipstream)
   check not w.hasBuff(3, Shown), "by day it shows nobody"
   w.units[3].p = point(-15, 5)
   w.eclipseUntil = w.tick + 10
-  w.run 8
+  run w, 8
   check w.hasBuff(3, Shown), "at night it does"
-  w.run 480
+  run w, 480
   check w.tracks.alive == 0 and not w.hasBuff(0, Slipstream)
   check w.units[1].hp == w.units[1].stats.maxHp
 
@@ -59,7 +59,7 @@ proc testBend() =
   var w = newField(point(-5, 14))
   let i = w.throwComet(point(20, 5))
   while w.shots.items[i].p.x < -5: w.step
-  w.press Q, w.units[3].p
+  press w, Q, w.units[3].p
   check w.shots.items[i].spent and w.heroes[0].again[Q].again == Nothing
   check w.shots.items[i].dir.z > 0.9
   check w.shots.items[i].origin.press != w.heroes[0].press[Q]
@@ -69,18 +69,18 @@ proc testBend() =
 proc testCometKick() =
   # The bent comet may kick the moon again.
   var w = newField(Away)
-  w.rollIn point(-9, 5)
+  rollIn w, point(-9, 5)
   let i = w.throwComet(point(0, 5))
   while w.units[MoonPlace].v == Point() and w.tick < 200: w.step
   check near(w.units[MoonPlace].v.length, KickAbility, 0.2)
-  w.run 12
-  w.press Q, w.units[MoonPlace].p
+  run w, 12
+  press w, Q, w.units[MoonPlace].p
   while w.shots.place[i] in {New, Used} and w.tick < 900: w.step
   check w.heroes[0].score.kicks == 2
 
 proc testCopy() =
   var w = newField(point(-5, 5))
-  w.castCopy 0, Q, point(20, 5), 0.6
+  castCopy w, 0, Q, point(20, 5), 0.6
   while w.lost(3) == 0 and w.tick < 200: w.step
   check near(w.lost(3), Comet * 0.6)
 
@@ -88,42 +88,42 @@ proc testCopy() =
 
 proc testDash() =
   var w = newField(Away)
-  w.press Space, point(0, 5)
+  press w, Space, point(0, 5)
   let flight = w.units[0].motion
   check flight.kind == Dash and near(distance(flight.start, flight.goal), 7.5)
   check flight.until - w.tick == ticks(0.24)
 
 proc startRide(w: var World): int =
   result = w.throwComet(point(20, 5))
-  w.run 10
-  w.press Space, point(20, 5)
+  run w, 10
+  press w, Space, point(20, 5)
   check w.units[0].motion.kind == Carried and w.units[0].look[0] == 1
   check w.heroes[0].again[Space].again == HalleyJumpOff
 
 proc testRide() =
   var w = newField(Away)
   let i = w.startRide
-  w.run 25
+  run w, 25
   check distance(w.units[0].p, w.shots.items[i].p) < 0.6 and near(w.units[0].h, 1.5)
   # She can attack meanwhile.
   w.heroes[0].input.attack = true
   w.step
   w.heroes[0].input.attack = false
   check w.heroes[0].strikes == 1
-  w.run 25
+  run w, 25
   check w.units[0].motion.kind != Carried and not w.heroes[0].canActCarried
   check w.units[0].p.x > -4 and w.units[0].look[0] == 0
-  w.run 30
+  run w, 30
   check w.units[0].motion.kind == Free and w.units[0].h == 0
   check w.hasRoom(w.units[0].p, w.units[0].r * 0.9, 0)
 
 proc testJumpOff() =
   var w = newField(Away)
   let i = w.startRide
-  w.run 12
-  w.press Space, point(20, 5)
+  run w, 12
+  press w, Space, point(20, 5)
   check w.units[0].motion.kind == Leap and w.shots.has(w.shots.handle(i))
-  w.run 40
+  run w, 40
   check w.units[0].motion.kind == Free and w.units[0].p.x < 0
 
 proc testRideEnds() =
@@ -142,39 +142,39 @@ proc testThrownOff() =
     w.heroes[0].isHuman = isHuman
     w.heroes[0].input = Input(walk: Along, way: point(0, -1), aim: point(0, -14))
     let i = w.throwComet(point(0, -14))
-    w.press Space, point(0, -14)
+    press w, Space, point(0, -14)
     while w.shots.items[i].bounces == 0 and w.tick < 200: w.step
-    w.run 2
+    run w, 2
     check (w.units[0].motion.kind == Carried) == not isHuman
 
 proc testMoonRide() =
   var w = newField(Away)
-  w.rollIn point(-14, 5)
-  w.press Space, point(0, 5)
+  rollIn w, point(-14, 5)
+  press w, Space, point(0, 5)
   check w.units[0].motion.kind == Carried and w.units[0].look[0] == 2
-  w.run 25
+  run w, 25
   check near(w.units[0].h, MoonRadius * 2)
   check near(distance(w.units[0].p, point(-14, 5)), 0)
-  w.press Space, point(0, 5)
+  press w, Space, point(0, 5)
   check near(w.units[MoonPlace].v.length, KickAbility, 0.2) and w.units[MoonPlace].v.x > 5
-  w.run 60
+  run w, 60
   check w.units[0].motion.kind == Free and w.units[0].p.x < -17 and w.units[0].h == 0
 
   # After three seconds the ride is over by itself.
   w = newField(Away)
-  w.rollIn point(-14, 5)
-  w.press Space, point(0, 5)
-  w.run 175
+  rollIn w, point(-14, 5)
+  press w, Space, point(0, 5)
+  run w, 175
   check w.units[0].motion.kind == Carried
-  w.run 10
+  run w, 10
   check w.units[0].motion.kind == Leap and w.heroes[0].score.kicks == 1
 
 # R
 
 proc testShower() =
   var w = newField(point(-14, 5))
-  w.press R, point(0, 5)
-  w.run 18
+  press w, R, point(0, 5)
+  run w, 18
   check w.heroes[0].readyAt[R] - w.tick < ticks(40)
   w.step
   check w.units[0].stats.haste == 60 and near(w.units[0].stats.speed, 6.9)
@@ -182,18 +182,18 @@ proc testShower() =
   while w.lost(3) == 0 and w.tick < 200: w.step
   check near(w.lost(3), Comet * 0.55)
   w.heroes[0].input.attack = false
-  w.run 400
+  run w, 400
   check w.units[0].stats.haste == 0
   w.heroes[0].input.attack = true
   w.step
   w.heroes[0].input.attack = false
-  w.run 9
+  run w, 9
   check w.firstShot >= 0 and w.shots.items[w.firstShot].kind == HalleyBolt
 
 proc testShowerKnocksOut() =
   var w = newField(point(-14, 5))
-  w.press R, point(0, 5)
-  w.run 20
+  press w, R, point(0, 5)
+  run w, 20
   w.units[3].hp = 1
   w.heroes[0].input = Input(aim: w.units[3].p, attack: true)
   while w.heroes[3].where == Ground and w.tick < 200: w.step
@@ -205,29 +205,29 @@ proc testShowerKnocksOut() =
 
 proc newMoonRide(): World =
   result = newField(Away)
-  result.rollIn point(-14, 5)
-  result.press Space, point(0, 5)
-  result.run 30
+  rollIn result, point(-14, 5)
+  press result, Space, point(0, 5)
+  run result, 30
 
 proc newCometRide(): World =
   result = newField(Away)
   discard result.startRide
-  result.run 10
+  run result, 10
 
 proc testStunned() =
   # In the windup it stops the comet. It doesn't throw her off a ride, but the
   # ride still ends in time.
   var w = newField(Away)
-  w.press Q, point(20, 5)
-  w.run 3
+  press w, Q, point(20, 5)
+  run w, 3
   check w.stun(0, 30, FromFoe)
-  w.run 60
+  run w, 60
   check w.firstShot < 0 and w.heroes[0].readyAt[Q] - w.tick <= ticks(3)
   w = newMoonRide()
   check w.stun(0, 40, FromFoe)
-  w.run 2
+  run w, 2
   check w.units[0].motion.kind == Carried
-  w.run 180
+  run w, 180
   check w.units[0].motion.kind == Free and w.units[0].h == 0
   # Nobody can throw her while she rides.
   w = newCometRide()
@@ -242,10 +242,10 @@ proc testFelled() =
   for onMoon in [false, true]:
     var w = if onMoon: newMoonRide() else: newCometRide()
     w.knockOut
-    w.run 2
+    run w, 2
     check w.heroes[0].where == Sky
     w.assertOff
-    w.run 200
+    run w, 200
     check w.heroes[0].score.kicks == 0
     w.assertOff
 
@@ -255,7 +255,7 @@ proc testDawn() =
     w.breakDawn
     check w.heroes[0].where == Sky and w.firstShot < 0
     w.assertOff
-    w.run 2
+    run w, 2
     check w.tracks.alive == 0
 
 proc testHalley*() =

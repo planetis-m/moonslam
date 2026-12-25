@@ -36,7 +36,7 @@ proc addImage(w: var World; h: HeroId) =
 proc tickMira*(w: var World; h: HeroId) =
   ## `look[0]` is how far the flip has come, `look[1]` how long she can still go
   ## back.
-  if w.heroes[h].where == Ground and w.imageOf(h) == Nobody: w.addImage h
+  if w.heroes[h].where == Ground and w.imageOf(h) == Nobody: addImage w, h
   let wait = w.mira[h].flipAt - w.tick
   let back = w.heroes[h].again[Space]
   w.units[h].look[0] = if wait > 0: 1 - float32(wait) / float32(FlipWarnFor) else: 0
@@ -47,8 +47,8 @@ proc tickMira*(w: var World; h: HeroId) =
 proc cancelMira*(w: var World; h: HeroId; cut: Cut) =
   ## Without her on the ground there is no image and no flip.
   if cut != Held:
-    w.remove w.mira[h].image
-    for side in 0..1: w.zones.finish w.mira[h].flips[side]
+    remove w, w.mira[h].image
+    for side in 0..1: finish w.zones, w.mira[h].flips[side]
     w.mira[h].flipAt = 0
 
 proc imageTicks*(w: var World; i: PropId) =
@@ -73,8 +73,8 @@ proc imageTicks*(w: var World; i: PropId) =
   w.units[u].look = w.units[h].look
   w.props.items[i].sight = if w.isNight: SightDark else: SightLit
   var flags = w.units[h].flags * Shared
-  if w.hopsOver(h): flags.incl Hop
-  if Untouchable in w.units[h].flags or isTunnel or not w.isLow(h): flags.incl Untouchable
+  if w.hopsOver(h): incl flags, Hop
+  if Untouchable in w.units[h].flags or isTunnel or not w.isLow(h): incl flags, Untouchable
   w.props.items[i].flags = flags
   w.units[u].flags = flags
   if not isTunnel:
@@ -91,7 +91,7 @@ proc imageHurt*(w: var World; i: PropId; hit: Hit) =
     let way = direction(hit.comesFrom, w.units[u].p)
     let start = offset(w.units[h].p, way, -3)
     w.mira[h].passing = true
-    w.hurt Hit(origin: hit.origin, target: h, kind: hit.kind, cause: hit.cause,
+    hurt w, Hit(origin: hit.origin, target: h, kind: hit.kind, cause: hit.cause,
       damage: hit.damage * ImageShare, comesFrom: start, shot: hit.shot, isDot: hit.isDot,
       secondary: true)
     w.mira[h].passing = false
@@ -115,7 +115,7 @@ func imageTarget(w: World; h: HeroId; image: UnitId; aim: Point; reach: float32)
         result = u
 
 proc strikeMira*(w: var World; h: HeroId; target: MaybeUnit; at: Point; origin: Origin) =
-  w.swing h, target, at, origin
+  swing w, h, target, at, origin
   let image = w.imageOf(h)
   if image != Nobody:
     let p = w.units[image].p
@@ -126,7 +126,7 @@ proc strikeMira*(w: var World; h: HeroId; target: MaybeUnit; at: Point; origin: 
     let range = w.units[h].stats.range + BoltFurther
     var copy = origin
     copy.isCopy = true
-    w.shoot Shot(kind: MiraBolt, hurt: Basic, origin: copy, side: 1,
+    shoot w, Shot(kind: MiraBolt, hurt: Basic, origin: copy, side: 1,
       p: offset(p, dir, BoltAhead), dir: dir, homing: foe, speed: Heroes[Mira].attack.speed,
       r: Heroes[Mira].attack.width, range: range, damage: damage)
 
@@ -138,7 +138,7 @@ proc castShards*(w: var World; h: HeroId; aim: Point; origin: Origin) =
   var shard = Shot(kind: MiraShard, origin: origin, p: p,
     dir: direction(p, aim, w.units[h].face), r: ShardRadius, speed: BankSpeed,
     damage: w.slotDamage(origin), banks: true)
-  w.shoot shard
+  shoot w, shard
   let image = w.imageOf(h)
   if image != Nobody:
     let q = w.units[image].p
@@ -148,7 +148,7 @@ proc castShards*(w: var World; h: HeroId; aim: Point; origin: Origin) =
     shard.side = 1
     shard.damage *= ImageShare
     shard.origin.isCopy = true
-    w.shoot shard
+    shoot w, shard
 
 proc shardHits*(w: var World; i: ShotId; u: UnitId) =
   ## Each leaves a crack. One by the other shard from another side shatters.
@@ -159,12 +159,12 @@ proc shardHits*(w: var World; i: ShotId; u: UnitId) =
   let crack = w.mira[h].cracks[u][1 - shot.side]
   if w.tick - crack.at <= CrackFor and abs(turnAngle(crack.dir, shot.dir)) > CrackApart:
     w.mira[h].cracks[u] = [Crack(), Crack()]
-    w.show MiraShatter, p, by = h, to = u, dir = shot.dir
-    w.hurt Hit(origin: shot.origin, target: u, damage: w.damageOf(Shatter, shot.origin),
+    show w, MiraShatter, p, by = h, to = u, dir = shot.dir
+    hurt w, Hit(origin: shot.origin, target: u, damage: w.damageOf(Shatter, shot.origin),
       comesFrom: offset(p, shot.dir, -3), stunFor: ShatterStunFor)
   else:
     w.mira[h].cracks[u][shot.side] = Crack(at: w.tick, dir: shot.dir)
-    w.show MiraCrack, p, by = h, to = u, dir = shot.dir, amount = float32(shot.side)
+    show w, MiraCrack, p, by = h, to = u, dir = shot.dir, amount = float32(shot.side)
 
 # SPACE
 
@@ -184,14 +184,14 @@ proc turnFlight(w: var World; h: HeroId) =
     if w.zones.items[i].kind == ItemParachuteSpot and w.zones.items[i].origin.unit == h:
       w.zones.items[i].p = -w.zones.items[i].p
   let p = w.units[h].p
-  w.tell Event(kind: Teleported, unit: h, at: p)
+  tell w, Event(kind: Teleported, unit: h, at: p)
 
 proc glide(w: var World; h: HeroId; aim: Point; origin: Origin) =
   let p = w.units[h].p
   let dir = direction(p, aim, w.units[h].face)
   let range = Heroes[Mira].abilities[Space].range * w.units[h].stats.space
   let far = w.dash(h, dir, range, GlideFor, origin = origin)
-  w.show MiraGlide, p, by = h, dir = w.units[h].face, r = far
+  show w, MiraGlide, p, by = h, dir = w.units[h].face, r = far
 
 proc trade(w: var World; h: HeroId; aim: Point; origin: Origin): bool =
   ## With her image. False when it is too near or she may not arrive there: then
@@ -204,23 +204,23 @@ proc trade(w: var World; h: HeroId; aim: Point; origin: Origin): bool =
   result = image != Nobody and not within(goal, -goal, TradeNear) and
     canArrive(-goal, w.units[h].team)
   if result:
-    w.show MiraSwap, w.units[h].p, by = h, dir = w.units[h].face
+    show w, MiraSwap, w.units[h].p, by = h, dir = w.units[h].face
     w.units[h].face = -w.units[h].face
-    if isFlying: w.turnFlight h
-    else: w.teleport h, -goal
-    w.swapShots h, image
-    w.show MiraSwap, w.units[h].p, by = h, dir = w.units[h].face, amount = 1
-  elif kind != Tunnel and Root notin w.units[h].flags: w.glide h, aim, origin
+    if isFlying: turnFlight w, h
+    else: teleport w, h, -goal
+    swapShots w, h, image
+    show w, MiraSwap, w.units[h].p, by = h, dir = w.units[h].face, amount = 1
+  elif kind != Tunnel and Root notin w.units[h].flags: glide w, h, aim, origin
 
 proc castTrade*(w: var World; h: HeroId; aim: Point; origin: Origin) =
   if w.trade(h, aim, origin):
     let time = int32(float32(TradeBackFor) * w.units[h].stats.space)
-    w.openAgain h, Space, MiraTradeBack, time
-    w.buff h, Buff(kind: MiraBack, by: h, until: w.tick + time, flags: {Hero2})
+    openAgain w, h, Space, MiraTradeBack, time
+    buff w, h, Buff(kind: MiraBack, by: h, until: w.tick + time, flags: {Hero2})
 
 proc tradeBack*(w: var World; h: HeroId) =
   let aim = w.heroes[h].aim
-  w.unbuff h, MiraBack
+  unbuff w, h, MiraBack
   discard w.trade(h, aim, Origin(unit: h, slot: Space, press: w.heroes[h].press[Space]))
 
 # R
@@ -232,7 +232,7 @@ proc castFlip*(w: var World; h: HeroId; origin: Origin) =
   for side in 0..1:
     w.mira[h].flips[side] = w.zone(Zone(kind: MiraFlip, origin: origin, affects: Everyone,
       p: if side == 0: p else: -p, r: Heroes[Mira].abilities[R].radius, armAt: armAt))
-  w.buff h, Buff(kind: MiraFlip, by: h, until: armAt, flags: {Hero1})
+  buff w, h, Buff(kind: MiraFlip, by: h, until: armAt, flags: {Hero1})
 
 func isUnder(p, q: Point; more: float32): bool =
   ## Whether a flip at `p` reaches `q` on either side.
@@ -250,9 +250,9 @@ proc flipPeople(w: var World; h: HeroId; p: Point; origin: Origin): int =
   result = 0
   for u in 0..<MaxHeroes:
     if u != h and w.canFall(u) and isUnder(p, w.units[u].p, 0.15) and w.mayMove(u, origin):
-      w.show CoreFallIn, w.units[u].p, by = u, dir = w.units[u].face
-      w.interrupt u
-      w.tunnel u, HoleFor, IntoHole, origin
+      show w, CoreFallIn, w.units[u].p, by = u, dir = w.units[u].face
+      interrupt w, u
+      tunnel w, u, HoleFor, IntoHole, origin
       inc result
 
 proc flipArms*(w: var World; i: ZoneId) =
@@ -266,8 +266,8 @@ proc flipArms*(w: var World; i: ZoneId) =
   var count = w.flipPeople(h, zone.p, zone.origin)
   if w.isLooseMoon and isUnder(zone.p, ball, MoonRadius):
     inc count
-    if distance(ball, Cores[team]) <= distance(ball, Cores[other(team)]): w.flipMoon h
-    else: w.hurt Hit(origin: zone.origin, target: MoonPlace)
+    if distance(ball, Cores[team]) <= distance(ball, Cores[other(team)]): flipMoon w, h
+    else: hurt w, Hit(origin: zone.origin, target: MoonPlace)
   for p in [zone.p, -zone.p]:
-    w.show MiraTurn, p, by = h, r = zone.r, amount = float32(count)
-  w.hole zone.p, FlipShutFor, FlipOpenFor, zone.origin
+    show w, MiraTurn, p, by = h, r = zone.r, amount = float32(count)
+  hole w, zone.p, FlipShutFor, FlipOpenFor, zone.origin

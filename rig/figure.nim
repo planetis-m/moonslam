@@ -130,8 +130,8 @@ func isLeft*(limb: int): bool {.inline.} = (limb and 1) == 0
   ## Arms and legs come in pairs, the left one first.
 
 proc add(s: Skeleton; bone, parent: Bone; at: Vec3) =
-  s.order.add bone
-  s.has.incl bone
+  add s.order, bone
+  incl s.has, bone
   s.parent[bone] = parent
   s.rest[bone] = at
 
@@ -139,7 +139,7 @@ proc skeletonOf(f: FigureShape): Skeleton =
   result = Skeleton()
   let slots = [f.hips, f.waist, f.chest, f.neck, f.head]
   for i in 0..<5:
-    result.add Hips + i, Hips + max(0, i - 1), vec3(0, slots[i].up, slots[i].ahead)
+    add result, Hips + i, Hips + max(0, i - 1), vec3(0, slots[i].up, slots[i].ahead)
   for i in 0..<f.arms.len:
     let arm = f.arms[i]
     let side = sideOf(i)
@@ -147,31 +147,31 @@ proc skeletonOf(f: FigureShape): Skeleton =
     let along = vec3(sin(arm.away * Degree) * side, -cos(arm.away * Degree), 0)
     let joint = vec3(arm.wide * side, arm.y, arm.z)
     let wrist = joint + along * (arm.upper + arm.fore)
-    result.add first, (if i < 2: Chest else: Waist), vec3(arm.root * side, arm.y, arm.z)
-    result.add first + 1, first, joint
-    result.add first + 2, first + 1, joint + along * arm.upper
-    result.add first + 3, first + 2, wrist
-    result.add first + 4, first + 3, wrist + along * arm.palm
-    result.add first + 5, first + 3, wrist + along * (arm.palm * 0.55) +
+    add result, first, (if i < 2: Chest else: Waist), vec3(arm.root * side, arm.y, arm.z)
+    add result, first + 1, first, joint
+    add result, first + 2, first + 1, joint + along * arm.upper
+    add result, first + 3, first + 2, wrist
+    add result, first + 4, first + 3, wrist + along * arm.palm
+    add result, first + 5, first + 3, wrist + along * (arm.palm * 0.55) +
       vec3(0, 0, arm.hand * 0.75)
   for i in 0..<f.legs.len * 2:
     let pair = f.legs[i div 2]
     let first = LegBones[i]
     let hip = vec3(pair.wide * sideOf(i), f.leg.ankle + f.leg.shin + f.leg.thigh, pair.front)
-    result.add first, Hips, hip
-    result.add first + 1, first, vec3(hip.x, hip.y - f.leg.thigh, hip.z)
-    result.add first + 2, first + 1, vec3(hip.x, f.leg.ankle, hip.z)
-    result.add first + 3, first + 2, vec3(hip.x, 0, hip.z + f.leg.ball)
-  for l in f.lumps: result.add l.bone, l.on, l.at
+    add result, first, Hips, hip
+    add result, first + 1, first, vec3(hip.x, hip.y - f.leg.thigh, hip.z)
+    add result, first + 2, first + 1, vec3(hip.x, f.leg.ankle, hip.z)
+    add result, first + 3, first + 2, vec3(hip.x, 0, hip.z + f.leg.ball)
+  for l in f.lumps: add result, l.bone, l.on, l.at
   for c in f.chains:
     let bend = aboutAxis(Upright.x, c.curl * Degree)
     var way = unit(c.dir) * (c.length / float32(c.links))
     var at = c.at
     for n in 0..<c.links:
-      result.add c.first + n, (if n > 0: c.first + (n - 1) else: c.on), at
+      add result, c.first + n, (if n > 0: c.first + (n - 1) else: c.on), at
       at += way
       way = bend * way
-  for o in f.own: result.add o.bone, o.on, o.at
+  for o in f.own: add result, o.bone, o.on, o.at
 
 proc armOf(f: FigureShape; i: int; s: Skeleton): Arm =
   let e = f.arms[i]
@@ -200,10 +200,10 @@ proc bodyOf*(f: FigureShape; narrow: float32): Body =
   ## `narrow` is the temper's: how close together the feet run.
   let s = skeletonOf(f)
   var arms: seq[Arm] = @[]
-  for i in 0..<f.arms.len: arms.add armOf(f, i, s)
+  for i in 0..<f.arms.len: add arms, armOf(f, i, s)
   let long: float32 = if f.legs.len > 0: f.leg.thigh + f.leg.shin else: 0.65
   var legs: seq[Leg] = @[]
-  for i in 0..<f.legs.len * 2: legs.add legOf(f, i, long, narrow)
+  for i in 0..<f.legs.len * 2: add legs, legOf(f, i, long, narrow)
   let (wide, deep) = (f.halfWide, f.halfDeep)
   let head = clamp((f.top - f.head.up) / 2, 0.2, 0.5)
   let given = f.skullHalf.x >= 0

@@ -29,9 +29,9 @@ proc drawTitle*(ui: var Ui; s: Scene) =
   let isReady = s.loaded >= 1
   if ui.mainButton(Play, if isReady: "Play" else: LoadingTexts[s.loadingText], "Enter",
       rect(x - 4 * u, (if isSmall: 60'f32 else: 76.8'f32) * u, 84 * u, 14.5 * u), isReady,
-      s.loaded): ui.ask Play
+      s.loaded): ask ui, Play
   var y = (if isSmall: 84'f32 else: 101'f32) * u
-  if ui.row(Roster, "Heroes", x, y): ui.open Roster
+  if ui.row(Roster, "Heroes", x, y): open ui, Roster
   let face = vec2(x + 32 * u, y)
   ui.canvas.framed(s.hero, rect(face.x - 4.4 * u, face.y - 4.4 * u, 8.8 * u, 8.8 * u), 0.4 * u)
   ui.canvas.text(HeroTexts[s.hero].name, face.x + 7.5 * u, y, Normal * u, Paper)
@@ -39,8 +39,8 @@ proc drawTitle*(ui: var Ui; s: Scene) =
     let long = ui.canvas.wide(HeroTexts[s.hero].name, Normal * u)
     ui.canvas.icon(Star, vec2(face.x + 11 * u + long, y - 0.2 * u), 4.6 * u, Brass)
   y += step
-  if ui.row(How, "How it works", x, y): ui.open How
+  if ui.row(How, "How it works", x, y): open ui, How
   y += step
-  if ui.row(Settings, "Settings", x, y): ui.open Settings
+  if ui.row(Settings, "Settings", x, y): open ui, Settings
   y += step
-  if ui.row(Quit, "Quit", x, y): ui.ask Quit
+  if ui.row(Quit, "Quit", x, y): ask ui, Quit

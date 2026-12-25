@@ -61,30 +61,30 @@ const
 
 proc loop(c: var Canvas; points: openArray[Vec2]; w: Place; base: int) =
   for p in points: c.put(w, p.x, p.y)
-  c.ends.add c.points.len - base
+  add c.ends, c.points.len - base
 
 proc letter(c: var Canvas; cut: Cut; w: Place; color: Color) =
   c.start
   let base = c.points.len
   case cut
-  of M: c.loop MShape, w, base
-  of N: c.loop NShape, w, base
-  of S: c.loop SShape, w, base
-  of L: c.loop LShape, w, base
+  of M: loop c, MShape, w, base
+  of N: loop c, NShape, w, base
+  of S: loop c, SShape, w, base
+  of L: loop c, LShape, w, base
   of A:
-    c.loop AShape, w, base
-    c.loop AHole, w, base
+    loop c, AShape, w, base
+    loop c, AHole, w, base
   of O:
     # Its hole is off the middle: a moon on the wane beside the full one.
     for i in 0..<ORound:
       let turn = float32(i) * float32(2 * PI) / float32(ORound)
       let r = 53.5 + 1.3 * wobble(float32(i) * 0.9, 5)
       c.put(w, cos(turn) * r, sin(turn) * r)
-    c.ends.add c.points.len - base
+    add c.ends, c.points.len - base
     for i in 0..<OHole:
       let turn = float32(i) * float32(2 * PI) / float32(OHole)
       c.put(w, 7 + cos(turn) * 24, sin(turn) * 26 - 5)
-    c.ends.add c.points.len - base
+    add c.ends, c.points.len - base
   c.fillShape(color, isEvenOdd = cut in {A, O})
 
 proc trail(c: var Canvas; w: Place; share: float32; color: Color) =
@@ -99,7 +99,7 @@ proc trail(c: var Canvas; w: Place; share: float32; color: Color) =
       c.put(w, x + 6, low)
       c.put(w, x + 1.5, low - long)
       c.put(w, x - 1.5, low - long)
-      c.fillShape color
+      fillShape c, color
 
 proc logo*(c: var Canvas; x, y, wide: float32; progress: float32 = 1; age = Landed;
     letters = Paper; face = Brass) =
@@ -117,4 +117,4 @@ proc logo*(c: var Canvas; x, y, wide: float32; progress: float32 = 1; age = Land
   c.trail(Place(x: w.x, y: w.y, k: w.k), 1 - jolt, face)
   # The letters keep clear of it.
   c.disc(vec2(w.x, w.y), 62 * w.k, Night)
-  c.moon Grumpy, w, face, unit((age - FallTime) / 0.1), Night
+  moon c, Grumpy, w, face, unit((age - FallTime) / 0.1), Night

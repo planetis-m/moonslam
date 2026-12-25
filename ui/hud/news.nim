@@ -120,7 +120,7 @@ proc tellSlam(n: var News; s: Scene) =
     elif mine and slam.by != s.me:
       line = s.lineOf(int(s.me), "You and " & s.nameAt(slam.by) & " slammed it in.")
     else: line = s.lineOf(int(slam.by), s.who(slam.by) & " slammed it in.")
-  n.tell line
+  tell n, line
   let more = missing(s.windows[0], s.windows[1], isOurs)
   if more.len > 0:
     n.next = Line(text: more, long: Stays, color: if isOurs: Theirs else: Ours)
@@ -130,7 +130,7 @@ proc hear*(n: var News; ui: var Ui; s: Scene; e: Event) =
   let me = int8(s.me)
   case e.kind
   of CoreSlammed:
-    n.tellSlam s
+    tellSlam n, s
     if s.lastSlam.isOwn: n.later(Own, 4)
     elif n.slams mod 2 == 1: n.later(Dawn, 5)
     else: n.later(Slammed, 4)
@@ -139,18 +139,18 @@ proc hear*(n: var News; ui: var Ui; s: Scene; e: Event) =
     if me >= 0 and e.other == me:
       let blow = s.knockOuts[int(e.other)]
       if blow.cause == ByMoon or e.unit < 0 or e.unit == me:
-        n.tell s.lineOf(int(me), if blow.cause == ByMoon: "The moon knocked you out."
+        tell n, s.lineOf(int(me), if blow.cause == ByMoon: "The moon knocked you out."
           else: "You are knocked out.")
       else:
         let means = s.meansOf(blow)
-        n.tell s.lineOf(int(e.unit), s.nameAt(e.unit) & " knocked you out" &
+        tell n, s.lineOf(int(e.unit), s.nameAt(e.unit) & " knocked you out" &
           (if means.len > 0: " with " & means else: "") & ".")
     elif me >= 0 and e.unit == me:
-      n.tell s.lineOf(int(e.other), "You knocked out " & s.nameAt(e.other) & ".")
+      tell n, s.lineOf(int(e.other), "You knocked out " & s.nameAt(e.other) & ".")
   of ShotBanked:
     if me >= 0 and (e.unit == me or e.other == me) and (e.count >= 2 or OffMoon in e.marks):
       let team = if e.unit >= 0: s.bodies[int(e.unit)].team else: NoTeam
-      n.tell Line(text: if OffMoon in e.marks: "Off the moon" else:
+      tell n, Line(text: if OffMoon in e.marks: "Off the moon" else:
         Banks[clamp(int(e.count) - 2, 0, 2)], bounces: clamp(int32(e.count), 1, 4),
         color: s.colorOf(team), long: 1.6)
   of MoonSoon: n.later(Siren, 1.2)

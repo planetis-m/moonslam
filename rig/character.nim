@@ -104,15 +104,15 @@ proc rule(c: var Character): (bool, Move) =
 
 proc bend(c: var Character) =
   case c.hero
-  of Digby: c.performer.digbyParts c.digby
-  of Halley: c.performer.halleyParts c.halley
-  of Khep: c.performer.khepParts c.khep
-  of Laika: c.performer.laikaParts c.laika
-  of Mira: c.performer.miraParts c.mira
-  of Moss: c.performer.mossParts c.moss
-  of Newt: c.performer.newtParts c.newt
-  of Nox: c.performer.noxParts c.nox
-  of Thump: c.performer.thumpParts c.thump
+  of Digby: digbyParts c.performer, c.digby
+  of Halley: halleyParts c.performer, c.halley
+  of Khep: khepParts c.performer, c.khep
+  of Laika: laikaParts c.performer, c.laika
+  of Mira: miraParts c.performer, c.mira
+  of Moss: mossParts c.performer, c.moss
+  of Newt: newtParts c.performer, c.newt
+  of Nox: noxParts c.performer, c.nox
+  of Thump: thumpParts c.performer, c.thump
 
 func staysAs(c: Character; actor: Actor): bool = actor.dt == 0 and c.performer.isShown
   ## No time has passed: it is drawn once more as it was.
@@ -126,10 +126,10 @@ proc pose(c: var Character; actor: Actor): bool =
     var (stands, floor) = (false, 0'f32)
     if c.hero == Khep: (stands, floor) = c.khep.khepFloor(e, c.performer.t + e.dt)
     elif c.hero == Newt and Hero1 in e.flags: (stands, floor) = (true, e.at.y)
-    c.performer.goes e, stands, floor
+    goes c.performer, e, stands, floor
     c.performer.begins
     let (ruled, own) = c.rule
-    c.performer.does ruled, own
+    does c.performer, ruled, own
     c.performer.poses
     c.bend
 
@@ -138,16 +138,16 @@ proc finish(c: var Character; bones: var openArray[Mat4]) =
   if c.hero == Thump: c.performer.thumpNumbers
   else: c.performer.plainNumbers
   c.performer.squash
-  c.performer.puppet.rig.write bones
+  write c.performer.puppet.rig, bones
 
 proc update*(c: var Character; actor: Actor; bones: var openArray[Mat4]): bool =
   ## Goes on by `actor.dt` seconds and writes the bones, in the order of the
   ## model's file. Returns false when there is nothing to draw.
   if c.staysAs(actor):
-    c.performer.puppet.rig.write bones
+    write c.performer.puppet.rig, bones
     return true
   result = c.pose(actor)
-  if result: c.finish bones
+  if result: finish c, bones
 
 # -----------------------------------------------------------------------------
 # Mira's mirror image
@@ -163,12 +163,12 @@ proc updateReflection*(c: var Character; owner: Character; actor: Actor; there: 
   ## pitch and to be seen, `actor` is hers with place, speed and facing
   ## turned round (see `mirrored`).
   if c.staysAs(actor):
-    c.performer.puppet.rig.write bones
+    write c.performer.puppet.rig, bones
     return true
   result = c.pose(actor)
   if result:
-    c.performer.reflect c.mira, owner.performer, owner.mira, there
-    c.finish bones
+    reflect c.performer, c.mira, owner.performer, owner.mira, there
+    finish c, bones
 
 proc mirrored*(owner: Actor): Actor =
   ## The same, half round the centre of the pitch.

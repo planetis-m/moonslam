@@ -64,10 +64,10 @@ proc testOnlyWhatTheyKnow() =
             w.units[h].v = point(3, -3)
             w.units[h].hp = 1
             w.heroes[h].readyAt = [0'i32, 0'i32, 0'i32, 0'i32]
-            bots.decide w, inputs
+            decide bots, w, inputs
             var ours = m.bots
             var plain = m.inputs
-            ours.decide m.world, plain
+            decide ours, m.world, plain
             for k in 0..<MaxHeroes:
               if m.world.units[k].team != m.world.units[h].team:
                 check isSame(inputs[k], plain[k]), "seed " & $seed & " tick " & $i

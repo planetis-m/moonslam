@@ -30,16 +30,16 @@ func throwMoon(b: var Bot; w: World): bool =
     let plays = b.mood == Ball
     if (isComing or plays) and b.isReady(w, Space) and
         within(p, soon, Flop.range * w.units[me].stats.space + 2):
-      b.press w, Space, soon
+      press b, w, Space, soon
       result = true
     elif plays and behind > 0.8 and
         (if isComing: within(ball, own, 24) else: within(ball, foes, 24) and v.length < 6) and
         b.isReady(w, R):
-      b.pressOnMoon w, R
+      pressOnMoon b, w, R
       result = true
     elif (isComing or plays) and behind > 0.7 and within(p, soon, BassFar - 2) and
         b.isReady(w, Q):
-      b.press w, Q, soon
+      press b, w, Q, soon
       result = true
 
 func tourWorth(b: Bot; w: World): float32 =
@@ -66,11 +66,11 @@ func jumpAt(b: var Bot; w: World; foe: UnitId; isHealthy: bool): bool =
   result = false
   if b.mood == Flee:
     if b.rivalFar(w) < 7:
-      b.press w, Space, b.wayOut(w, reach)
+      press b, w, Space, b.wayOut(w, reach)
       result = true
   elif b.mood in {Fight, Chase} and isHealthy and not w.isStuck(foe) and
       within(w.units[me].p, to, reach + 2) and canArrive(to, w.units[me].team):
-    b.press w, Space, to
+    press b, w, Space, to
     result = true
 
 func sendBass(b: var Bot; w: World; foe: UnitId) =
@@ -87,9 +87,9 @@ func sendBass(b: var Bot; w: World; foe: UnitId) =
           way.bounces > 0 and abs(turnAngle(way.dir, to - p)) < BassHalf * 0.8
         else: float32(way.bounces) < 1 + b.skill
       if fits:
-        b.press w, Q, offset(p, way.dir, 10)
+        press b, w, Q, offset(p, way.dir, 10)
         return
-  if isNear: b.press w, Q, to
+  if isNear: press b, w, Q, to
 
 func thinkThump*(b: var Bot; w: World) =
   let isHealthy = w.share(b.me) > 0.4
@@ -98,9 +98,9 @@ func thinkThump*(b: var Bot; w: World) =
   if b.throwMoon(w): return
   if isHealthy and far > 3 and b.isReady(w, R) and not b.isInDanger(w, Tour.windup) and
       b.tourWorth(w) >= TourLeast + min(1'f32, b.skill) * 0.5:
-    b.press w, R, w.units[b.me].p
+    press b, w, R, w.units[b.me].p
   elif foe != Nobody:
     if b.isReady(w, Space) and b.jumpAt(w, foe, isHealthy): return
     if far < 34 and b.mood != Walk and not (b.skill > 1 and far < 9 and w.hopsOver(foe)) and
         b.isReady(w, Q):
-      b.sendBass w, foe
+      sendBass b, w, foe

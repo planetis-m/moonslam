@@ -34,16 +34,16 @@ proc openFace*(faces: Faces; files: openArray[Path]): Face {.raises.} =
   # Letters keep their shape and their width, as in browsers.
   font.hinting = Hinting.None
   result = Face(faces.fonts.len)
-  faces.fonts.add font
-  faces.metrics.add Metrics(
+  add faces.fonts, font
+  add faces.metrics, Metrics(
     ascent: float32(TTF_GetFontAscent(handle(font))) / float32(Reference),
     height: float32(TTF_GetFontHeight(handle(font))) / float32(Reference),
     advances: initTable[uint32, float32](), kerns: initTable[uint64, float32]())
 
 proc close*(faces: Faces) =
   for i in 0..<faces.fonts.len: close(faces.fonts[i])
-  faces.fonts.shrink 0
-  faces.metrics.shrink 0
+  shrink faces.fonts, 0
+  shrink faces.metrics, 0
 
 proc ascent*(faces: Faces; face: Face): float32 =
   ## From a line's top to its baseline, for letters one point high.

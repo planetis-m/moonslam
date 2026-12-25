@@ -57,25 +57,25 @@ proc drawPage(i: var Interface; s: Scene; page: Page) =
 proc drawStage(i: var Interface; s: Scene) =
   let isCovered = s.pages.len > 0
   case s.screen
-  of Loading: i.ui.drawLoading s
+  of Loading: drawLoading i.ui, s
   of Title:
-    if not isCovered: i.ui.drawTitle s
+    if not isCovered: drawTitle i.ui, s
   of Select:
     if not isCovered: i.heroes.drawSelect(i.ui, s)
   of Play: i.play.draw(i.ui, s, isCovered)
   of Verdict:
-    if not isCovered: i.ui.drawVerdict s
+    if not isCovered: drawVerdict i.ui, s
   of Podium:
     if not isCovered:
       i.play.drawTable(i.ui, s, (96 * i.ui.u + s.width) / 2)
-      i.ui.drawPodium s
+      drawPodium i.ui, s
 
 proc escape(i: var Interface; s: Scene) =
   if s.pages.len > 0:
-    i.ui.ask Close
-    i.ui.play UiBack
-  elif s.screen == Play: i.ui.open Pause
-  elif s.screen == Select: i.ui.ask Leave
+    ask i.ui, Close
+    play i.ui, UiBack
+  elif s.screen == Play: open i.ui, Pause
+  elif s.screen == Select: ask i.ui, Leave
 
 proc update*(i: var Interface; s: Scene; input: UiInput; answer: var Answer) =
   ## One frame, into `canvas`.
@@ -97,10 +97,10 @@ proc update*(i: var Interface; s: Scene; input: UiInput; answer: var Answer) =
     i.ui.paragraph("This window is too small to play in. Make it larger.", 24, 24, 17,
       s.width - 48, Paper)
   else:
-    if i.ui.wentDown(Key.Escape) and not i.ui.isEditing: i.escape s
+    if i.ui.wentDown(Key.Escape) and not i.ui.isEditing: escape i, s
     i.ui.hasKeys = depth == 0 and s.screen != Play
     if i.ui.hasKeys and s.screen != Select: i.ui.moveFocus
-    i.drawStage s
+    drawStage i, s
     if depth > 0:
       i.ui.hasKeys = true
       if page notin {Page.Roster, Credits}: i.ui.moveFocus

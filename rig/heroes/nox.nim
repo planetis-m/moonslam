@@ -61,7 +61,7 @@ proc noxRule*(p: var Performer; d: NoxParts): (bool, Move) =
     else: (false, None)
 
 proc bends(r: var Rig; bone: Bone; axis: Vec3; angle: float32) =
-  if abs(angle) >= 1e-4: r.put bone, r.place(bone) * turnAbout(axis, angle)
+  if abs(angle) >= 1e-4: put r, bone, r.place(bone) * turnAbout(axis, angle)
 
 proc looksAbout(p: Performer; d: var NoxParts): (float32, float32) =
   ## The head's turn and tilt while nothing happens.
@@ -104,7 +104,7 @@ proc cloak(p: var Performer; d: var NoxParts; runs: float32) =
   let sunk = 0.78 * d.sunk.eased((if e.at.y < 0.3: e.values[0] else: 0'f32), e.dt, 0.12)
   let lies = if p.puppet.helpless: 0'f32
     else: 1 - clamp((e.at.y - 0.1) * 3, 0, 1)
-  if sunk > 0.002: p.rig.move Hips, vec3(0, -sunk, 0)
+  if sunk > 0.002: move p.rig, Hips, vec3(0, -sunk, 0)
   for i in 0..<8:
     let t = d.trails[i]
     let out1 = p.puppet.trails[t.leg] + 0.25 * sunk
@@ -118,8 +118,8 @@ proc cloak(p: var Performer; d: var NoxParts; runs: float32) =
     let calm = (1 - runs) * (1 - min(1'f32, abs(out1) + abs(up)))
     let low = lies * max(0'f32, 0.38 - p.rig.at(t.first).y + e.at.y)
     let gives = 0.18 * (1 - exp(-low / 0.18))
-    if low > gives: p.rig.put t.first, place(vec3(0, low - gives, 0)) * p.rig.place(t.first)
-    p.rig.scale t.first,
+    if low > gives: put p.rig, t.first, place(vec3(0, low - gives, 0)) * p.rig.place(t.first)
+    scale p.rig, t.first,
       max(0.3'f32, 1 + 0.7 * out1 + 0.38 * max(0'f32, along) - 0.1 * max(0'f32, -along))
     let lift = vec3(-t.out1.z, 0, t.out1.x)
     for link in 0..<3:
@@ -129,16 +129,16 @@ proc cloak(p: var Performer; d: var NoxParts; runs: float32) =
       let bone = t.first + link
       let waves = calm * (wave(p.t, 0.9, float32(i) * 0.8 - behind + d.ahead) +
         0.6 * wave(p.t, 1.43, -float32(i) * 1.1 - behind * 1.3))
-      p.rig.bends bone, Upright.y, 0.045 * (1 + 1.1 * n) * waves +
+      bends p.rig, bone, Upright.y, 0.045 * (1 + 1.1 * n) * waves +
         0.1 * (1 + 0.8 * n) * sin(strides - behind - back * 1.2) * back * runs +
         (if first: 0.42'f32 else: 0.1) * across - (if first: 1'f32 else: 0.15) * side * ahead
-      p.rig.bends bone, lift, Lifts[link] * up +
+      bends p.rig, bone, lift, Lifts[link] * up +
         (if first: 0.1 * max(0'f32, along) else: curl + 0.03 * waves)
       # and off the ground
       let tip = if link < 2: p.rig.at(bone + 1) else: p.rig.at(bone, t.last)
       let under = e.at.y + Clears[link] - tip.y
       if lies > 0 and under > -0.25:
-        p.rig.bends bone, lift, min(1.2'f32,
+        bends p.rig, bone, lift, min(1.2'f32,
           lies * 0.5 * (under + length(under, 0.04)) / (t.long * (1 + 0.7 * out1)))
 
 proc ears(p: var Performer; d: var NoxParts; runs: float32) =
@@ -154,8 +154,8 @@ proc ears(p: var Performer; d: var NoxParts; runs: float32) =
   for i in 0..<2:
     let first = if i == 0: EarL0 else: EarR0
     let bend = back + (if left == (i == 0): twitch else: 0'f32)
-    p.rig.turn first, -bend * 0.7, 0, -sideOf(i) * out1 * 0.7
-    p.rig.turn first + 1, -bend * 0.5, 0, -sideOf(i) * out1 * 0.6
+    turn p.rig, first, -bend * 0.7, 0, -sideOf(i) * out1 * 0.7
+    turn p.rig, first + 1, -bend * 0.5, 0, -sideOf(i) * out1 * 0.6
 
 proc noxParts*(p: var Performer; d: var NoxParts) =
   let e = p.actor
@@ -165,7 +165,7 @@ proc noxParts*(p: var Performer; d: var NoxParts) =
       e.flags - {Invisible} != {} or (p.doing != None and p.doing != Doze): 0'f32
     else: d.idle + e.dt
   d.walked += fast * e.dt
-  for arm in [UpperL, UpperR]: p.rig.scale arm, 1 + 0.55 * (p.rig.joints[arm + 2].size.x - 1)
+  for arm in [UpperL, UpperR]: scale p.rig, arm, 1 + 0.55 * (p.rig.joints[arm + 2].size.x - 1)
   let (turn, tilt) = p.looksAbout(d)
   let time: float32 = if d.idle > 0: 0.42 else: 0.16
   # the head stays while the body spins
@@ -173,16 +173,16 @@ proc noxParts*(p: var Performer; d: var NoxParts) =
   if held > 0.001:
     let head = p.rig.place(Head)
     let spun = wrapAngle(yawOf(head.axes.z) - p.puppet.chestYaw)
-    p.rig.put Head, Place(axes: aboutAxis(Upright.y, -held * spun) * head.axes, at: head.at)
-  p.rig.turn Head, 0, d.turns.eased(turn, e.dt, time), d.tilts.eased(tilt, e.dt, time)
-  p.cloak d, runs
-  p.ears d, runs
+    put p.rig, Head, Place(axes: aboutAxis(Upright.y, -held * spun) * head.axes, at: head.at)
+  turn p.rig, Head, 0, d.turns.eased(turn, e.dt, time), d.tilts.eased(tilt, e.dt, time)
+  cloak p, d, runs
+  ears p, d, runs
   # it swells when it strikes from the dark
   let hit = p.puppet.sinceHit
   let swell = (if e.posing != InPlay: 0.1'f32 else: 0.3) *
     d.swell.eased(p.doing == R and hit > -0.04 and hit < 0.6, e.dt, 0.3)
   if swell > 0.001:
-    p.rig.stretchAll vec3(1 + swell, 1 + swell, 1 + swell), -e.at * swell
+    stretchAll p.rig, vec3(1 + swell, 1 + swell, 1 + swell), -e.at * swell
   let pupil: float32 = if p.doing == Space or Hero1 in e.flags: 1
     elif hit > -0.08 and hit < 0.25: -1
     elif Invisible in e.flags: -0.65

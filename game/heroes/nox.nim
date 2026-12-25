@@ -29,15 +29,15 @@ const
 proc mark(w: var World; h: HeroId; u: UnitId; until: int32) =
   let old = w.buffOf(u, NoxMark, h)
   if w.onField(u) and (old < 0 or w.units[u].buffs.items[old].until < until):
-    w.buff u, Buff(kind: NoxMark, by: h, until: until, flags: {Marked})
+    buff w, u, Buff(kind: NoxMark, by: h, until: until, flags: {Marked})
 
 proc huntAll(w: var World; h: HeroId) =
   ## Marks each enemy once in an eclipse, also those who land later.
   for u in 0..<MaxHeroes:
     if w.units[u].team == other(w.units[h].team) and w.onField(u) and
         u notin w.nox[h].hunted:
-      w.nox[h].hunted.incl u
-      if w.tick >= w.units[u].guardUntil: w.mark h, u, w.nox[h].huntUntil
+      incl w.nox[h].hunted, u
+      if w.tick >= w.units[u].guardUntil: mark w, h, u, w.nox[h].huntUntil
 
 # The shade
 
@@ -55,15 +55,15 @@ proc fade(w: var World; h: HeroId) =
   w.units[h].look[0] = clamp(faded, 0, 1)
   if isCalm and faded > 0.999 and w.tick >= shownUntil:
     var flags = {Invisible}
-    if w.sight[other(w.units[h].team)][h] == Seen: flags.incl Hero1
-    w.buff h, Buff(kind: NoxHidden, by: h, until: w.tick + 2, flags: flags)
+    if w.sight[other(w.units[h].team)][h] == Seen: incl flags, Hero1
+    buff w, h, Buff(kind: NoxHidden, by: h, until: w.tick + 2, flags: flags)
     w.nox[h].ambushUntil = w.tick + AmbushFor
-  else: w.unbuff h, NoxHidden
+  else: unbuff w, h, NoxHidden
   w.units[h].look[1] = if w.tick < w.nox[h].ambushUntil: 1'f32 else: 0'f32
 
 proc tickNox*(w: var World; h: HeroId) =
-  w.fade h
-  if w.tick < w.nox[h].huntUntil and w.onField(h): w.huntAll h
+  fade w, h
+  if w.tick < w.nox[h].huntUntil and w.onField(h): huntAll w, h
   w.units[h].look[2] = seconds(max(0'i32, w.nox[h].huntUntil - w.tick))
   w.units[h].look[3] = max(0'f32, w.units[h].look[3] - FlashStep)
   if w.heroes[h].queued.slot == Space: w.heroes[h].queued.aim = w.heroes[h].input.aim
@@ -75,11 +75,11 @@ proc tickNox*(w: var World; h: HeroId) =
 
 proc cancelNox*(w: var World; h: HeroId; cut: Cut) =
   # A stun in the air doesn't end a leap, but a throw does.
-  if cut != Held or w.units[h].motion.landing != NoxPounce: w.zones.finish w.nox[h].leap
+  if cut != Held or w.units[h].motion.landing != NoxPounce: finish w.zones, w.nox[h].leap
   if cut != Held: w.nox[h].hitMoon = false
   if cut == Dawn:
     w.nox[h].huntUntil = 0
-    for u in 0..<MaxHeroes: w.unbuff u, NoxMark, h
+    for u in 0..<MaxHeroes: unbuff w, u, NoxMark, h
 
 proc rearm*(w: var World; h: HeroId) =
   ## SPACE is ready again. If she has just asked for it, she leaps at once.
@@ -102,7 +102,7 @@ proc spendAmbush*(w: var World; h: HeroId; hit: Hit) =
 
 proc castCrescent*(w: var World; h: HeroId; aim: Point; origin: Origin) =
   let p = w.units[h].p
-  w.shoot Shot(kind: NoxCrescent, origin: origin, p: p,
+  shoot w, Shot(kind: NoxCrescent, origin: origin, p: p,
     dir: direction(p, aim, w.units[h].face), r: BladeRadius, speed: BankSpeed,
     damage: w.slotDamage(origin), banks: true)
 
@@ -112,13 +112,13 @@ proc crescentHits*(w: var World; i: ShotId; u: UnitId) =
   if u.isHero and not w.shots.items[i].spent and w.heroes[by].kind == Nox:
     w.shots.items[i].spent = true
     if w.onField(u):
-      w.mark by, u, w.tick + MarkFor
-      w.show NoxMark, w.units[u].p, by = by, to = u, amount = seconds(MarkFor)
+      mark w, by, u, w.tick + MarkFor
+      show w, NoxMark, w.units[u].p, by = by, to = u, amount = seconds(MarkFor)
 
 # SPACE
 
 proc castPounce*(w: var World; h: HeroId; aim: Point; origin: Origin) =
-  w.leap h, aim, LeapFor, LeapPeak, NoxPounce, origin
+  leap w, h, aim, LeapFor, LeapPeak, NoxPounce, origin
   let landing = w.units[h].motion.until
   w.nox[h].leap = w.zone(Zone(kind: NoxPounce, origin: origin, p: w.units[h].motion.goal,
     dir: w.units[h].face, r: LandRadius, armAt: landing, until: landing))
@@ -140,7 +140,7 @@ proc rebound(w: var World; h: HeroId; struck: Bits; way: Point) =
   if flight.kind == Knock and flight.passes:
     # The moon or a wall has done it.
     w.units[h].face = direction(flight.goal, flight.start, w.units[h].face)
-    w.play h
+    play w, h
   elif flight.kind == Free:
     let foe = w.nearest(struck, p)
     if foe != Nobody:
@@ -153,9 +153,9 @@ proc rebound(w: var World; h: HeroId; struck: Bits; way: Point) =
           let spot = offset(soon, rotated(back, turn), near + 0.1)
           if w.hasRoom(spot, w.units[h].r, w.units[h].team):
             w.units[h].face = direction(spot, soon, w.units[h].face)
-            w.takeOff h, Motion(kind: Knock, passes: true, goal: spot, peak: ReboundPeak,
+            takeOff w, h, Motion(kind: Knock, passes: true, goal: spot, peak: ReboundPeak,
               until: w.tick + ReboundFor)
-            w.play h
+            play w, h
             return
 
 proc pounceArms*(w: var World; i: ZoneId; inside: Bits) =
@@ -167,10 +167,10 @@ proc pounceArms*(w: var World; i: ZoneId; inside: Bits) =
   let damage = w.slotDamage(zone.origin)
   let hadMoon = w.nox[h].hitMoon
   var under = inside
-  under.excl MoonPlace
+  excl under, MoonPlace
   if w.isLooseMoon and w.units[MoonPlace].h < 1 and
       within(zone.p, ball, zone.r + MoonRadius):
-    under.incl MoonPlace
+    incl under, MoonPlace
   w.nox[h].hitMoon = false
   var struck = Bits(0)
   var count = 0
@@ -190,18 +190,18 @@ proc pounceArms*(w: var World; i: ZoneId; inside: Bits) =
       elif u.isHero: inc count
       if isMarked:
         isBack = true
-        w.unbuff u, NoxMark, h
-        w.show NoxMark, w.units[u].p, by = h, to = u
-    if u.isHero and w.onField(u): struck.incl u
-  w.show NoxLand, zone.p, by = h, dir = zone.dir, r = zone.r, amount = float32(count)
-  if isBack: w.rearm h
-  if w.onField(h): w.rebound h, struck, zone.dir
+        unbuff w, u, NoxMark, h
+        show w, NoxMark, w.units[u].p, by = h, to = u
+    if u.isHero and w.onField(u): incl struck, u
+  show w, NoxLand, zone.p, by = h, dir = zone.dir, r = zone.r, amount = float32(count)
+  if isBack: rearm w, h
+  if w.onField(h): rebound w, h, struck, zone.dir
 
 # R
 
 proc castEclipse*(w: var World; h: HeroId) =
-  w.darken w.units[h].team, EclipseFor
+  darken w, w.units[h].team, EclipseFor
   w.nox[h].huntUntil = w.tick + EclipseFor
   w.nox[h].hunted = Bits(0)
-  w.huntAll h
-  w.show NoxEclipse, w.units[h].p, by = h, amount = seconds(EclipseFor)
+  huntAll w, h
+  show w, NoxEclipse, w.units[h].p, by = h, amount = seconds(EclipseFor)

@@ -62,13 +62,13 @@ func beatLines*(text: string): seq[string] =
     let line = strip(if note >= 0: substr(raw, 0, note - 1) else: raw)
     if line.len > 0:
       if line[0] == '|' and result.len > 0:
-        result[result.len - 1].add " " & line
+        add result[result.len - 1], " " & line
       else:
-        result.add line
+        add result, line
 
 func parts(line: string): seq[string] =
   result = @[]
-  for p in split(line, '|'): result.add strip(p)
+  for p in split(line, '|'): add result, strip(p)
 
 func firstWord(s: string): string =
   let e = find(s, {' ', '\t', '|'})
@@ -86,9 +86,9 @@ func headerMerged(old, changes: seq[string]): string =
     let gone = old[i] in changes or (old[i] == "hit" and "lands" in changes) or
       (old[i] == "lands" and "hit" in changes)
     if not gone:
-      for k in i..<min(i + size, old.len): kept.add old[k]
+      for k in i..<min(i + size, old.len): add kept, old[k]
     i += size
-  for c in changes: kept.add c
+  for c in changes: add kept, c
   result = join(kept, " ")
 
 proc patched*(name: string; base, changes: seq[string]): seq[string] =
@@ -117,8 +117,8 @@ proc patched*(name: string; base, changes: seq[string]): seq[string] =
           var replaced = false
           for k in 1..<bits.len:
             if firstWord(bits[k]) == firstWord(old[i]): replaced = true
-          if not replaced: joined.add " | " & old[i]
-        for k in 1..<bits.len: joined.add " | " & bits[k]
+          if not replaced: add joined, " | " & old[i]
+        for k in 1..<bits.len: add joined, " | " & bits[k]
         result[at] = joined
 
 # -----------------------------------------------------------------------------
@@ -278,7 +278,7 @@ func legsNamed(part: string): seq[int] =
   var pairs = @[0, 2]
   if name.len > 0 and name[name.len - 1] in {'1', '2'}:
     pairs = @[2 * (ord(name[name.len - 1]) - ord('1'))]
-    name.setLen name.len - 1
+    setLen name, name.len - 1
   let sides = case name
     of "legs": @[1, 0]
     of "leg": @[1]
@@ -286,7 +286,7 @@ func legsNamed(part: string): seq[int] =
     else: @[]
   result = @[]
   for s in sides:
-    for p in pairs: result.add s + p
+    for p in pairs: add result, s + p
 
 func isNumber(s: string): bool =
   var x = 0.0
@@ -310,7 +310,7 @@ proc readHand(move: string; b: var ScriptBeat; hand: int; words: seq[string]; fe
       b.big[hand] = numberAt(move, words, i + 1)
       i += 2
     elif armWord(word, part, k):
-      b.set arm + part, numberAt(move, words, i + 1) * k, feel
+      set b, arm + part, numberAt(move, words, i + 1) * k, feel
       i += 2
     else:
       spot.given = true
@@ -333,7 +333,7 @@ proc readHand(move: string; b: var ScriptBeat; hand: int; words: seq[string]; fe
 
 proc readLeg(move: string; b: var ScriptBeat; leg: int; words: seq[string]; feel: Feel) =
   let first = LegAt + leg * 4
-  for t in 0..<4: b.set first + t, 0, feel
+  for t in 0..<4: set b, first + t, 0, feel
   var up: float32 = 0
   var i = 1
   while i < words.len:
@@ -363,27 +363,27 @@ proc readPart(move: string; b: var ScriptBeat; text: string) =
     b.home = true
     return
   var feel = b.feel
-  if words.len > 1 and feelOf(words[1], feel): words.delete 1
+  if words.len > 1 and feelOf(words[1], feel): delete words, 1
   let goesHome = words.len > 1 and words[1] == "home"
   let hands = handsNamed(part)
   let legs = legsNamed(part)
   if part in ["hips", "chest", "head", "body", "face"]:
     if goesHome:
-      b.freePart part
+      freePart b, part
     else:
       var i = 1
       if part == "face" and words.len > 1:
         for mood in Mood:
           if $mood == words[1]:
-            for t in 0..<4: b.set FaceAt + t, Moods[mood][FacePart(t)], feel
-            b.set FaceAt + 4, Moods[mood][Effort], feel
+            for t in 0..<4: set b, FaceAt + t, Moods[mood][FacePart(t)], feel
+            set b, FaceAt + 4, Moods[mood][Effort], feel
             i = 2
       while i < words.len:
         var channel = 0
         var k: float32 = 0
         if not bodyWord(part, words[i], channel, k):
           broken(move, part & " can't \"" & words[i] & "\"")
-        b.set channel, numberAt(move, words, i + 1) * k, feel
+        set b, channel, numberAt(move, words, i + 1) * k, feel
         i += 2
   elif hands.len > 0:
     for h in hands:
@@ -444,7 +444,7 @@ proc readScript*(name: string; lines: seq[string]): Script =
       for k in 1..<bits.len: readPart(name, b, bits[k])
       if b.home: b.lifted = 0
       for hand in 0..<4: result.big[hand] += b.big[hand]
-      result.beats.add b
+      add result.beats, b
   if result.beats.len == 0: broken(name, "no beats")
   if again.len > 0:
     for i in 0..<result.beats.len:

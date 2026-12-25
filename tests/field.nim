@@ -29,16 +29,16 @@ proc put*(w: var World; h: UnitId; p: Point) =
 
 proc enter*(w: var World; h: HeroId; kind: HeroKind; p: Point) =
   ## Looking east.
-  w.addHero h, kind, (if h < 3: 0'i8 else: 1'i8)
-  w.put h, p
+  addHero w, h, kind, (if h < 3: 0'i8 else: 1'i8)
+  put w, h, p
   w.heroes[h].input.aim = p + point(1, 0)
 
 proc newDuel*(kind: HeroKind; foe: Point; p = Start): World =
   ## `kind` as 0 and a Halley as 3, without day, moon and crab.
   result = newWorld(1)
   result.isSandbox = true
-  result.enter 0, kind, p
-  result.enter 3, Halley, foe
+  enter result, 0, kind, p
+  enter result, 3, Halley, foe
 
 proc rollIn*(w: var World; p: Point; v = Point(); naps = true) =
   ## A moon at play. While it naps, only kicks move it.
@@ -62,7 +62,7 @@ proc press*(w: var World; slot: Slot; aim: Point) =
 
 proc knockOut*(w: var World) =
   ## The foe does it to hero 0.
-  w.hurt Hit(origin: FromFoe, target: 0, damage: 99999)
+  hurt w, Hit(origin: FromFoe, target: 0, damage: 99999)
   w.settle
 
 proc breakDawn*(w: var World) =

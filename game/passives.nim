@@ -40,7 +40,7 @@ func add(sum: var Mods; mods: Mods) =
 func itemMods(w: World; h: HeroId): Mods =
   ## From `Items`, and what the straw and the skates add now.
   result = Mods()
-  for i in 0..<w.heroes[h].items.len: result.add Items[w.heroes[h].items.items[i]].mods
+  for i in 0..<w.heroes[h].items.len: add result, Items[w.heroes[h].items.items[i]].mods
   if Straw in w.heroes[h].has:
     result.lifesteal += (if w.isNight: StrawNight else: StrawDay)
   if Skates in w.heroes[h].has:
@@ -60,8 +60,8 @@ func noxMods(w: World; h: HeroId): Mods =
 
 func heroMods(w: World; h: HeroId): Mods =
   case w.heroes[h].kind
-  of Khep: w.khepMods h
-  of Nox: w.noxMods h
+  of Khep: khepMods w, h
+  of Nox: noxMods w, h
   of Halley, Thump, Moss, Digby, Laika, Mira, Newt: Mods()
 
 proc restat*(w: var World; h: HeroId) =
@@ -69,7 +69,7 @@ proc restat*(w: var World; h: HeroId) =
   ## slows only the strongest counts. More health comes filled.
   let kind = w.heroes[h].kind
   var sum = w.itemMods(h)
-  sum.add w.heroMods(h)
+  add sum, w.heroMods(h)
   var slow: float32 = 0
   for i in 0..<w.units[h].buffs.len:
     let speed = w.units[h].buffs.items[i].speed
@@ -122,9 +122,9 @@ func noxBeforeHit(w: World; h: HeroId; hit: var Hit) =
 func heroBeforeHit*(w: World; h: HeroId; hit: var Hit) =
   ## The dealer's own bonus. Not for `secondary` ones.
   case w.heroes[h].kind
-  of Digby: w.digbyBeforeHit h, hit
-  of Khep: w.khepBeforeHit h, hit
-  of Nox: w.noxBeforeHit h, hit
+  of Digby: digbyBeforeHit w, h, hit
+  of Khep: khepBeforeHit w, h, hit
+  of Nox: noxBeforeHit w, h, hit
   of Halley, Thump, Moss, Laika, Mira, Newt: discard
 
 proc miraTakes*(m: var MiraState; hit: var Hit; tick: int32) =
@@ -133,12 +133,12 @@ proc miraTakes*(m: var MiraState; hit: var Hit; tick: int32) =
   if hit.origin.unit == Nobody: return
   var at = -1
   for i in countdown(m.tabs.len - 1, 0):
-    if m.tabs.items[i].until < tick: m.tabs.remove i
+    if m.tabs.items[i].until < tick: remove m.tabs, i
   for i in 0..<m.tabs.len:
     if m.tabs.items[i].press == hit.origin.press and m.tabs.items[i].cause == hit.cause: at = i
   if at < 0:
     at = m.tabs.len
-    m.tabs.add Tab(press: hit.origin.press, cause: hit.cause)
+    add m.tabs, Tab(press: hit.origin.press, cause: hit.cause)
     if at == m.tabs.len: return
   let before = max(m.tabs.items[at].own, m.tabs.items[at].passed)
   if m.passing: m.tabs.items[at].passed += hit.damage

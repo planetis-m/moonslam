@@ -50,7 +50,7 @@ proc showSelect*(s: var Scene; m: Match; me: HeroId) =
   s.selectLeft = seconds(max(0'i32, m.selectUntil - m.tick))
   s.canPick = {}
   for hero in HeroKind:
-    if m.canPick(int(me), hero): s.canPick.incl hero
+    if m.canPick(int(me), hero): incl s.canPick, hero
   for i in 0..<MaxSeats:
     let isKnown = m.canSeeHero(int(me), i)
     s.picks[i].name = m.seats[i].name
@@ -91,7 +91,7 @@ proc showThings(s: var Scene; w: World; fx: Effects; heights: array[HeroKind, fl
     if seen.isSeen and seen.alive and seen.maxHp > 1 and Untouchable notin seen.flags and
         (seen.isPaper or w.props.items[i].isSolid):
       let high = if seen.isPaper: heights[seen.hero] * seen.size else: seen.r * 2
-      s.things.add OtherBody(isCopy: seen.isPaper, hero: seen.hero,
+      add s.things, OtherBody(isCopy: seen.isPaper, hero: seen.hero,
         team: seen.team, hp: ceil(seen.hp), maxHp: seen.maxHp,
         top: s.lens.through(seen.p, seen.h + high + AboveHead))
 
@@ -123,7 +123,7 @@ proc showThreats(s: var Scene; fx: Effects) =
       let kind = if way.isWave: ThreatKind.Wave
         elif way.wide > Broad: Moon
         else: Shot
-      s.threats.add Threat(kind: kind, at: s.lens.through(way.p),
+      add s.threats, Threat(kind: kind, at: s.lens.through(way.p),
         left: if way.isWave: max(0'f32, way.along) else: (1 - way.soon) * WayFor)
 
 proc showYou(s: var Scene; w: World; me: HeroId; c: Controls; now: float32; aim: Point) =
@@ -140,7 +140,7 @@ proc showYou(s: var Scene; w: World; me: HeroId; c: Controls; now: float32; aim:
       s.you.recast[slot] = seconds(max(0'i32, hero.again[slot].until - w.tick))
     elif slot != Basic and hero.where == Ground and
         not w.canUse(me, slot, w.castAim(me, slot)):
-      s.you.refused.incl slot
+      incl s.you.refused, slot
   if c.isAiming(now): s.you.aiming = c.aiming
   s.you.waits = if hero.held.slot != Basic: hero.held.slot else: hero.queued.slot
   for i in 0..<hero.items.len:
@@ -165,7 +165,7 @@ proc showRows(s: var Scene; m: Match) =
 
 proc hear*(s: var Scene; events: List[MaxEvents, Event]) =
   ## After each tick. The interface sees them once, in the next `show`.
-  for i in 0..<events.len: s.events.add events.items[i]
+  for i in 0..<events.len: add s.events, events.items[i]
 
 proc showMatch*(s: var Scene; m: Match; fx: Effects; heights: array[HeroKind, float32];
     aim: Point; c: Controls; l: Lessons) =
@@ -181,12 +181,12 @@ proc showMatch*(s: var Scene; m: Match; fx: Effects; heights: array[HeroKind, fl
   s.knockOuts = fx.seen.knockOuts
   s.lastSlam = fx.seen.lastSlam
   for u in 0..<MaxHeroes:
-    s.showBody m.world, fx, u, heights[fx.seen.units[u].hero], aim
-  s.showThings m.world, fx, heights
-  s.showMoon fx
-  s.showCrab m.world, fx
-  s.showThreats fx
-  s.showRows m
-  if me.isHero: s.showYou m.world, me, c, fx.now, aim
+    showBody s, m.world, fx, u, heights[fx.seen.units[u].hero], aim
+  showThings s, m.world, fx, heights
+  showMoon s, fx
+  showCrab s, m.world, fx
+  showThreats s, fx
+  showRows s, m
+  if me.isHero: showYou s, m.world, me, c, fx.now, aim
   s.todo = l.todo
   s.lesson = l.lesson

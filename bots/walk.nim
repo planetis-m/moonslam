@@ -191,7 +191,7 @@ func standAtMoon(b: Bot; w: World; s: var Stand) =
   let v = w.units[MoonPlace].v
   let goal = pushDir(v, goalDir(team, ball, v, if b.taste < 0.5: 1'f32 else: -1'f32), 0)
   if w.pushesMoon(me):
-    b.rollIt w, ball, goal, s
+    rollIt b, w, ball, goal, s
     return
   let melee = w.isMelee(me)
   let turn = b.wing(w, ball, goal)
@@ -227,12 +227,12 @@ func standForJob(b: Bot; t: TeamView; w: World; fights: bool; s: var Stand) =
   let crab = w.units[CrabPlace].p
   let isCrabHere = w.units[CrabPlace].alive
   case b.job.kind
-  of PlayMoon: b.standAtMoon w, s
+  of PlayMoon: standAtMoon b, w, s
   of TakeCrab:
     if isCrabHere and within(b.job.at, crab, 4):
       s.isHere = false
-      b.besiege w, s
-    else: b.stroll b.job.at, s
+      besiege b, w, s
+    else: stroll b, b.job.at, s
   of GuardCrab:
     if isCrabHere:
       if fights:
@@ -241,8 +241,8 @@ func standForJob(b: Bot; t: TeamView; w: World; fights: bool; s: var Stand) =
           s.r = 8
           s.pull = 1
           s.isHere = false
-      elif w.units[CrabPlace].team == t.team: b.guard t, w, s
-      else: b.besiege w, s
+      elif w.units[CrabPlace].team == t.team: guard b, t, w, s
+      else: besiege b, w, s
   of JoinFriend:
     if w.onField(asUnit(b.job.unit)):
       let friend = w.units[b.job.unit].p
@@ -262,7 +262,7 @@ func standForJob(b: Bot; t: TeamView; w: World; fights: bool; s: var Stand) =
       s.at = w.guess(t.seen[b.job.unit])
       s.r = max(1.2'f32, w.reachFor(me) - 1)
       s.isHere = false
-  of AwaitMoon, Rest: b.stroll b.job.at, s
+  of AwaitMoon, Rest: stroll b, b.job.at, s
   of NoJob: discard
 
 func standSomewhere(b: var Bot; t: TeamView; w: World): Stand =
@@ -284,7 +284,7 @@ func standSomewhere(b: var Bot; t: TeamView; w: World): Stand =
     result.pull = 1.3
     return
   let fights = foe != Nobody and b.mood in {Fight, Chase}
-  if fights: b.takeStance w, result
+  if fights: takeStance b, w, result
   if b.job.kind == NoJob: return
   if b.isAtPeace and foe != Nobody and w.isMelee(foe) and b.bout.foe != Nobody:
     result.off = foe
@@ -296,7 +296,7 @@ func standSomewhere(b: var Bot; t: TeamView; w: World): Stand =
       result.r = max(1'f32, w.reachFor(me) - 1)
       result.isHere = false
       result.pull = 0.8
-  b.standForJob t, w, fights, result
+  standForJob b, t, w, fights, result
   if not fights or b.job.kind == PlayMoon or not b.isHot or w.canHit(me, asUnit(foe)):
     b.clearAt = w.tick
   elif w.tick - b.clearAt > HiddenAfter:
@@ -407,7 +407,7 @@ func step*(b: var Bot; t: TeamView; w: World) =
   ## Chooses which way to walk.
   let me = b.me
   let p = w.units[me].p
-  b.wander w
+  wander b, w
   var c = Choice(s: b.standSomewhere(t, w))
   let goal = if c.s.pull >= 1: viaVent(p, c.s.at) else: c.s.at
   let was = b.way
@@ -415,7 +415,7 @@ func step*(b: var Bot; t: TeamView; w: World) =
   elif not c.s.isHere:
     c.ahead = b.feet.toward(w, p, goal, t.team,
       if was != Point(): c.s.r else: c.s.r * 1.5 + 0.3)
-  b.watchFeet w
+  watchFeet b, w
   let isStuck = w.tick < b.unstickUntil
   if isStuck:
     c.ahead = rotated(if was != Point(): was else: w.units[me].face, b.weave * 1.9)
@@ -423,7 +423,7 @@ func step*(b: var Bot; t: TeamView; w: World) =
   var isSafe = true
   for i in 0..<b.dangers.len:
     if b.dangers.items[i].at - w.tick < ticks(1.4) and b.isAware(w, b.dangers.items[i].id):
-      c.dangers.add b.dangers.items[i]
+      add c.dangers, b.dangers.items[i]
       if b.dangers.items[i].depth(p) > -0.6: isSafe = false
   let isClose = c.ahead == Point() or within(p, goal, c.s.r * 2 + 1.5)
   if was == Point() and w.tick - b.stoodAt < StoodFor and not isStuck and b.mood != Flee and

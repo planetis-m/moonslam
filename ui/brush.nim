@@ -60,7 +60,7 @@ proc stroke*(c: var Canvas; a, b: Vec2; wide: float32; color: Color; seed: int;
     else:
       for i in 0..3:
         at(-wide * (0.05 + 0.1 * rnd(i, seed + 3)), h * (0.62 - 0.41 * float32(i)))
-    c.fillShape color
+    fillShape c, color
 
 type
   Side {.pure.} = enum
@@ -82,7 +82,7 @@ proc edge(c: var Canvas; box: Rect; side: Side; color: Color; seed: int; k: floa
     at(float32(i) / float32(n), 5 * k * (0.55 + 0.45 * wobble(float32(i) * 0.55, seed)) *
       (0.7 + 0.3 * rnd(i, seed)))
   at(1, 0)
-  c.fillShape color
+  fillShape c, color
 
 proc panel*(c: var Canvas; box: Rect; color: Color; k: float32; seed = PanelSeed) =
   ## A painted panel. Its edge reaches 5k further out.
@@ -115,7 +115,7 @@ proc wash*(c: var Canvas; right: float32; color: Color; u: float32) =
       y = min(stop, low + 0.5 * u)
       inc n
     c.point(x, stop)
-    c.fillShape color
+    fillShape c, color
 
 proc floorWash*(c: var Canvas; top: float32; color: Color; u: float32) =
   ## The same along the window's lower edge.
@@ -139,7 +139,7 @@ proc floorWash*(c: var Canvas; top: float32; color: Color; u: float32) =
       x = min(stop, far + 0.5 * u)
       inc n
     c.point(stop, y)
-    c.fillShape color
+    fillShape c, color
 
 proc hatch*(c: var Canvas; box: Rect; color: Color; k: float32; gap: float32 = 7) =
   ## Parallel pen lines, falling to the right as the arena's shadows do.

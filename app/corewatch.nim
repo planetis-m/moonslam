@@ -48,7 +48,7 @@ proc update*(i: var CoreWatch; fx: Effects; aspect: float32) =
   let moon = fx.seen.moon
   let ball = fx.seen.units[MoonPlace].p
   let was = i.isShown
-  i.feelFight fx
+  feelFight i, fx
   i.left -= fx.dt
   if fx.seen.me != Nobody and moon.phase == Play and moon.side != NoTeam and
       moon.hitsIn <= Soon and not moon.isHidden and
@@ -58,8 +58,8 @@ proc update*(i: var CoreWatch; fx: Effects; aspect: float32) =
       i.core = Cores[moon.side]
       i.isOpen = true
       let to = lerp(i.core, ball, 0.35)
-      i.x.jump float64(to.x)
-      i.z.jump float64(to.z)
+      jump i.x, float64(to.x)
+      jump i.z, float64(to.z)
   if (was and not i.isShown) or i.left <= 0: i.isOpen = false
   if i.isOpen:
     let to = lerp(i.core, ball, 0.35)
