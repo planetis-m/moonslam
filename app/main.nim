@@ -144,4 +144,4 @@ proc main*() =
   try: run options
   except ErrorCode as e:
     let why = fromCString(SDL_GetError())
-    quit "Moonslam can't run: " & $e & (if len(why) > 0: ". " & why else: "")
+    quit "Moonslam can't run: " & $e & (if why.len > 0: ". " & why else: "")

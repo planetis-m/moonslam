@@ -92,17 +92,17 @@ func tutorialSetup*(seed: uint32; name: string): MatchSetup =
 proc newMatch*(setup: MatchSetup): Match =
   result = Match(world: newWorld(setup.seed), chance: Chance(seed: not setup.seed),
     selectUntil: setup.selectFor, isTutorial: setup.isTutorial)
-  var names = default(array[len(BotNames), int])
-  for i in 0..<len(names): names[i] = i
+  var names = default(array[BotNames.len, int])
+  for i in 0..<names.len: names[i] = i
   for i in 0..<MaxSeats:
-    let at = i + result.chance.pick(len(names) - i)
+    let at = i + result.chance.pick(names.len - i)
     let name = names[at]
     names[at] = names[i]
     result.seats[i] = Seat(name: setup.seats[i].name, isHuman: setup.seats[i].isHuman,
       hasHero: setup.seats[i].hasHero, isLocked: setup.seats[i].hasHero,
       hero: setup.seats[i].hero, skill: skillFor(setup, teamOf(i)),
       actAt: ticks(1.5) + int32(result.chance.roll * float32(ticks(9))))
-    if not setup.seats[i].isHuman and len(setup.seats[i].name) == 0:
+    if not setup.seats[i].isHuman and setup.seats[i].name.len == 0:
       result.seats[i].name = BotNames[name]
   var skills = default(array[MaxSeats, float32])
   for i in 0..<MaxSeats: skills[i] = result.seats[i].skill

@@ -50,16 +50,16 @@ func isLetter*(d: Drawing): bool = d >= Digit0
 # Reading numbers
 
 proc skip(r: var Reader) =
-  while r.at < len(r.text) and r.text[r.at] in {' ', ','}: inc r.at
+  while r.at < r.text.len and r.text[r.at] in {' ', ','}: inc r.at
 
 proc number(r: var Reader): float32 =
   ## "1.5.5-2" holds three: 1.5, .5 and -2.
   skip r
-  let isMinus = r.at < len(r.text) and r.text[r.at] == '-'
+  let isMinus = r.at < r.text.len and r.text[r.at] == '-'
   if isMinus: inc r.at
   result = 0
   var step: float32 = 0
-  while r.at < len(r.text) and (r.text[r.at] in {'0'..'9'} or
+  while r.at < r.text.len and (r.text[r.at] in {'0'..'9'} or
       (r.text[r.at] == '.' and step == 0)):
     if r.text[r.at] == '.': step = 1
     else:
@@ -79,14 +79,14 @@ proc pair(r: var Reader; base: Vec2): Vec2 =
 proc flag(r: var Reader): bool =
   ## An arc's flag: a single digit that needs no gap after it.
   skip r
-  result = r.at < len(r.text) and r.text[r.at] == '1'
+  result = r.at < r.text.len and r.text[r.at] == '1'
   inc r.at
 
 # Points. One drawing at a time, so that its ends count from its first point.
 
 proc close(d: var Drawings) =
-  let first = if len(d.ends) > 0: d.ends[len(d.ends) - 1] else: 0
-  if len(d.points) > first: add d.ends, len(d.points)
+  let first = if d.ends.len > 0: d.ends[d.ends.len - 1] else: 0
+  if d.points.len > first: add d.ends, d.points.len
 
 proc addCurve(d: var Drawings; a, b, c, e: Vec2) =
   for i in 1..Curve:
@@ -123,7 +123,7 @@ proc addPath(d: var Drawings; r: var Reader) =
   var control = pen
   var last = ' '
   skip r
-  while r.at < len(r.text) and r.text[r.at] != '|':
+  while r.at < r.text.len and r.text[r.at] != '|':
     if r.text[r.at] in {'a'..'z', 'A'..'Z'}:
       command = r.text[r.at]
       inc r.at
@@ -181,9 +181,9 @@ proc addPath(d: var Drawings; r: var Reader) =
 
 func areaOf(points: openArray[Vec2]): float32 =
   result = 0
-  for i in 0..<len(points):
+  for i in 0..<points.len:
     let a = points[i]
-    let b = points[if i + 1 < len(points): i + 1 else: 0]
+    let b = points[if i + 1 < points.len: i + 1 else: 0]
     result += a.x * b.y - b.x * a.y
 
 proc turnLoop(d: var Drawings; first, stop: int; isHole: bool) =
@@ -203,7 +203,7 @@ func long(v: Vec2): float32 = max(1e-4'f32, sqrt(v.x * v.x + v.y * v.y))
 proc addBand(d: var Drawings; line: seq[Vec2]; wide: float32; isRound: bool) =
   ## A line as one loop, forward on one side and back on the other: separate
   ## pieces would leave wedges at the joints of large ones.
-  let last = len(line) - 1
+  let last = line.len - 1
   for pass in 0..1:
     let way: float32 = if pass == 0: 1 else: -1
     for n in 0..last:
@@ -227,8 +227,8 @@ proc addPart(d: var Drawings; r: var Reader) =
   ## A letter's part: + filled, - and ~ lines, o a ring.
   let kind = r.text[r.at]
   inc r.at
-  var first = len(d.points)
-  let firstEnd = len(d.ends)
+  var first = d.points.len
+  let firstEnd = d.ends.len
   case kind
   of 'o':
     let middle = r.pair(Vec2(x: 0, y: 0))
@@ -243,14 +243,14 @@ proc addPart(d: var Drawings; r: var Reader) =
     let wide = r.number
     addPath d, r
     var line: seq[Vec2] = @[]
-    for i in first..<len(d.points): add line, d.points[i]
+    for i in first..<d.points.len: add line, d.points[i]
     shrink d.points, first
     d.addBand(line, wide, kind == '~')
     close d
   else:
     addPath d, r
     close d
-  for i in firstEnd..<len(d.ends):
+  for i in firstEnd..<d.ends.len:
     d.turnLoop(first, d.ends[i], isHole = i > firstEnd)
     first = d.ends[i]
 
@@ -258,7 +258,7 @@ proc thin(d: var Drawings; off: float32) =
   ## Drops the points that lie on the line between their neighbours, nearly.
   var made = 0
   var from0 = 0
-  for e in 0..<len(d.ends):
+  for e in 0..<d.ends.len:
     let stop = d.ends[e]
     let first = made
     for i in from0..<stop:
@@ -286,13 +286,13 @@ proc readDrawings*(file: Path): Drawings {.raises.} =
   result = Drawings()
   var next = 0
   var first = 0
-  while first < len(all) and next <= ord(high(Drawing)):
+  while first < all.len and next <= ord(high(Drawing)):
     var stop = first
-    while stop < len(all) and all[stop] != '\n': inc stop
+    while stop < all.len and all[stop] != '\n': inc stop
     if stop > first and all[first] != '#':
       let which = Drawing(next)
       var r = Reader(text: all.substr(first, stop - 1))
-      while r.at < len(r.text) and r.text[r.at] != ' ': inc r.at
+      while r.at < r.text.len and r.text[r.at] != ' ': inc r.at
       let name = r.text.substr(0, r.at - 1)
       if name != $which:
         fail ValueError, $file & " has " & name & " where this program expects " & $which &
@@ -300,15 +300,15 @@ proc readDrawings*(file: Path): Drawings {.raises.} =
       inc r.at
       var one = Drawings()
       if which.isLetter:
-        while r.at < len(r.text):
+        while r.at < r.text.len:
           addPart one, r
           inc r.at
       else:
         addPath one, r
         close one
       one.thin(if which.isLetter: 0.12'f32 else: 0.03'f32)
-      result.spans[which] = Span(first: len(result.points), count: len(one.points),
-        firstEnd: len(result.ends), ends: len(one.ends))
+      result.spans[which] = Span(first: result.points.len, count: one.points.len,
+        firstEnd: result.ends.len, ends: one.ends.len)
       for p in one.points: add result.points, p
       for e in one.ends: add result.ends, e
       inc next

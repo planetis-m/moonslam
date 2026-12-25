@@ -54,8 +54,8 @@ proc play(b: var Bench) =
 
 proc testProfile() =
   check cleaned("  Ada  ") == "Ada"
-  check len(cleaned("abcdefghijklmnopqrstuvwxyz")) == MaxName
-  check len(cleaned("ééééééééééééééééééé")) == 2 * MaxName
+  check cleaned("abcdefghijklmnopqrstuvwxyz").len == MaxName
+  check cleaned("ééééééééééééééééééé").len == 2 * MaxName
   var p = Profile(name: "Ada", hero: Mira, step: 3)
   p.settings.volume = 0.25
   p.settings.scheme = Mouse

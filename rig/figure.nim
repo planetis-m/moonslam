@@ -140,7 +140,7 @@ proc skeletonOf(f: FigureShape): Skeleton =
   let slots = [f.hips, f.waist, f.chest, f.neck, f.head]
   for i in 0..<5:
     add result, Hips + i, Hips + max(0, i - 1), vec3(0, slots[i].up, slots[i].ahead)
-  for i in 0..<len(f.arms):
+  for i in 0..<f.arms.len:
     let arm = f.arms[i]
     let side = sideOf(i)
     let first = ArmBones[i]
@@ -154,7 +154,7 @@ proc skeletonOf(f: FigureShape): Skeleton =
     add result, first + 4, first + 3, wrist + along * arm.palm
     add result, first + 5, first + 3, wrist + along * (arm.palm * 0.55) +
       vec3(0, 0, arm.hand * 0.75)
-  for i in 0..<len(f.legs) * 2:
+  for i in 0..<f.legs.len * 2:
     let pair = f.legs[i div 2]
     let first = LegBones[i]
     let hip = vec3(pair.wide * sideOf(i), f.leg.ankle + f.leg.shin + f.leg.thigh, pair.front)
@@ -186,7 +186,7 @@ proc armOf(f: FigureShape; i: int; s: Skeleton): Arm =
 
 func legOf(f: FigureShape; i: int; long, narrow: float32): Leg =
   let pair = f.legs[i div 2]
-  let four = len(f.legs) > 1
+  let four = f.legs.len > 1
   let fore = pair.front >= 0
   let ahead: float32 = if four and fore: 0.26 elif four: -0.26 elif i.isLeft: 0.11 else: -0.12
   let track: float32 = if four and fore: 0.6 elif four: 1.35 else: 0.42
@@ -200,10 +200,10 @@ proc bodyOf*(f: FigureShape; narrow: float32): Body =
   ## `narrow` is the temper's: how close together the feet run.
   let s = skeletonOf(f)
   var arms: seq[Arm] = @[]
-  for i in 0..<len(f.arms): add arms, armOf(f, i, s)
-  let long: float32 = if len(f.legs) > 0: f.leg.thigh + f.leg.shin else: 0.65
+  for i in 0..<f.arms.len: add arms, armOf(f, i, s)
+  let long: float32 = if f.legs.len > 0: f.leg.thigh + f.leg.shin else: 0.65
   var legs: seq[Leg] = @[]
-  for i in 0..<len(f.legs) * 2: add legs, legOf(f, i, long, narrow)
+  for i in 0..<f.legs.len * 2: add legs, legOf(f, i, long, narrow)
   let (wide, deep) = (f.halfWide, f.halfDeep)
   let head = clamp((f.top - f.head.up) / 2, 0.2, 0.5)
   let given = f.skullHalf.x >= 0
@@ -217,7 +217,7 @@ proc bodyOf*(f: FigureShape; narrow: float32): Body =
       else: vec3(0, head * 0.9, 0)),
     boot: Boot(toe: f.leg.ball, round: round, heel: f.leg.heel, wide: f.leg.wide,
       shaft: f.leg.ankle - round),
-    high: (if len(f.legs) > 0 or f.hover < 0: f.hips.up else: f.hover))
+    high: (if f.legs.len > 0 or f.hover < 0: f.hips.up else: f.hover))
 
 proc joint*(b: Body; bone, on: Bone): Vec3 {.inline.} =
   ## From one bone to another in the rest pose.
@@ -225,5 +225,5 @@ proc joint*(b: Body; bone, on: Bone): Vec3 {.inline.} =
 
 func crouch*(b: Body): float32 =
   ## How low the hips can go.
-  result = if len(b.legs) > 0: b.high - b.legs[0].at.y + b.shape.leg.ankle + 0.5 * b.legLength
+  result = if b.legs.len > 0: b.high - b.legs[0].at.y + b.shape.leg.ankle + 0.5 * b.legLength
     else: min(b.high * 0.5, b.halfHips.y + 0.1)

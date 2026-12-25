@@ -88,7 +88,7 @@ proc initCharacter*(hero: HeroKind; model: Model; seed: int): Character =
   of Nox: Character(performer: p, hero: Nox, nox: initNox(seed))
   of Thump: Character(performer: p, hero: Thump, thump: initThump())
 
-func bones*(c: Character): int = len(c.performer.puppet.rig.skeleton.order)
+func bones*(c: Character): int = c.performer.puppet.rig.skeleton.order.len
 
 proc rule(c: var Character): (bool, Move) =
   case c.hero

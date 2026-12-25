@@ -37,7 +37,7 @@ type
 
 proc placeOf(s: string): Point =
   let parts = s.split(',')
-  if len(parts) != 2: quit "not a place: " & s
+  if parts.len != 2: quit "not a place: " & s
   result = point(numberOf(parts[0]), numberOf(parts[1]))
 
 proc heroOf(s: string): HeroKind =
@@ -117,7 +117,7 @@ proc main() {.raises.} =
   w.isSandbox = not hasDay
   enter w, caster, hero, (if isMine: 0'i8 else: 1'i8), heroAt
   enter w, 3 - caster, foe, (if isMine: 1'i8 else: 0'i8), foeAt
-  for i in 0..<len(items):
+  for i in 0..<items.len:
     add w.heroes[caster].items, items[i]
     incl w.heroes[caster].has, items[i]
   if hasWon:
@@ -147,7 +147,7 @@ proc main() {.raises.} =
   var stadium = Stadium()
   var camera = newFollow(0, eye.aspect)
   rest stage, (if isNight: 1'f32 else: 0), 5
-  for t in -30..ticks[len(ticks) - 1]:
+  for t in -30..ticks[ticks.len - 1]:
     w.heroes[caster].input = pressed(presses, t, aim)
     w.heroes[3 - caster].input = Input(aim: w.units[3 - caster].p)
     if isFrail and w.units[3 - caster].alive: w.units[3 - caster].hp = 1
@@ -169,7 +169,7 @@ proc main() {.raises.} =
     if standsHedge: standHedge fx, point(-12, 5), point(-6, 5), float32(t) * Tick, 0
     update stadium, stage, r, fx
     var isWanted = false
-    for i in 0..<len(ticks):
+    for i in 0..<ticks.len:
       if ticks[i] == t: isWanted = true
     if isWanted:
       begin r
@@ -181,7 +181,7 @@ proc main() {.raises.} =
       light r.lighting, camera.sky
       var pixels = r.finishAndRead(eye, float64(Tick))
       saveSolid paramStr(1) & "/" & $hero & "-" & $t & ".png", pixels, Width, Height
-  echo "saved ", len(ticks)
+  echo "saved ", ticks.len
 
 try: main()
 except: echo "failed: ", fromCString(SDL_GetError())

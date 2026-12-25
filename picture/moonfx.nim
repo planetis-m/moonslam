@@ -55,7 +55,7 @@ proc drawShadow(fx: var Effects; p: Point; r, fill, left, k: float32) =
   let deep = fx.inkFor(Deep).light
   fill fx, circle(p, r), Hatch(ink: sheen, wash: fx.inkFor(SheenWash).light, tint: 0.5 * k,
     lines: 0.16 * k, angle: Tilt, slide: slide, rank: Under)
-  for i in 0..<len(Craters):
+  for i in 0..<Craters.len:
     let one = circle(point(p.x + Craters[i][0] * r, p.z + Craters[i][1] * r), Craters[i][2] * r)
     fill fx, one, Hatch(ink: shade, wash: shade, tint: 0.55 * k, rank: Under)
     edge fx, one, Line(ink: sheen, width: 0.05, least: 1.6, k: 0.7 * k, dark: 0, rank: Under)
@@ -80,8 +80,8 @@ proc digit(fx: var Effects; p: Point; n: int; size, k: float32) =
   var line = default(array[17, Point])
   var count = 0
   var i = 0
-  while i <= len(text):
-    if i == len(text) or text[i] == ' ':
+  while i <= text.len:
+    if i == text.len or text[i] == ' ':
       path fx, line.toOpenArray(0, count - 1), Route(ink: White, width: size * 0.12, k: k,
         dark: 0.5, rank: Under)
       count = 0
@@ -163,7 +163,7 @@ proc drawHaul(fx: var Effects) =
     var at = laneProgress(crab.p) + way * RopeEnd
     var road = default(array[24, Point])
     var count = 0
-    while count < len(road) and lanePoint(at).x * way < HaulReach:
+    while count < road.len and lanePoint(at).x * way < HaulReach:
       road[count] = lanePoint(at)
       inc count
       at += way * 1.2

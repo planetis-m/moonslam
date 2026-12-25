@@ -133,12 +133,12 @@ proc fromJson(c: var JsonNode; t: typedesc[ComponentType];
 
 proc at[T](items: seq[T]; index: int; what: string): lent T {.raises.} =
   ## `items[index]`, for an index that comes from the file.
-  if index < 0 or index >= len(items):
+  if index < 0 or index >= items.len:
     fail(FormatMismatch, &("glTF: no ", what, " ", index))
   result = items[index]
 
 func load[T: HasDefault](bytes: string; offset: int): T
-    {.requires: 0 <= offset and offset <= len(bytes) - sizeof(T).} =
+    {.requires: 0 <= offset and offset <= bytes.len - sizeof(T).} =
   ## The little-endian `T` at `offset`; kit's platforms are little-endian too.
   result = default(T)
   copyMem(addr result, readRawData(bytes, offset), sizeof(T))
@@ -152,11 +152,11 @@ proc splitGlb(file: string): tuple[json, binary: string] {.raises.} =
     BinaryChunk = 0x004E4942'u32
   result = ("", "")
   var pos = HeaderSize
-  while pos + ChunkHeaderSize <= len(file):
+  while pos + ChunkHeaderSize <= file.len:
     let size = int(load[uint32](file, pos))
     let kind = load[uint32](file, pos + 4)
     pos += ChunkHeaderSize
-    if size > len(file) - pos:
+    if size > file.len - pos:
       fail(FormatMismatch, "glTF: truncated GLB chunk")
     if kind == JsonChunk:
       result.json = substr(file, pos, pos + size - 1)
@@ -186,7 +186,7 @@ proc parseSource(bytes: string): Source {.raises.} =
         fail(FormatMismatch, "glTF: buffers must be inside the file")
       bytes = decode(uri.substr(comma + 1))
     of None: discard
-    if len(bytes) < buffer.byteLength:
+    if bytes.len < buffer.byteLength:
       fail(FormatMismatch, "glTF: buffer is shorter than its byteLength")
     add result.buffers, bytes
 
@@ -205,7 +205,7 @@ proc elements(src: Source; index: int): Elements {.raises.} =
   of Some(i): viewIndex = i
   of None: discard
   let view = src.doc.bufferViews.at(viewIndex, "bufferView")
-  let whole = len(src.buffers.at(view.buffer, "buffer"))
+  let whole = src.buffers.at(view.buffer, "buffer").len
   let width = ElementWidth[accessor.`type`]
   let size = width * ComponentSize[accessor.componentType]
   let stride = view.byteStride.get(size)
@@ -261,21 +261,21 @@ proc inkPoints*(s: Shape): seq[InkPoint] =
   ## What the pen follows: the shape's own points if it has any, else its
   ## vertices.
   result = s.points
-  if len(s.edges) == 0:
-    result = newSeqOfCap[InkPoint](len(s.vertices))
+  if s.edges.len == 0:
+    result = newSeqOfCap[InkPoint](s.vertices.len)
     for i, v in s.vertices:
       let n = v.normal
       var p = inkPoint(v.position,
         vec3(float32(n[0]), float32(n[1]), float32(n[2])))
-      if i < len(s.skinning):
+      if i < s.skinning.len:
         p.joints = s.skinning[i].joints
         p.weights = s.skinning[i].weights
       add result, p
 
 proc strokes*(s: Shape; triangles: seq[uint32]): seq[ShapeEdge] =
   ## One stroke per triangle, as hard as its first corner.
-  result = newSeqOfCap[ShapeEdge](len(triangles) div 3)
-  for t in 0 ..< len(triangles) div 3:
+  result = newSeqOfCap[ShapeEdge](triangles.len div 3)
+  for t in 0 ..< triangles.len div 3:
     let first = triangles[t * 3]
     add result, ShapeEdge(a: first, b: triangles[t * 3 + 1],
       c: triangles[t * 3 + 2], how: uint32(s.vertices[int(first)].part[2]))
@@ -298,7 +298,7 @@ proc findEdges(s: var Shape; normals: seq[Vec3]) =
   var spots = initTable[Spot, int]()
   var seams = initTable[(int, int), int]()
   var found: seq[Seam] = @[]
-  for t in 0 ..< len(s.triangles) div 3:
+  for t in 0 ..< s.triangles.len div 3:
     var (p, n) = (default(array[3, Vec3]), default(array[3, Vec3]))
     for k in 0..<3:
       let i = int(s.triangles[t * 3 + k])
@@ -313,20 +313,20 @@ proc findEdges(s: var Shape; normals: seq[Vec3]) =
         if dot(n[k], face) <= 0.9998:
           flat = false
       if not flat:
-        let first = uint32(len(s.points))
+        let first = uint32(s.points.len)
         for k in 0..<3:
           add s.points, inkPoint(p[k], n[k])
         add s.edges, ShapeEdge(a: first, b: first + 1, c: first + 2, how: Strength)
       for k in 0..<3:
         let (p0, p1) = (p[k], p[(k + 1) mod 3])
-        let (a, b) = (spots.mgetOrPut(spot(p0), len(spots)),
-          spots.mgetOrPut(spot(p1), len(spots)))
+        let (a, b) = (spots.mgetOrPut(spot(p0), spots.len),
+          spots.mgetOrPut(spot(p1), spots.len))
         if a != b:
           let key = (min(a, b), max(a, b))
           let side = safeNormalize(n[k] + n[(k + 1) mod 3], face, 1e-12)
           let known = seams.getOrDefault(key, -1)
           if known < 0:
-            seams[key] = len(found)
+            seams[key] = found.len
             add found, Seam(ends: [p0, p1], sides: [side, -side], count: 1)
           elif found[known].count == 1:
             found[known].sides[1] = side
@@ -335,7 +335,7 @@ proc findEdges(s: var Shape; normals: seq[Vec3]) =
     let turn: float32 =
       if seam.count == 2: dot(seam.sides[0], seam.sides[1]) else: -1
     if turn <= 0.9995:
-      let first = uint32(len(s.points))
+      let first = uint32(s.points.len)
       add s.points, inkPoint(seam.ends[0], seam.sides[0])
       add s.points, inkPoint(seam.ends[1], seam.sides[1])
       let kind: uint32 = if turn > 0.86: 1 else: 2
@@ -353,7 +353,7 @@ proc plainShape*(positions, normals: seq[Vec3]; triangles: seq[uint32]):
   ## A stiff shape without ink data: one ink, hatched up its sides and across
   ## its flat tops, with a line along every hard edge.
   result = Shape(triangles: triangles, hull: triangles)
-  for i in 0..<len(positions):
+  for i in 0..<positions.len:
     let (p, n) = (positions[i], normals[i])
     let flat = abs(n.y) > 0.8
     add result.vertices, Vertex(position: p,
@@ -368,8 +368,8 @@ proc plainShape*(positions, normals: seq[Vec3]; triangles: seq[uint32]):
 proc rigid*(s: Shape): Shape =
   ## The same with bones: one, if it had none. What is worn needs that.
   result = s
-  if len(s.skinning) == 0:
-    for i in 0..<len(s.vertices):
+  if s.skinning.len == 0:
+    for i in 0..<s.vertices.len:
       add result.skinning, Skinning(joints: [0'u8, 0'u8, 0'u8, 0'u8],
         weights: [255'u8, 0'u8, 0'u8, 0'u8])
     add result.bones, ShapeBone(name: "", parent: -1, at: vec3(0, 0, 0))
@@ -378,9 +378,9 @@ proc turned*(s: Shape): Shape =
   ## The same with its triangles the other way round, to be drawn with
   ## matrices that mirror it.
   result = s
-  for i in 0..<len(s.triangles) div 3:
+  for i in 0..<s.triangles.len div 3:
     swap result.triangles[i * 3 + 1], result.triangles[i * 3 + 2]
-  for i in 0..<len(s.hull) div 3:
+  for i in 0..<s.hull.len div 3:
     swap result.hull[i * 3 + 1], result.hull[i * 3 + 2]
 
 proc attribute(src: Source; prim: PrimitiveJson; name: string;
@@ -445,15 +445,15 @@ proc parseShape*(bytes: string): Shape {.raises.} =
           ink.number(i, 3)),
         part: copyInto[array[4, uint8]](part, i))
 
-  if len(src.doc.skins) > 0:
+  if src.doc.skins.len > 0:
     for joint in src.doc.skins[0].joints:
       let node = src.doc.nodes.at(joint, "node")
       let bone = node.extras.get(BoneJson())
-      if len(bone.at) != 3 or bone.parent >= len(result.bones):
+      if bone.at.len != 3 or bone.parent >= result.bones.len:
         fail(FormatMismatch, "glTF: bone " & node.name & " has no place")
       add result.bones, ShapeBone(name: node.name, parent: bone.parent,
         at: vec3(bone.at[0], bone.at[1], bone.at[2]))
-    if len(result.bones) > MaxBones:
+    if result.bones.len > MaxBones:
       fail(FormatMismatch, "glTF: more than 256 bones")
     let joints = src.attribute(prim, "JOINTS_0", count, Uint8, 4)
     let weights = src.attribute(prim, "WEIGHTS_0", count, Uint8, 4)
@@ -461,7 +461,7 @@ proc parseShape*(bytes: string): Shape {.raises.} =
       let skin = Skinning(joints: copyInto[array[4, uint8]](joints, i),
         weights: copyInto[array[4, uint8]](weights, i))
       for k in 0..<4:
-        if skin.weights[k] > 0 and int(skin.joints[k]) >= len(result.bones):
+        if skin.weights[k] > 0 and int(skin.joints[k]) >= result.bones.len:
           fail(FormatMismatch, &("glTF: no bone ", int(skin.joints[k])))
       add result.skinning, skin
 
@@ -479,19 +479,19 @@ const CutMagic = 0x31545543'u32  # "CUT1"
 
 proc keepOnly(s: var Shape; body, hull: seq[uint32]) =
   ## Drops the vertices that neither list uses.
-  var place = newSeq[int](len(s.vertices))
-  for i in 0..<len(place):
+  var place = newSeq[int](s.vertices.len)
+  for i in 0..<place.len:
     place[i] = -1
   var (vertices, skinning) = (default(seq[Vertex]), default(seq[Skinning]))
   proc moved(list: seq[uint32]; s: Shape; place: var seq[int];
       vertices: var seq[Vertex]; skinning: var seq[Skinning]): seq[uint32] =
-    result = newSeqOfCap[uint32](len(list))
+    result = newSeqOfCap[uint32](list.len)
     for index in list:
       let i = int(index)
       if place[i] < 0:
-        place[i] = len(vertices)
+        place[i] = vertices.len
         add vertices, s.vertices[i]
-        if i < len(s.skinning):
+        if i < s.skinning.len:
           add skinning, s.skinning[i]
       add result, uint32(place[i])
   let newBody = moved(body, s, place, vertices, skinning)
@@ -508,26 +508,26 @@ proc only*(s: Shape; triangles: seq[uint32]): Shape =
 
 proc cutBytes*(body, hull: seq[uint32]): string =
   ## The contents of a `.cut` file.
-  var words = @[CutMagic, uint32(len(body)), uint32(len(hull))]
+  var words = @[CutMagic, uint32(body.len), uint32(hull.len)]
   for index in body: add words, index
   for index in hull: add words, index
-  result = newString(len(words) * 4)
-  let p = beginStore(result, len(result))
-  copyMem(p, addr words[0], len(words) * 4)
+  result = newString(words.len * 4)
+  let p = beginStore(result, result.len)
+  copyMem(p, addr words[0], words.len * 4)
   endStore(result)
 
 proc applyCut(s: var Shape; bytes: string; near: bool) {.raises.} =
   ## Takes the reduced hull and, unless `near`, the reduced body.
   const HeaderSize = 12
-  if len(bytes) < HeaderSize or load[uint32](bytes, 0) != CutMagic:
+  if bytes.len < HeaderSize or load[uint32](bytes, 0) != CutMagic:
     fail(FormatMismatch, "not a .cut file")
   let (body, hull) = (int(load[uint32](bytes, 4)), int(load[uint32](bytes, 8)))
-  if (len(bytes) - HeaderSize) div 4 != body + hull:
+  if (bytes.len - HeaderSize) div 4 != body + hull:
     fail(FormatMismatch, "truncated .cut file")
   var lists = [newSeqOfCap[uint32](body), newSeqOfCap[uint32](hull)]
   for i in 0 ..< body + hull:
     let index = load[uint32](bytes, HeaderSize + i * 4)
-    if int(index) >= len(s.vertices):
+    if int(index) >= s.vertices.len:
       fail(FormatMismatch, "the .cut file belongs to another shape")
     add lists[if i < body: 0 else: 1], index
   if near:

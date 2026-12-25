@@ -58,7 +58,7 @@ proc cut(c: var Canvas; which: Drawing; middle: Vec2; w: Place; color: Color;
   ## The drawing as if cut out by hand: its edges give way by `bend`.
   let span = c.drawings.spans[which]
   start c
-  let base = len(c.points)
+  let base = c.points.len
   var first = 0
   for e in span.firstEnd..<span.firstEnd + span.ends:
     let stop = c.drawings.ends[e]
@@ -71,7 +71,7 @@ proc cut(c: var Canvas; which: Drawing; middle: Vec2; w: Place; color: Color;
         let p = a + way * (float32(j) / float32(pieces))
         c.put(w, p.x - middle.x + bend * wobble(p.y * 0.043 + p.x * 0.011, seed),
           p.y - middle.y + bend * wobble(p.x * 0.043 + p.y * 0.013, seed + 40))
-    add c.ends, len(c.points) - base
+    add c.ends, c.points.len - base
     first = stop
   fillShape c, color
 
@@ -132,7 +132,7 @@ proc ink(c: var Canvas; w: Place; left, right, wide: float32; seed: int) =
     Hairs = 15
   let half = wide / 2
   start c
-  let base = len(c.points)
+  let base = c.points.len
   for i in 0..Steps:
     c.put(w, left + (right - left) * float32(i) / float32(Steps),
       -half * (0.95 + 0.07 * wobble(float32(i) * 0.8, seed)))
@@ -146,14 +146,14 @@ proc ink(c: var Canvas; w: Place; left, right, wide: float32; seed: int) =
     c.put(w, right - (right - left) * float32(i) / float32(Steps),
       half * (0.95 + 0.07 * wobble(float32(i) * 0.8, seed + 31)))
   for i in 0..4: c.put(w, left - 4 - 9 * rnd(i, seed + 3), half * (0.66 - 0.33 * float32(i)))
-  add c.ends, len(c.points) - base
+  add c.ends, c.points.len - base
   for i in 0..2:
     let y = half * (-0.55 + 0.52 * float32(i) + 0.2 * rnd(i, seed + 15))
     let x = right - 42 + 14 * rnd(i, seed + 17)
     c.put(w, x, y)
     c.put(w, right - 20, y - 1.3)
     c.put(w, right - 21, y + 1.3)
-    add c.ends, len(c.points) - base
+    add c.ends, c.points.len - base
   c.fillShape(Night.fade(0.92), isEvenOdd = true)
 
 # The word

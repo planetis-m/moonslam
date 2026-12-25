@@ -11,7 +11,7 @@ const WavesNear: float32 = 40
 func noticeOf*(b: Bot; id: DangerId): int =
   ## Its place in `notices`, or -1.
   result = -1
-  for i in 0..<min(b.noticed, len(b.notices)):
+  for i in 0..<min(b.noticed, b.notices.len):
     if b.notices[i].id == id: return i
 
 func isAware*(b: Bot; w: World; id: DangerId): bool =
@@ -28,7 +28,7 @@ func notice(b: var Bot; w: World; id: DangerId; odds: float32) =
     let at = w.tick + b.reaction
     let will = b.roll < odds
     let lead = clamp(0.2 + b.gauss * (0.17 - 0.07 * b.skill), 0.03, 0.42)
-    b.notices[b.noticed mod len(b.notices)] = Notice(id: id, at: at, will: will,
+    b.notices[b.noticed mod b.notices.len] = Notice(id: id, at: at, will: will,
       lead: ticks(lead))
     inc b.noticed
 

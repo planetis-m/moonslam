@@ -135,7 +135,7 @@ func findBanks*(b: var Bot; w: World; foe: UnitId; speed: float32; wait: int32):
   ## The bank shots at `foe`, kept for a moment. Good bots like to show one off
   ## now and then; the first is then the one they like best.
   var at = 0
-  for i in 0..<len(b.banks):
+  for i in 0..<b.banks.len:
     if b.banks[i].foe == foe:
       if w.tick - b.banks[i].at < BanksFor: return b.banks[i].list
       at = i
@@ -176,7 +176,7 @@ func wayOut*(b: Bot; w: World; far: float32): Point =
   let home = direction(p, Cores[w.units[me].team], w.units[me].face)
   result = p
   var best = -Far
-  for i in countup(0, len(Ways) - 1, 2):
+  for i in countup(0, Ways.len - 1, 2):
     let free = openAhead(p, Ways[i], far, w.units[me].r)
     let q = offset(p, Ways[i], free)
     var score = free * 0.5 + Ways[i].dot(home) * far * 0.25

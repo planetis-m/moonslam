@@ -44,36 +44,36 @@ func letterStep(c: char): int =
   ## Semitones above C, or -1.
   result = -1
   if c != ' ':
-    for i in 0 ..< len(Letters):
+    for i in 0 ..< Letters.len:
       if Letters[i] == c: result = i
 
 func parseNote*(s: string): float64 {.raises.} =
   ## The MIDI number of a note such as `"Bb4"` or, with cents, `"C5+11"`.
   ## Raises `ValueError`.
   var i = 0
-  let step = if len(s) > 0: letterStep(s[0]) else: -1
+  let step = if s.len > 0: letterStep(s[0]) else: -1
   if step < 0: raise ValueError
   inc i
   var note = step
-  if i < len(s) and s[i] == '#':
+  if i < s.len and s[i] == '#':
     inc note
     inc i
-  elif i < len(s) and s[i] == 'b':
+  elif i < s.len and s[i] == 'b':
     dec note
     inc i
-  let below = i < len(s) and s[i] == '-'
+  let below = i < s.len and s[i] == '-'
   if below: inc i
-  if i >= len(s) or s[i] notin {'0'..'9'}: raise ValueError
+  if i >= s.len or s[i] notin {'0'..'9'}: raise ValueError
   let digit = ord(s[i]) - ord('0')
   inc i
   note += 12 * ((if below: -digit else: digit) + 1)
   result = float64(note)
-  if i < len(s):
+  if i < s.len:
     let flat = s[i] == '-'
-    if s[i] notin {'+', '-'} or i + 1 >= len(s): raise ValueError
+    if s[i] notin {'+', '-'} or i + 1 >= s.len: raise ValueError
     inc i
     var cents = 0
-    while i < len(s):
+    while i < s.len:
       if s[i] notin {'0'..'9'}: raise ValueError
       cents = cents * 10 + ord(s[i]) - ord('0')
       inc i
@@ -83,14 +83,14 @@ func chordWall*(chord: string): array[5, int] {.raises.} =
   ## The five lowest notes of a chord from A4 up, as MIDI numbers. A chord is
   ## a letter, an optional `#` or `b`, and an optional `m` or `sus`.
   ## Raises `ValueError`.
-  let step = if len(chord) > 0: letterStep(chord[0]) else: -1
+  let step = if chord.len > 0: letterStep(chord[0]) else: -1
   if step < 0: raise ValueError
   var i = 1
   var root = step
-  if i < len(chord) and chord[i] == '#':
+  if i < chord.len and chord[i] == '#':
     inc root
     inc i
-  elif i < len(chord) and chord[i] == 'b':
+  elif i < chord.len and chord[i] == 'b':
     dec root
     inc i
   let kind = substr(chord, i)

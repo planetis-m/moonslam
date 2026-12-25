@@ -295,7 +295,7 @@ proc initLoose*(b: Body): Loose =
       at: origin, r: (if low: 0.26'f32 else: (b.halfRibs.x + b.halfRibs.z) / 2)),
     Ball(on: Head, from1: b.skull, at: origin,
       r: (b.halfHead.x + b.halfHead.y + b.halfHead.z) / 3)])
-  for i in 0..<len(b.shape.lumps):
+  for i in 0..<b.shape.lumps.len:
     let e = b.shape.lumps[i]
     let rest = b.joint(e.bone, e.on)
     let away = if length(rest.x, rest.z) > 0.04: unit(flat(rest)) else: Upright.z
@@ -304,7 +304,7 @@ proc initLoose*(b: Body): Loose =
       tilt: clamp(max(e.give.x, e.give.z) / 0.25, 0.06, 0.5),
       way: (if e.on == Hips: 1'f32 else: -1), pace: Tau * e.hz, damp: 1 - (1 - e.damp) * 0.92)
   result.chains = newSeqOfCap[Chain](MostChains) # one size for all: play needs no more memory
-  for i in 0..<len(b.shape.chains):
+  for i in 0..<b.shape.chains.len:
     add result.chains, initChain(b.shape.chains[i], b, result.balls)
 
 proc hook(j: Joint; rest: Vec3): Vec3 {.inline.} = j.at + j.axes * times(rest, j.size)
@@ -346,7 +346,7 @@ proc place*(l: var Loose; f: var Joints) =
     l.lumps.items[i].sways = default(array[5, Swing])
     l.lumps.items[i].known = 0
     wobble l.lumps.items[i], 0, f
-  for i in 0..<len(l.chains):
+  for i in 0..<l.chains.len:
     let on = f[l.chains[i].on]
     l.chains[i].anchor = on.hook(l.chains[i].root)
     place l.chains[i], on.axes
@@ -356,7 +356,7 @@ proc tick*(l: var Loose; b: Body; f: var Joints; time: Seconds; wind: float32) =
   for i in 0..<l.lumps.len:
     swing l.lumps.items[i], f
     wobble l.lumps.items[i], 0, f
-  for i in 0..<len(l.chains):
+  for i in 0..<l.chains.len:
     let on = f[l.chains[i].on]
     let now = time + Seconds(i) * 0.37
     template phase(pace: float32): float32 = float32(now * pace - Tau * floor(now * pace / Tau))
@@ -367,10 +367,10 @@ proc tick*(l: var Loose; b: Body; f: var Joints; time: Seconds; wind: float32) =
 proc draw*(l: Loose; b: Body; f: var Joints; late: float32) =
   ## Writes the loose bones into a frame shown `late` seconds after the last tick.
   for i in 0..<l.lumps.len: wobble l.lumps.items[i], late, f
-  for i in 0..<len(l.chains):
+  for i in 0..<l.chains.len:
     write l.chains[i], f[l.chains[i].on].hook(l.chains[i].root),
       late / ChainStep, f
-  for i in 0..<len(b.shape.own):
+  for i in 0..<b.shape.own.len:
     let e = b.shape.own[i]
     let on = f[e.on]
     f[e.bone] = Joint(at: on.hook(b.joint(e.bone, e.on)), axes: on.axes, size: vec3(1, 1, 1))

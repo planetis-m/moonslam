@@ -113,7 +113,7 @@ proc sweepFrom*(l: var Lighting; at: Point; radius: float64) =
 proc glow*(l: var Lighting; at: Vec3; radius: float32; color: Color;
     strength: float32 = 1) =
   ## A short burst of coloured light, for this frame only.
-  if len(l.glows) < MaxGlows and strength > 0.01 and radius > 0.05:
+  if l.glows.len < MaxGlows and strength > 0.01 and radius > 0.05:
     var ink = vec(color)
     ink.w = min(1, strength)
     add l.glows, Glow(at: vec4(at.x, at.y, at.z, radius), ink: ink)
@@ -158,7 +158,7 @@ proc put(l: var Lighting; slot: int; p: Point; h, radius, warm: float64) =
 proc findNear(l: var Lighting) =
   ## Which lights can matter in each square of the ground: those that reach
   ## it, and those that may be the nearest one somewhere in it.
-  for i in 0..<len(l.sheet.near): l.sheet.near[i] = 0
+  for i in 0..<l.sheet.near.len: l.sheet.near[i] = 0
   if l.sheet.sweep.z >= 900: return
   let used = int(l.sheet.count.x)
   for cell in 0..<NearCells:
@@ -188,10 +188,10 @@ proc findNear(l: var Lighting) =
 
 proc pickGlows(l: var Lighting; focus: Point) =
   ## The glows nearest to the middle of the picture.
-  let count = min(GlowSlots, len(l.glows))
+  let count = min(GlowSlots, l.glows.len)
   for slot in 0..<count:
     var (best, least) = (slot, Far)
-    for i in slot..<len(l.glows):
+    for i in slot..<l.glows.len:
       let dx = l.glows[i].at.x - focus.x
       let dz = l.glows[i].at.z - focus.z
       if dx * dx + dz * dz < least:
@@ -223,8 +223,8 @@ proc light*(l: var Lighting; sky: Sky) =
 
   # Buildings by how near they are: the first two cast shadows.
   var used = 1
-  for i in 0..<len(sky.lamps):
-    if i >= len(l.dims): add l.dims, 1
+  for i in 0..<sky.lamps.len:
+    if i >= l.dims.len: add l.dims, 1
     if sky.lamps[i].kind != Carried:
       let alive: float64 = if sky.lamps[i].alive: 1 else: 0
       l.dims[i] += (alive - l.dims[i]) * (1 - exp(-sky.dt * 7))
@@ -253,12 +253,12 @@ proc light*(l: var Lighting; sky: Sky) =
   l.sheet.count.x = float32(used)
   findNear l
 
-  let shades = min(ShadeSlots, len(sky.shades))
+  let shades = min(ShadeSlots, sky.shades.len)
   for i in 0..<shades:
     let d = sky.shades[i]
     l.sheet.shade[i] = vec4(d.p.x, float32(d.y), d.p.z,
       float32(d.radius))
-  let eyes = min(EyeSlots, len(sky.eyes))
+  let eyes = min(EyeSlots, sky.eyes.len)
   for i in 0..<eyes:
     let d = sky.eyes[i]
     l.sheet.eye[i] = vec4(d.p.x, float32(d.y), d.p.z,

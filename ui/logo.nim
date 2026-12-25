@@ -61,11 +61,11 @@ const
 
 proc loop(c: var Canvas; points: openArray[Vec2]; w: Place; base: int) =
   for p in points: c.put(w, p.x, p.y)
-  add c.ends, len(c.points) - base
+  add c.ends, c.points.len - base
 
 proc letter(c: var Canvas; cut: Cut; w: Place; color: Color) =
   start c
-  let base = len(c.points)
+  let base = c.points.len
   case cut
   of M: loop c, MShape, w, base
   of N: loop c, NShape, w, base
@@ -80,11 +80,11 @@ proc letter(c: var Canvas; cut: Cut; w: Place; color: Color) =
       let turn = float32(i) * float32(2 * PI) / float32(ORound)
       let r = 53.5 + 1.3 * wobble(float32(i) * 0.9, 5)
       c.put(w, cos(turn) * r, sin(turn) * r)
-    add c.ends, len(c.points) - base
+    add c.ends, c.points.len - base
     for i in 0..<OHole:
       let turn = float32(i) * float32(2 * PI) / float32(OHole)
       c.put(w, 7 + cos(turn) * 24, sin(turn) * 26 - 5)
-    add c.ends, len(c.points) - base
+    add c.ends, c.points.len - base
   c.fillShape(color, isEvenOdd = cut in {A, O})
 
 proc trail(c: var Canvas; w: Place; share: float32; color: Color) =

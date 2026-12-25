@@ -214,12 +214,12 @@ func mitre(a, b: Point): Point =
 proc path*(fx: var Effects; points: openArray[Point]; look: Route) =
   if look.k <= 0.004: return
   var all: float32 = 0
-  for i in 1..<len(points): all += distance(points[i - 1], points[i])
+  for i in 1..<points.len: all += distance(points[i - 1], points[i])
   if all < 0.001: return
   var way: float32 = 0
   var width = look.width
   var last = Point()
-  for i in 1..<len(points):
+  for i in 1..<points.len:
     let p = points[i - 1]
     let q = points[i]
     let long = distance(p, q)
@@ -227,8 +227,8 @@ proc path*(fx: var Effects; points: openArray[Point]; look: Route) =
       let dir = (q - p) * (1 / long)
       let first = if way > 0: mitre(last, dir) else: Point()
       var j = i + 1
-      while j < len(points) and distance(points[j], q) < 1e-4: inc j
-      let second = if j < len(points): mitre(dir, direction(q, points[j])) else: Point()
+      while j < points.len and distance(points[j], q) < 1e-4: inc j
+      let second = if j < points.len: mitre(dir, direction(q, points[j])) else: Point()
       add fx.frame.areas[look.rank], [vec(p.x, p.z, q.x, q.z),
         vec(first.x, first.z, second.x, second.z), ink(look.ink, look.k), ink(look.second, 0),
         vec(width / 2, way, if look.fades: all else: -all, if look.isBand: 5'f32 else: 4'f32),
@@ -266,10 +266,10 @@ proc shout*(fx: var Effects; voice: Voice; text: string; at: Vec3; color: Color;
   if fx.now < fx.wordEnds or voice.loud < 0.7: return
   let ink = fx.inkFor(color)
   var x: float32 = 0
-  for i in 0..<len(text): x -= width(text[i]) * size / 2
+  for i in 0..<text.len: x -= width(text[i]) * size / 2
   fx.word.len = 0
-  for i in 0..<len(text):
-    let m = float32(i) - float32(len(text) - 1) / 2
+  for i in 0..<text.len:
+    let m = float32(i) - float32(text.len - 1) / 2
     let side: float32 = if i mod 2 == 1: 1 else: -1
     let half = width(text[i]) * size / 2
     x += half
@@ -278,7 +278,7 @@ proc shout*(fx: var Effects; voice: Voice; text: string; at: Vec3; color: Color;
       vec(float32(Letters.find(text[i])), float32(i) * 0.035, life, 0.05 * side - 0.09 * m),
       vec(packed(ink.light), packed(ink.shade), packed(Cream), packed(deepOf(color, ink)))]
     x += half
-  fx.wordEnds = fx.now + float32(len(text)) * 0.035 + life + 0.3
+  fx.wordEnds = fx.now + float32(text.len) * 0.035 + life + 0.3
 
 proc flash*(fx: var Effects; voice: Voice; at: Vec3; size: float32; color: Color;
     dur: float32 = 0.2) =
@@ -417,9 +417,9 @@ func flightOf(fx: Effects; shot: Handle): range[-1..MaxFlights - 1] =
 proc add(f: var Flight; p: Vec3; now: float32) =
   var way: float32 = 0
   if f.len > 0: way = f.points[f.len - 1].way + far(f.points[f.len - 1].p, p)
-  if f.len < len(f.points): inc f.len
+  if f.len < f.points.len: inc f.len
   else:
-    for i in 1..<len(f.points): f.points[i - 1] = f.points[i]
+    for i in 1..<f.points.len: f.points[i - 1] = f.points[i]
   f.points[f.len - 1] = FlightPoint(p: p, at: now, way: way)
 
 proc lead(f: var Flight; p: Vec3; now: float32) =
@@ -437,7 +437,7 @@ func heightOf(f: Flight; shot: ShotSeen): float32 =
 proc bounceBurst(fx: var Effects; at, off: Point; h: float32; bounces: int; color: Color;
     size: float32; by: MaybeUnit) =
   var gong = -1
-  for i in 0..<len(TheArena.gongs):
+  for i in 0..<TheArena.gongs.len:
     if within(TheArena.gongs[i].a, at, TheArena.gongs[i].r + 1.2): gong = i
   let much = float32(min(4, bounces))
   let voice = fx.voice(at, 1, 0.2, by)
@@ -455,7 +455,7 @@ proc bounceBurst(fx: var Effects; at, off: Point; h: float32; bounces: int; colo
 proc begin(fx: var Effects; shot: ShotSeen; look: ShotLook; size: float32): FlightId =
   ## A new flight, in the place of the oldest if there are too many.
   result = 0
-  for i in 0..<len(fx.flights):
+  for i in 0..<fx.flights.len:
     if fx.flights[result].isOn and
         (not fx.flights[i].isOn or fx.flights[i].born < fx.flights[result].born): result = i
   let color = fx.teamColor(shot.team)
@@ -675,5 +675,5 @@ proc drawLasting*(fx: var Effects) =
       draw fx, ray
   for u in 0..<MaxHeroes:
     if fx.charges[u].dur > 0: drawCharge fx, u
-  for i in 0..<len(fx.flights):
+  for i in 0..<fx.flights.len:
     if fx.flights[i].isOn: drawFlight fx, i

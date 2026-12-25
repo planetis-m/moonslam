@@ -49,7 +49,7 @@ proc keys(ui: var Ui; s: Scene; x: float32) =
   ## What each key does, in a column of its own.
   const Names = ["Walk", "Aim", "Hit", "Shot", "Jump", "Super", "Table", "Cards"]
   let u = ui.u
-  for i in 0..<len(Names):
+  for i in 0..<Names.len:
     let y = (34 + float32(i) * Step) * u
     ui.canvas.text(Names[i], x, y, Normal * u, Shade)
     var at = x + 31 * u
@@ -62,7 +62,7 @@ proc keys(ui: var Ui; s: Scene; x: float32) =
         for control in [Control.Up, Control.Left, Control.Down, Control.Right]: cap s.keys[control]
     of 1: cap "Mouse"
     of 2:
-      if len(s.keys[Control.Attack]) == 0: ui.canvas.mouse(at, y, Small * u, Paper)
+      if s.keys[Control.Attack].len == 0: ui.canvas.mouse(at, y, Small * u, Paper)
       else: cap s.keys[Control.Attack]
     of 3: cap s.keys[Control.Q]
     of 4: cap s.keys[Control.Space]
@@ -123,7 +123,7 @@ proc drawSettings*(p: var Pages; ui: var Ui; s: Scene) =
 proc table(ui: var Ui; rows: openArray[array[3, string]]; y: float32): float32 =
   let u = ui.u
   result = y
-  for i in 0..<len(rows):
+  for i in 0..<rows.len:
     ui.canvas.text(rows[i][0], Margin * u, result + 2.7 * u, Normal * u, Paper, Left, Book)
     ui.canvas.text(rows[i][2], 160 * u, result + 2.7 * u, Normal * u, Shade, Left, Book)
     result += ui.paragraph(rows[i][1], 80 * u, result, Normal * u, 76 * u, Shade)

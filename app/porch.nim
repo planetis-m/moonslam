@@ -116,8 +116,8 @@ proc start(s: var Showing; act: Act; long: float32) =
 proc doTrick(s: var Showing) =
   # On the podium she has both hands free.
   let holdsBoard = s.hero == Halley and s.act == Idle
-  let act = if holdsBoard: HalleyTricks[s.trick mod len(HalleyTricks)]
-    else: Tricks[s.trick mod len(Tricks)]
+  let act = if holdsBoard: HalleyTricks[s.trick mod HalleyTricks.len]
+    else: Tricks[s.trick mod Tricks.len]
   let slot = case act
     of CastQ: Slot.Q
     of CastSpace: Space

@@ -163,18 +163,18 @@ proc ring*(c: var Canvas; at: Vec2; r, width: float32; color: Color) =
 # a large one, as each pixel of its box looks at every edge.
 
 proc start*(c: var Canvas) =
-  c.first = len(c.points)
-  c.firstEnd = len(c.ends)
+  c.first = c.points.len
+  c.firstEnd = c.ends.len
 
 proc point*(c: var Canvas; x, y: float32) =
   add c.points, rotate(vec2(c.x + x * c.zoom, c.y + y * c.zoom), c.axis, c.lean)
 
-proc closeLoop(c: var Canvas) = add c.ends, len(c.points) - c.first
+proc closeLoop(c: var Canvas) = add c.ends, c.points.len - c.first
 
 proc fillShape*(c: var Canvas; color: Color; isEvenOdd = false) =
-  if len(c.ends) == c.firstEnd: closeLoop c
+  if c.ends.len == c.firstEnd: closeLoop c
   add c, Command(kind: Shape, color: color, isEvenOdd: isEvenOdd, first: c.first,
-    count: len(c.points) - c.first, firstEnd: c.firstEnd, ends: len(c.ends) - c.firstEnd)
+    count: c.points.len - c.first, firstEnd: c.firstEnd, ends: c.ends.len - c.firstEnd)
 
 proc polygon*(c: var Canvas; points: openArray[Vec2]; color: Color) =
   start c
@@ -243,7 +243,7 @@ proc text*(c: var Canvas; text: string; x, y, size: float32; color: Color;
     align = Left; weight = Medium; line: float32 = 0; edge = Night) =
   ## One line around the height `y`; `x` is its left end, middle or right end.
   ## `line` is the width of a dark one around the letters.
-  if len(text) > 0:
+  if text.len > 0:
     var left = x
     case align
     of Left: discard
@@ -277,5 +277,5 @@ proc faceDisc*(c: var Canvas; hero: HeroKind; at: Vec2; r: float32; color: Color
 func shows*(c: Canvas; text: string): bool =
   ## Whether some line of text says exactly this. For tests.
   result = false
-  for i in 0..<len(c.commands):
+  for i in 0..<c.commands.len:
     if c.commands[i].kind == Text and c.commands[i].text == text: return true

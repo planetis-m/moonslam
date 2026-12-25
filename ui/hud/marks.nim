@@ -36,7 +36,7 @@ proc reset*(m: var Marks) = m = Marks()
 
 proc rise(m: var Marks; e: Event; color: Color) =
   var i = -1
-  for n in 0..<len(m.numbers):
+  for n in 0..<m.numbers.len:
     if m.numbers[n].amount > 0 and m.numbers[n].other == e.other and m.numbers[n].age < Joined and
         uint32(m.numbers[n].color) == uint32(color): i = n
   if i >= 0:
@@ -44,7 +44,7 @@ proc rise(m: var Marks; e: Event; color: Color) =
   else:
     m.numbers[m.next] = Number(at: e.at, h: 3.4, amount: e.amount, other: e.other, color: color,
       side: float32(m.next mod 3 - 1))
-    m.next = (m.next + 1) mod len(m.numbers)
+    m.next = (m.next + 1) mod m.numbers.len
 
 proc hear*(m: var Marks; s: Scene; e: Event) =
   if s.me != Nobody and e.amount >= 1:
@@ -56,7 +56,7 @@ proc hear*(m: var Marks; s: Scene; e: Event) =
 
 proc drawNumbers(m: var Marks; ui: var Ui; s: Scene) =
   let k = ui.k
-  for i in 0..<len(m.numbers):
+  for i in 0..<m.numbers.len:
     if m.numbers[i].amount > 0:
       m.numbers[i].age += ui.dt
       let n = m.numbers[i]

@@ -51,10 +51,10 @@ func add*(b: var Bank; name: SoundName; take: Take; samples: openArray[int16];
     fades: openArray[float32]) =
   ## Adds a take. All takes of a sound must come one after the other.
   var t = take
-  t.first = len(b.samples)
-  t.fade = int32(len(b.fades))
-  t.fades = int32(len(fades))
-  if b.count[name] == 0: b.first[name] = int32(len(b.takes))
+  t.first = b.samples.len
+  t.fade = int32(b.fades.len)
+  t.fades = int32(fades.len)
+  if b.count[name] == 0: b.first[name] = int32(b.takes.len)
   inc b.count[name]
   for x in samples: add b.samples, x
   for x in fades: add b.fades, x
@@ -77,15 +77,15 @@ proc get[T](f: File; values: ptr T; count: int): bool =
 proc save*(b: Bank; streams: seq[Stream]; data: seq[uint8]; file: Path) {.raises.} =
   ## `data` holds the encoded `streams`. Numbers are stored as this computer keeps
   ## them. Raises `IOError`.
-  var head: array[7, int64] = [int64(Magic), int64(checkOfNames()), int64(len(b.samples)),
-    int64(len(b.fades)), int64(len(b.takes)), int64(len(streams)), int64(len(data))]
+  var head: array[7, int64] = [int64(Magic), int64(checkOfNames()), int64(b.samples.len),
+    int64(b.fades.len), int64(b.takes.len), int64(streams.len), int64(data.len)]
   var f = default(File)
   if not f.open(file, fmWrite): raise IOError
-  let ok = f.put(addr head[0], len(head)) and
-    f.put(addr b.fades[0], len(b.fades)) and f.put(addr b.takes[0], len(b.takes)) and
-    f.put(addr b.first[low(SoundName)], len(b.first)) and
-    f.put(addr b.count[low(SoundName)], len(b.count)) and
-    f.put(addr streams[0], len(streams)) and f.put(addr data[0], len(data))
+  let ok = f.put(addr head[0], head.len) and
+    f.put(addr b.fades[0], b.fades.len) and f.put(addr b.takes[0], b.takes.len) and
+    f.put(addr b.first[low(SoundName)], b.first.len) and
+    f.put(addr b.count[low(SoundName)], b.count.len) and
+    f.put(addr streams[0], streams.len) and f.put(addr data[0], data.len)
   for style in Style:
     for part in Part:
       write f, b.tunes[style][part].file & "\n" & $b.tunes[style][part].origin & "\n"
@@ -119,7 +119,7 @@ proc decode(samples: var seq[int16]; streams: seq[Stream]; data: seq[uint8]): bo
   ## The longest streams come first in the file, so the threads end together.
   var d = Decoding(streams: cast[ptr UncheckedArray[Stream]](addr streams[0]),
     data: cast[ptr UncheckedArray[uint8]](addr data[0]),
-    samples: cast[ptr UncheckedArray[int16]](addr samples[0]), count: len(streams))
+    samples: cast[ptr UncheckedArray[int16]](addr samples[0]), count: streams.len)
   var threads = default(array[Decoders, RawThread])
   var started = 0
   try:
@@ -147,7 +147,7 @@ proc readPack*(file: Path): Pack {.raises.} =
   var f = default(File)
   if not f.open(file, fmRead): raise IOError
   var head = default(array[7, int64])
-  var ok = f.get(addr head[0], len(head))
+  var ok = f.get(addr head[0], head.len)
   if not ok or head[0] != int64(Magic) or head[1] != int64(checkOfNames()):
     close f
     raise SyntaxError
@@ -156,12 +156,12 @@ proc readPack*(file: Path): Pack {.raises.} =
   result.bank.takes = newSeqUninit[Take](int(head[4]))
   result.streams = newSeqUninit[Stream](int(head[5]))
   result.data = newSeqUninit[uint8](int(head[6]))
-  ok = f.get(addr result.bank.fades[0], len(result.bank.fades)) and
-    f.get(addr result.bank.takes[0], len(result.bank.takes)) and
-    f.get(addr result.bank.first[low(SoundName)], len(result.bank.first)) and
-    f.get(addr result.bank.count[low(SoundName)], len(result.bank.count)) and
-    f.get(addr result.streams[0], len(result.streams)) and
-    f.get(addr result.data[0], len(result.data))
+  ok = f.get(addr result.bank.fades[0], result.bank.fades.len) and
+    f.get(addr result.bank.takes[0], result.bank.takes.len) and
+    f.get(addr result.bank.first[low(SoundName)], result.bank.first.len) and
+    f.get(addr result.bank.count[low(SoundName)], result.bank.count.len) and
+    f.get(addr result.streams[0], result.streams.len) and
+    f.get(addr result.data[0], result.data.len)
   for style in Style:
     for part in Part:
       var line = ""

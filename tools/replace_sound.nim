@@ -33,19 +33,19 @@ proc readTake(r: Renderer; name: SoundName; file: string): Made =
   if channels == 2 or Specs[name].wide: right = newSeq[float32](frames)
   for i in 0 ..< frames:
     left[i] = float32(data[i * channels]) / 32768
-    if len(right) > 0: right[i] = float32(data[i * channels + channels - 1]) / 32768
+    if right.len > 0: right[i] = float32(data[i * channels + channels - 1]) / 32768
   result = r.finish(name, ensureMove left, ensureMove right)
 
 proc copy(to: var Pack; source: Pack; name: SoundName) =
   ## All takes of a sound, with the streams they are in.
   let first = int(source.bank.first[name])
   let count = int(source.bank.count[name])
-  to.bank.first[name] = int32(len(to.bank.takes))
+  to.bank.first[name] = int32(to.bank.takes.len)
   to.bank.count[name] = int32(count)
-  var isWanted = newSeq[bool](len(source.streams))
+  var isWanted = newSeq[bool](source.streams.len)
   var start = high(int64)
   for i in first ..< first + count:
-    for s in 0 ..< len(source.streams):
+    for s in 0 ..< source.streams.len:
       let at = source.bank.takes[i].first - source.streams[s].first
       if at >= 0 and at < source.streams[s].values:
         isWanted[s] = true
@@ -54,15 +54,15 @@ proc copy(to: var Pack; source: Pack; name: SoundName) =
   for i in first ..< first + count:
     var take = source.bank.takes[i]
     take.first += shift
-    take.fade = int32(len(to.bank.fades))
+    take.fade = int32(to.bank.fades.len)
     for k in 0 ..< take.fades:
       add to.bank.fades, source.bank.fades[int(source.bank.takes[i].fade + k)]
     add to.bank.takes, take
-  for s in 0 ..< len(source.streams):
+  for s in 0 ..< source.streams.len:
     if isWanted[s]:
       var stream = source.streams[s]
       stream.first += shift
-      stream.at = len(to.data)
+      stream.at = to.data.len
       for k in 0 ..< stream.size: add to.data, source.data[int(source.streams[s].at + k)]
       add to.streams, stream
       to.values += stream.values
@@ -84,7 +84,7 @@ proc main() {.raises.} =
   let scratch = path($file & ".ogg")
   let made = mine.pack(scratch)
   discard tryRemoveFile(scratch)
-  let new = Pack(bank: made.bank, values: len(made.bank.samples), streams: made.streams,
+  let new = Pack(bank: made.bank, values: made.bank.samples.len, streams: made.streams,
     data: made.data)
   var whole = Pack(bank: Bank(tunes: old.bank.tunes))
   for n in SoundName: whole.copy(if n == name: new else: old, n)
@@ -94,7 +94,7 @@ proc main() {.raises.} =
   let fresh = path($file & ".new")
   save whole.bank, whole.streams, whole.data, fresh
   moveFile fresh, file
-  echo $file, ": ", $name, " has ", len(made.bank.takes), " of your takes"
+  echo $file, ": ", $name, " has ", made.bank.takes.len, " of your takes"
 
 try: main()
 except ErrorCode as e: quit("replace_sound: " & $e)

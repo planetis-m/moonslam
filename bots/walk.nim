@@ -382,7 +382,7 @@ func viaVent(p, goal: Point): Point =
   result = goal
   let far = distance(p, goal)
   if far > 24:
-    for i in 0..<len(TheArena.vents):
+    for i in 0..<TheArena.vents.len:
       let vent = TheArena.vents[i]
       if distance(p, vent.p) + 6 + distance(offset(vent.p, vent.dir, vent.dist), goal) <
           far * VentSaves:

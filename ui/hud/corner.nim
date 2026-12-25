@@ -124,7 +124,7 @@ proc draw*(corner: var Corner; ui: var Ui; s: Scene) =
     ui.canvas.stroke(vec2(x, y), vec2(x + long + 24 * k, y), 25 * k, Night.fade(InPlay), 45, 0.5)
     ui.canvas.text(words, x + 11 * k, y, Tiny * k, if s.you.isSpotted: Theirs else: Paper, Left,
       Bold)
-  if len(title) > 0: corner.pointed += ui.dt
+  if title.len > 0: corner.pointed += ui.dt
   else: corner.pointed = 0
   # Not at once: in a fight the mouse only passes.
   if corner.pointed > 0.35:

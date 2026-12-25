@@ -105,7 +105,7 @@ func fidget(m: var MoonMind; bound: bool) =
       of 0: (Sigh, 0.9'f32, 1'f32)
       of 1: (Smug, 1'f32, 1'f32)
       else: (Bound, 2.5'f32, 1'f32)
-    else: Pastimes[m.chance.pick(len(Pastimes))]
+    else: Pastimes[m.chance.pick(Pastimes.len)]
   feel m, mood, time, 0, pace
   m.idle = time + m.between(3, 7)
 
@@ -119,7 +119,7 @@ proc choose(m: var MoonMind; e: Plight; heroes: openArray[MoonHero]) =
   ## Finds something else to look at.
   var near: float32 = 289
   var found = 0
-  for i in 0..<len(heroes):
+  for i in 0..<heroes.len:
     if heroes[i].ground:
       let to = flat(heroes[i].at - e.at)
       let far = dot(to, to) * (if heroes[i].id == m.who: 2.4'f32 else: 1)
@@ -143,7 +143,7 @@ proc gaze(m: var MoonMind; e: Plight; heroes: openArray[MoonHero]; at: Glance) =
       if m.whoFor <= 0: choose m, e, heroes
       if m.who == 0: m.look = m.spot
     let whom = if at == Who: m.who else: m.by
-    for i in 0..<len(heroes):
+    for i in 0..<heroes.len:
       if heroes[i].id == whom and not heroes[i].sky: m.look = heroes[i].at + Eyes
   of Show: m.look = e.show
   of Ahead: m.look = e.ahead
@@ -169,7 +169,7 @@ func inSky(m: var MoonMind; e: Plight; dt: float32): Feels =
   else:
     if e.ended and m.beatFor <= 0:
       let (mood, time) = if e.won: Won[m.nth] else: Lost[m.nth]
-      m.nth = (m.nth + 1) mod len(Won)
+      m.nth = (m.nth + 1) mod Won.len
       feel m, mood, time, 0, (if e.won: 1'f32 else: 0.6)
     let since = m.t - m.turnedAt
     if since < 0.7: result = (Startled, 1.4, By)

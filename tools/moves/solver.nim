@@ -47,7 +47,7 @@ proc initPuppet*(m: MoveSet): Puppet =
   for e in 0..<Channels: base result, e
   template quick(e: int; share, follow: float32) =
     tune result.springs, e, ownPace(e) * share, Tunings[e].damp, follow * share
-  for i in 0..<len(b.arms):
+  for i in 0..<b.arms.len:
     let nimble = b.arms[i].nimble
     quick PressAt + i, 1, 700
     for n in 0..<3:
@@ -68,7 +68,7 @@ proc stand(p: var Puppet; how: Stride; time: Seconds) =
   if calm > 0:
     var weights = default(Pose)
     for e in 0..<Posed: weights[e] = calm
-    for i in 0..<len(p.model.habits):
+    for i in 0..<p.model.habits.len:
       let long = p.model.habits[i].length
       let rounds = time / long
       add p.model.habits[i], y, weights, float32(rounds - floor(rounds)),
@@ -80,7 +80,7 @@ proc trunkOf(p: var Puppet; how: Stride; root: Vec3; time: Seconds; breath: floa
   template y: untyped = p.y
   let t = p.model.bearing
   let b = p.model.body
-  let legs = len(b.legs)
+  let legs = b.legs.len
   let size = b.legLength / 0.65
   let still = how.still
   let grounded = 1 - clamp(y[InAir], 0, 1)
@@ -167,7 +167,7 @@ proc hipJoints(b: Body; t: Trunk): array[4, Vec3] =
   ## Where each leg starts.
   result = default(array[4, Vec3])
   let hips = b.skeleton.rest[Hips]
-  for i in 0..<len(b.legs):
+  for i in 0..<b.legs.len:
     result[i] = t.root + t.joints[Hips] * times(b.legs[i].at - hips, vec3(t.wide, t.tall, t.wide))
 
 proc trunkBones(t: Trunk; into: var Joints) =
@@ -346,7 +346,7 @@ proc sagFor(p: Puppet): float32 =
   let boot = b.boot
   let (sag, falls) = (p.springs.x[Sag], p.airborne and p.landIn < 0.09 and p.climb < 0)
   var (low, up) = (0'f32, 0'f32)
-  if len(b.legs) > 0 and not p.airborne:
+  if b.legs.len > 0 and not p.airborne:
     for i in 0..<p.feet.n:
       let ahead = heading(p.springs.x[footAt(i) + 1])
       let at = p.feet.each[i].at
@@ -365,7 +365,7 @@ proc sagFor(p: Puppet): float32 =
         up = max(up, (at.y + boot.round + boot.shaft * s + boot.toe * c + sqrt(room) -
           p.joint[i].y + sag) * smooth(2 * (FootAhead - time) / FootAhead))
     low *= 1 - min(1'f32, p.pace * 1.6)
-  if falls: low = if len(b.legs) > 0: 0.15 * long else: 0'f32
+  if falls: low = if b.legs.len > 0: 0.15 * long else: 0'f32
   result = if up > 0: min(up, 0.5 * long) else: -min(low, 0.4)
 
 proc faces(p: var Puppet; going: bool) =
@@ -430,7 +430,7 @@ proc goals(p: var Puppet) =
   let leans = if pace > 1e-6: softMin(pace, 1.6, 0.25) / speed else: 0'f32
   s.goal[TiltX] = p.v.x * leans
   s.goal[TiltZ] = p.v.z * leans
-  for i in 0..<len(p.model.body.arms):
+  for i in 0..<p.model.body.arms.len:
     s.goal[FreeAt + i] = one(not p.play.has[ArmAt[i]])
     if p.t > p.clenched[i]:
       p.clenched[i] = LongAhead
@@ -457,7 +457,7 @@ proc armForces(p: var Puppet; jolt: Vec3) =
   let turns = s.a[ChestYaw] + s.a[ChestTurn] + s.a[Spin]
   let speed = s.v[ChestYaw] + s.v[ChestTurn] + s.v[Spin]
   let flung = min(60'f32, speed * speed * 0.28)
-  for i in 0..<len(p.model.body.arms):
+  for i in 0..<p.model.body.arms.len:
     let arm = p.model.body.arms[i]
     let much = 1.15 * p.model.bearing.weight * 0.58 / (arm.upper + arm.fore)
     let e = ArmAt[i]
@@ -637,7 +637,7 @@ proc start(p: var Puppet; e: Snapshot) =
   template put(e: int; x: float32) = put p.springs, e, x
   for c in 0..<Posed: put c, p.model.stand[c]
   for c in HipYaw..HeadYaw: put c, e.yaw
-  for i in 0..<len(p.model.body.arms): put FreeAt + i, 1
+  for i in 0..<p.model.body.arms.len: put FreeAt + i, 1
   put PaceX, e.v.x
   put PaceZ, e.v.z
   put Gait, one(length(e.v) > 0.45 and e.at.y == 0)
@@ -712,7 +712,7 @@ proc leg(p: var Puppet; i: int; hip: Vec3) =
   # which way the knee points
   let seen = way.seenFrom(hips)
   let leg = b.legs[i]
-  let out1: float32 = if len(b.legs) <= 2: 0.1 elif leg.at.z < 0: 1.95 else: 0.75
+  let out1: float32 = if b.legs.len <= 2: 0.1 elif leg.at.z < 0: 1.95 else: 0.75
   let turn = 0.62 * dot(hips.x, ahead) / (1.25 + 0.25 * dot(hips.z, ahead)) + leg.side * out1
   let (s, c) = (sin(turn), cos(turn))
   let bend = (s * seen.x + c * seen.z) / (1.0001 - seen.y)
@@ -763,7 +763,7 @@ proc draw(p: var Puppet; e: Snapshot) =
   peekFeet p, joint, time
   for i in 0..<p.feet.n: leg p, i, joint[i]
   swings p.arms, b, p.y, p.shown, p.model.bearing.breath, max(0'f32, p.springs.shown[Puff])
-  for i in 0..<len(b.arms): bones p.arms, b, i, p.springs.shown, p.shown, p.rig.joints
+  for i in 0..<b.arms.len: bones p.arms, b, i, p.springs.shown, p.shown, p.rig.joints
 
 proc update*(p: var Puppet; e: Snapshot) =
   ## Takes the next snapshot, later than the last, and poses the bones for it.

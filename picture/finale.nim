@@ -66,7 +66,7 @@ proc launch(fx: var Effects; winner: int8) =
     p: point(way * rocket.away, rocket.side * side), dir: point(way, 0), h: rocket.high,
     r: rocket.size), RiseFor + TrailFor
   inc fx.finale.shot
-  if fx.finale.shot == len(Rockets): fx.finale.shot = FirstHere
+  if fx.finale.shot == Rockets.len: fx.finale.shot = FirstHere
 
 proc bloom(fx: var Effects; at: Vec3; size: float32; color: Color; hasHoop: bool) =
   burst fx, Everybody, Burst(kind: Pop, at: at, r: size * 0.6, color: color, core: White,

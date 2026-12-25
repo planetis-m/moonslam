@@ -106,7 +106,7 @@ proc team(ui: var Ui; s: Scene) =
   var y = 26 * u
   for seat in 0..<MaxHeroes:
     let p = s.picks[seat]
-    if not p.isHidden and len(p.name) > 0:
+    if not p.isHidden and p.name.len > 0:
       let name = if seat == int(s.me): "You" else: p.name
       let doing = if p.hasHero: HeroTexts[p.hero].name else: "Choosing"
       let long = max(ui.canvas.wide(name, Normal * u, Bold), ui.canvas.wide(doing, Small * u))
@@ -151,7 +151,7 @@ proc drawSelect*(h: var HeroMenu; ui: var Ui; s: Scene) =
     let name = s.waitsFor
     let y = box.y + box.h / 2
     ui.canvas.frame(rect(x, box.y, box.w, box.h), Paper, 0.6 * u)
-    if len(name) == 0: ui.canvas.text("Here we go", x + 7 * u, y, Large * u, Paper, Left, Bold)
+    if name.len == 0: ui.canvas.text("Here we go", x + 7 * u, y, Large * u, Paper, Left, Bold)
     else:
       ui.canvas.text("Waiting for", x + 7 * u, y - 2.6 * u, Small * u, Shade)
       ui.canvas.text(name, x + 7 * u, y + 2.6 * u, Normal * u, Paper, Left, Bold)

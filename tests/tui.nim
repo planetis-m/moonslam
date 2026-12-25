@@ -34,7 +34,7 @@ proc press(ui: var Interface; s: var Scene; key: Key): Answer =
 func placeOf(c: Canvas; text: string): Vec2 =
   ## A point on the text, found on the canvas.
   result = Vec2(x: -1, y: -1)
-  for i in 0..<len(c.commands):
+  for i in 0..<c.commands.len:
     if c.commands[i].kind == Text and c.commands[i].text == text:
       result = Vec2(x: c.commands[i].box.x + 4, y: c.commands[i].box.y)
 
@@ -85,8 +85,8 @@ proc checkScreens() {.raises.} =
       var s = sample(name, w, h)
       discard ui.run(s, frames = 60)
       let c = ui.canvas
-      check len(c.commands) > 0, name
-      for i in 0..<len(c.commands):
+      check c.commands.len > 0, name
+      for i in 0..<c.commands.len:
         let one = c.commands[i]
         if one.kind == Text:
           check one.box.h >= (if w < 1280: 11'f32 else: 12.99'f32),
@@ -115,7 +115,7 @@ proc checkMenus() {.raises.} =
   var fresh = openTest()
   discard fresh.run(s, frames = 5)
   check not fresh.press(s, Key.Return).has(Play)
-  for i in 0..<len(LoadingTexts):
+  for i in 0..<LoadingTexts.len:
     s.loadingText = i
     discard fresh.run(s)
     check fresh.canvas.shows(LoadingTexts[i])
@@ -223,7 +223,7 @@ proc knockOut(blow: KnockOut; hero: HeroKind; width, height: float32): string {.
   s.events.len = 0
   discard ui.run(s, frames = 30)
   result = ""
-  for i in 0..<len(ui.canvas.commands):
+  for i in 0..<ui.canvas.commands.len:
     let one = ui.canvas.commands[i]
     if one.kind == Text and "knocked you out" in one.text:
       result = one.text
@@ -242,7 +242,7 @@ proc checkKnockOuts() {.raises.} =
           Start & (if slot == Basic: "." else: " with " & name & "."), $hero
     for cause in ByHotTrail..ByLanding:
       let line = knockOut(KnockOut(killer: 4, origin: by, hurt: Item, cause: cause), Nox, w, h)
-      check line.startsWith(Start & " with ") and len(line) > len(Start) + 7, $cause
+      check line.startsWith(Start & " with ") and line.len > Start.len + 7, $cause
   check knockOut(KnockOut(killer: 4, origin: by, hurt: Item, cause: ByPiano), Nox, 1280, 720) ==
     Start & " with a piano."
   # The one who gets it isn't the one whose blow it was.
@@ -261,7 +261,7 @@ proc checkCards() {.raises.} =
     discard ui.run(s, frames = 40)
     var pictures = 0
     var lines = 0
-    for i in 0..<len(ui.canvas.commands):
+    for i in 0..<ui.canvas.commands.len:
       let kind = ui.canvas.commands[i].kind
       if kind == Card and ui.canvas.commands[i].item == item: inc pictures
       elif kind == Text and ui.canvas.commands[i].text != ItemTexts[item].name and
@@ -278,17 +278,17 @@ proc checkVerdict() {.raises.} =
     s.age = 0
     for frame in 1..90:
       discard ui.run(s)
-      for i in 0..<len(ui.canvas.points):
+      for i in 0..<ui.canvas.points.len:
         check ui.canvas.points[i].y < 0.43 * s.height, name
-    let count = len(ui.canvas.points)
+    let count = ui.canvas.points.len
     let last = ui.canvas.points[count - 1]
     discard ui.run(s, frames = 60)
-    check len(ui.canvas.points) == count and ui.canvas.points[count - 1] == last, name
+    check ui.canvas.points.len == count and ui.canvas.points[count - 1] == last, name
     # Without movement it is there from the first frame.
     s.settings.isCalm = true
     s.age = 0
     discard ui.run(s)
-    check len(ui.canvas.points) == count and ui.canvas.points[count - 1] == last, name
+    check ui.canvas.points.len == count and ui.canvas.points[count - 1] == last, name
 
 proc checkLogo() {.raises.} =
   ## The moon comes down as the game loads, slams in on the title, then rests.
@@ -296,10 +296,10 @@ proc checkLogo() {.raises.} =
   var s = sample("loading", 1280, 720)
   s.loaded = 0
   discard ui.run(s)
-  let high = ui.canvas.points[len(ui.canvas.points) - 1].y
+  let high = ui.canvas.points[ui.canvas.points.len - 1].y
   s.loaded = 1
   discard ui.run(s)
-  check ui.canvas.points[len(ui.canvas.points) - 1].y > high + 50
+  check ui.canvas.points[ui.canvas.points.len - 1].y > high + 50
   s = sample("title", 1280, 720)
   s.age = 0
   discard ui.run(s, frames = 60)

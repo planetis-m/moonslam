@@ -42,7 +42,7 @@ type
     music: Table[string, string]
     warned*: seq[string]        ## the files that couldn't be read
 
-func frames*(s: Samples): int {.inline.} = len(s.data) div s.channels
+func frames*(s: Samples): int {.inline.} = s.data.len div s.channels
 
 proc warnOnce(p: var Packs; msg: string) =
   if msg notin p.warned:
@@ -86,7 +86,7 @@ proc parsePacks*(text: string; folder, music: Path): Packs {.raises.} =
           let full = packName & "/" & substr(clipName, 0, dot - 1)
           var versions = result.catalog.clips.getOrDefault(full, @[])
           add versions, clip
-          var at = len(versions) - 1
+          var at = versions.len - 1
           while at > 0 and versions[at - 1].version > versions[at].version:
             swap(versions[at - 1], versions[at])
             dec at
@@ -121,7 +121,7 @@ func findMarker*(data: seq[int16]; channels: int): int =
       sin(2 * PI * (1200 * t + 5600 * t * t * Hz / float64(MarkerLen) / 2))
   result = 960
   var best = 0.0
-  for start in 0 ..< min(MarkerSpan, len(data) div channels - MarkerLen):
+  for start in 0 ..< min(MarkerSpan, data.len div channels - MarkerLen):
     var match = 0.0
     for i in 0 ..< MarkerLen:
       match += float64(data[(start + i) * channels]) * tone[i]
@@ -186,9 +186,9 @@ proc tune*(p: var Packs; name: string): Tune =
       var data = newSeq[int16]((MarkerSpan + MarkerLen) * channels)
       var got = 0
       var more = true
-      while more and got < len(data):
+      while more and got < data.len:
         let frames = int(stb_vorbis_get_samples_short_interleaved(stream, cint(channels),
-          addr data[got], cint(len(data) - got)))
+          addr data[got], cint(data.len - got)))
         got += frames * channels
         more = frames > 0
       result = Tune(file: file, origin: int32(findMarker(data, channels) + MusicStart))

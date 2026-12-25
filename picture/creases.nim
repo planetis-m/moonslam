@@ -13,7 +13,7 @@ const
 func numberOf(b: Body; bone: Bone): uint8 =
   ## The bone's number in the model's file.
   result = 0
-  for i in 0..<len(b.skeleton.order):
+  for i in 0..<b.skeleton.order.len:
     if b.skeleton.order[i] == bone: result = uint8(i)
 
 proc crease*(s: var Shape; b: Body) =
@@ -24,7 +24,7 @@ proc crease*(s: var Shape; b: Body) =
     let elbow = b.skeleton.rest[arm.first + 2]
     let along = unit(b.skeleton.rest[arm.first + 3] - elbow)
     let fade = Fade * arm.thickFore
-    for i in 0..<len(s.skinning):
+    for i in 0..<s.skinning.len:
       template skin: untyped = s.skinning[i]
       var (u, f) = (-1, -1)
       for k in 0..<4:

@@ -297,7 +297,7 @@ proc paddles(p: var Performer; d: var KhepParts; ahead: Vec3; rides, hands: floa
   step = step * (1 / max(1'f32, length(step) / 0.95))
   d.ride = fraction(d.ride + rate * e.dt)
   let across = vec3(ahead.z, 0, -ahead.x)
-  for i in 0..<len(Paddles):
+  for i in 0..<Paddles.len:
     let paddle = Paddles[i]
     let (far, high) = pace(fraction(d.ride + paddle.late), 0.36)
     let off = across * (paddle.side * e.size) + ahead * (paddle.ahead * e.size) + step * far

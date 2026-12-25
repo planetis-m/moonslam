@@ -37,10 +37,10 @@ const
 func corner(l: var Letter; x, y: float32): int =
   ## The corner there, a new one if it has none.
   result = -1
-  for i in 0..<len(l.corners):
+  for i in 0..<l.corners.len:
     if abs(l.corners[i].x - x) < 0.01 and abs(l.corners[i].y - y) < 0.01:
       return i
-  result = len(l.corners)
+  result = l.corners.len
   add l.corners, Spot(x: x, y: y)
 
 func triangle(l: var Letter; a, b, c: int) =
@@ -55,7 +55,7 @@ func triangle(l: var Letter; a, b, c: int) =
 
 func strip(l: var Letter; rungs: openArray[array[4, float32]]; left: float32) =
   ## A band between pairs of corners.
-  for i in 1..<len(rungs):
+  for i in 1..<rungs.len:
     let (p, q) = (rungs[i - 1], rungs[i])
     let a = l.corner(p[0] + left, p[1])
     let b = l.corner(p[2] + left, p[3])
@@ -67,7 +67,7 @@ func strip(l: var Letter; rungs: openArray[array[4, float32]]; left: float32) =
 func stroke(l: var Letter; line: openArray[float64]; half, left, top: float32) =
   ## A line `2 * half` thick with butt ends.
   var rungs: seq[array[4, float32]] = @[]
-  let last = len(line) div 2 - 1
+  let last = line.len div 2 - 1
   for i in 0..last:
     let (a, b) = (max(i - 1, 0), min(i + 1, last))
     let (dx, dy) = (float32(line[b * 2] - line[a * 2]),
@@ -91,12 +91,12 @@ proc stand(m: var Modeller; l: Letter; back, front, turn: float32) =
   ## the other way.
   proc placed(s: Spot; z, turn: float32): Vec3 =
     vec3((s.x - float32(LogoWidth) / 2) * Unit * turn, Height + (50 - s.y) * Unit, z * turn)
-  let first = uint32(len(m.shape.vertices))
+  let first = uint32(m.shape.vertices.len)
   for spot in l.corners:
     let p = placed(spot, front, turn)
     add m, SurfacePoint(p: p, n: vec3(0, 0, turn), h: p.y, seam: 0.3, u: p.x, v: p.y)
   for i in l.triangles: add m.shape.triangles, first + uint32(i)
-  let count = len(l.triangles)
+  let count = l.triangles.len
   for i in 0..<count:
     let (a, b) = (l.triangles[i], l.triangles[if i mod 3 == 2: i - 2 else: i + 1])
     var outside = true
@@ -108,7 +108,7 @@ proc stand(m: var Modeller; l: Letter; back, front, turn: float32) =
       let (p, q) = (l.corners[a], l.corners[b])
       let length = sqrt((q.x - p.x) * (q.x - p.x) + (q.y - p.y) * (q.y - p.y))
       let n = vec3((p.y - q.y) / length * turn, (p.x - q.x) / length, 0)
-      let side = uint32(len(m.shape.vertices))
+      let side = uint32(m.shape.vertices.len)
       for (spot, z) in [(p, front), (p, back), (q, back), (q, front)]:
         let at = placed(spot, z, turn)
         add m, SurfacePoint(p: at, n: n, h: at.y, seam: 0.3, u: at.x, v: at.y)
@@ -120,8 +120,8 @@ func isOld(s: Shape; first: uint32): bool =
 
 func without(s: Shape; triangles: seq[uint32]): seq[uint32] =
   ## The triangles that aren't the model's own capitals.
-  result = newSeqOfCap[uint32](len(triangles))
-  for t in 0..<len(triangles) div 3:
+  result = newSeqOfCap[uint32](triangles.len)
+  for t in 0..<triangles.len div 3:
     if not s.isOld(triangles[t * 3]):
       for k in 0..2: add result, triangles[t * 3 + k]
 
@@ -142,12 +142,12 @@ proc renamed*(stands: Shape): Shape =
 
   var m = Modeller(piece: OldName, shape: stands)
   m.shape.triangles = without(stands, stands.triangles)
-  let kept = len(m.shape.triangles)
+  let kept = m.shape.triangles.len
   for turn in [1'f32, -1'f32]:
     m.ink = Brass
     stand m, word, Back, Front, turn
     m.ink = Dusk
     stand m, face, Front, FaceFront, turn
   m.shape.hull = without(stands, stands.hull)
-  for i in kept..<len(m.shape.triangles): add m.shape.hull, m.shape.triangles[i]
+  for i in kept..<m.shape.triangles.len: add m.shape.hull, m.shape.triangles[i]
   result = m.shape

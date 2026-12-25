@@ -46,18 +46,18 @@ proc finish*(t: var Timing) =
 
 proc report*(t: var Timing; late: int) =
   ## `late`: see `loads`, now at the end.
-  echo "milliseconds: average, 99th percentile, worst of ", len(t.times[Frame]), " frames"
+  echo "milliseconds: average, 99th percentile, worst of ", t.times[Frame].len, " frames"
   for span in Span:
-    if len(t.times[span]) > 0:
+    if t.times[span].len > 0:
       var sum: float64 = 0
       var worst = 0
-      for i in 0..<len(t.times[span]):
+      for i in 0..<t.times[span].len:
         sum += float64(t.times[span][i])
         if t.times[span][i] > t.times[span][worst]: worst = i
       let most = t.times[span][worst]
       sort t.times[span]
-      echo span, ": ", sum / float64(len(t.times[span])), "  ",
-        t.times[span][len(t.times[span]) * 99 div 100], "  ", most, " in frame ", worst
+      echo span, ": ", sum / float64(t.times[span].len), "  ",
+        t.times[span][t.times[span].len * 99 div 100], "  ", most, " in frame ", worst
   echo "seconds of loading: ", t.loaded, ", until the first picture: ", t.shown
   echo "pipelines that a frame had to wait for: ", t.late, " while loading, ",
     late - t.late, " after it"

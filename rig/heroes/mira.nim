@@ -233,7 +233,7 @@ proc reflect*(p: var Performer; d: var MiraParts; owner: Performer; mirrored: Mi
   p.numbers[2] = vec4(1, 0, 0, 0)
   if hers >= 0.001:
     let round = turnAbout(Upright.y, Pi)
-    for i in 0..<len(p.rig.skeleton.order):
+    for i in 0..<p.rig.skeleton.order.len:
       let bone = p.rig.skeleton.order[i]
       let theirs = round * owner.rig.joints[bone].place
       let size = owner.rig.joints[bone].size

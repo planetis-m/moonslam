@@ -19,7 +19,7 @@ func madeUp(): Bank =
   ## A short take of every sound, a long one of the loops.
   result = newBank()
   var noise = newSeq[int16](Rate)
-  for i in 0 ..< len(noise): noise[i] = int16((i * 7919) mod 20000 - 10000)
+  for i in 0 ..< noise.len: noise[i] = int16((i * 7919) mod 20000 - 10000)
   for name in SoundName:
     let frames = if Specs[name].loop > 0: Rate else: Rate div 10
     add result, name, Take(first: 0, frames: int32(frames), channels: 1, rate: 1,
@@ -80,7 +80,7 @@ proc calmDown(g: var Stage; empty: Snapshot) =
 
 func hears(g: Stage; name: SoundName; isLoop = false): bool =
   result = false
-  for i in 0 ..< len(g.s.requests):
+  for i in 0 ..< g.s.requests.len:
     if g.s.requests[i].name == name and g.s.requests[i].loop == isLoop: result = true
 
 # Every kind
@@ -110,7 +110,7 @@ proc testEvents() {.raises.} =
     elif kind == ShotBounced:
       # It is a note of the band's chord, which `requests` doesn't list.
       check g.s.voices.count > before, "bounced"
-    else: check (len(g.s.requests) == 0) == (kind in Silent), $kind
+    else: check (g.s.requests.len == 0) == (kind in Silent), $kind
 
 proc testEffects() {.raises.} =
   var g = settled()
@@ -120,8 +120,8 @@ proc testEffects() {.raises.} =
     add g.v.now.events, Event(kind: FxShown, fx: fx, unit: Foe, at: point(2, 0))
     tick g
     case soundOf(fx)
-    of Some(name): check g.hears(name) and len(g.s.requests) == 1, $fx
-    of None(): check len(g.s.requests) == 0, $fx
+    of Some(name): check g.hears(name) and g.s.requests.len == 1, $fx
+    of None(): check g.s.requests.len == 0, $fx
   calmDown g, empty
   add g.v.now.events, Event(kind: FxShown, fx: NoxClaw, unit: Foe, count: 1)
   tick g
@@ -196,7 +196,7 @@ proc testSteps() {.raises.} =
     Tread(unit: Friend, speed: 5, feet: 2, landed: [false, true, false, false])]
   update g.d, g.s, g.v, SoundFrame(), treads, Frame
   var steps = 0
-  for i in 0 ..< len(g.s.requests):
+  for i in 0 ..< g.s.requests.len:
     if g.s.requests[i].name in {StepHalley, StepGrass}: inc steps
   check steps == 1
   g.v.now.units[Me].flags = {Invisible}
@@ -207,7 +207,7 @@ proc testSteps() {.raises.} =
   shrink g.s.requests, 0
   update g.d, g.s, g.v, SoundFrame(), treads, Frame
   steps = 0
-  for i in 0 ..< len(g.s.requests):
+  for i in 0 ..< g.s.requests.len:
     if g.s.requests[i].name in {StepHalley, StepGrass}: inc steps
   check steps == 2
 
@@ -247,7 +247,7 @@ proc testThreats() {.raises.} =
   view.ways.items[0] = Way(key: 1, isWave: true, along: 1)
   update g.d, g.s, g.v, view, [], Frame
   var shots, waves = 0
-  for i in 0 ..< len(g.s.requests):
+  for i in 0 ..< g.s.requests.len:
     if g.s.requests[i].name == CoreIncoming: inc shots
     if g.s.requests[i].name == CoreRumble: inc waves
   check shots == 1 and waves == 1
@@ -322,7 +322,7 @@ proc testVerdict() {.raises.} =
   tick g
   check g.hears(Slam) and g.hears(SlamGood) and g.hears(UiWin) and not g.hears(UiLose)
   var strokes = 0
-  for i in 0 ..< len(g.s.requests):
+  for i in 0 ..< g.s.requests.len:
     if g.s.requests[i].name == SlamCount: inc strokes
   check strokes == CoreWindows
   # Another match may follow, whose ticks start anew.
@@ -364,7 +364,7 @@ proc testSpectator() {.raises.} =
     shrink g.s.requests, 0
     hear g.d, g.s, g.v, Point()
     frame g
-    for k in 0 ..< len(g.s.requests):
+    for k in 0 ..< g.s.requests.len:
       let by = g.s.requests[k].options.by
       if by in 0..5: inc heard[by]
   for u in 0..5: check heard[u] > 0, $u
@@ -395,7 +395,7 @@ proc testMatch() {.raises.} =
     update g.d, g.s, g.v, SoundFrame(focus: g.v.now.units[Me].p), [], Frame
     if i > 600 and not g.s.noting: grown += getOccupiedMem() - memory
     for k in 0..1: mixBlock g.s, mix
-    for k in 0 ..< len(g.s.requests):
+    for k in 0 ..< g.s.requests.len:
       let by = g.s.requests[k].options.by
       inc heard
       if by in 3..5 and not g.v.now.units[by].isSeen and not g.v.was.units[by].isSeen and

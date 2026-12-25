@@ -35,7 +35,7 @@ proc guess(g: var Guess; now, ahead: float32): float32 =
 proc swings*(a: var Arms; b: Body; x: Lane; t: Trunk; breath, puff: float32) =
   ## Takes each arm's part of the pose, with breath and hanging weight added.
   let up = sin(t.breath - 0.75) * breath * (1 + 0.6 * puff)
-  for i in 0..<len(b.arms):
+  for i in 0..<b.arms.len:
     template arm: untyped = a.each[i]
     let first = ArmAt[i]
     let slack = 1 - x[TenseAt + i]
@@ -189,7 +189,7 @@ proc flatTurn(hand, up: Vec3; slope: float32): Vec3 =
 proc touches*(a: var Arms; b: Body; s: var Springs; t: Trunk) =
   ## Sets the goals that keep hands out of the ground, the head, the trunk and
   ## each other.
-  for i in 0..<len(b.arms):
+  for i in 0..<b.arms.len:
     template arm: untyped = a.each[i]
     reach arm, b, b.arms[i], t
     let fall = if arm.known: clamp((arm.height - arm.wasHigh) / Step, -90, 90) else: 0'f32
@@ -212,7 +212,7 @@ proc touches*(a: var Arms; b: Body; s: var Springs; t: Trunk) =
     let at = t.joints[b.arms[i].on] * palm.mirrored(b.arms[i].side)
     arm.fast = if t.known: (at - arm.at) * (1 / Step) else: Zero
     arm.at = at
-  for i in 0..<len(b.arms) div 2:
+  for i in 0..<b.arms.len div 2:
     let (l, r) = (a.each[i * 2].palmAt, a.each[i * 2 + 1].palmAt)
     let size = 0.86 * (b.arms[i * 2].hand + b.arms[i * 2 + 1].hand)
     let gap = vec3(0, l.y - r.y, l.z - r.z)

@@ -88,7 +88,7 @@ const
 proc initPuppet*(m: Model; seedling: int): Puppet =
   result = Puppet(model: m, seedling: seedling, rig: initRig(m.body.skeleton),
     loose: initLoose(m.body))
-  result.feet.n = len(m.body.legs)
+  result.feet.n = m.body.legs.len
   for i in 0..<4: result.feet.each[i].step = 1
 
 func rides(p: Puppet): bool = p.source == AnAct and p.act in OnBoard
@@ -470,7 +470,7 @@ proc sway(p: var Puppet; e: Snapshot; dt: float32) =
         axes: axesOf(nlerp(quatOf(p.posed[bone].axes), quatOf(p.rig.joints[bone].axes), share)),
         size: p.rig.joints[bone].size)
     for part in Hips..Head: between part
-    for i in 0..<len(b.arms):
+    for i in 0..<b.arms.len:
       for part in 0..5: between b.arms[i].first + part
     tick p.loose, b, ends, e.time - p.late, 0.5 + 0.4 * wave(e.time, 0.7, float32(p.seedling))
   draw p.loose, b, p.rig.joints, p.late

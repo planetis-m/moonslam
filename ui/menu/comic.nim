@@ -32,8 +32,8 @@ proc caption(ui: var Ui; c: Caption; number: int; at: Vec2) =
   let step = 5.4 * u
   var wide: float32 = 0
   var count = 0
-  for i in 0..<len(c.lines):
-    if len(c.lines[i]) > 0:
+  for i in 0..<c.lines.len:
+    if c.lines[i].len > 0:
       inc count
       wide = max(wide, if i == 0: ui.canvas.wide(c.lines[i], Large * u, Bold)
         else: ui.canvas.wide(c.lines[i], Normal * u))

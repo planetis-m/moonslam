@@ -84,7 +84,7 @@ proc openShader*(device: GpuDevice; folder: Path; use: ShaderUse;
     code = readFile(file)
   except ErrorCode as e:
     fail(e, "read " & file & ": " & $e)
-  var info = SDL_GPUShaderCreateInfo(code_size: csize_t(len(code)),
+  var info = SDL_GPUShaderCreateInfo(code_size: csize_t(code.len),
     code: cast[nil ptr uint8](readRawData(code)), entrypoint: "main".cstring,
     format: SDL_GPU_SHADERFORMAT_SPIRV, stage: stage,
     num_samplers: uint32(use.samplers),
@@ -218,8 +218,8 @@ proc openStream*(device: GpuDevice; usage: SDL_GPUBufferUsageFlags;
 proc refill*[T](s: var Stream; pass: nil ptr SDL_GPUCopyPass; items: seq[T])
     {.raises.} =
   ## Sends `items` as the stream's new contents.
-  if len(items) == 0: return
-  let size = len(items) * sizeof(T)
+  if items.len == 0: return
+  let size = items.len * sizeof(T)
   if size > s.size:
     let larger = openStream(s.device, s.usage, size + size div 2)
     close(s)

@@ -24,7 +24,7 @@ proc madeUp(): Packs {.raises.} =
   result = openPacks(path("nimcache/no-such-folder"), path("nimcache/no-such-folder"))
   var files: seq[tuple[pack: string, channels: int, file: string]] = @[]
   for f in result.files: add files, f
-  check len(files) == 33
+  check files.len == 33
   for channels in 1..2:
     # Longer than the end of the last clip of any pack.
     let frames = if channels == 1: 580_000 else: 4_620_000
@@ -66,10 +66,10 @@ proc testNotes() {.raises.} =
 proc testPacks() {.raises.} =
   let p = openPacks(path("nimcache/no-such-folder"), path("nimcache/no-such-folder"))
   let stamps = p.catalog.versions("crowd/stamp")
-  check len(stamps) == 4
+  check stamps.len == 4
   for i in 0..3: check stamps[i].version == i + 1
   check p.catalog.versions("walls/note")[0].note == "C5+11"
-  check len(p.catalog.versions("walls/none")) == 0
+  check p.catalog.versions("walls/none").len == 0
 
   var bad = 0
   for text in ["{", """{"packs": {"a": {"files": ["x.webm"], "at": {"b": [1, 2, 1, 0]}}}}""",
@@ -94,7 +94,7 @@ proc testPacks() {.raises.} =
   check missing.samples("ui", 1) == nil
   check missing.samples("ui", 1) == nil
   check missing.tune("ska.day1").file == ""
-  check len(missing.warned) == 2
+  check missing.warned.len == 2
 
 proc testScores() {.raises.} =
   let p = openPacks(path("nimcache/no-such-folder"), path("nimcache/no-such-folder"))
@@ -103,8 +103,8 @@ proc testScores() {.raises.} =
       var s = initScore(p.catalog, $name, take, nameSeed($name),
         Specs[name].loop, windup(name))
       s.perform(name)
-      check len(s.missing) == 0, $name
-      check len(s.spins) > 0 and s.ends > 0, $name
+      check s.missing.len == 0, $name
+      check s.spins.len > 0 and s.ends > 0, $name
       if Specs[name].loop > 0:
         # A loop's recordings cover it and its overlap to the end.
         check near(s.ends, Specs[name].loop + LoopOverlap, 0.7), $name
@@ -154,16 +154,16 @@ proc testRender(): Bank {.raises.} =
     let spec = Specs[name]
     for i in 0 ..< min(2, spec.takes):
       let made = r.render(name, i)
-      let frames = len(made.left)
+      let frames = made.left.len
       let rate = if made.half: 24000.0 else: 48000.0
       let seconds = float64(frames) / rate
-      check len(made.right) == 0 or len(made.right) == frames, $name
-      if spec.wide: check len(made.right) == frames, $name
+      check made.right.len == 0 or made.right.len == frames, $name
+      if spec.wide: check made.right.len == frames, $name
       if spec.loop > 0: check near(seconds, spec.loop, 1e-3), $name
       else:
         check seconds <= min(12.0, written(r.packs, name, i).ends + 0.03) + 1e-4, $name
         check seconds > 0.01, $name
-      check len(made.fade) == int(ceil(seconds * 20)), $name
+      check made.fade.len == int(ceil(seconds * 20)), $name
       check made.gain > 0, $name
       var peak = 0.0
       var finite = true
@@ -180,30 +180,30 @@ proc testRender(): Bank {.raises.} =
 
 proc bytesOf(file: Path): seq[uint8] {.raises.} =
   let text = readFile(file)
-  result = newSeq[uint8](len(text))
-  for i in 0 ..< len(text): result[i] = uint8(text[i])
+  result = newSeq[uint8](text.len)
+  for i in 0 ..< text.len: result[i] = uint8(text[i])
 
 proc testBank() {.raises.} =
   ## One real stream, written and read back.
   let tune = Art / path"music/music-ska.win.c9438ee3.ogg"
   let data = bytesOf(tune)
-  let ogg = stb_vorbis_open_memory(addr data[0], cint(len(data)), nil, nil)
+  let ogg = stb_vorbis_open_memory(addr data[0], cint(data.len), nil, nil)
   check ogg != nil
   let frames = int(stb_vorbis_stream_length_in_samples(ogg))
   var samples = newSeq[int16](frames * 2)
   check int(stb_vorbis_get_samples_short_interleaved(ogg, 2, addr samples[0],
-    cint(len(samples)))) == frames
+    cint(samples.len))) == frames
   stb_vorbis_close(ogg)
   var b = newBank()
   add b, Slam, Take(first: 0, frames: 2, channels: 2, rate: 0.5, gain: 0.25, fade: 0,
     fades: 0), samples.toOpenArray(0, 3), [-1.5'f32]
   add b, Slam, Take(first: 0, frames: int32(frames - 2), channels: 2, rate: 1, gain: 1, fade: 0,
-    fades: 0), samples.toOpenArray(4, len(samples) - 1), [0'f32, -3]
+    fades: 0), samples.toOpenArray(4, samples.len - 1), [0'f32, -3]
   b.tunes[Style.Ska][Part.Win] = Tune(file: "a tune.ogg", origin: 4711)
   let file = path("nimcache/tsound.pack")
-  save b, @[Stream(first: 0, values: len(samples), at: 0, size: len(data), channels: 2)], data, file
+  save b, @[Stream(first: 0, values: samples.len, at: 0, size: data.len, channels: 2)], data, file
   let c = loadBank(file)
-  check c.samples == b.samples and c.fades == b.fades and len(c.takes) == 2
+  check c.samples == b.samples and c.fades == b.fades and c.takes.len == 2
   check c.count[Slam] == 2 and c.count[SlamGood] == 0
   let t = c.takes[int(c.first[Slam]) + 1]
   check t.first == 4 and t.frames == int32(frames - 2) and t.fade == 1 and t.fades == 2 and
@@ -212,7 +212,7 @@ proc testBank() {.raises.} =
   check c.tunes[Style.Ska][Part.Win].origin == 4711
   # A stream that is too short.
   var refused = false
-  save b, @[Stream(first: 0, values: len(samples), at: 0, size: len(data) div 2, channels: 2)],
+  save b, @[Stream(first: 0, values: samples.len, at: 0, size: data.len div 2, channels: 2)],
     data, file
   try: discard loadBank(file)
   except ErrorCode as e: refused = e == IOError
@@ -260,11 +260,11 @@ proc testReverb() =
   # The rooms are at unit energy, and the FFT gives what the sum gives.
   for channel in 0..1:
     let r = impulse(Court, channel)
-    check len(r) == 26400
+    check r.len == 26400
     var energy = 0.0
     for x in r: energy += float64(x) * float64(x)
     check near(energy, 1, 1e-5)
-  check len(impulse(Stadium, 0)) == 115200
+  check impulse(Stadium, 0).len == 115200
   let left = impulse(Court, 0)
   let right = impulse(Court, 1)
   var c = newConvolver(Court)
@@ -280,9 +280,9 @@ proc testReverb() =
       let t = b * BlockLen + i
       var l = 0.0
       var r = 0.0
-      if t >= 7 and t - 7 < len(left): l += float64(left[t - 7])
-      if t >= 500 and t - 500 < len(left): l -= 0.25 * float64(left[t - 500])
-      if t >= 100 and t - 100 < len(right): r += 0.5 * float64(right[t - 100])
+      if t >= 7 and t - 7 < left.len: l += float64(left[t - 7])
+      if t >= 500 and t - 500 < left.len: l -= 0.25 * float64(left[t - 500])
+      if t >= 100 and t - 100 < right.len: r += 0.5 * float64(right[t - 100])
       check near(float64(got[0][i]), l, 1e-5)
       check near(float64(got[1][i]), r, 1e-5)
 
@@ -581,7 +581,7 @@ proc testShipped() {.raises.} =
   for name in low(SoundName)..high(SoundName):
     check int(b.count[name]) == Specs[name].takes, $name
   for t in b.takes:
-    check int(t.first) >= 0 and int(t.first) + int(t.frames * t.channels) <= len(b.samples)
+    check int(t.first) >= 0 and int(t.first) + int(t.frames * t.channels) <= b.samples.len
   for style in low(Style)..high(Style):
     for part in low(Part)..high(Part):
       check fileExists($(Art / path"music" / path(b.tunes[style][part].file)))

@@ -147,10 +147,10 @@ proc propOf(words: seq[string]): Prop =
   place.axes = place.axes.scaled(vec3(size, size, size))
   place.at = vec3(words.number(2), words.number(3), words.number(4))
   result.place = matrix(place)
-  if len(words) > 9: result.shown.x = words.number(9)
-  if len(words) > 10: result.shown.y = words.number(10)
-  if len(words) > 11: result.shown.z = words.number(11)
-  if len(words) > 12: result.shown.w = words.number(12)
+  if words.len > 9: result.shown.x = words.number(9)
+  if words.len > 10: result.shown.y = words.number(10)
+  if words.len > 11: result.shown.z = words.number(11)
+  if words.len > 12: result.shown.w = words.number(12)
 
 proc show(s: var Scene; what: string; isOn: bool) =
   const Names: array[What, string] = ["stage", "buildings", "effects", "crab", "moon"]
@@ -167,7 +167,7 @@ proc show(s: var Scene; what: string; isOn: bool) =
     else: excl s.shows, int8(u)
 
 proc find(scenes: seq[Scene]; name: string): int =
-  result = len(scenes) - 1
+  result = scenes.len - 1
   while result >= 0 and scenes[result].name != name: dec result
   if result < 0: quit "there is no scene " & name
 
@@ -176,8 +176,8 @@ proc readScript(file: string): seq[Scene] {.raises.} =
   for line in linesOf(file):
     var words: seq[string] = @[]
     for word in line.split(' '):
-      if len(word) > 0: add words, word
-    if len(words) == 0 or words[0].startsWith("#"): discard
+      if word.len > 0: add words, word
+    if words.len == 0 or words[0].startsWith("#"): discard
     elif words[0] == "scene":
       add result, Scene(name: words[1], width: int(words.number(2)), height: int(words.number(3)),
         pen: 1.5, after: 1.5, crab: UnitSeen(kind: CrabUnit),
@@ -188,20 +188,20 @@ proc readScript(file: string): seq[Scene] {.raises.} =
       one.name = words[1]
       one.shown = {}
       one.shows = {}
-      for i in 3..<len(words): show one, words[i], true
+      for i in 3..<words.len: show one, words[i], true
       add result, one
     elif words[0] in FrameWords: discard
     elif words[0] in PoseWords:
-      let s = len(result) - 1
-      add result[s].heroes[len(result[s].heroes) - 1].pose, words
+      let s = result.len - 1
+      add result[s].heroes[result[s].heroes.len - 1].pose, words
     else:
-      let s = len(result) - 1
+      let s = result.len - 1
       case words[0]
       of "night": result[s].night = words.number(1)
       of "pen": result[s].pen = words.number(1)
       of "after": result[s].after = words.number(1)
       of "hide":
-        for i in 1..<len(words): show result[s], words[i], false
+        for i in 1..<words.len: show result[s], words[i], false
       of "eye":
         var eye = lookingAt(vec3(words.number(1), words.number(2), words.number(3)),
           vec3(words.number(4), words.number(5), words.number(6)), words.number(7),
@@ -213,11 +213,11 @@ proc readScript(file: string): seq[Scene] {.raises.} =
         eye.up = up * cos(turn) - right * sin(turn)
         result[s].eye = eye
       of "hero": add result[s].heroes, heroOf(words)
-      of "part": add result[s].props[len(result[s].props) - 1].moves, words
+      of "part": add result[s].props[result[s].props.len - 1].moves, words
       of "wear":
-        for i in 1..<len(words):
+        for i in 1..<words.len:
           for item in ItemKind:
-            if $item == words[i]: add result[s].heroes[len(result[s].heroes) - 1].unit.worn, item
+            if $item == words[i]: add result[s].heroes[result[s].heroes.len - 1].unit.worn, item
       of "item", "thing": add result[s].props, propOf(words)
       of "crab":
         result[s].crab = UnitSeen(kind: CrabUnit, isSeen: true, alive: true, where: Ground,
@@ -247,7 +247,7 @@ proc put(s: Scene; views: var Views; left: float32) =
     for i in 0..1:
       views.now.units[core + 1 + i] = UnitSeen(kind: LighthouseUnit, team: int8(team),
         isSeen: true, alive: true, p: Lighthouses[team][i], hp: 1, maxHp: 1, size: 1)
-  for i in 0..<len(s.heroes):
+  for i in 0..<s.heroes.len:
     let actor = s.heroes[i]
     views.now.units[i] = actor.unit
     let age = actor.starts - left
@@ -285,7 +285,7 @@ proc put(s: Scene; views: var Views; left: float32) =
 proc keepShown(s: Scene; posed: var Posed) =
   ## Leaves only the figures that the scene shows, with a dark line around them.
   var n = 0
-  for i in 0..<len(posed.figures):
+  for i in 0..<posed.figures.len:
     let who = int8(posed.figures[i].figure.group - 1)
     let isShown = if posed.figures[i].body == Moon: Ball in s.shown
       elif who == int8(CrabPlace): Hauler in s.shown
@@ -299,13 +299,13 @@ proc keepShown(s: Scene; posed: var Posed) =
 proc strikePoses(s: Scene; figures: Figures; posed: var Posed) =
   ## Puts those who are posed by hand in place of those who act.
   var bones = newSeq[Mat4](MostBones)
-  for i in 0..<len(s.heroes):
-    if len(s.heroes[i].pose) > 0:
+  for i in 0..<s.heroes.len:
+    if s.heroes[i].pose.len > 0:
       let unit = s.heroes[i].unit
       let hero = unit.hero
       var figure = Figure()
       var n = 0
-      for k in 0..<len(posed.figures):
+      for k in 0..<posed.figures.len:
         if posed.figures[k].figure.group == i + 1:
           if posed.figures[k].body == bodyOf(hero): figure = posed.figures[k].figure
         else:
@@ -363,30 +363,30 @@ proc openStudio(s: Scene): Studio {.raises.} =
   for model in SuperballBall..SkatesFlame:
     let shape = readShape(art / path("models/" & $model & ".shape.glb"),
       art / path("cuts/" & $model & ".shape.cut"), near = true)
-    result.joints[model] = len(shape.bones)
+    result.joints[model] = shape.bones.len
     result.models[model] = result.r.openShape(shape)
     result.looks[model] = result.r.openLook(lookOf(materialOf(model)))
 
 proc addProps(s: Scene; o: Studio; posed: var Posed) =
   ## Those that heroes wear are figures like them.
   let joints = o.figures.joints
-  for i in 0..<len(s.props):
+  for i in 0..<s.props.len:
     let prop = s.props[i]
     if prop.isWorn:
       var parts = newSeq[Mat4](0)
-      for n in 0..<max(1, len(joints[prop.item])):
+      for n in 0..<max(1, joints[prop.item].len):
         var joint = ItemPart(parent: -1)
-        if n < len(joints[prop.item]): joint = joints[prop.item][n]
+        if n < joints[prop.item].len: joint = joints[prop.item][n]
         add parts, (if joint.parent < 0: prop.place else: parts[joint.parent]) *
           movedPart(prop.moves, n, joint.at)
       add posed, Drawn(body: Item, item: prop.item, figure: Figure(team: Friend,
-        edge: Pen, outline: true, group: 20 + i)), parts, len(parts),
+        edge: Pen, outline: true, group: 20 + i)), parts, parts.len,
         wornNumbers(live = prop.shown)
 
 proc drawThings(s: Scene; o: var Studio) {.raises.} =
   var resting: seq[Mat4] = @[]
   for i in 0..<MostBones: add resting, matrix(turnXYZ(0, 0, 0))
-  for i in 0..<len(s.props):
+  for i in 0..<s.props.len:
     let prop = s.props[i]
     if not prop.isWorn:
       draw o.r, Figure(shape: o.models[prop.model], look: o.looks[prop.model], place: prop.place,
@@ -434,15 +434,15 @@ proc draw(s: var Scene; o: var Studio) {.raises.} =
     if isEmpty: s.empty = o.r.finishAndRead(fx.eye, float64(Tick))
     else:
       s.pixels = o.r.finishAndRead(fx.eye, float64(Tick))
-      for i in 0..<len(s.pixels) div 4: s.pixels[i * 4 + 3] = 255
+      for i in 0..<s.pixels.len div 4: s.pixels[i * 4 + 3] = 255
 
 proc drawAll(scenes: var seq[Scene]; wanted: seq[bool]) {.raises.} =
   ## One studio after the other, as each holds a renderer of its own.
-  var isDone = newSeq[bool](len(scenes))
-  for first in 0..<len(scenes):
+  var isDone = newSeq[bool](scenes.len)
+  for first in 0..<scenes.len:
     if wanted[first] and not isDone[first]:
       var o = openStudio(scenes[first])
-      for i in first..<len(scenes):
+      for i in first..<scenes.len:
         if wanted[i] and not isDone[i] and scenes[i].width == o.width and
             scenes[i].height == o.height and scenes[i].pen == o.pen:
           draw scenes[i], o
@@ -482,18 +482,18 @@ const
 proc colorOf(text: string): Dye =
   var x = 0
   if parseHex(text, x) == 0: quit "not a colour: " & text
-  result = dyeOf(Color(uint32(if len(text) == 6: x * 256 + 255 else: x)))
+  result = dyeOf(Color(uint32(if text.len == 6: x * 256 + 255 else: x)))
 
 proc pointsOf(words: seq[string]; first: int): seq[Vec2] =
   result = @[]
   var i = first
-  while i + 1 < len(words):
+  while i + 1 < words.len:
     add result, vec2(words.number(i), words.number(i + 1))
     i += 2
 
 proc moved(o: Loops; by: Vec2): Loops =
   result = o
-  for i in 0..<len(result.points): result.points[i] = result.points[i] + by
+  for i in 0..<result.points.len: result.points[i] = result.points[i] + by
 
 proc print(s: var Paper; words: seq[string]) =
   ## A sound word: each letter `GROWS` times as large as the one before.
@@ -502,14 +502,14 @@ proc print(s: var Paper; words: seq[string]) =
   var high = words.number(4)
   var x: float32 = 0
   var shape = Loops()
-  for i in 0..<len(words[1]):
+  for i in 0..<words[1].len:
     for letter in Letters:
       if letter.glyph == words[1][i]:
         let k = high / 100
         let tilt = (lot(i, 7) - 0.5) * 0.16
         for part in letter.path.split('|'):
           var loop = pointsOf(part.split(' '), 0)
-          for n in 0..<len(loop):
+          for n in 0..<loop.len:
             let p = rotate(loop[n], vec2(letter.wide / 2, 50), tilt)
             loop[n] = rotate(at + vec2(x + p.x * k, (p.y - 50) * k), at, turn)
           loop shape, loop
@@ -537,7 +537,7 @@ proc printCard(s: var Paper; words: seq[string]) {.raises.} =
   let raw = stbi_load(file.toCString, addr w, addr h, addr n, 4)
   if raw == nil: quit "can't read " & file
   var pixels = newSeq[uint8](int(w) * int(h) * 4)
-  copyMem addr pixels[0], raw, len(pixels)
+  copyMem addr pixels[0], raw, pixels.len
   stbi_image_free raw
   sprite s, pixels, int(w), int(h), Middle, at, k, turn
   for bar in [rect(136, 468, 240, 34), rect(96, 530, 320, 16), rect(126, 562, 260, 16)]:
@@ -573,22 +573,22 @@ proc drawFrames(file, folder: string; scenes: var seq[Scene]; wanted: seq[string
   var s = newPaper(1, 1)
   var name = ""
   proc keep(s: Paper; folder, name: string) =
-    if len(name) > 0:
+    if name.len > 0:
       var pixels = s.bytes
       save folder & "/" & name & ".png", pixels, s.width, s.height
       echo name
   for line in linesOf(file):
     var words: seq[string] = @[]
     for word in line.split(' '):
-      if len(word) > 0: add words, word
-    if len(words) > 0 and words[0] in FrameWords:
+      if word.len > 0: add words, word
+    if words.len > 0 and words[0] in FrameWords:
       if words[0] == "frame":
         keep s, folder, name
-        name = if len(wanted) == 0 or words[1] in wanted: words[1] else: ""
-        if len(name) > 0:
+        name = if wanted.len == 0 or words[1] in wanted: words[1] else: ""
+        if name.len > 0:
           s = newPaper(int(words.number(4)), int(words.number(5)))
           s.left = vec2(words.number(2), words.number(3))
-      elif len(name) > 0:
+      elif name.len > 0:
         case words[0]
         of "clip": clipTo s, pointsOf(words, 1)
         of "unclip": unclip s
@@ -637,17 +637,17 @@ proc main() {.raises.} =
   if not SDL_Init(SDL_INIT_VIDEO): raise Failure
   var wanted: seq[string] = @[]
   for i in 3..paramCount(): add wanted, paramStr(i)
-  var isNeeded = newSeq[bool](len(scenes))
+  var isNeeded = newSeq[bool](scenes.len)
   var frame = ""
   for line in linesOf(paramStr(1)):
     let words = line.split(' ')
     if words[0] == "frame": frame = words[1]
-    elif words[0] in ["picture", "cut", "shape", "rim"] and (len(wanted) == 0 or frame in wanted):
+    elif words[0] in ["picture", "cut", "shape", "rim"] and (wanted.len == 0 or frame in wanted):
       isNeeded[scenes.find(words[if words[0] == "rim": 3 else: 1])] = true
-  for i in 0..<len(scenes):
+  for i in 0..<scenes.len:
     if scenes[i].name in wanted: isNeeded[i] = true
   drawAll scenes, isNeeded
-  for i in 0..<len(scenes):
+  for i in 0..<scenes.len:
     if scenes[i].name in wanted:
       save paramStr(2) & "/" & scenes[i].name & ".png", scenes[i].pixels, scenes[i].width,
         scenes[i].height

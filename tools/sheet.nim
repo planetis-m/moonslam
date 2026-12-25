@@ -40,7 +40,7 @@ proc newPaper*(width, height: int): Paper =
   ## when the picture is made smaller.
   result = Paper(width: width, height: height, inks: newSeq[Dye](width * height),
     mask: newSeq[float32](width * height), row: newSeq[float32](width), crossings: @[])
-  for i in 0..<len(result.inks): result.inks[i] = Dye(r: 0.118, g: 0.063, b: 0.208)
+  for i in 0..<result.inks.len: result.inks[i] = Dye(r: 0.118, g: 0.063, b: 0.208)
 
 proc blend(s: var Paper; i: int; ink: Dye; much: float32) =
   let a = ink.a * much * (if s.hasMask: s.mask[i] else: 1'f32)
@@ -54,11 +54,11 @@ proc blend(s: var Paper; i: int; ink: Dye; much: float32) =
 # Shapes
 
 proc loop*(o: var Loops; points: openArray[Vec2]) =
-  for i in 0..<len(points): add o.points, points[i]
-  add o.ends, len(o.points)
+  for i in 0..<points.len: add o.points, points[i]
+  add o.ends, o.points.len
 
 proc sortCrossings(s: var Paper) =
-  for i in 1..<len(s.crossings):
+  for i in 1..<s.crossings.len:
     let one = s.crossings[i]
     var k = i
     while k > 0 and s.crossings[k - 1].x > one.x:
@@ -86,7 +86,7 @@ proc scan(s: var Paper; o: Loops; y: int; isEvenOdd = false) =
     let at = s.left.y + float32(y) + (float32(strip) + 0.5) / float32(Strips)
     shrink s.crossings, 0
     var first = 0
-    for e in 0..<len(o.ends):
+    for e in 0..<o.ends.len:
       for i in first..<o.ends[e]:
         let a = o.points[i]
         let b = o.points[if i + 1 < o.ends[e]: i + 1 else: first]
@@ -96,7 +96,7 @@ proc scan(s: var Paper; o: Loops; y: int; isEvenOdd = false) =
       first = o.ends[e]
     sortCrossings s
     var winding = 0
-    for i in 0..<len(s.crossings):
+    for i in 0..<s.crossings.len:
       let isIn = if isEvenOdd: i mod 2 == 1 else: winding != 0
       if isIn: cover s, s.crossings[i - 1].x, s.crossings[i].x
       winding += s.crossings[i].way
@@ -104,7 +104,7 @@ proc scan(s: var Paper; o: Loops; y: int; isEvenOdd = false) =
 func rows(s: Paper; o: Loops): (int, int) =
   var low: float32 = 1e9
   var high: float32 = -1e9
-  for i in 0..<len(o.points):
+  for i in 0..<o.points.len:
     low = min(low, o.points[i].y - s.left.y)
     high = max(high, o.points[i].y - s.left.y)
   result = (max(0, int(floor(low))), min(s.height - 1, int(high)))
@@ -125,7 +125,7 @@ proc clipTo*(s: var Paper; points: openArray[Vec2]) =
   ## Until `unclip`, everything stays inside.
   var o = Loops()
   loop o, points
-  for i in 0..<len(s.mask): s.mask[i] = 0
+  for i in 0..<s.mask.len: s.mask[i] = 0
   let (first, last) = s.rows(o)
   for y in first..last:
     scan s, o, y
@@ -152,7 +152,7 @@ proc line*(s: var Paper; o: Loops; width: float32; ink: Dye) =
   ## Along the loops of a shape, on both sides of its edge.
   var lines = Loops()
   var first = 0
-  for e in 0..<len(o.ends):
+  for e in 0..<o.ends.len:
     for i in first..<o.ends[e]:
       strokeInto lines, o.points[i], o.points[if i + 1 < o.ends[e]: i + 1 else: first], width / 2
     first = o.ends[e]
@@ -236,14 +236,14 @@ proc dots*(s: var Paper; a, b: Vec2; cell: float32; ink: Dye) =
 
 func differs(a, b: seq[uint8]; i: int): bool =
   ## Whether the pixel at `i` does; outside of the picture it does.
-  i < 0 or i + 2 >= len(a) or a[i] != b[i] or a[i + 1] != b[i + 1] or a[i + 2] != b[i + 2]
+  i < 0 or i + 2 >= a.len or a[i] != b[i] or a[i + 1] != b[i + 1] or a[i + 2] != b[i + 2]
 
 proc picture*(s: var Paper; pixels, without: seq[uint8]; width, height, x0, y0: int;
     isBlack = false) =
   ## `without` is the same picture without its figures: only where they differ
   ## it is printed, without the rim that the background shines through. Empty:
   ## all of it is.
-  let isCut = len(without) > 0
+  let isCut = without.len > 0
   for y in 0..<height div 2:
     for x in 0..<width div 2:
       let px = x0 - int(s.left.x) + x
@@ -298,7 +298,7 @@ proc rim*(s: var Paper; pixels, without: seq[uint8]; width, height, x0, y0: int;
   ## A line `wide` around the figures that `picture` prints there, and below
   ## them. Printed first, it cuts them out like a sticker.
   var far = newSeq[float32](s.width * s.height) # to the nearest figure
-  for i in 0..<len(far): far[i] = 1e6
+  for i in 0..<far.len: far[i] = 1e6
   for y in 0..<height div 2:
     for x in 0..<width div 2:
       let px = x0 - int(s.left.x) + x
@@ -311,18 +311,18 @@ proc rim*(s: var Paper; pixels, without: seq[uint8]; width, height, x0, y0: int;
     let (qx, qy) = (i mod s.width + dx, i div s.width + dy)
     if qx >= 0 and qx < s.width and qy >= 0 and qy < s.height:
       far[i] = min(far[i], far[qy * s.width + qx] + step)
-  for i in 0..<len(far):
+  for i in 0..<far.len:
     nearer i, -1, 0, 1
     nearer i, 0, -1, 1
     nearer i, -1, -1, 1.4142
     nearer i, 1, -1, 1.4142
   for n in 1..len(far):
-    let i = len(far) - n
+    let i = far.len - n
     nearer i, 1, 0, 1
     nearer i, 0, 1, 1
     nearer i, 1, 1, 1.4142
     nearer i, -1, 1, 1.4142
-  for i in 0..<len(far):
+  for i in 0..<far.len:
     let much = clamp(wide - far[i] + 0.5, 0, 1)
     if much > 0: blend s, i, ink, much
 
@@ -353,12 +353,12 @@ proc hatch*(s: var Paper; at: Vec2; wide, high, gap, width: float32; ink: Dye) =
 proc curve*(s: var Paper; points: openArray[Vec2]; width: float32; ink: Dye) =
   ## An open line.
   var lines = Loops()
-  for i in 1..<len(points): strokeInto lines, points[i - 1], points[i], width / 2
+  for i in 1..<points.len: strokeInto lines, points[i - 1], points[i], width / 2
   fill s, lines, ink
 
 proc bytes*(s: Paper): seq[uint8] =
   result = newSeq[uint8](s.width * s.height * 4)
-  for i in 0..<len(s.inks):
+  for i in 0..<s.inks.len:
     result[i * 4] = uint8(clamp(s.inks[i].r, 0, 1) * 255 + 0.5)
     result[i * 4 + 1] = uint8(clamp(s.inks[i].g, 0, 1) * 255 + 0.5)
     result[i * 4 + 2] = uint8(clamp(s.inks[i].b, 0, 1) * 255 + 0.5)

@@ -33,11 +33,11 @@ proc rings(rows: openArray[Vec3]; normals: openArray[Vec3]): Shape =
   ## circle finds its radius in `y`, its depth in `z`.
   var places, ways: seq[Vec3] = @[]
   var triangles: seq[uint32] = @[]
-  for k in 0..<len(rows):
+  for k in 0..<rows.len:
     for i in 0..Around:
       add places, vec3(float32(i), rows[k].y, rows[k].z)
       add ways, normals[k]
-  for k in 0..<len(rows) div 2:
+  for k in 0..<rows.len div 2:
     for i in 0..<Around:
       let a = uint32(k * 2 * (Around + 1) + i)
       let b = a + uint32(Around + 1)
@@ -78,7 +78,7 @@ proc draw*(r: var Renderer; pieces: FloorPieces; turns: openArray[FloorTurn];
   const HalfTurn = Mat4(m: [[-1'f32, 0'f32, 0'f32, 0'f32],
     [0'f32, 1'f32, 0'f32, 0'f32], [0'f32, 0'f32, -1'f32, 0'f32],
     [0'f32, 0'f32, 0'f32, 1'f32]])
-  assert len(floorNumbers) == FloorNumbers
+  assert floorNumbers.len == FloorNumbers
   var drawn = 0
   for t in turns:
     if drawn == Most: break

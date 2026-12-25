@@ -287,9 +287,9 @@ proc countSteps(goal: range[0'i8..2'i8]): Steps =
       # A core is a solid itself, so its cells are goals though not open.
       result[i] = 0
       add front, i
-  while len(front) > 0:
+  while front.len > 0:
     var next: seq[Cell] = @[]
-    for i in 0..<len(front):
+    for i in 0..<front.len:
       let c = front[i]
       for dz in -1..1:
         for dx in -1..1:

@@ -70,7 +70,7 @@ proc looksAbout(p: Performer; d: var NoxParts): (float32, float32) =
   if d.idle > 1.2 and d.idle < 15.5 and e.posing == InPlay:
     var time = wrap(d.idle - 1.2 + d.ahead, AllLooks)
     var n = 0
-    while n < len(Looks) - 1 and time > Looks[n].time:
+    while n < Looks.len - 1 and time > Looks[n].time:
       time -= Looks[n].time
       inc n
     let there = case Looks[n].at

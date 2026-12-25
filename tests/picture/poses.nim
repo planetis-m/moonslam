@@ -61,7 +61,7 @@ proc step(f: Fight; me: UnitId) =
 proc look(f: Fight; t: var Tally) =
   let posed = f.bodies.posed
   var first = 0
-  for i in 0..<len(posed.figures):
+  for i in 0..<posed.figures.len:
     let figure = posed.figures[i]
     for b in first..<first + figure.bones:
       for x in 0..3:
@@ -70,17 +70,17 @@ proc look(f: Fight; t: var Tally) =
           check abs(v) < 1000, "a bone goes astray: " & $(b - first) & " of body " &
             $ord(figure.body) & ", item " & $ord(figure.item) & ", tick " & $f.w.tick
     first += figure.bones
-  for i in 0..<len(posed.numbers):
+  for i in 0..<posed.numbers.len:
     let v = posed.numbers[i]
     check v.x == v.x and v.y == v.y and v.z == v.z and v.w == v.w, "a number is none"
   for u in 0..<MaxHeroes:
     let unit = f.fx.seen.units[u]
     if unit.isSeen and unit.where == Ground:
       var isDrawn = false
-      for i in 0..<len(posed.figures):
+      for i in 0..<posed.figures.len:
         if posed.figures[i].figure.group == u + 1: isDrawn = true
       check isDrawn, "somebody in sight isn't drawn"
-  for i in 0..<len(posed.figures):
+  for i in 0..<posed.figures.len:
     if posed.figures[i].body == Board: inc t.boards
   for i in 0..<f.bodies.treads.len:
     for foot in 0..<min(4, f.bodies.treads.items[i].feet):
@@ -118,7 +118,7 @@ proc copies(figures: Figures; me: UnitId) =
   if me == 0: check t.paper > 60, "a foe's copy looks like a hero"
   else: check t.paper == 0
   var left = 0
-  for i in 0..<len(f.bodies.posed.figures):
+  for i in 0..<f.bodies.posed.figures.len:
     if f.bodies.posed.figures[i].body == Board: inc left
   check left == 0, "a board stays"
 

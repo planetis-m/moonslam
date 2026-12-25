@@ -79,7 +79,7 @@ func meansOf(s: Scene; blow: KnockOut): string =
   ## What it was done with: an item or an ability. A plain hit has no name, nor
   ## has it when somebody else struck last than who gets it.
   if blow.origin.unit != blow.killer: ""
-  elif len(Things[blow.cause]) > 0: Things[blow.cause]
+  elif Things[blow.cause].len > 0: Things[blow.cause]
   elif blow.hurt == Ability:
     HeroTexts[s.bodies[int(blow.killer)].hero].abilities[blow.origin.slot].name
   else: ""
@@ -102,13 +102,13 @@ proc say(n: var News; ui: var Ui; s: Scene; why: Why) =
   if not s.isGuided and n.slams > 0 and n.quiet > 7:
     var count = 0
     for line in Remarks[why]:
-      if len(line) > 0: inc count
+      if line.len > 0: inc count
     let text = Remarks[why][n.used[why] mod count]
     inc n.used[why]
     n.says = text
     n.saysAge = 0
-    n.saysLong = 1.6 + float32(len(text)) * 0.05
-    ui.play(if len(text) > 16: MoonTalkLong else: MoonTalk)
+    n.saysLong = 1.6 + float32(text.len) * 0.05
+    ui.play(if text.len > 16: MoonTalkLong else: MoonTalk)
 
 proc tellSlam(n: var News; s: Scene) =
   let slam = s.lastSlam
@@ -122,7 +122,7 @@ proc tellSlam(n: var News; s: Scene) =
     else: line = s.lineOf(int(slam.by), s.who(slam.by) & " slammed it in.")
   tell n, line
   let more = missing(s.windows[0], s.windows[1], isOurs)
-  if len(more) > 0:
+  if more.len > 0:
     n.next = Line(text: more, long: Stays, color: if isOurs: Theirs else: Ours)
     n.hasNext = true
 
@@ -144,7 +144,7 @@ proc hear*(n: var News; ui: var Ui; s: Scene; e: Event) =
       else:
         let means = s.meansOf(blow)
         tell n, s.lineOf(int(e.unit), s.nameAt(e.unit) & " knocked you out" &
-          (if len(means) > 0: " with " & means else: "") & ".")
+          (if means.len > 0: " with " & means else: "") & ".")
     elif me >= 0 and e.unit == me:
       tell n, s.lineOf(int(e.other), "You knocked out " & s.nameAt(e.other) & ".")
   of ShotBanked:
@@ -202,7 +202,7 @@ proc drawLine(ui: var Ui; line: Line; age, left, top: float32) =
 proc drawRemark(n: var News; ui: var Ui; s: Scene; top: float32) =
   ## Under the moon's face on the strip.
   let k = ui.k
-  if n.saysAge < n.saysLong and len(n.says) > 0:
+  if n.saysAge < n.saysLong and n.says.len > 0:
     let size = Regular * k
     let long = ui.canvas.wide(n.says, size, Bold)
     let x = ui.canvas.width / 2 + clamp(s.ball.track, -1, 1) * 126 * k
@@ -265,9 +265,9 @@ proc drawLesson(n: var News; ui: var Ui; s: Scene) =
     let isWalk = n.lesson == Walk and s.settings.scheme == Keyboard
     let key = s.lessonKey(n.lesson)
     # What has no key is done with the mouse.
-    let isMouse = len(key) == 0 and (n.lesson == Hit or (n.lesson == Walk and not isWalk))
+    let isMouse = key.len == 0 and (n.lesson == Hit or (n.lesson == Walk and not isWalk))
     let size = Regular * k
-    let cap = if len(key) > 0: max(26 * k, ui.canvas.wide(key, size, Bold) + 15 * k) + 9 * k
+    let cap = if key.len > 0: max(26 * k, ui.canvas.wide(key, size, Bold) + 15 * k) + 9 * k
       elif isMouse: 18 * size / Tiny + 9 * k elif isWalk: 119 * k else: 0'f32
     let long = cap + ui.canvas.wide(text, size, Bold)
     var to = vec2(ui.canvas.width / 2 - long / 2, ui.canvas.height * 0.62)
@@ -299,7 +299,7 @@ proc drawLesson(n: var News; ui: var Ui; s: Scene) =
       elif isMouse:
         ui.canvas.mouse(x, y, size, Paper, isRight = n.lesson == Walk)
         x += cap
-      elif len(key) > 0:
+      elif key.len > 0:
         ui.canvas.key(key, x, y, size, Paper)
         x += cap
       ui.canvas.text(text, x, y, size, Paper, Left, Bold)

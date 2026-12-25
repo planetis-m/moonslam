@@ -202,7 +202,7 @@ func bankShots*(w: World; h: UnitId; foe: UnitId; speed: float32; wait: int32; t
     insert result, BankShot(dir: direction(s.p, aim, w.units[h].face), far: distance(s.p, aim))
   # Those one could hit at all, the heroes' walls included.
   var near = List[72, Mirror]()
-  for i in 0..<len(Mirrors): add near, Mirrors[i]
+  for i in 0..<Mirrors.len: add near, Mirrors[i]
   for i in 0..<w.walls.top:
     if w.stands(i) and w.walls.items[i].stopsShots:
       let bar = asSolid(w.walls.items[i])

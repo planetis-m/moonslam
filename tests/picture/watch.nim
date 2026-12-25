@@ -96,9 +96,9 @@ func sameFrame*(a, b: Effects): string =
   if a.frame.glows.len != b.frame.glows.len: result = "glows"
   if a.threats.ways.len != b.threats.ways.len: result = "threats"
   for print in Print:
-    if len(a.frame.prints[print]) != len(b.frame.prints[print]): result = $print
+    if a.frame.prints[print].len != b.frame.prints[print].len: result = $print
     else:
-      for i in 0..<len(a.frame.prints[print]):
+      for i in 0..<a.frame.prints[print].len:
         if a.frame.prints[print][i] != b.frame.prints[print][i]: result = $print
   for rank in Rank:
     if a.frame.areas[rank].len != b.frame.areas[rank].len: result = $rank

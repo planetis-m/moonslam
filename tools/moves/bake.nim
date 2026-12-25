@@ -39,7 +39,7 @@ proc record(p: Puppet; at: Vec3): Motion =
     let axes = p.rig.joints[bone].axes
     result.turns[i] = quatOf(if bone == Hips: axes
       else: p.rig.joints[p.rig.skeleton.parent[bone]].axes.transposed * axes)
-  for i in 0..<len(b.arms):
+  for i in 0..<b.arms.len:
     # no wrist bends further than it can, whatever the hand lies on
     let hand = 5 + i * 6 + 3
     let along = unit(b.joint(b.arms[i].first + 3, b.arms[i].first + 2))
@@ -48,7 +48,7 @@ proc record(p: Puppet; at: Vec3): Motion =
     if bend > MostWrist:
       result.turns[hand] = quatOf(aboutVector(unit(cross(way, along)) * (bend - MostWrist))) *
         result.turns[hand]
-  for i in 0..<len(b.legs):
+  for i in 0..<b.legs.len:
     let first = b.legs[i].first
     let hip = p.rig.at(first)
     let foot = p.rig.joints[first + 2].axes
@@ -69,7 +69,7 @@ proc record(p: Puppet; at: Vec3): Motion =
 proc between(a, b: Motion; share: float32; body: Body): Motion =
   result = default(Motion)
   for k in 0..<body.turnsOf: result.turns[k] = nlerp(a.turns[k], b.turns[k], share)
-  for k in 0..<len(body.legs): result.legs[k] = mix(a.legs[k], b.legs[k], share)
+  for k in 0..<body.legs.len: result.legs[k] = mix(a.legs[k], b.legs[k], share)
   result.extra = mix(a.extra, b.extra, share)
 
 proc standing(m: MoveSet; g: GaitKind): Clip =
@@ -116,12 +116,12 @@ proc running(m: MoveSet; hero: HeroKind; speed: float32; off: var float32): Clip
     add gone, (if i > 0: gone[i - 1] else: 0'f32) + p.feet.rate / float32(Fine)
     # a stride begins as the first foot comes down
     if i > Fine * 2:
-      if len(b.legs) > 0 and all[i].legs[0].down > all[i - 1].legs[0].down: add starts, i
+      if b.legs.len > 0 and all[i].legs[0].down > all[i - 1].legs[0].down: add starts, i
       if phases[i].x < phases[i - 1].x - 0.5: add wraps, i
-  if len(starts) < 3: starts = wraps
+  if starts.len < 3: starts = wraps
   var (first, last) = (0, 0)
   off = 1e9
-  for i in 0..<len(starts) - 1:
+  for i in 0..<starts.len - 1:
     let (a, z) = (starts[i], starts[i + 1])
     var much = length(all[a].extra.hips - all[z].extra.hips) +
       max(0'f32, abs(gone[z] - gone[a] - 1) - 0.12)
@@ -139,7 +139,7 @@ proc running(m: MoveSet; hero: HeroKind; speed: float32; off: var float32): Clip
     for k in 0..<b.turnsOf:
       now.turns[k] = nlerp(QuatIdentity, all[first].turns[k] * all[last].turns[k].inverse, late) *
         now.turns[k]
-    for k in 0..<len(b.legs):
+    for k in 0..<b.legs.len:
       template leg: untyped = now.legs[k]
       template a: untyped = all[first].legs[k]
       template z: untyped = all[last].legs[k]
@@ -166,7 +166,7 @@ proc gait(m: MoveSet; hero: HeroKind; g: GaitKind): Clip =
         if off < least:
           least = off
           result = c
-    if len(m.body.legs) > 0: stride result, m.body, 1
+    if m.body.legs.len > 0: stride result, m.body, 1
 
 # -----------------------------------------------------------------------------
 # Moves
@@ -176,8 +176,8 @@ proc beatTime(m: Routine; beat: int): float32 =
 
 proc bake(m: MoveSet; act: Move): Clip =
   template text: untyped = m.moves[m.move(act)]
-  let all = (1 shl len(m.body.legs)) - 1
-  let beats = len(text.beats)
+  let all = (1 shl m.body.legs.len) - 1
+  let beats = text.beats.len
   result = Clip(length: text.length, hit: text.hit, repeats: -1, lands: text.lands,
     turns: text.turns)
   # it is in the air while it wants all feet off the ground

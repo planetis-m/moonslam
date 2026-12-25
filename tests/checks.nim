@@ -4,7 +4,7 @@ import std/syncio
 
 func fail*(file: string; line: int; why: string) {.noreturn, noinline.} =
   {.cast(noSideEffect).}:
-    echo file, "(", line, ") doesn't hold", (if len(why) > 0: ": " else: ""), why
+    echo file, "(", line, ") doesn't hold", (if why.len > 0: ": " else: ""), why
     quit 1
 
 template check*(cond: bool; why = "") =

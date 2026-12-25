@@ -47,7 +47,7 @@ proc box(w, h, d: float32): Shape =
   for axis in 0..2:
     for side in 0..1:
       let s: float32 = if side == 1: 1 else: -1
-      let first = uint32(len(positions))
+      let first = uint32(positions.len)
       for k in 0..3:
         let a: float32 = if k == 1 or k == 2: 1 else: -1
         let b: float32 = if k > 1: 1 else: -1
@@ -101,9 +101,9 @@ proc checkShift() =
 
 proc checkShapes() {.raises.} =
   let s = box(1, 1, 1)
-  check len(s.vertices) == 24
+  check s.vertices.len == 24
   # All twelve edges of a box are drawn, once each.
-  check len(strokes(s, s.triangles)) == 12
+  check strokes(s, s.triangles).len == 12
   var refused = false
   try: discard parseShape("not a model")
   except ErrorCode: refused = true
@@ -530,7 +530,7 @@ proc checkLooks(r: var Renderer) {.raises.} =
   let eye = lookingAt(vec3(0, 14, 12), vec3(0, 0, 0), 35, 1.5)
   r.lighting.light(Sky(now: 1, dt: 1, focus: point(0, 0)))
   var numbers = newSeq[Vec4](80)
-  for i in 0..<len(numbers): numbers[i] = vec4(0, 0, 0, 0)
+  for i in 0..<numbers.len: numbers[i] = vec4(0, 0, 0, 0)
   # Each material's shaders are there and the GPU takes them.
   for m in Material:
     let skinned = m <= Sputnik or m in {Mira, Moss, Newt, Nox, Thump,
@@ -538,8 +538,8 @@ proc checkLooks(r: var Renderer) {.raises.} =
       OpenUmbrella}
     let known = lookOf(m)
     let look = r.openLook(known)
-    check len(known.sides) <= 2
-    for ink in known.sides: check ink < len(known.inks)
+    check known.sides.len <= 2
+    for ink in known.sides: check ink < known.inks.len
     let single = known.hasPen and not known.cheap and not known.plain
     r.prepare(look, skinned, outline = single, fades = single)
   # A look's shared numbers reach the frame that follows.

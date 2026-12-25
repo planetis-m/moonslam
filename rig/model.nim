@@ -13,7 +13,7 @@ type
 
 proc lying(b: Body): (float32, float32) =
   ## How far to turn over to lie flat, and how low the hips then are.
-  if len(b.legs) > 2:
+  if b.legs.len > 2:
     result = (0'f32, -max(0'f32, b.high - b.halfHips.y - 0.04))
   else:
     template rest(bone: Bone): Vec3 = b.skeleton.rest[bone]
@@ -34,7 +34,7 @@ proc lying(b: Body): (float32, float32) =
       let over = -0.2 + 0.02 * float32(step)
       let (c, s) = (cos(over - Pi / 2), sin(over - Pi / 2))
       var lowest: float32 = 1e9
-      for i in 0..<len(balls):
+      for i in 0..<balls.len:
         lowest = min(lowest, pivot + (balls[i].x - pivot) * c - balls[i].y * s - balls[i].z)
       let cost = ((rest(Chest).y + rest(Head).y) / 2 - pivot) * c - lowest + 0.6 * over * over
       if cost < best:
@@ -54,7 +54,7 @@ proc newModel*(shape: FigureShape; temper: Temper; clips: ClipSet): Model =
 proc stiffened*(m: Model): Model =
   ## The same hero as a cardboard cut-out moves it.
   var shape = m.body.shape
-  for i in 0..<len(shape.chains):
+  for i in 0..<shape.chains.len:
     template chain: untyped = shape.chains[i]
     chain.root = max(chain.root, 7'f32)
     chain.tip = max(chain.tip, 7'f32)

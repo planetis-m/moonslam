@@ -293,7 +293,7 @@ proc plantGrass(at: V; r: float64; d: var Dice): Patch =
       let k: float64 = if e mod 2 == 1: 1 else: -1
       add blades, [at[0] + sin(a) * away, high, at[2] + cos(a) * away,
         a + mix(0.9, 2.2, d.roll()) * k]
-  for e in countdown(len(blades) - 1, 1):
+  for e in countdown(blades.len - 1, 1):
     let t = int(floor(d.roll() * float64(e + 1)))
     let kept = blades[e]
     blades[e] = blades[t]
@@ -312,18 +312,18 @@ proc planted*(): seq[Patch] =
   for g in TheArena.grass:
     add result, plantGrass(flat(g.p), float64(g.r), d)
     result[^1].thins = true
-  let first = len(result)
+  let first = result.len
   var squares: seq[(int, int)] = @[]
   for l in plantBeds():
     let square = (int(floor(l.at[0] / 11)), int(floor(l.at[2] / 11)))
     var i = 0
-    while i < len(squares) and squares[i] != square: inc i
-    if i == len(squares):
+    while i < squares.len and squares[i] != square: inc i
+    if i == squares.len:
       add squares, square
       add result, Patch()
     add result[first + i].leaves, l
-  for i in first..<len(result):
-    let count = len(result[i].leaves)
+  for i in first..<result.len:
+    let count = result[i].leaves.len
     var (x, z) = (0.0, 0.0)
     for k in 0..<count:
       x += result[i].leaves[k].at[0]
@@ -341,20 +341,20 @@ proc planted*(): seq[Patch] =
 
 func leafCount*(patches: seq[Patch]): int =
   result = 0
-  for i in 0..<len(patches): result += len(patches[i].leaves)
+  for i in 0..<patches.len: result += patches[i].leaves.len
 
 proc leafShape(p: Patch; first: int): Shape =
   ## Eleven corners a leaf; the shader bends them. The hull has the three
   ## triangles that serve for shadows.
   const Heights = [0'f32, 0.27'f32, 0.5'f32, 0.7'f32, 0.87'f32, 1'f32]
   result = Shape()
-  for i in 0..<len(p.leaves):
-    let base = uint32(len(result.vertices))
+  for i in 0..<p.leaves.len:
+    let base = uint32(result.vertices.len)
     let kind = float32(float64(ord(p.leaves[i].kind)) + p.seeds[i])
-    for h in 0..<len(Heights):
+    for h in 0..<Heights.len:
       for side in [-1'f32, 1'f32]:
-        if h < len(Heights) - 1 or side < 0:
-          let u: float32 = if h == len(Heights) - 1: 0 else: side
+        if h < Heights.len - 1 or side < 0:
+          let u: float32 = if h == Heights.len - 1: 0 else: side
           add result.vertices, Vertex(position: vec3(u, Heights[h], 0),
             normal: [0'i16, 32767'i16, 0'i16, 0'i16],
             climb: [0'i8, 127'i8, 0'i8, 127'i8],
@@ -377,7 +377,7 @@ proc fan(m: var Modeller; outline: openArray[(float32, float32)];
     let o = m.add corner(vec3(middle[0] * side, 0, middle[1]), n, 0, wing, 0)
     for (x, z) in outline:
       add m, corner(vec3(x * side, 0, z), n, 0, wing, 1)
-    for i in 1'u32..uint32(len(outline) - 1):
+    for i in 1'u32..uint32(outline.len - 1):
       if side > 0: triangle m, o, o + i, o + i + 1
       else: triangle m, o, o + i + 1, o + i
 
@@ -404,7 +404,7 @@ proc lifeShape(): Shape =
     (0.28'f32, -0.16'f32), (0.22'f32, -0.27'f32), (0.12'f32, -0.28'f32),
     (0.05'f32, -0.16'f32), (0.012'f32, -0.02'f32)], (0.14'f32, -0.13'f32), 1)
   m.ink = 1
-  let body = uint32(len(m.shape.vertices))
+  let body = uint32(m.shape.vertices.len)
   for (z, r) in [(0.17'f32, 0.004'f32), (0.11'f32, 0.03'f32),
       (0'f32, 0.024'f32), (-0.13'f32, 0.03'f32), (-0.22'f32, 0.004'f32)]:
     for i in 0..<6:
@@ -440,7 +440,7 @@ proc lifeShape(): Shape =
   m.sliver(float32(PI), 0.13, 0.25, 0.024)
   m.piece = ord(Flyer.Air)
   m.ink = 5
-  let air = uint32(len(m.shape.vertices))
+  let air = uint32(m.shape.vertices.len)
   for t in 0..20:
     for side in [-1'f32, 1'f32]:
       add m, corner(vec3(side, float32(t) / 20, 0), vec3(0, 0, 1),
@@ -448,7 +448,7 @@ proc lifeShape(): Shape =
   for t in 0'u32..<20'u32:
     let n = air + t * 2
     quad m, n, n + 1, n + 3, n + 2
-  for i in 0..<len(m.shape.vertices):
+  for i in 0..<m.shape.vertices.len:
     let part = m.shape.vertices[i].part
     m.shape.vertices[i].position.z += float32(part[1]) * 10
     if part[0] == 1: m.shape.vertices[i].position.x += 5
@@ -464,7 +464,7 @@ proc swarms(): seq[Swarm] =
     let first = places[0]
     add all, Swarm(kind: kind, x: float64(first.m[3][0]),
       z: float64(first.m[3][2]), r: r, places: places)
-  for i in 0..<len(Homes):
+  for i in 0..<Homes.len:
     let (x, z) = Homes[i]
     for side in [1.0, -1.0]:
       var some = @[at(x * side, float64(ord(Butterfly)), z * side)]
@@ -477,7 +477,7 @@ proc swarms(): seq[Swarm] =
         add some, at((x + float64(n) * 1.6) * side, float64(ord(Firefly)),
           (z + (if n != 0: 0.0 else: 1.5)) * side)
       result.put(Firefly, 5, some)
-  for v in 0..<len(TheArena.vents):
+  for v in 0..<TheArena.vents.len:
     let vent = TheArena.vents[v]
     let at = flat(vent.p)
     var some: seq[Mat4] = @[]
@@ -499,8 +499,8 @@ proc openGreenery*(r: var Renderer): Greenery {.raises.} =
     leaves: r.openLook(lookOf(Leaves)), life: r.openLook(lookOf(Life)),
     shock: [0.0, 0.0, 99.0, 0.0])
   var rows: seq[Vec4] = @[]
-  for i in 0..<len(result.patches):
-    let first = len(rows) div LeafRows
+  for i in 0..<result.patches.len:
+    let first = rows.len div LeafRows
     for l in result.patches[i].leaves:
       for k in 0..<LeafRows:
         add rows, vec4(float32(l.x[k]), float32(l.y[k]), float32(l.z[k]),
@@ -509,7 +509,7 @@ proc openGreenery*(r: var Renderer): Greenery {.raises.} =
     result.patches[i].shape = r.openShape(leafShape(p, first), lines = false,
       ball = vec4(float32(p.x), 0.8, float32(p.z), float32(p.r + 2)))
     result.patches[i].first = first
-    result.patches[i].count = len(p.leaves)
+    result.patches[i].count = p.leaves.len
     result.patches[i].leaves = @[]
     result.patches[i].seeds = @[]
   r.fix([result.leaves], rows)
@@ -524,7 +524,7 @@ proc shake*(g: var Greenery; p: Point; strength: float64) =
 
 proc rest*(g: var Greenery) =
   ## Forgets every trail.
-  for i in 0..<len(g.trails):
+  for i in 0..<g.trails.len:
     g.trails[i].seen = -99
     shrink g.trails[i].steps, 0
   g.shock[3] = 0
@@ -540,16 +540,16 @@ proc walk(g: var Greenery; w: Walker; dt: float64) =
   let (wayX, wayZ) = (float64(w.v.x), float64(w.v.z))
   let speed = hypot(wayX, wayZ)
   var t = -1
-  for i in 0..<len(g.trails):
+  for i in 0..<g.trails.len:
     if t < 0 and g.trails[i].id == w.id and g.now - g.trails[i].seen < 0.25 and
-        len(g.trails[i].steps) > 0:
+        g.trails[i].steps.len > 0:
       t = i
   if t >= 0:
-    let last = g.trails[t].steps[len(g.trails[t].steps) - 1]
+    let last = g.trails[t].steps[g.trails[t].steps.len - 1]
     if hypot(atX - last.x, atZ - last.z) > 0.8 + speed * dt * 3: t = -1
   let fresh = t < 0
   if fresh:
-    for i in countdown(len(g.trails) - 1, 0):
+    for i in countdown(g.trails.len - 1, 0):
       if g.now - g.trails[i].seen > TrailLife: t = i
     if t < 0: return
     g.trails[t].id = w.id
@@ -565,7 +565,7 @@ proc walk(g: var Greenery; w: Walker; dt: float64) =
     add g.trails[t].steps, step
     add g.trails[t].steps, step
   else:
-    let count = len(g.trails[t].steps)
+    let count = g.trails[t].steps.len
     let old = g.trails[t].steps[count - 2]
     let (x, z) = (atX - old.x, atZ - old.z)
     let far = hypot(x, z)
@@ -591,13 +591,13 @@ proc update*(g: var Greenery; r: var Renderer; now, dt, night: float64;
     feet[i] = Vec4()
     ways[i] = Vec4()
   var used = 0
-  for t in 0..<len(g.trails):
+  for t in 0..<g.trails.len:
     if now - g.trails[t].seen <= TrailLife and
-        used + len(g.trails[t].steps) <= Footsteps:
-      while len(g.trails[t].steps) > 2 and
+        used + g.trails[t].steps.len <= Footsteps:
+      while g.trails[t].steps.len > 2 and
           now - g.trails[t].steps[1].at > TrailLife:
         delete g.trails[t].steps, 0
-      for i in 0..<len(g.trails[t].steps):
+      for i in 0..<g.trails[t].steps.len:
         let s = g.trails[t].steps[i]
         feet[used] = vec4(float32(s.x), float32(s.z), float32(now - s.at),
           float32(s.weight))
@@ -618,7 +618,7 @@ proc update*(g: var Greenery; r: var Renderer; now, dt, night: float64;
   for b in blows: add flying, b
   var n = 0
   for w in walkers:
-    if w.startles and n < len(g.shy):
+    if w.startles and n < g.shy.len:
       let (x, z) = (float64(w.p.x), float64(w.p.z))
       let near = hypot(x - g.shy[n].x, z - g.shy[n].z) < 2
       let speed: float64 = if near: 9 else: 14
@@ -629,7 +629,7 @@ proc update*(g: var Greenery; r: var Renderer; now, dt, night: float64;
       add flying, vec4(float32(g.shy[n].x), float32(g.shy[n].z),
         float32(max(0.0, k)), 0)
       inc n
-  while len(flying) < 10: add flying, Vec4()
+  while flying.len < 10: add flying, Vec4()
   add flying, vec4(float32(now mod 200), 0, 0, 0)
   add flying, vec4(float32(night), 0, 0, 0)
   r.share(g.life, flying)
@@ -637,14 +637,14 @@ proc update*(g: var Greenery; r: var Renderer; now, dt, night: float64;
 proc draw*(g: Greenery; r: var Renderer; sight: Frustum; night: float64;
     share = 1.0) {.raises.} =
   ## `share` is how much of the tall grass to draw.
-  for i in 0..<len(g.patches):
+  for i in 0..<g.patches.len:
     # The renderer leaves out what neither the eye nor the sun can see.
     let p = addr g.patches[i]
     let last =
       if p.thins: floor(float64(p.count) * share + 0.5) else: float64(p.count)
     r.draw(Figure(shape: p.shape, look: g.leaves), [],
       [vec4(float32(p.first) + float32(last), 0, 0, 0)])
-  for i in 0..<len(g.swarms):
+  for i in 0..<g.swarms.len:
     let s = addr g.swarms[i]
     let out0 =
       case s.kind

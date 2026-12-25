@@ -26,14 +26,14 @@ type
     goal: Pose
 
 func toNext(k: seq[Knot]; i: int): float32 =
-  result = fraction(k[(i + 1) mod len(k)].at - k[i].at + 1)
+  result = fraction(k[(i + 1) mod k.len].at - k[i].at + 1)
   if result == 0: result = 1
 
 proc smoothen(k: var seq[Knot]) =
   ## Makes the knots' values a closed cubic spline.
-  let n = len(k)
+  let n = k.len
   func rise(k: seq[Knot]; i: int): float32 {.nimcall.} =
-    (k[(i + 1) mod len(k)].a - k[i].a) / toNext(k, i)
+    (k[(i + 1) mod k.len].a - k[i].a) / toNext(k, i)
   # solved for the second derivatives, a row a knot
   var rows = newSeq[seq[float32]](n)
   for i in 0..<n:
@@ -60,7 +60,7 @@ proc smoothen(k: var seq[Knot]) =
     k[i].d = (bend1 - bend) / (6 * time)
 
 proc addRows(rows: var seq[Row]; m: Routine; length, later: float32) =
-  for i in 0..<len(m.beats):
+  for i in 0..<m.beats.len:
     add rows, Row(at: fraction(m.beats[i].when0 / length + later), says: m.beats[i].says,
       goal: m.beats[i].goal)
 
@@ -75,36 +75,36 @@ proc cycleOf*(name, text: string; b: Body; ease: Pose; strides: bool): Cycle =
   var rows: seq[Row] = @[]
   addRows rows, compile(s, None, b, false, ease), result.length, 0
   var half = strides
-  for i in 0..<len(rows): half = half and rows[i].at < 0.499
+  for i in 0..<rows.len: half = half and rows[i].at < 0.499
   if half: addRows rows, compile(s, None, b, true, ease), result.length, 0.5
   sort rows, byTime
   for c in 0..<Posed:
     var curve = Curve(channel: c)
     var still = true
-    for i in 0..<len(rows):
+    for i in 0..<rows.len:
       if rows[i].says[c] == Goal:
         add curve.knots, Knot(at: rows[i].at, a: rows[i].goal[c])
         still = still and abs(rows[i].goal[c] - curve.knots[0].a) < 1e-6
-    if len(curve.knots) > 0:
+    if curve.knots.len > 0:
       result.has[c] = true
       if still:
         result.mean[c] = curve.knots[0].a
       else:
         smoothen curve.knots
         var mean: float32 = 0
-        for i in 0..<len(curve.knots):
+        for i in 0..<curve.knots.len:
           let k = curve.knots[i]
           let t = toNext(curve.knots, i)
           mean += t * (k.a + t * (k.b / 2 + t * (k.c / 3 + t * k.d / 4)))
-        for i in 0..<len(curve.knots): curve.knots[i].a -= mean
+        for i in 0..<curve.knots.len: curve.knots[i].a -= mean
         result.mean[c] = mean
         add result.curves, curve
 
 func locate(c: Curve; phase: float32): (int, float32) =
   ## The knot before `phase`, and how long ago it was.
-  var i = len(c.knots) - 1
+  var i = c.knots.len - 1
   while i >= 0 and c.knots[i].at > phase: dec i
-  result = if i < 0: (len(c.knots) - 1, phase + 1 - c.knots[len(c.knots) - 1].at)
+  result = if i < 0: (c.knots.len - 1, phase + 1 - c.knots[c.knots.len - 1].at)
     else: (i, phase - c.knots[i].at)
 
 func value(c: Curve; phase: float32): float32 =
@@ -114,20 +114,20 @@ func value(c: Curve; phase: float32): float32 =
 
 func add*(c: Cycle; pose: var Lane; weights: Pose; phase, lag: float32) =
   ## Adds the motion's departure from its mean to the pose.
-  for n in 0..<len(c.curves):
+  for n in 0..<c.curves.len:
     let e = c.curves[n].channel
     if weights[e] != 0:
       pose[e] += weights[e] * c.curves[n].value(fraction(phase - lag * Tunings[e].lag))
 
 func value*(c: Cycle; channel: int; phase: float32): float32 =
   result = 0
-  for n in 0..<len(c.curves):
+  for n in 0..<c.curves.len:
     if c.curves[n].channel == channel: return c.curves[n].value(fraction(phase))
 
 func bend*(c: Cycle; channel: int; phase: float32): float32 =
   ## The curve's second derivative.
   result = 0
-  for n in 0..<len(c.curves):
+  for n in 0..<c.curves.len:
     if c.curves[n].channel == channel:
       let (i, t) = c.curves[n].locate(fraction(phase))
       return 2 * c.curves[n].knots[i].c + 6 * t * c.curves[n].knots[i].d

@@ -33,10 +33,10 @@ Options:
   # The names above are in the order of `HeroKind` and `Fineness`; before them comes none.
   if given.hero != cliHeroNone: result.hero = some(HeroKind(ord(given.hero) - 1))
   if given.quality != cliQualityNone: result.fineness = some(Fineness(ord(given.quality) - 1))
-  if len(given.seed) > 0:
+  if given.seed.len > 0:
     var seed = 0
-    if parseInt(given.seed, seed) != len(given.seed): refuse "seed", given.seed
+    if parseInt(given.seed, seed) != given.seed.len: refuse "seed", given.seed
     result.seed = some(uint32(seed and 0xFFFFFFFF))
-  if len(given.seconds) > 0 and
-      parseFloat(given.seconds, result.seconds) != len(given.seconds):
+  if given.seconds.len > 0 and
+      parseFloat(given.seconds, result.seconds) != given.seconds.len:
     refuse "seconds", given.seconds

@@ -318,9 +318,9 @@ proc digbySelf*(fx: var Effects; u: UnitId) =
       kept.sinceScar = 0
       kept.scars[kept.next] = he.p
       kept.scarredAt[kept.next] = fx.now
-      kept.next = (kept.next + 1) mod len(kept.scars)
+      kept.next = (kept.next + 1) mod kept.scars.len
   fx.digby[u] = kept
-  for i in 0..<len(kept.scars):
+  for i in 0..<kept.scars.len:
     let t = (fx.now - kept.scarredAt[i]) / 0.8
     let grown = smooth(t * 9) * (1 - smooth((t - 0.35) / 0.65))
     if kept.scarredAt[i] > 0 and grown > 0.02:

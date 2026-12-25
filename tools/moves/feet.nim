@@ -62,7 +62,7 @@ proc sole(b: Body; ahead, up: Vec3; heel: float32): Vec3 =
 
 proc initFeet*(b: Body): Feet =
   result = default(Feet)
-  result.n = len(b.legs)
+  result.n = b.legs.len
   for i in 0..<4: result.each[i].since = 9
   result.ahead = max(0'f32, 0.95 * b.boot.toe - 0.06 * b.legLength)
   result.swing = 0.4

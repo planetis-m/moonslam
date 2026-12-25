@@ -179,7 +179,7 @@ func signParts(sign: Sign): seq[Part] =
 
 func add(f: var Floor; finish: Finish; parts: seq[Part]) =
   add f.drawings, Drawing(finish: finish, parts: parts,
-    seed: len(f.drawings) + 1)
+    seed: f.drawings.len + 1)
 
 func put(f: var Floor; finish: Finish; parts: seq[Part]; x, z: float64;
     turn: float64 = 0; size: float64 = 1) =
@@ -231,7 +231,7 @@ func addTracks(f: var Floor; print: seq[Part]; step: float64;
     way: openArray[float64]) =
   ## Footprints along a way.
   var side = 1.0
-  for i in 1..<len(way) div 2:
+  for i in 1..<way.len div 2:
     let (ax, az) = (way[i * 2 - 2], way[i * 2 - 1])
     let (bx, bz) = (way[i * 2], way[i * 2 + 1])
     let length = hypot(bx - ax, bz - az)
@@ -288,16 +288,16 @@ func addGround(f: var Floor) =
       @[-24.4, 8.2, -21.4, 13.4, -20.4, 18.0],
       @[-7.6, 10.0, -4.6, 14.2, -5.2, 18.0], @[-24.6, 23.0, -26.4, 26.2],
       @[-36.0, 9.4, -31.0, 12.6, -29.0, 16.0], @[-51.4, -6.0, -51.4, 6.0]]
-    for k in 0..<len(paths):
+    for k in 0..<paths.len:
       var way = paths[k]
-      for i in 0..<len(way): way[i] = way[i] * (if i mod 2 == 0: sx else: sz)
+      for i in 0..<way.len: way[i] = way[i] * (if i mod 2 == 0: sx else: sz)
       f.add(Bare, stroke(0.62, way))
 
   var d = dice(19)
   # The sand that the crab sleeps in.
   var heap = ring(0, 0, 2.75, 0.55)
   let turns = [0.4, 1.5, 2.3, 3.6, 4.5, 5.6]
-  for n in 0..<len(turns):
+  for n in 0..<turns.len:
     let r = 2.9 + float64(n mod 2) * 0.25
     add heap, dot(cos(turns[n]) * r, sin(turns[n]) * r,
       0.62 + float64(n mod 3) * 0.12)
@@ -387,7 +387,7 @@ func addSigns(f: var Floor) =
   f.put(Slab, box(0, 0, 1.72, 1.24, 0.12), -MapX, -MapZ, 180)
   func small(points: openArray[float64]; side: float64 = 1): seq[float64] =
     result = @[]
-    for i in 0..<len(points): add result, points[i] * side * Small
+    for i in 0..<points.len: add result, points[i] * side * Small
   let map = all([stroke(0.022, small([-41.0, -30.0, 41.0, -30.0, 54.0, -17.0,
       54.0, 17.0, 41.0, 30.0, -41.0, 30.0, -54.0, 17.0, -54.0, -17.0, -41.0,
       -30.0])),
@@ -433,7 +433,7 @@ func addSigns(f: var Floor) =
         add bars, drop(e, -0.13, e, 0.13, 0.045)
       f.put(Worn, bars, x, z, turn)
   let miles = ["V", "IIII", "III", "II", "I"]
-  for i in 0..<len(miles):
+  for i in 0..<miles.len:
     for near in [true, false]:
       for side in [1.0, -1.0]:
         let (x, z, turn) = onRoad(8.2 * float64(i + 1) * side, -3.13, near)
@@ -692,7 +692,7 @@ func partsOf(f: Floor; finish: Finish): seq[Nearby] =
 
 func nearest(parts: seq[Nearby]; x, z: float64): float64 =
   result = 9
-  for i in 0..<len(parts):
+  for i in 0..<parts.len:
     let b = parts[i].bounds
     if x > b.x0 - 1 and x < b.x1 + 1 and z > b.z0 - 1 and z < b.z1 + 1:
       result = min(result, distance(parts[i].part, x, z))
@@ -716,7 +716,7 @@ proc plants(f: Floor): (seq[Spot], seq[Spot]) =
         2.4 * share(0.6 - nearest(bare, x, z) * 1.1)) * 1.25 + 0.25)
       if r < 0.12 or foot < -r or nearest(sand, x, z) < 0 or
           nearest(beds, x, z) < 0.3 - r: continue
-      inCell[column * 1000 + row] = len(cushions)
+      inCell[column * 1000 + row] = cushions.len
       add cushions, Spot(at: place(x, z), r: r, kind: 0.955 +
         0.035 * floor(u[2] * 3) + 0.03 * u[0] + (if u[1] > 0.55: 2.0 else: 0.0),
         order: u[3])
@@ -800,7 +800,7 @@ proc planRows*(): seq[Vec4] =
 
   var last = newSeq[int](Cells)
   for i in 0..<Cells: last[i] = -1
-  for t in 0..<len(f.drawings):
+  for t in 0..<f.drawings.len:
     let d = f.drawings[t]
     if d.finish == Bare: continue
     let reach =
@@ -810,7 +810,7 @@ proc planRows*(): seq[Vec4] =
       of Sand: 0.28
       else: 0.13
     for p in d.parts:
-      let first = len(parts)
+      let first = parts.len
       add parts, rowsOf(p, ord(d.finish), d.seed, true)
       add parts, rowsOf(p, ord(d.finish), d.seed, false)
       for (cell, x, z) in squares(bounds(p), reach):
@@ -821,7 +821,7 @@ proc planRows*(): seq[Vec4] =
         enter(entries, counts, cell, 0, (if opens: first else: first + 1), 2)
   for list in 1..2:
     let reach = if list == 1: 0.17 else: 0.06
-    let count = if list == 1: len(cushions) else: len(flowers)
+    let count = if list == 1: cushions.len else: flowers.len
     for i in 0..<count:
       let s = if list == 1: cushions[i] else: flowers[i]
       let b = Bounds(x0: s.at.x - s.r, z0: s.at.z - s.r, x1: s.at.x + s.r,
@@ -831,9 +831,9 @@ proc planRows*(): seq[Vec4] =
           enter(entries, counts, cell, list, i, 1)
   for sign in Sign:
     let drawn = signParts(sign)
-    for r in 0..<len(drawn):
+    for r in 0..<drawn.len:
       add parts, rowsOf(drawn[r], 0, ord(sign), r == 0)
-      enter(entries, counts, Squares + ord(sign), 0, len(parts) - 1, 2)
+      enter(entries, counts, Squares + ord(sign), 0, parts.len - 1, 2)
 
   var starts = newSeq[array[3, int]](Cells)
   var next = Cells

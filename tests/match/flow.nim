@@ -32,7 +32,7 @@ proc testSeats() =
   let m = newMatch(setupOf({0'i8}))
   check m.phase == Select and m.seats[0].name == "you" and not m.seats[0].hasHero
   for i in 1..<MaxSeats:
-    check len(m.seats[i].name) > 0 and m.seats[i].name != "you"
+    check m.seats[i].name.len > 0 and m.seats[i].name != "you"
     for k in 1..<i: check m.seats[i].name != m.seats[k].name
 
 proc testSkills() =

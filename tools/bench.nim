@@ -45,22 +45,22 @@ func rounded(x: float64): float64 =
 
 proc quartile(times: seq[float64]): float64 =
   let all = sorted(times)
-  result = rounded(all[len(all) div 4])
+  result = rounded(all[all.len div 4])
 
 proc median(times: seq[float64]): float64 =
   let all = sorted(times)
-  result = rounded(all[len(all) div 2])
+  result = rounded(all[all.len div 2])
 
 proc measure(r, other: var Renderer; show, otherSet: Set; scene: Scene;
     variants: seq[Variant]) {.raises.} =
-  var samples = newSeq[Sample](len(variants))
+  var samples = newSeq[Sample](variants.len)
   var stretches = default(array[Stretch, seq[float64]])
   start show, scene
   start otherSet, scene
   var turn = 0
-  for frame in 0..<Warmup + Rounds * len(variants):
-    let v = if frame < Warmup: frame mod len(variants) else: turn
-    if frame >= Warmup: turn = (turn + 1) mod len(variants)
+  for frame in 0..<Warmup + Rounds * variants.len:
+    let v = if frame < Warmup: frame mod variants.len else: turn
+    if frame >= Warmup: turn = (turn + 1) mod variants.len
     let begun = SDL_GetPerformanceCounter()
     var processor = 0.0
     if variants[v].other:
@@ -83,7 +83,7 @@ proc measure(r, other: var Renderer; show, otherSet: Set; scene: Scene;
   let base = quartile(samples[0].whole)
   echo scene, ": ", base, " ms, median ", median(samples[0].whole),
     ", processor ", median(samples[0].processor)
-  for v in 1..<len(variants):
+  for v in 1..<variants.len:
     let time = quartile(samples[v].whole)
     if variants[v].timed:
       var line = "  "
@@ -115,7 +115,7 @@ proc main() {.raises.} =
     elif word.find('/') >= 0: folder = word
     for s in Scene:
       if $s == word: add wanted, s
-  if len(wanted) == 0:
+  if wanted.len == 0:
     for s in MainScenes: add wanted, s
 
   var r = openRenderer(Width, Height, Shaders)
@@ -129,17 +129,17 @@ proc main() {.raises.} =
   echo pipes, " pipelines in ", rounded(milliseconds(piped)), " ms"
 
   var variants = @[Variant(name: "all")]
-  if len(folder) > 0: add variants, Variant(name: "with " & folder, other: true)
+  if folder.len > 0: add variants, Variant(name: "with " & folder, other: true)
   if parts:
     add variants, Variant(name: "stretches", timed: true)
     for part in Part: add variants, Variant(name: $part, skip: {part})
-  var other = openRenderer(if len(folder) > 0: Width else: 64,
-    if len(folder) > 0: Height else: 64,
-    if len(folder) > 0: path(folder) else: Shaders)
+  var other = openRenderer(if folder.len > 0: Width else: 64,
+    if folder.len > 0: Height else: 64,
+    if folder.len > 0: path(folder) else: Shaders)
   apply other, Middling, scale, 1
   # Without a folder nothing is drawn with it.
-  let otherSet = if len(folder) > 0: openSet(other) else: show
-  if len(folder) > 0: prepared other
+  let otherSet = if folder.len > 0: openSet(other) else: show
+  if folder.len > 0: prepared other
   for scene in wanted:
     SDL_Delay(Rest * 1000)
     measure r, other, show, otherSet, scene, variants

@@ -445,7 +445,7 @@ proc eyes(c: var CrabRig; v: CrabView; heroes: openArray[CrabHero]; w: Whole) =
   var near: float32 = 9
   var sees = false
   var to = Zero
-  for i in 0..<len(heroes):
+  for i in 0..<heroes.len:
     if heroes[i].ground and not (hauls and heroes[i].team == v.team):
       let way = flat(heroes[i].at - v.at)
       if length(way) < near:
@@ -558,7 +558,7 @@ proc ribbon(c: var CrabRig; v: CrabView; heroes: openArray[CrabHero]; w: Whole) 
       # it flies over from whoever won it
       let along = smoother(since / 0.34)
       var off = Zero
-      for i in 0..<len(heroes):
+      for i in 0..<heroes.len:
         if heroes[i].id == c.by: off = flat(heroes[i].at - v.at) * (1 / Size)
       let far = length(off)
       if far > 5: off = off * (5 / far)

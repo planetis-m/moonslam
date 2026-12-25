@@ -95,7 +95,7 @@ proc draw*(t: var Strip; ui: var Ui; s: Scene) =
   ui.canvas.face(Grumpy, vec2(x, y), 14 * k, if isThere: Paper else: Shade.fade(0.6), Pen)
   t.low = y + High / 2 * k
   let words = s.words
-  if len(words.text) > 0:
+  if words.text.len > 0:
     let size = Regular * k
     let long = ui.canvas.wide(words.text, size, Bold)
     let seconds = int(ceil(words.left))

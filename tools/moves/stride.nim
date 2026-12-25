@@ -47,7 +47,7 @@ func pushOff(pace, legs, cadence: float32): float32 =
 
 func strideOf*(m: MoveSet; x: Lane; phase, rate: float32): Stride =
   ## Where in the stride a body with these channels is and how much of it shows.
-  let legs = len(m.body.legs)
+  let legs = m.body.legs.len
   let long = m.body.legLength
   let pace = length(x[PaceX], x[PaceZ]) / 7
   let runs = min(1.2'f32, pace * pace / (pace + 0.12) * 1.12)
@@ -71,7 +71,7 @@ func strideOf*(m: MoveSet; x: Lane; phase, rate: float32): Stride =
   for e in [HipTurn, ChestTurn]: result.weights[e] = twist * m.bearing.twist
   for e in [HipLean, ChestLean, HeadNod]: result.weights[e] = bounce
   result.weights[HeadTurn] = twist
-  for i in 0..<len(m.body.arms):
+  for i in 0..<m.body.arms.len:
     let swing = (ahead + 0.3 * aside) * calm * m.bearing.swing * m.body.arms[i].nimble *
       x[FreeAt + i] * (1 - x[TenseAt + i])
     for part in 0..<ArmParts: result.weights[ArmAt[i] + part] = swing

@@ -14,7 +14,7 @@ const
     0.5, 0.74, 1.04, 0.64]
   From = [0.3'f32, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.86, 0.86, 0.86, 0.86, 0.86, 1.26, 1.26, 1.26,
     1.66, 1.66, 1.66, 1.66]
-  Things = len(High)
+  Things = High.len
   Calf = 15
   # which bone is which
   HeartBone = 0

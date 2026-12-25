@@ -26,11 +26,11 @@ func limitOf(channel: int): int =
 # When. Beats count on through repeats.
 
 func row(m: Routine; beat: int): int {.inline.} =
-  if beat < len(m.beats): beat else: m.repeats + (beat - len(m.beats)) mod (len(m.beats) - m.repeats)
+  if beat < m.beats.len: beat else: m.repeats + (beat - m.beats.len) mod (m.beats.len - m.repeats)
 
 func rounds(m: Routine; beat: int): int {.inline.} =
   ## How often it has started over by then.
-  if beat < len(m.beats): 0 else: (beat - len(m.beats)) div (len(m.beats) - m.repeats) + 1
+  if beat < m.beats.len: 0 else: (beat - m.beats.len) div (m.beats.len - m.repeats) + 1
 
 func offset(a: Acting; m: Routine; beat: int): float32 {.inline.} =
   if beat < 0: 0'f32
@@ -40,19 +40,19 @@ func time*(a: Acting; m: Routine; beat: int): Seconds =
   ## When a beat comes.
   if beat < 0:
     result = a.t0
-  elif beat < len(m.beats):
+  elif beat < m.beats.len:
     result = a.t0 + a.offset(m, beat)
   elif m.repeats < 0:
     result = LongAhead
   else:
-    let length = a.offset(m, len(m.beats) - 1) - a.offset(m, m.repeats - 1)
+    let length = a.offset(m, m.beats.len - 1) - a.offset(m, m.repeats - 1)
     result = a.t0 + a.offset(m, m.row(beat)) + float32(m.rounds(beat)) * length
 
 func mention(m: Routine; e, after: int): int =
   ## The next beat that says something of channel `e`, or -1.
   result = -1
-  let last = if m.repeats < 0: len(m.beats)
-    else: after + 1 + len(m.beats) + (len(m.beats) - m.repeats)
+  let last = if m.repeats < 0: m.beats.len
+    else: after + 1 + m.beats.len + (m.beats.len - m.repeats)
   for i in after + 1..<last:
     if m.beats[m.row(i)].says[e] != Nothing: return i
 
@@ -119,30 +119,30 @@ proc halt*(a: var Acting) =
 
 func beatAt*(a: Acting; m: Routine; time: Seconds): int =
   result = 0
-  while result < len(m.beats) - 1 and a.time(m, result) <= time: inc result
+  while result < m.beats.len - 1 and a.time(m, result) <= time: inc result
 
 func heading*(a: Acting; m: Routine): int =
   ## The beat the move is on its way to, or -1 after the last.
-  if m.repeats < 0 and a.cur >= len(m.beats): -1 else: m.row(a.cur)
+  if m.repeats < 0 and a.cur >= m.beats.len: -1 else: m.row(a.cur)
 
 func needs(b: Body; m: Routine; limit, beat: int; x: Lane): float32 =
   ## The least time the limb needs to get to a beat.
   template gap(e: int): float32 =
     (if m.beats[beat].says[e] == Goal: m.beats[beat].goal[e] - x[e] else: 0'f32)
   template reach(arm: int): float32 =
-    (if arm < len(b.arms): b.arms[arm].upper + b.arms[arm].fore + b.arms[arm].palm else: 0'f32)
+    (if arm < b.arms.len: b.arms[arm].upper + b.arms[arm].fore + b.arms[arm].palm else: 0'f32)
   if limit == Shoulders:
     result = max(reach(0), reach(1)) * abs(gap(ChestTurn)) / LimbPace
   else:
     let first = ArmAt[limit]
-    result = if limit >= len(b.arms): 0'f32
+    result = if limit >= b.arms.len: 0'f32
       else: (reach(limit) * length(gap(first + SwingA), gap(first + SwingB)) +
         0.5 * b.arms[limit].fore * abs(gap(first + Bend))) / LimbPace
 
 func gained(m: Routine; e: int): float32 =
   ## How much a channel gains in one round of the repeat.
   var (before, last) = (0'f32, 0'f32)
-  for i in 0..<len(m.beats):
+  for i in 0..<m.beats.len:
     if m.beats[i].says[e] == Goal:
       last = m.beats[i].goal[e]
       if i < m.repeats: before = last
@@ -229,7 +229,7 @@ proc run*(p: var Puppet) =
   if p.play.move >= 0:
     let model = p.model
     template m: untyped = model.moves[p.play.move]
-    while p.play.due <= p.t and (m.repeats >= 0 or p.play.cur < len(m.beats)):
+    while p.play.due <= p.t and (m.repeats >= 0 or p.play.cur < m.beats.len):
       inc p.play.cur
       p.play.due = p.play.time(m, p.play.cur)
     var busy = false
@@ -239,6 +239,6 @@ proc run*(p: var Puppet) =
         if p.play.moving[e]: arrive p, m, e
         if now >= p.play.next[e]: depart p, m, e
       busy = busy or p.play.has[e]
-    if m.repeats < 0 and not busy and p.play.cur >= len(m.beats) and
-        p.t > p.play.time(m, len(m.beats) - 1) + 0.25:
+    if m.repeats < 0 and not busy and p.play.cur >= m.beats.len and
+        p.t > p.play.time(m, m.beats.len - 1) + 0.25:
       p.play.move = -1

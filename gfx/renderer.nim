@@ -312,7 +312,7 @@ func `==`*(a, b: PictureId): bool {.borrow.}
 proc `=copy`*(dest: var Renderer; src: Renderer) {.error.}
 
 func howMoves(look: Look): string =
-  if len(look.mover) > 0: look.mover
+  if look.mover.len > 0: look.mover
   elif look.moves: look.shader
   else: ""
 
@@ -324,7 +324,7 @@ func kind(look: Look): PipeKind = (if look.cheap: Cheap else: Solid)
 proc pipelineLook(r: Renderer; look: Look; kind: PipeKind; skinned: bool):
     PipelineLook =
   ## The state each way of drawing needs.
-  let mine = if len(look.shader) > 0: "." & look.shader else: ""
+  let mine = if look.shader.len > 0: "." & look.shader else: ""
   let (family, _) = familyOf(look.shader)
   # What can fade always uses the shader that can, and blends, so that there
   # is one pipeline to open.
@@ -334,7 +334,7 @@ proc pipelineLook(r: Renderer; look: Look; kind: PipeKind; skinned: bool):
     elif fades: "." & family & ".ghost"
     else: "." & family
   let moved =
-    if len(look.howMoves) > 0: "." & moverOf(look.howMoves)[0]
+    if look.howMoves.len > 0: "." & moverOf(look.howMoves)[0]
     elif not skinned and not look.cheap and
         (family.isFamily or family == "floor"): ".moving"
     else: ""
@@ -377,7 +377,7 @@ proc pipelineLook(r: Renderer; look: Look; kind: PipeKind; skinned: bool):
     result.blend = Mix
     # The lines of a shape with bones follow only those,
     # but what is worn moves before its bones.
-    let movedLine = if skinned and len(look.mover) == 0: "" else: moved
+    let movedLine = if skinned and look.mover.len == 0: "" else: moved
     result.vertex = shader("line" & movedLine & ".vert", 0, 6, 1)
     result.fragment = shader("line.frag", 0, 3, 1)
   of Who:
@@ -410,7 +410,7 @@ proc askEffect(r: var Renderer; effect: int) {.raises.} =
 proc openEffect*(r: var Renderer; name: string; rows: int): EffectId {.raises.} =
   ## An effect of your own, from the shaders `<name>.vert` and `<name>.frag`: it
   ## takes `rows` vec4s for each copy of a square.
-  result = EffectId(len(r.effects))
+  result = EffectId(r.effects.len)
   add r.effects, Effect(vertex: name & ".vert", fragment: name & ".frag", rows: rows)
   askEffect r, int(result)
 
@@ -420,7 +420,7 @@ proc openEffect*(r: var Renderer; name: string; rows: int): EffectId {.raises.} 
 proc openPicture*(r: var Renderer; width, height: int; pixels: nil pointer):
     PictureId {.raises.} =
   ## A picture from RGBA bytes, for the HUD.
-  result = PictureId(len(r.pictures))
+  result = PictureId(r.pictures.len)
   add r.pictures, uploadTexture(r.device, SceneFormat, width, height, 4, pixels)
 
 proc updatePicture*(r: var Renderer; id: PictureId; x, y, width, height: int;
@@ -633,8 +633,8 @@ proc close*(r: var Renderer) =
     close(device, r.sampler)
     close(device, r.corners)
     close(device, r.strokeQuads)
-    for i in 0..<len(r.shapes): close(device, r.shapes[i])
-    for i in 0..<len(r.pictures): close(device, r.pictures[i])
+    for i in 0..<r.shapes.len: close(device, r.shapes[i])
+    for i in 0..<r.pictures.len: close(device, r.pictures[i])
     close(r.instanceStream)
     close(r.rowStream)
     close(r.paintStream)
@@ -653,7 +653,7 @@ proc close*(r: var Renderer) =
 
 proc upload[T](r: Renderer; usage: SDL_GPUBufferUsageFlags; items: seq[T]):
     GpuBuffer {.raises.} =
-  if len(items) > 0: result = uploadBuffer(r.device, usage, items)
+  if items.len > 0: result = uploadBuffer(r.device, usage, items)
   else: result = nil
 
 proc openShape*(r: var Renderer; s: Shape; lines = true;
@@ -663,12 +663,12 @@ proc openShape*(r: var Renderer; s: Shape; lines = true;
   ## around what the look's shader makes of the shape, if that is elsewhere
   ## than its vertices.
   const Storage = SDL_GPU_BUFFERUSAGE_GRAPHICS_STORAGE_READ
-  if len(s.vertices) == 0 or len(s.triangles) == 0:
+  if s.vertices.len == 0 or s.triangles.len == 0:
     fail(FormatMismatch, "a shape without triangles")
   var edges, hullEdges: seq[ShapeEdge] = @[]
   if lines:
-    edges = if len(s.edges) > 0: s.edges else: strokes(s, s.triangles)
-    hullEdges = if len(s.edges) > 0: s.edges else: strokes(s, s.hull)
+    edges = if s.edges.len > 0: s.edges else: strokes(s, s.triangles)
+    hullEdges = if s.edges.len > 0: s.edges else: strokes(s, s.hull)
   var (low, high) = (s.vertices[0].position, s.vertices[0].position)
   for v in s.vertices:
     let p = v.position
@@ -682,9 +682,9 @@ proc openShape*(r: var Renderer; s: Shape; lines = true;
   else:
     for v in s.vertices:
       radius = max(radius, length(v.position - center))
-  result = ShapeId(len(r.shapes))
-  add r.shapes, GpuShape(skinned: len(s.skinning) > 0,
-    bones: len(s.bones),
+  result = ShapeId(r.shapes.len)
+  add r.shapes, GpuShape(skinned: s.skinning.len > 0,
+    bones: s.bones.len,
     vertices: r.upload(SDL_GPU_BUFFERUSAGE_VERTEX, s.vertices),
     skinning: r.upload(SDL_GPU_BUFFERUSAGE_VERTEX, s.skinning),
     triangles: r.upload(SDL_GPU_BUFFERUSAGE_INDEX, s.triangles),
@@ -692,12 +692,12 @@ proc openShape*(r: var Renderer; s: Shape; lines = true;
     points: r.upload(Storage, if lines: inkPoints(s) else: @[]),
     strokes: r.upload(Storage, edges),
     hullStrokes: r.upload(Storage, hullEdges),
-    triangleCount: len(s.triangles) div 3, hullCount: len(s.hull) div 3,
-    strokeCount: len(edges), hullStrokeCount: len(hullEdges),
+    triangleCount: s.triangles.len div 3, hullCount: s.hull.len div 3,
+    strokeCount: edges.len, hullStrokeCount: hullEdges.len,
     center: center, radius: radius)
-  if len(edges) > r.strokeRoom:
+  if edges.len > r.strokeRoom:
     # The quads that strokes are drawn as, shared by all shapes.
-    r.strokeRoom = max(65536, len(edges))
+    r.strokeRoom = max(65536, edges.len)
     var quads = newSeqOfCap[uint32](r.strokeRoom * 6)
     for i in 0..<r.strokeRoom:
       let v = uint32(i * 4)
@@ -712,26 +712,26 @@ proc openShape*(r: var Renderer; s: Shape; lines = true;
 
 proc paintFor(r: var Renderer; look: int; team: Color): int =
   ## Where the look's inks start in the paint buffer, tinted for the team.
-  let key = (look, if len(r.looks[look].look.sides) == 0: 0'u32 else: uint32(team))
+  let key = (look, if r.looks[look].look.sides.len == 0: 0'u32 else: uint32(team))
   result = r.paintOf.getOrDefault(key, -1)
   if result < 0:
-    result = len(r.paints)
+    result = r.paints.len
     let tones = inkOf(team)
     let l = r.looks[look].look
     for i, ink in l.inks:
       var (light, shade) = (ink.light, ink.shade)
-      if len(l.sides) > 0 and l.sides[0] == i:
+      if l.sides.len > 0 and l.sides[0] == i:
         (light, shade) = (tones.light, tones.shade)
-      elif len(l.sides) > 1 and l.sides[1] == i:
+      elif l.sides.len > 1 and l.sides[1] == i:
         (light, shade) = (tones.shade, tones.deep)
       add r.paints, vec(light)
       add r.paints, vec(shade)
     r.paintOf[key] = result
 
 proc openLook*(r: var Renderer; look: Look): LookId {.raises.} =
-  if len(look.inks) == 0:
+  if look.inks.len == 0:
     fail(BadOperation, "a look needs at least one ink")
-  result = LookId(len(r.looks))
+  result = LookId(r.looks.len)
   add r.looks, GpuLook(look: look, kind: float32(familyOf(look.shader)[1]),
     mover: float32(moverOf(look.howMoves)[1]), wet: Dry, drawn: 1)
   # A match shouldn't have to add paints, as they are sent all at once.
@@ -784,7 +784,7 @@ proc fix*(r: var Renderer; looks: openArray[LookId];
     numbers: openArray[Vec4]) =
   ## Numbers that never change, sent to the GPU once. The figures of `looks`
   ## read them as `FIXED(i)`.
-  for look in looks: r.looks[int(look)].firstFixed = len(r.paints)
+  for look in looks: r.looks[int(look)].firstFixed = r.paints.len
   for n in numbers: add r.paints, n
 
 proc begin*(r: var Renderer) =
@@ -800,12 +800,12 @@ proc begin*(r: var Renderer) =
   shrink r.openings, 0
   r.nextMark = 0
   shrink r.groups, 0
-  for l in 0..<len(r.looks):
-    r.looks[l].firstShared = len(r.rows)
-    for i in 0..<len(r.looks[l].shared):
+  for l in 0..<r.looks.len:
+    r.looks[l].firstShared = r.rows.len
+    for i in 0..<r.looks[l].shared.len:
       let n = r.looks[l].shared[i]
       add r.rows, n
-  for b in 0..<len(r.batches):
+  for b in 0..<r.batches.len:
     shrink r.batches[b].members, 0
   for layer in EffectLayer:
     shrink r.effectLists[layer].rows, 0
@@ -820,17 +820,17 @@ proc draw*(r: var Renderer; f: Figure; bones: openArray[Mat4];
   ## pose to where it is, before `place`; a stiff shape takes none. `numbers`
   ## are what the look's shader reads as `NUMBER(i)`.
   let (shape, look) = (int(f.shape), int(f.look))
-  let who = len(r.instances)
+  let who = r.instances.len
   let skinned = r.shapes[shape].skinned
-  if skinned and len(bones) < max(1, r.shapes[shape].bones):
+  if skinned and bones.len < max(1, r.shapes[shape].bones):
     # The rest would follow another figure's bones.
     fail(BadOperation, "a figure with " & $r.shapes[shape].bones &
-      " bones got " & $len(bones))
-  let firstBone = len(r.rows)
+      " bones got " & $bones.len)
+  let firstBone = r.rows.len
   if skinned:
     for m in bones:
       for i in 0..<3: add r.rows, rowOf(m, i)
-  let firstNumber = len(r.rows)
+  let firstNumber = r.rows.len
   for n in numbers: add r.rows, n
 
   let whole = if skinned: f.place * bones[0] else: f.place
@@ -872,7 +872,7 @@ proc draw*(r: var Renderer; f: Figure; bones: openArray[Mat4];
   else:
     var batch = r.batchOf.getOrDefault((shape, look), -1)
     if batch < 0:
-      batch = len(r.batches)
+      batch = r.batches.len
       add r.batches, Batch(shape: shape, look: look, members: newSeqOfCap[int](16))
       r.batchOf[(shape, look)] = batch
     add r.batches[batch].members, who
@@ -885,8 +885,8 @@ proc draw*(r: var Renderer; f: Figure; bones: openArray[Mat4];
   let hides: float32 = if f.fade == Sketch: 0 else: 1
   let first: float32 = if skinned: float32(firstBone) else: -1
   # Its place in its batch, which a look's shader reads as `uNth`.
-  let place = if alone: 0 else: len(r.batches[
-    r.batchOf.getOrDefault((shape, look), 0)].members) - 1
+  let place = if alone: 0 else: r.batches[
+    r.batchOf.getOrDefault((shape, look), 0)].members.len - 1
   add r.instances, InstanceData(
     place: [rowOf(f.place, 0), rowOf(f.place, 1), rowOf(f.place, 2)],
     material: vec4(l.lift, l.calm, rays, l.glow),
@@ -913,9 +913,9 @@ proc addEffects*(r: var Renderer; layer: EffectLayer; effect: EffectId;
   if count <= 0: return
   let e = int(effect)
   template list: untyped = r.effectLists[layer]
-  let last = len(list.runs) - 1
+  let last = list.runs.len - 1
   if last < 0 or list.runs[last].effect != e:
-    add list.runs, EffectRun(effect: e, first: len(list.rows), count: count)
+    add list.runs, EffectRun(effect: e, first: list.rows.len, count: count)
   else: list.runs[last].count += count
   for i in 0..<count * r.effects[e].rows: add list.rows, rows[i]
 
@@ -955,16 +955,16 @@ proc openFloor*(r: var Renderer; p, dir: Point; start, finish, half: float32) =
 proc addBox*(r: var Renderer; picture: PictureId; clip: Rect;
     rows: array[HudRows, Vec4]) =
   ## Adds one box to the HUD; see hud.nim.
-  let last = len(r.hudRuns) - 1
+  let last = r.hudRuns.len - 1
   if last < 0 or r.hudRuns[last].picture != picture or
       r.hudRuns[last].clip != clip:
     add r.hudRuns, HudRun(picture: picture, clip: clip,
-      first: len(r.hudRows) div HudRows, count: 1)
+      first: r.hudRows.len div HudRows, count: 1)
   else:
     inc r.hudRuns[last].count
   for row in rows: add r.hudRows, row
 
-func hudEdges*(r: Renderer): int = len(r.edges)
+func hudEdges*(r: Renderer): int = r.edges.len
   ## How many edges the HUD's shapes have so far; see hud.nim.
 
 proc addHudEdge*(r: var Renderer; ends: Vec4) = add r.edges, ends
@@ -1005,7 +1005,7 @@ proc stopAt(instance: var InstanceData; walls: openArray[Blocker]) =
   for k in 0..2:
     # The rest of `stopSize` says where numbers are.
     let kept = instance.stopSize[k]
-    if k < len(walls):
+    if k < walls.len:
       let w = walls[k]
       instance.stop[k] = vec4(w.a.x, w.a.z, w.b.x, w.b.z)
       instance.stopSize[k] = vec4(float32(w.radius), float32(w.height), kept.z,
@@ -1035,14 +1035,14 @@ proc findOthers(r: var Renderer; eye: Eye) =
         s.clear != Moon and not isWall and
         float64(dot(s.at - me.at, eye.back)) >= -0.85 * size:
       var known = -1
-      for k in 0..<len(r.marks):
+      for k in 0..<r.marks.len:
         if r.marks[k] == s.mark: known = k
       let at = point(s.at.x, s.at.z)
       let wall = Blocker(a: at, b: at, radius: size * 0.9,
         height: float64(s.at.y) + size)
       if known >= 0:
         if r.others[known].radius < wall.radius: r.others[known] = wall
-      elif len(r.others) < 3 and wall.hides(me, min(float64(me.radius), 2.2),
+      elif r.others.len < 3 and wall.hides(me, min(float64(me.radius), 2.2),
           eye.at):
         add r.others, wall
         add r.marks, s.mark
@@ -1065,7 +1065,7 @@ proc findHidden(r: var Renderer; eye: Eye; dt: float64) =
   r.findOthers(eye)
   shrink r.used, 0
   var (you, share) = (-1, 0.0)
-  for k in 0..<len(r.single):
+  for k in 0..<r.single.len:
     let i = r.single[k]
     let s = r.seen[i]
     if s.isThere:
@@ -1074,25 +1074,25 @@ proc findHidden(r: var Renderer; eye: Eye; dt: float64) =
       if moon.radius > 0 and s.clear != Moon and moon.hides(s, radius, eye.at):
         add r.stops, moon
       for w in r.walls:
-        if len(r.stops) < 3 and (w.group == 0 or w.group != s.group) and
+        if r.stops.len < 3 and (w.group == 0 or w.group != s.group) and
             w.hides(s, radius, eye.at):
           add r.stops, w
           if w.group != 0: add r.used, w.group
       for w in r.passing:
-        if len(r.stops) < 3 and (w.group == 0 or w.group != s.group) and
+        if r.stops.len < 3 and (w.group == 0 or w.group != s.group) and
             w.hides(s, radius, eye.at):
           add r.stops, w
           if w.group != 0: add r.used, w.group
-      let tall = len(r.stops)
+      let tall = r.stops.len
       if s.yours:
         for w in r.others:
-          if len(r.stops) < 3: add r.stops, w
+          if r.stops.len < 3: add r.stops, w
       stopAt r.instances[i], r.stops
-      r.seen[i].hidden = len(r.stops) > 0
-      r.seen[i].bare = len(r.stops) > 0 and not s.yours
+      r.seen[i].hidden = r.stops.len > 0
+      r.seen[i].bare = r.stops.len > 0 and not s.yours
       for w in r.stops:
         if not w.soft: r.seen[i].bare = false
-      if s.yours and len(r.stops) > 0:
+      if s.yours and r.stops.len > 0:
         if you < 0 or s.radius > r.seen[you].radius: you = i
         if you == i:
           var covered = 0
@@ -1141,7 +1141,7 @@ proc coarse(r: Renderer; run: Run; eye: Eye; height: int): bool =
   result = true
 
 proc coarsen(r: var Renderer; view: View; eye: Eye; height: int) =
-  for b in 0..<len(r.batches):
+  for b in 0..<r.batches.len:
     let run = r.runs[view][b]
     if run.count > 0:
       r.runs[view][b].coarse = r.coarse(run, eye, height)
@@ -1153,19 +1153,19 @@ proc listView(r: var Renderer; view: View; sight: Frustum) =
   let own = if view == Moonlamp: Moon else: Lamp
   shrink r.runs[view], 0
   shrink r.singleSlots[view], 0
-  for b in 0..<len(r.batches):
-    let first = len(r.visible)
+  for b in 0..<r.batches.len:
+    let first = r.visible.len
     for i in r.batches[b].members:
       if (not casting or r.seen[i].shadow) and
           not (lamp and r.seen[i].clear == own) and
           sight.sees(r.seen[i].at, r.seen[i].reach):
         add r.visible, uint32(i)
-    add r.runs[view], Run(first: first, count: len(r.visible) - first)
+    add r.runs[view], Run(first: first, count: r.visible.len - first)
   for i in r.single:
     if (not casting or r.seen[i].shadow) and
         not (lamp and r.seen[i].clear == own) and
         sight.sees(r.seen[i].at, r.seen[i].reach):
-      add r.singleSlots[view], len(r.visible)
+      add r.singleSlots[view], r.visible.len
       add r.visible, uint32(i)
     else:
       add r.singleSlots[view], -1
@@ -1182,7 +1182,7 @@ proc listOutlines(r: var Renderer; view: View; eye: Eye; width, height: int) =
       o.reach = max(o.reach, reach)
       o.low = vec2(min(o.low.x, low.x), min(o.low.y, low.y))
       o.high = vec2(max(o.high.x, high.x), max(o.high.y, high.y))
-  for k in 0..<len(r.single):
+  for k in 0..<r.single.len:
     let s = r.seen[r.single[k]]
     if s.outline and r.singleSlots[view][k] >= 0:
       let at = turn * vec4(s.at.x, s.at.y, s.at.z, 1)
@@ -1294,14 +1294,14 @@ proc drawShadows(r: var Renderer; commands: GpuCommands; view: View;
   SDL_SetGPUScissor(pass, addr clip)
   r.bindBuffers(pass)
   let before = r.counts.triangles
-  for b in 0..<len(r.batches):
+  for b in 0..<r.batches.len:
     let run = r.runs[view][b]
     if run.count > 0:
       let (shape, look) = (r.batches[b].shape, r.batches[b].look)
       r.useLook(pass, look, Shadow, r.shapes[shape].skinned)
       r.drawBody(pass, shape, not r.looks[look].look.moves, run.first,
         run.count)
-  for k in 0..<len(r.single):
+  for k in 0..<r.single.len:
     let i = r.single[k]
     let slot = r.singleSlots[view][k]
     if slot >= 0:
@@ -1318,7 +1318,7 @@ proc setPort(pass: RenderPass; width, height: int; far: float32) =
   SDL_SetGPUViewport(pass, addr port)
 
 proc drawEffects(r: var Renderer; pass: RenderPass; layer: EffectLayer) =
-  if len(r.effectLists[layer].runs) == 0: return
+  if r.effectLists[layer].runs.len == 0: return
   var indices = SDL_GPUBufferBinding(buffer: r.corners)
   SDL_BindGPUIndexBuffer(pass, addr indices, SDL_GPU_INDEXELEMENTSIZE_32BIT)
   # On the ground they spare the figures.
@@ -1350,7 +1350,7 @@ proc drawSingles(r: var Renderer; pass: RenderPass; kind: PipeKind;
     wanted: proc(s: Seen): bool {.nimcall.}; view: View) =
   ## Draws one part of every figure that is drawn alone.
   if Alone in r.skip: return
-  for k in 0..<len(r.single):
+  for k in 0..<r.single.len:
     let slot = r.singleSlots[view][k]
     let s = r.seen[r.single[k]]
     if slot >= 0 and wanted(s) and
@@ -1361,7 +1361,7 @@ proc drawSingles(r: var Renderer; pass: RenderPass; kind: PipeKind;
 
 proc findSmall(r: var Renderer; eye: Eye; height: int) =
   let scale = float32(height) / 2 * projection(eye).m[1][1]
-  for k in 0..<len(r.single):
+  for k in 0..<r.single.len:
     let i = r.single[k]
     let depth = dot(eye.at - r.seen[i].at, eye.back)
     r.seen[i].small = r.seen[i].radius * scale < SmallRadius * depth
@@ -1369,11 +1369,11 @@ proc findSmall(r: var Renderer; eye: Eye; height: int) =
 
 proc drawBatches(r: var Renderer; pass: RenderPass; rays: bool; view: View) =
   if Bodies in r.skip: return
-  for b in 0..<len(r.batches):
+  for b in 0..<r.batches.len:
     let run = r.runs[view][b]
     let (shape, look) = (r.batches[b].shape, r.batches[b].look)
     if run.count > 0 and r.looks[look].look.rays == rays and
-        not (r.looks[look].look.opens and len(r.openings) > 0):
+        not (r.looks[look].look.opens and r.openings.len > 0):
       r.useLook(pass, look, r.looks[look].look.kind,
         r.shapes[shape].skinned)
       r.drawBody(pass, shape, false, run.first, run.count)
@@ -1385,10 +1385,10 @@ proc drawOpenFloor(r: var Renderer; pass: RenderPass; view: View) =
     SDL_SetGPUStencilReference(pass, reference)
     var rows = SDL_GPUBufferBinding(buffer: r.openStream.buffer)
     SDL_BindGPUVertexBuffers(pass, 0, addr rows, 1)
-    SDL_DrawGPUPrimitives(pass, 3, uint32(len(r.openings) div OpenRows), 0, 0)
+    SDL_DrawGPUPrimitives(pass, 3, uint32(r.openings.len div OpenRows), 0, 0)
   r.mark(pass, OpenMark)
   SDL_SetGPUStencilReference(pass, 0)
-  for b in 0..<len(r.batches):
+  for b in 0..<r.batches.len:
     let run = r.runs[view][b]
     let (shape, look) = (r.batches[b].shape, r.batches[b].look)
     if run.count > 0 and r.looks[look].look.opens:
@@ -1531,7 +1531,7 @@ proc drawScene(r: var Renderer; commands: GpuCommands; view: View;
   SDL_SetGPUStencilReference(pass, FigureMark)
   r.drawSingles(pass, Solid, solid, view)
   SDL_SetGPUStencilReference(pass, 0)
-  if len(r.openings) > 0: r.drawOpenFloor(pass, view)
+  if r.openings.len > 0: r.drawOpenFloor(pass, view)
   r.drawBatches(pass, rays = true, view)
   if Sky notin r.skip:
     SDL_BindGPUGraphicsPipeline(pass, r.pipelines.handle(r.skyPipe))
@@ -1539,7 +1539,7 @@ proc drawScene(r: var Renderer; commands: GpuCommands; view: View;
     SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0)
   r.drawEffects(pass, Ground)
   r.bindMaps(pass)
-  for b in 0..<len(r.batches):
+  for b in 0..<r.batches.len:
     let run = r.runs[view][b]
     let look = r.batches[b].look
     if run.count > 0 and r.looks[look].look.hasPen and
@@ -1619,7 +1619,7 @@ proc drawFrame(r: var Renderer; commands: GpuCommands; texture: GpuTexture;
   SDL_BindGPUFragmentSamplers(pass, 0, addr picture, 1)
   SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0)
 
-  if len(r.hudRuns) > 0:
+  if r.hudRuns.len > 0:
     need r.pipelines, r.hudPipe
     let k = r.pixelsPerPoint
     let screen = vec4(float32(width) / k, float32(height) / k, k, 0)
@@ -1673,14 +1673,14 @@ proc sizeTargets(r: var Renderer; width, height: int) {.raises.} =
 
 proc needPipes(r: var Renderer) {.raises.} =
   ## Opens what this frame draws with, if it isn't open.
-  for b in 0..<len(r.batches):
-    if len(r.batches[b].members) > 0:
+  for b in 0..<r.batches.len:
+    if r.batches[b].members.len > 0:
       let l = r.batches[b].look
       let skinned = r.shapes[r.batches[b].shape].skinned
       r.needPipe(l, r.looks[l].look.kind, skinned)
       r.needPipe(l, Shadow, skinned)
       if r.looks[l].look.hasPen: r.needPipe(l, Line, skinned)
-  for k in 0..<len(r.single):
+  for k in 0..<r.single.len:
     let s = r.seen[r.single[k]]
     let skinned = r.shapes[s.shape].skinned
     let hasPen = r.looks[s.look].look.hasPen
@@ -1691,19 +1691,19 @@ proc needPipes(r: var Renderer) {.raises.} =
     if s.outline:
       r.needPipe(s.look, Who, skinned)
   for layer in EffectLayer:
-    for n in 0..<len(r.effectLists[layer].runs):
+    for n in 0..<r.effectLists[layer].runs.len:
       need r.pipelines, r.effects[r.effectLists[layer].runs[n].effect].pipe
   need r.pipelines, r.skyPipe
   need r.pipelines, r.tilePipe
   need r.pipelines, r.spreadPipe
   need r.pipelines, r.rimPipe
   need r.pipelines, r.behindPipe
-  if len(r.openings) > 0: need r.pipelines, r.openPipe
+  if r.openings.len > 0: need r.pipelines, r.openPipe
   if r.hole.w > 0.01: need r.pipelines, r.windowPipe
 
 proc render(r: var Renderer; commands: var GpuCommands; eye: Eye; dt: float64;
     corner: Corner; texture: GpuTexture; width, height: int) {.raises.} =
-  r.counts = Counts(figures: len(r.instances))
+  r.counts = Counts(figures: r.instances.len)
   r.sizeTargets(width, height)
   r.lighting.aimSheet(eye, r.target.color.width, r.target.color.height,
     float64(r.sharpness * r.pixelsPerPoint), float64(r.sharpness))
@@ -1738,9 +1738,9 @@ proc render(r: var Renderer; commands: var GpuCommands; eye: Eye; dt: float64;
   r.instanceStream.refill(copy, r.instances)
   r.rowStream.refill(copy, r.rows)
   r.visibleStream.refill(copy, r.visible)
-  if r.paintsSent != len(r.paints):
+  if r.paintsSent != r.paints.len:
     r.paintStream.refill(copy, r.paints)
-    r.paintsSent = len(r.paints)
+    r.paintsSent = r.paints.len
   for layer in EffectLayer:
     r.effectLists[layer].stream.refill(copy, r.effectLists[layer].rows)
   r.hudStream.refill(copy, r.hudRows)

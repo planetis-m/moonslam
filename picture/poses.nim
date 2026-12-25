@@ -171,7 +171,7 @@ proc findsOwn(e: var Actor; fx: Effects; unit: UnitSeen; u: UnitId) =
     var n = 0
     for i in 0..<fx.seen.waves.len:
       let wave = fx.seen.waves.items[i]
-      if wave.kind == ThumpTour and wave.nth > 0 and wave.by == u and n < len(e.waves):
+      if wave.kind == ThumpTour and wave.nth > 0 and wave.by == u and n < e.waves.len:
         e.waves[n] = TourWave(n: int(wave.nth), speed: wave.speed,
           radius: if wave.wait > 0: -wave.wait * wave.speed else: wave.front)
         inc n
@@ -201,7 +201,7 @@ proc begin(b: Bodies; p: Player; unit: UnitSeen; u: MaybeUnit) =
   p.c.performer.stiff = unit.isPaper
 
 proc take(b: var Bodies): Player =
-  if len(b.spare) > 0: b.spare.pop else: newPlayer(b.models)
+  if b.spare.len > 0: b.spare.pop else: newPlayer(b.models)
 
 proc paint(p: Player; fx: Effects; isGone, isMine: bool) =
   ## How far it fades.
@@ -302,7 +302,7 @@ proc noteHand(fx: var Effects; p: Player; u: UnitId) =
   let model = p.c.performer.puppet.model
   let turns = p.c.performer.now.n mod 2 == 1 and model.moves[p.c.performer.doing].turns
   let bone = if p.c.hero == Moss: Acorn
-    elif len(model.body.arms) == 0: Head
+    elif model.body.arms.len == 0: Head
     elif turns: MittL else: MittR
   incl fx.hasHand, int(u)
   fx.hands[u] = p.c.performer.rig.at(bone)

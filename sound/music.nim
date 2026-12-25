@@ -68,7 +68,7 @@ func chordsOf(text: string): Chords {.raises.} =
   result = default(Chords)
   var chord = ""
   for i in 0..len(text):
-    if i == len(text) or text[i] == ' ':
+    if i == text.len or text[i] == ' ':
       result.walls[result.count] = chordWall(chord)
       inc result.count
       chord = ""

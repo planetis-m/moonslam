@@ -83,7 +83,7 @@ proc openGame*(options: Options; file: Opt[Path]; seed: uint32): Game =
   result.settings.fineness = options.fineness.get(result.settings.fineness)
   result.hero = options.hero.get(result.profile.hero)
   result.heights = heights()
-  result.scene.loadingText = int(seed mod uint32(len(LoadingTexts)))
+  result.scene.loadingText = int(seed mod uint32(LoadingTexts.len))
   showProfile result
 
 # From screen to screen
@@ -121,7 +121,7 @@ proc beginMatch(g: var Game; p: Picture; ear: nil Ear; d: Desk; isFirst = false)
   g.isFirst = isFirst
   g.isCoached = g.isFirst or (g.profile.matches < CoachedMatches and not g.options.bots)
   g.me = if g.options.bots: Nobody else: Player
-  let name = if len(g.profile.name) > 0: g.profile.name else: "You"
+  let name = if g.profile.name.len > 0: g.profile.name else: "You"
   if g.isFirst: g.match = newMatch(tutorialSetup(g.seed, name))
   else:
     var setup = MatchSetup(seed: g.seed, botSkill: if g.isPlayed: g.profile.botSkill else: 1)

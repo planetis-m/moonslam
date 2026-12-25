@@ -92,8 +92,8 @@ proc raster(at: seq[Vec3]; triangles: seq[uint32]): Grid =
   let down = int(ceil((high + Room - low) / Fine)) + 1
   result = Grid(x: left, y: low, across: across, down: down,
     front: newSeq[float32](across * down), out1: newSeq[float32](across * down))
-  for i in 0..<len(result.front): result.front[i] = Nowhere
-  for t in 0..<len(triangles) div 3:
+  for i in 0..<result.front.len: result.front[i] = Nowhere
+  for t in 0..<triangles.len div 3:
     let (a, b, c) = (at[int(triangles[t * 3])], at[int(triangles[t * 3 + 1])],
       at[int(triangles[t * 3 + 2])])
     let (ax, ay) = ((a.x - left) / Fine, (a.y - low) / Fine)
@@ -112,7 +112,7 @@ proc raster(at: seq[Vec3]; triangles: seq[uint32]): Grid =
             let i = x + y * across
             if z > result.front[i]: result.front[i] = z
   # how many steps each spot is away from it
-  for i in 0..<len(result.out1): result.out1[i] = if result.front[i] > Nowhere: 0'f32 else: 99
+  for i in 0..<result.out1.len: result.out1[i] = if result.front[i] > Nowhere: 0'f32 else: 99
   const Slant: float32 = 1.4142
   template near(i, j: int; far: float32) =
     if result.out1[j] + far < result.out1[i]: result.out1[i] = result.out1[j] + far
@@ -174,14 +174,14 @@ proc print(body: Shape; at: seq[Vec3]; bend: seq[Mat4]; g: Grid; hole: Hole; fol
   result = default(Shape)
   let upright = Vec3(x: 0, y: cos(Lean), z: sin(Lean))
   var pen = default(Shape)
-  var known = newSeq[int](len(body.vertices))
-  for i in 0..<len(known): known[i] = -1
-  let bones = len(body.bones)
+  var known = newSeq[int](body.vertices.len)
+  for i in 0..<known.len: known[i] = -1
+  let bones = body.bones.len
   func gone(v: Vertex; hidden: openArray[int]): bool {.nimcall.} =
     result = false
     for part in hidden:
       if int(v.part[1]) == part: result = true
-  for t in 0..<len(body.triangles) div 3:
+  for t in 0..<body.triangles.len div 3:
     var seen = false
     var torn = true
     for k in 0..<3:
@@ -192,7 +192,7 @@ proc print(body: Shape; at: seq[Vec3]; bend: seq[Mat4]; g: Grid; hole: Hole; fol
       for k in 0..<3:
         let i = int(body.triangles[t * 3 + k])
         if known[i] < 0:
-          known[i] = len(result.vertices)
+          known[i] = result.vertices.len
           let n = transformVector(bend[i], body.vertices[i].normalOf).unit
           let flat = Vec3(x: n.x * Flat, y: n.y * Flat, z: n.z).unit
           proc back(m: Mat4; n: Vec3): Vec3 {.nimcall.} =
@@ -219,7 +219,7 @@ proc print(body: Shape; at: seq[Vec3]; bend: seq[Mat4]; g: Grid; hole: Hole; fol
 
 proc hard(pen: var Shape; edges: var seq[ShapeEdge]; a, b, na, nb: Vec3; joint: uint8) =
   ## A line where two faces meet.
-  let first = uint32(len(pen.vertices))
+  let first = uint32(pen.vertices.len)
   for (p, n) in [(a, na), (b, nb)]:
     add pen.vertices, Vertex(position: p, normal: n.packed)
     add pen.skinning, Skinning(joints: [joint, 0'u8, 0'u8, 0'u8],
@@ -278,10 +278,10 @@ proc piece(m: var Modeller; pen: var Shape; edges: var seq[ShapeEdge]; g: Grid; 
           let (x, y) = (x0 + (x1 - x0) * t, y0 + (y1 - y0) * t)
           add corners, both(m, hole, x, y)
           add rim, (x, y)
-      for k in 1..<len(corners) - 1:
+      for k in 1..<corners.len - 1:
         triangle m, uint32(corners[0][0]), uint32(corners[k][0]), uint32(corners[k + 1][0])
         triangle m, uint32(corners[0][1]), uint32(corners[k + 1][1]), uint32(corners[k][1])
-      if len(rim) == 2:
+      if rim.len == 2:
         # Whether the first of the two crossings leaves the board tells which
         # way the wall faces: the inside is to its left.
         var (a, b) = (rim[0], rim[1])
@@ -336,27 +336,27 @@ proc card(g: Grid; hole: Hole; fold: float32): Shape =
   var pen = default(Shape)
   var edges: seq[ShapeEdge] = @[]
   piece m, pen, edges, g, hole, fold, false, 0
-  let top = len(m.shape.vertices)
+  let top = m.shape.vertices.len
   if hole.r > 0: piece m, pen, edges, g, hole, fold, true, 1
-  let rest = len(m.shape.vertices)
+  let rest = m.shape.vertices.len
   bar m, vec3(0, 1.15, -0.03), vec3(0, 0.17, -0.34), 0.03
   bar m, vec3(-0.34, 0.15, -0.09), vec3(0.34, 0.15, -0.09), 0.025
   bar m, vec3(0, 0.15, -0.05), vec3(0, 0.15, -0.39), 0.025
   for side in [-1'f32, 1]: wheel m, pen, edges, side
   result = m.finished
-  for i in 0..<len(result.vertices):
+  for i in 0..<result.vertices.len:
     add result.skinning, Skinning(
       joints: [if i >= top and i < rest: 1'u8 else: 0'u8, 0'u8, 0'u8, 0'u8],
       weights: [255'u8, 0'u8, 0'u8, 0'u8])
   for i in 0..1: add result.bones, ShapeBone(name: "", parent: -1, at: vec3(0, 0, 0))
   # What is round needs no edges: its outline follows from the triangles.
   var round: seq[uint32] = @[]
-  for t in 0..<len(result.triangles) div 3:
+  for t in 0..<result.triangles.len div 3:
     if int(result.triangles[t * 3]) >= rest:
       for k in 0..<3: add round, result.triangles[t * 3 + k]
   var all = Shape(vertices: result.vertices, skinning: result.skinning)
-  let first = uint32(len(all.vertices))
-  for i in 0..<len(pen.vertices):
+  let first = uint32(all.vertices.len)
+  for i in 0..<pen.vertices.len:
     add all.vertices, pen.vertices[i]
     add all.skinning, pen.skinning[i]
   result.edges = strokes(result, round)
@@ -368,21 +368,21 @@ proc cutBoard*(hero: HeroKind; model: Model; body: Shape; torn: bool): Board =
   ## `model` and `body` are the hero's. A `torn` board has a hole and a fold.
   var bones: seq[Mat4] = @[]
   let numbers = pose(hero, model, bones)
-  var bend = newSeqOfCap[Mat4](len(body.vertices))
-  var at = newSeqOfCap[Vec3](len(body.vertices))
-  for i in 0..<len(body.vertices):
+  var bend = newSeqOfCap[Mat4](body.vertices.len)
+  var at = newSeqOfCap[Vec3](body.vertices.len)
+  for i in 0..<body.vertices.len:
     add bend, blend(body.skinning[i], bones)
     add at, transformPoint(bend[i], body.vertices[i].position)
   # Laika's bubble would hide the face, and follows the eye.
   let hidden = if hero == Laika: @[9, 10, 36] else: @[-1]
-  var shown = newSeqOfCap[uint32](len(body.triangles))
-  for t in 0..<len(body.triangles) div 3:
+  var shown = newSeqOfCap[uint32](body.triangles.len)
+  for t in 0..<body.triangles.len div 3:
     if int(body.vertices[int(body.triangles[t * 3])].part[1]) notin hidden:
       for k in 0..<3: add shown, body.triangles[t * 3 + k]
   var outer: seq[Vec3] = @[]
   for i in shown: add outer, at[int(i)]
-  var plain = newSeqOfCap[uint32](len(outer))
-  for i in 0..<len(outer): add plain, uint32(i)
+  var plain = newSeqOfCap[uint32](outer.len)
+  for i in 0..<outer.len: add plain, uint32(i)
   let g = raster(outer, plain)
   var high, back = Nowhere
   back = 9
@@ -394,7 +394,7 @@ proc cutBoard*(hero: HeroKind; model: Model; body: Shape; torn: bool): Board =
   let hole = if torn: Hole(x: 0.04, y: fold + 0.18, r: 0.21) else: Hole()
   result = Board(print: print(body, at, bend, g, hole, fold, hidden), card: card(g, hole, fold),
     pressed: bones, numbers: numbers)
-  for i in 0..<len(bones):
+  for i in 0..<bones.len:
     for k in 0..<4: result.pressed[i].m[k][2] = bones[i].m[k][2] * Flat
     result.pressed[i].m[3][1] += Lift
     result.pressed[i].m[3][2] += Clear - back * Flat
