@@ -3,17 +3,16 @@
 ## of its hull (for shadows and outlines), as indices into the full mesh.
 ##
 ##   nimony c -r -d:release --nimcache:nimcache/reduce -p:../kit/src \
-##     gfx/reduce.nim art/models \
-##     art/cuts
+##     tools/reduce.nim art/models art/cuts
 ##
-## The game itself makes one more level of the crowd with it.
+## `bake_models` makes one more level of the crowd with it.
 ##
 ## Edges collapse in the order of the error they cause, and in a body only
 ## where the ink stays as it was.
 
 import std/[cmdline, dirs, files, heapqueue, math, paths, sets, strutils, syncio, tables]
 import kit/[errors, geometry, sdl]
-import shapes
+import ../gfx/shapes
 
 type
   Limits* = object
@@ -349,6 +348,16 @@ proc reduce*(shape: Shape; triangles: seq[uint32]; limits: Limits;
             let d = dotOf(n, [float64(q[0]), float64(q[1]), float64(q[2])])
             if d > best: (best, vertex) = (d, v)
           add result, uint32(vertex)
+
+proc cutBytes*(body, hull: seq[uint32]): string =
+  ## The contents of a `.cut` file.
+  var words = @[CutMagic, uint32(body.len), uint32(hull.len)]
+  for index in body: add words, index
+  for index in hull: add words, index
+  result = newString(words.len * 4)
+  let p = beginStore(result, result.len)
+  copyMem(p, addr words[0], words.len * 4)
+  endStore(result)
 
 func recipeOf(name: string): Recipe =
   ## What some shapes ask for; the others need nothing.

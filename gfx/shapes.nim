@@ -4,7 +4,8 @@
 ## Besides positions and normals a shape carries what the ink needs: which way
 ## the hatching climbs, how far the next seam is, which ink a part has and how
 ## hard the pen presses. The files keep these as `_AG`, `_AX` and `_AM`; see
-## `Vertex`. A file without them gets the defaults for plain meshes.
+## `Vertex`. A file without them gets the defaults for plain meshes. A second
+## primitive is what the pen follows instead of the shape; see `readPen`.
 ##
 ## Raises `IOError` when a file can't be read, `SyntaxError` or `ValueError`
 ## for JSON that isn't glTF, and `FormatMismatch` when the parts don't fit
@@ -54,6 +55,8 @@ type
     bones*: seq[ShapeBone]
     points*: seq[InkPoint]    ## for plain shapes; else the vertices serve
     edges*: seq[ShapeEdge]    ## likewise
+    pose*: seq[Mat4]          ## where the bones stand, if the file says so
+    numbers*: seq[Vec4]       ## what the look reads, likewise
 
 # -----------------------------------------------------------------------------
 # The parts of the glTF schema this uses, under their JSON names
@@ -85,8 +88,12 @@ type
     attributes: Table[string, int]
     indices: Opt[int]
 
+  NumbersJson = object
+    numbers: seq[float32]
+
   MeshJson = object
     primitives: seq[PrimitiveJson]
+    extras: Opt[NumbersJson]
 
   BoneJson = object
     parent: int = -1
@@ -94,6 +101,7 @@ type
 
   NodeJson = object
     name: string
+    matrix: seq[float32]
     extras: Opt[BoneJson]
 
   SkinJson = object
@@ -393,20 +401,14 @@ proc attribute(src: Source; prim: PrimitiveJson; name: string;
 proc copyInto[T: HasDefault](e: Elements; i: int): T =
   load[T](e.bytes, e.offset + i * e.stride)
 
-proc parseShape*(bytes: string): Shape {.raises.} =
-  ## Reads the one mesh of a glTF or GLB file held in memory.
-  let src = parseSource(bytes)
-  let mesh = src.doc.meshes.at(0, "mesh")
-  let prim = mesh.primitives.at(0, "primitive")
-  let positions = src.elements(prim.attributes.getOrDefault("POSITION", -1))
-  if positions.component != Float32 or positions.width != 3:
+proc positionsOf(src: Source; prim: PrimitiveJson): Elements {.raises.} =
+  result = src.elements(prim.attributes.getOrDefault("POSITION", -1))
+  if result.component != Float32 or result.width != 3:
     fail(FormatMismatch, "glTF: unexpected type of POSITION")
-  let count = positions.count
-  var places: seq[Vec3] = @[]
-  for i in 0..<count:
-    add places, positions.vector(i)
 
-  var triangles: seq[uint32] = @[]
+proc trianglesOf(src: Source; prim: PrimitiveJson; count: int): seq[uint32] {.raises.} =
+  ## Three of the `count` vertices each.
+  result = @[]
   case prim.indices
   of Some(accessor):
     let e = src.elements(accessor)
@@ -419,11 +421,47 @@ proc parseShape*(bytes: string): Shape {.raises.} =
         else: load[uint32](e.bytes, at)
       if int(index) >= count:
         fail(FormatMismatch, &("glTF: no vertex ", index))
-      add triangles, index
+      add result, index
   of None:
     for i in 0 ..< count div 3 * 3:
-      add triangles, uint32(i)
+      add result, uint32(i)
 
+proc readPen(s: var Shape; src: Source; prim: PrimitiveJson) {.raises.} =
+  ## What the pen follows, if it isn't the shape itself: a second primitive, in
+  ## which a triangle that ends where it begins is a hard edge.
+  let positions = src.positionsOf(prim)
+  let count = positions.count
+  let normal = src.attribute(prim, "_AN", count, Int16, 4)
+  let part = src.attribute(prim, "_AM", count, Uint8, 4)
+  s.points = newSeqOfCap[InkPoint](count)
+  for i in 0..<count:
+    add s.points, inkPoint(positions.vector(i), normal.vector(i))
+  if s.skinning.len > 0:
+    let joints = src.attribute(prim, "JOINTS_0", count, Uint8, 4)
+    let weights = src.attribute(prim, "WEIGHTS_0", count, Uint8, 4)
+    for i in 0..<count:
+      s.points[i].joints = copyInto[array[4, uint8]](joints, i)
+      s.points[i].weights = copyInto[array[4, uint8]](weights, i)
+  let corners = src.trianglesOf(prim, count)
+  s.edges = newSeqOfCap[ShapeEdge](corners.len div 3)
+  for t in 0 ..< corners.len div 3:
+    let (a, b, c) = (corners[t * 3], corners[t * 3 + 1], corners[t * 3 + 2])
+    let strength = uint32(part.number(int(a), 2))
+    add s.edges, ShapeEdge(a: a, b: b, c: c,
+      how: if c == a: strength + 512 else: strength)
+
+proc parseShape*(bytes: string): Shape {.raises.} =
+  ## Reads the one mesh of a glTF or GLB file held in memory.
+  let src = parseSource(bytes)
+  let mesh = src.doc.meshes.at(0, "mesh")
+  let prim = mesh.primitives.at(0, "primitive")
+  let positions = src.positionsOf(prim)
+  let count = positions.count
+  var places: seq[Vec3] = @[]
+  for i in 0..<count:
+    add places, positions.vector(i)
+
+  let triangles = src.trianglesOf(prim, count)
   if not prim.attributes.hasKey("_AX"):
     let e = src.attribute(prim, "NORMAL", count, Float32, 3)
     var normals: seq[Vec3] = @[]
@@ -453,6 +491,10 @@ proc parseShape*(bytes: string): Shape {.raises.} =
         fail(FormatMismatch, "glTF: bone " & node.name & " has no place")
       add result.bones, ShapeBone(name: node.name, parent: bone.parent,
         at: vec3(bone.at[0], bone.at[1], bone.at[2]))
+      if node.matrix.len == 16:
+        var stands = Mat4Identity
+        for k in 0..<16: stands.m[k div 4][k mod 4] = node.matrix[k]
+        add result.pose, stands
     if result.bones.len > MaxBones:
       fail(FormatMismatch, "glTF: more than 256 bones")
     let joints = src.attribute(prim, "JOINTS_0", count, Uint8, 4)
@@ -465,6 +507,13 @@ proc parseShape*(bytes: string): Shape {.raises.} =
           fail(FormatMismatch, &("glTF: no bone ", int(skin.joints[k])))
       add result.skinning, skin
 
+  if mesh.primitives.len > 1:
+    result.readPen(src, mesh.primitives[1])
+  let numbers = mesh.extras.get(NumbersJson()).numbers
+  for i in 0 ..< numbers.len div 4:
+    add result.numbers, vec4(numbers[i * 4], numbers[i * 4 + 1], numbers[i * 4 + 2],
+      numbers[i * 4 + 3])
+
 proc readBytes(file: Path): string {.raises.} =
   result = ""
   try:
@@ -473,11 +522,11 @@ proc readBytes(file: Path): string {.raises.} =
     fail(e, "read " & $file & ": " & $e)
 
 # -----------------------------------------------------------------------------
-# Reduced shapes: two index lists into a full shape, made by `reduce.nim`
+# Reduced shapes: two index lists into a full shape, made by `tools/reduce`
 
-const CutMagic = 0x31545543'u32  # "CUT1"
+const CutMagic* = 0x31545543'u32  # "CUT1"
 
-proc keepOnly(s: var Shape; body, hull: seq[uint32]) =
+proc keepOnly*(s: var Shape; body, hull: seq[uint32]) =
   ## Drops the vertices that neither list uses.
   var place = newSeq[int](s.vertices.len)
   for i in 0..<place.len:
@@ -501,45 +550,33 @@ proc keepOnly(s: var Shape; body, hull: seq[uint32]) =
   s.triangles = newBody
   s.hull = newHull
 
-proc only*(s: Shape; triangles: seq[uint32]): Shape =
-  ## The same with fewer triangles, which are its hull too.
-  result = s
-  result.keepOnly(triangles, triangles)
-
-proc cutBytes*(body, hull: seq[uint32]): string =
-  ## The contents of a `.cut` file.
-  var words = @[CutMagic, uint32(body.len), uint32(hull.len)]
-  for index in body: add words, index
-  for index in hull: add words, index
-  result = newString(words.len * 4)
-  let p = beginStore(result, result.len)
-  copyMem(p, addr words[0], words.len * 4)
-  endStore(result)
-
-proc applyCut(s: var Shape; bytes: string; near: bool) {.raises.} =
-  ## Takes the reduced hull and, unless `near`, the reduced body.
+proc parseCut*(bytes: string; vertices: int): tuple[body, hull: seq[uint32]] {.raises.} =
+  ## The lists in a `.cut` file, for a shape with so many vertices.
   const HeaderSize = 12
   if bytes.len < HeaderSize or load[uint32](bytes, 0) != CutMagic:
     fail(FormatMismatch, "not a .cut file")
   let (body, hull) = (int(load[uint32](bytes, 4)), int(load[uint32](bytes, 8)))
   if (bytes.len - HeaderSize) div 4 != body + hull:
     fail(FormatMismatch, "truncated .cut file")
-  var lists = [newSeqOfCap[uint32](body), newSeqOfCap[uint32](hull)]
+  result = (newSeqOfCap[uint32](body), newSeqOfCap[uint32](hull))
   for i in 0 ..< body + hull:
     let index = load[uint32](bytes, HeaderSize + i * 4)
-    if int(index) >= s.vertices.len:
+    if int(index) >= vertices:
       fail(FormatMismatch, "the .cut file belongs to another shape")
-    add lists[if i < body: 0 else: 1], index
-  if near:
-    s.hull = lists[1]
-  else:
-    s.keepOnly(lists[0], lists[1])
+    if i < body: add result.body, index
+    else: add result.hull, index
 
 proc readShape*(file, cut: Path; near = false): Shape {.raises.} =
   ## Reads a shape at the detail the game uses at a distance, or `near` for
   ## close-ups.
   result = parseShape(readBytes(file))
-  result.applyCut(readBytes(cut), near)
+  let (body, hull) = parseCut(readBytes(cut), result.vertices.len)
+  if near: result.hull = hull
+  else: result.keepOnly(body, hull)
 
 proc readShape*(file: Path): Shape {.raises.} =
   result = parseShape(readBytes(file))
+
+proc readBaked*(art: Path; name: string): Shape {.raises.} =
+  ## One of those that `tools/bake_models` makes.
+  result = readShape(art / path("baked/" & name & ".glb"))

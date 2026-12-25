@@ -3,7 +3,7 @@
 
 import std/math
 import kit/geometry
-import shapes
+import ../../gfx/shapes
 
 type
   SurfacePoint* = object
@@ -17,6 +17,11 @@ type
   Modeller* = object
     ink*, piece*: int           ## what the next vertices belong to
     shape*: Shape
+
+  Plain* = object
+    ## Without ink data; the game finds its lines, see `plainShape`.
+    places*, normals*: seq[Vec3]
+    triangles*: seq[uint32]
 
 proc corner*(p, n: Vec3; h = 0'f32; u = 0'f32; v = 0'f32): SurfacePoint =
   SurfacePoint(p: p, n: n, h: h, u: u, v: v)

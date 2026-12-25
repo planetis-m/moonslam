@@ -1,9 +1,11 @@
 ## The name over both scoreboards. The stands' model spells it in square
-## capitals; this puts the title's MOONSLAM there, its second O the moon.
+## capitals; this puts the title's MOONSLAM there, its second O the moon. It does
+## so in the model itself, any number of times.
 
 import std/math
 import kit/types
-import ../gfx/[drawing, modelling, shapes]
+import ../../gfx/[drawing, shapes]
+import modelling
 
 type
   Spot = object
@@ -19,7 +21,7 @@ type
 const
   Brass = 22                   # among the stands' inks
   Dusk = 14
-  OldName = 114                # the piece that the model's own capitals are
+  Name = 114                # the piece that is lettering
   Unit = 0.0142'f32            # metres
   Height = 9.37'f32            # of the letters' middle
   Back = -40.39'f32
@@ -114,19 +116,17 @@ proc stand(m: var Modeller; l: Letter; back, front, turn: float32) =
         add m, SurfacePoint(p: at, n: n, h: at.y, seam: 0.3, u: at.x, v: at.y)
       quad m, side, side + 1, side + 2, side + 3
 
-func isOld(s: Shape; first: uint32): bool =
-  let part = s.vertices[int(first)].part
-  result = int(part[0]) == Brass and int(part[1]) == OldName
+func isLettering(s: Shape; first: uint32): bool = int(s.vertices[int(first)].part[1]) == Name
 
-func without(s: Shape; triangles: seq[uint32]): seq[uint32] =
-  ## The triangles that aren't the model's own capitals.
-  result = newSeqOfCap[uint32](triangles.len)
-  for t in 0..<triangles.len div 3:
-    if not s.isOld(triangles[t * 3]):
-      for k in 0..2: add result, triangles[t * 3 + k]
+func without(s: Shape; list: seq[uint32]; place: seq[uint32]): seq[uint32] =
+  ## The triangles that aren't lettering, with the vertices' new places.
+  result = newSeqOfCap[uint32](list.len)
+  for i in list:
+    if not s.isLettering(i): add result, place[int(i)]
 
-proc renamed*(stands: Shape): Shape =
-  ## The stands with the title's lettering over both scoreboards.
+proc rename*(stands: var Shape; body, hull: var seq[uint32]) =
+  ## Puts the title's lettering over both scoreboards. `body` and `hull` are the
+  ## reduced shape's triangles.
   var word = Letter()
   strip word, TopM, 0
   round word, 174, 50, 32, 53
@@ -140,14 +140,22 @@ proc renamed*(stands: Shape): Shape =
   var face = Letter()
   for (line, half) in LogoFace: stroke face, line, float32(half), 291, 50
 
-  var m = Modeller(piece: OldName, shape: stands)
-  m.shape.triangles = without(stands, stands.triangles)
-  let kept = m.shape.triangles.len
+  var kept = default(Shape)
+  var place = newSeq[uint32](stands.vertices.len)
+  for i in 0..<stands.vertices.len:
+    place[i] = uint32(kept.vertices.len)
+    if not stands.isLettering(uint32(i)): add kept.vertices, stands.vertices[i]
+  kept.triangles = stands.without(stands.triangles, place)
+  body = stands.without(body, place)
+  hull = stands.without(hull, place)
+  let first = kept.triangles.len
+  var m = Modeller(piece: Name, shape: kept)
   for turn in [1'f32, -1'f32]:
     m.ink = Brass
     stand m, word, Back, Front, turn
     m.ink = Dusk
     stand m, face, Front, FaceFront, turn
-  m.shape.hull = without(stands, stands.hull)
-  for i in kept..<m.shape.triangles.len: add m.shape.hull, m.shape.triangles[i]
-  result = m.shape
+  for i in first..<m.shape.triangles.len:
+    add body, m.shape.triangles[i]
+    add hull, m.shape.triangles[i]
+  stands = m.shape

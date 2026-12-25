@@ -13,7 +13,7 @@ import ../core/[points, pools]
 import ../game/[arena, defs, state]
 import ../rig/[maths, springs]
 import ../gfx/[camera, crowd, floorturns, greenery, looks, placing, plan, renderer, shapes, stands]
-import brushes, nameplate
+import brushes
 
 type
   BuildingModel* {.pure.} = enum
@@ -254,7 +254,7 @@ proc openStage*(r: var Renderer; art: Path): Stage {.raises.} =
     stones: [stone, r.open(art, "arena_middle", stone.look), r.open(art, "arena_east", stone.look)],
     works: r.open(art, "arena_works", Works),
     around: r.open(art, "arena_around", Around),
-    stands: r.open(renamed(readModel(art, "arena_stands")), r.openLook(lookOf(Stands))),
+    stands: r.open(art, "arena_stands", Stands),
     sails: r.open(art, "arena_sails", Sails),
     gong: r.open(art, "arena_gong", Gong),
     petal: r.open(art, "arena_petal", Petal),
@@ -263,9 +263,12 @@ proc openStage*(r: var Renderer; art: Path): Stage {.raises.} =
     buildings: [r.open(art, "buildings_core", Core), tower,
       r.open(art, "buildings_north", tower.look)],
     crowd: openCrowd(r, [readModel(art, "arena_guest", true), readModel(art, "arena_guest")],
-      [readModel(art, "arena_crowd", true), readModel(art, "arena_crowd")],
-      [readModel(art, "arena_owl"), Shape()], Riders),
-    greenery: openGreenery(r), emblems: emblemsOf(TheArena))
+      [readModel(art, "arena_crowd", true), readModel(art, "arena_crowd"),
+        readBaked(art, "crowd_far")],
+      [readBaked(art, "crowd_flag"), readBaked(art, "crowd_hoof"),
+        readBaked(art, "crowd_lantern"), readBaked(art, "crowd_cup"),
+        readBaked(art, "crowd_rest")], readModel(art, "arena_owl"), Riders),
+    greenery: openGreenery(r, readBaked(art, "life")), emblems: emblemsOf(TheArena))
   r.prepare(result.floor.look, skinned = false)
   r.fix([result.floor.look, result.pieces.floor, stone.look, result.coil.look, result.slug.look],
     planRows())

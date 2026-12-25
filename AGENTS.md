@@ -16,7 +16,10 @@ how to add some, `STYLE.md` how the interface looks.
 - Balance: `tools/yardstick`. 300 matches aren't enough to judge a hero; use
   thousands.
 - Moves are scripts in `tools/moves`; run `tools/bake_moves` after a change.
-  Never edit what a tool has made: clips, cards, comic, `.spv`, sounds.
+- Models that come from code are in `tools/models`; run `tools/bake_models` after
+  a change there, or to a hero's body or its pose `Front`.
+  Never edit what a tool has made: clips, `art/baked`, cards, comic, `.spv`,
+  sounds.
 
 ## Code
 

@@ -4,7 +4,7 @@
 import std/math
 import kit/geometry
 import ../core/points
-import camera, looks, modelling, placing, reduce, renderer, shapes, stands
+import camera, looks, placing, renderer, shapes, stands
 
 type
   Hold* {.pure.} = enum
@@ -242,89 +242,6 @@ func sideFor(side, team: int): float32 =
 
 # -----------------------------------------------------------------------------
 # What they hold and throw
-
-proc propShapes(): array[5, Shape] =
-  ## Heights are shifted by 4 m for each part of the body that carries them.
-  ## The inks are those of the look `Guest`.
-  const Wood = 0
-  var flag = Modeller()
-  flag.tube(24, vec3(0, -0.35, 0), vec3(0, 1.5, 0), 0.032, Wood)
-  flag.ink = 1
-  let cloth = uint32(flag.shape.vertices.len)
-  for v in 0..<3:
-    for u in 0..<8:
-      add flag, corner(vec3(0, 1.46 - float32(v) * 0.34 + 24, 0), vec3(0, 0, 1),
-        0, float32(u) / 7, float32(v) / 2)
-  flag.join(cloth, 8, 3)
-
-  var hoof = Modeller()
-  hoof.slab(24, [(-0.16'f32, 0'f32), (0.16'f32, 0'f32), (0.22'f32, 0.3'f32),
-    (0.38'f32, 0.52'f32), (0.4'f32, 0.92'f32), (0.28'f32, 1.14'f32),
-    (0.14'f32, 1.1'f32), (0.05'f32, 0.86'f32), (0'f32, 0.7'f32),
-    (-0.05'f32, 0.86'f32), (-0.14'f32, 1.1'f32), (-0.28'f32, 1.14'f32),
-    (-0.4'f32, 0.92'f32), (-0.38'f32, 0.52'f32), (-0.22'f32, 0.3'f32)], 0.11, 2,
-    vec3(0, -0.12, 0.02))
-
-  var lantern = Modeller()
-  lantern.tube(24, vec3(0, -0.1, 0.02), vec3(0.05, 0.62, 0.08), 0.024, Wood, 4)
-  lantern.tube(24, vec3(0.05, 0.62, 0.08), vec3(0.26, 0.6, 0.16), 0.02, Wood, 4)
-  lantern.ball(24, vec3(0.26, 0.25, 0.16), vec3(0.25, 0.23, 0.25), 10, 7, 3,
-    0.1, 0.9)
-  lantern.ball(24, vec3(0.26, 0.49, 0.16), vec3(0.11, 0.05, 0.11), 7, 3, 4,
-    0.3, 1)
-  lantern.ball(24, vec3(0.26, 0.02, 0.16), vec3(0.1, 0.04, 0.1), 7, 3, 4, 0,
-    0.7)
-
-  var cup = Modeller()
-  cup.tube(24, vec3(0.02, -0.02, 0.1), vec3(0.03, 0.24, 0.1), 0.095, 10, 7)
-  cup.tube(24, vec3(0.03, 0.22, 0.1), vec3(0.09, 0.46, 0.13), 0.014, Wood, 3)
-
-  var rest = Modeller(piece: ord(Sign))
-  rest.slab(28, [(-0.98'f32, -0.5'f32), (0.98'f32, -0.52'f32), (1'f32, 0.5'f32),
-    (-0.96'f32, 0.53'f32)], 0.03, 5, vec3(0, 0.22, 0))
-  for t in [-1'f32, 1'f32]:
-    rest.tube(28, vec3(t * 0.42, -0.62, -0.03), vec3(t * 0.44, 0.5, -0.05),
-      0.03, Wood, 4)
-  rest.piece = ord(Drum)
-  rest.ink = 7
-  let tub = uint32(rest.shape.vertices.len)
-  for v in 0..1:
-    for i in 0..<12:
-      let a = float32(i) / 12 * float32(Tau)
-      let y: float32 = if v == 1: 0.26 else: -0.24
-      add rest, corner(vec3(sin(a) * 0.46, y + 32, cos(a) * 0.46),
-        vec3(sin(a), 0, cos(a)), float32(v), a, float32(v))
-  rest.join(tub, 12, 2, wrap = true)
-  rest.ball(32, vec3(0, 0.255, 0), vec3(0.47, 0.03, 0.47), 12, 3, 6, 0.5, 1)
-  rest.piece = ord(Book)
-  for t in [-1'f32, 1'f32]:
-    rest.ink = 8
-    let page = uint32(rest.shape.vertices.len)
-    for v in 0..1:
-      for i in 0..<4:
-        let r = float32(i) / 3 * 0.34
-        add rest, corner(vec3(t * r,
-          0.07 * sin(float32(i) / 3 * float32(PI) * 0.8) + 32,
-          (float32(v) - 0.5) * 0.46), vec3(0, 1, 0), r, t * r,
-          float32(v) - 0.5)
-    rest.join(page, 4, 2, flip = t > 0)
-  rest.piece = ord(Tray)
-  rest.ball(32, vec3(0, 0.06, 0.1), vec3(0.62, 0.05, 0.42), 14, 5, 9)
-  for (x, z) in [(-0.36'f32, 0.08'f32), (-0.12'f32, 0.26'f32),
-      (0.14'f32, 0.26'f32), (0.38'f32, 0.08'f32), (-0.12'f32, -0.04'f32),
-      (0.14'f32, -0.04'f32)]:
-    rest.tube(32, vec3(x, 0.08, z), vec3(x, 0.32, z), 0.085, 10, 6)
-  rest.piece = ord(Asleep)
-  rest.ink = 11
-  for t in 0..<3:
-    let z = uint32(rest.shape.vertices.len)
-    for v in 0..1:
-      for u in 0..1:
-        add rest, corner(vec3(0, 36, 0), vec3(0, 0, 1), float32(t),
-          float32(u) - 0.5, float32(v) - 0.5)
-    rest.join(z, 2, 2)
-  result = [flag.finished, hoof.finished, lantern.finished, cup.finished,
-    rest.finished]
 
 proc paperShape(): Shape =
   ## All the pieces, each a strip that the shader throws.
@@ -741,28 +658,23 @@ func looks*(c: Crowd): seq[LookId] =
   ## For painting them in.
   result = @[c.look, c.propLook, c.owlLook, c.paperLook]
 
-proc openCrowd*(r: var Renderer; guest, spectator, owl: array[2, Shape];
-    riders: openArray[Rider]): Crowd {.raises.} =
-  ## The shapes in full and reduced; an owl has one.
+proc openCrowd*(r: var Renderer; guest: array[2, Shape]; spectator: array[3, Shape];
+    props: array[5, Shape]; owl: Shape; riders: openArray[Rider]): Crowd {.raises.} =
+  ## The bodies from fine to coarse, and what they hold, in the order of `HeldBy`.
   result = Crowd(seats: buildSeats(), owls: buildOwls(), team: -1,
     look: r.openLook(lookOf(Material.Crowd)),
     propLook: r.openLook(lookOf(Guest)), owlLook: r.openLook(lookOf(Material.Owl)),
     paperLook: r.openLook(lookOf(Paper)))
   # The shaders throw limbs and flags a little beyond the resting shape.
   let ball = vec4(0, 0.9, 0, 1.4)
-  for i in 0..1:
+  for i in 0..<guest.len:
     result.figures[i] = r.openShape(guest[i], lines = false, ball = ball)
-    result.figures[2 + i] = r.openShape(spectator[i], lines = false,
-      ball = ball)
-  # From afar a body is 25 pixels tall; its hatching isn't seen any more.
-  result.figures[4] = r.openShape(spectator[1].only(reduce(spectator[1],
-    spectator[1].triangles, Limits(few: 140, fine: 0.003, rough: 0.07,
-      turn: 0.3))), lines = false, ball = ball)
-  let props = propShapes()
+  for i in 0..<spectator.len:
+    result.figures[guest.len + i] = r.openShape(spectator[i], lines = false, ball = ball)
   for i in 0..<props.len:
     result.props[i] = r.openShape(props[i], lines = false,
       ball = vec4(0, 1.6, 0, 2.4))
-  result.owlShape = r.openShape(owl[0], lines = false,
+  result.owlShape = r.openShape(owl, lines = false,
     ball = vec4(0, 0.2, 0, 1))
   result.paperShape = r.openShape(paperShape(), lines = false,
     ball = vec4(0, 5, 0, 200))

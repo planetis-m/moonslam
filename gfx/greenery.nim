@@ -7,7 +7,7 @@ import std/math
 import kit/geometry
 import ../core/points
 import ../core/stadium
-import camera, looks, modelling, placing, plan, renderer, shapes
+import camera, looks, placing, plan, renderer, shapes
 
 type
   V = array[3, float64]
@@ -32,7 +32,7 @@ type
     leaves: seq[Leaf]
     dice: Dice
 
-  Flyer {.pure.} = enum
+  Flyer* {.pure.} = enum
     Butterfly, Firefly, Seed, Air
 
   Swarm = object
@@ -370,90 +370,6 @@ proc leafShape(p: Patch; first: int): Shape =
 # -----------------------------------------------------------------------------
 # What flies
 
-proc fan(m: var Modeller; outline: openArray[(float32, float32)];
-    middle: (float32, float32); wing: float32) =
-  for side in [1'f32, -1'f32]:
-    let n = vec3(0, 1, 0)
-    let o = m.add corner(vec3(middle[0] * side, 0, middle[1]), n, 0, wing, 0)
-    for (x, z) in outline:
-      add m, corner(vec3(x * side, 0, z), n, 0, wing, 1)
-    for i in 1'u32..uint32(outline.len - 1):
-      if side > 0: triangle m, o, o + i, o + i + 1
-      else: triangle m, o, o + i + 1, o + i
-
-proc sliver(m: var Modeller; turn, near, far, half: float32) =
-  let (x, y) = (sin(turn), cos(turn))
-  proc spot(m: var Modeller; x, y, t, n: float32): uint32 {.nimcall.} =
-    add m, corner(vec3(x * t + y * n, y * t - x * n, 0), vec3(0, 0, 1),
-      y * t - x * n)
-  let a = m.spot(x, y, near, 0)
-  let b = m.spot(x, y, (near + far) / 2, -half)
-  let c = m.spot(x, y, far, 0)
-  let d = m.spot(x, y, (near + far) / 2, half)
-  triangle m, a, d, c
-  triangle m, a, c, b
-
-proc lifeShape(): Shape =
-  ## The four kinds in one shape, told apart by their place.
-  var m = Modeller(piece: ord(Butterfly))
-  m.fan([(0.012'f32, -0.02'f32), (0.012'f32, 0.1'f32), (0.1'f32, 0.22'f32),
-    (0.25'f32, 0.3'f32), (0.36'f32, 0.26'f32), (0.36'f32, 0.14'f32),
-    (0.28'f32, 0.02'f32), (0.13'f32, -0.03'f32), (0.012'f32, -0.02'f32)],
-    (0.15'f32, 0.13'f32), 0)
-  m.fan([(0.012'f32, -0.02'f32), (0.13'f32, -0.03'f32), (0.25'f32, -0.06'f32),
-    (0.28'f32, -0.16'f32), (0.22'f32, -0.27'f32), (0.12'f32, -0.28'f32),
-    (0.05'f32, -0.16'f32), (0.012'f32, -0.02'f32)], (0.14'f32, -0.13'f32), 1)
-  m.ink = 1
-  let body = uint32(m.shape.vertices.len)
-  for (z, r) in [(0.17'f32, 0.004'f32), (0.11'f32, 0.03'f32),
-      (0'f32, 0.024'f32), (-0.13'f32, 0.03'f32), (-0.22'f32, 0.004'f32)]:
-    for i in 0..<6:
-      let a = float32(i) / 6 * float32(Tau)
-      add m, corner(vec3(sin(a) * r, cos(a) * r + 0.012, z),
-        vec3(sin(a), cos(a), 0), cos(a) * r + 0.012)
-  m.join(body, 6, 5, wrap = true)
-  for side in [1'f32, -1'f32]:
-    let n = vec3(0, 1, 0)
-    let a = m.add corner(vec3(side * 0.008, 0.02, 0.14), n, 0.02)
-    let b = m.add corner(vec3(side * 0.022, 0.02, 0.14), n, 0.02)
-    let c = m.add corner(vec3(side * 0.075, 0.06, 0.27), n, 0.06)
-    if side > 0: triangle m, a, c, b
-    else: triangle m, a, b, c
-  m.piece = ord(Firefly)
-  m.ink = 3
-  let middle = m.add corner(vec3(0, 0, 0), vec3(0, 0, 1))
-  for i in 0..<12:
-    let a = float32(i) / 12 * float32(Tau)
-    add m, corner(vec3(sin(a) * 0.062, cos(a) * 0.062, 0), vec3(0, 0, 1),
-      cos(a) * 0.062)
-  for i in 0'u32..<12'u32:
-    triangle m, middle, middle + 1 + (i + 1) mod 12, middle + 1 + i
-  for i in 0..<4:
-    let far: float32 = if i mod 2 == 1: 0.17 else: 0.26
-    m.sliver(float32(i) / 4 * float32(Tau), 0.03, far, 0.018)
-  m.piece = ord(Flyer.Seed)
-  m.ink = 2
-  for i in -3..3:
-    m.sliver(float32(i) * 0.42, 0.02, 0.21 - abs(float32(i)) * 0.012, 0.013)
-  m.sliver(float32(PI), 0, 0.17, 0.011)
-  m.ink = 4
-  m.sliver(float32(PI), 0.13, 0.25, 0.024)
-  m.piece = ord(Flyer.Air)
-  m.ink = 5
-  let air = uint32(m.shape.vertices.len)
-  for t in 0..20:
-    for side in [-1'f32, 1'f32]:
-      add m, corner(vec3(side, float32(t) / 20, 0), vec3(0, 0, 1),
-        float32(t) / 20)
-  for t in 0'u32..<20'u32:
-    let n = air + t * 2
-    quad m, n, n + 1, n + 3, n + 2
-  for i in 0..<m.shape.vertices.len:
-    let part = m.shape.vertices[i].part
-    m.shape.vertices[i].position.z += float32(part[1]) * 10
-    if part[0] == 1: m.shape.vertices[i].position.x += 5
-  result = m.finished
-
 proc swarms(): seq[Swarm] =
   const Homes = [(-31.5, 27.5), (-47.5, 17.0), (-15.8, 16.6), (-44.0, -18.5),
     (-24.6, -8.8), (-14.6, -22.8), (-48.5, 10.5), (-9.0, 22.4), (-37.5, 11.6),
@@ -494,7 +410,7 @@ func looks*(g: Greenery): seq[LookId] =
   ## For painting them in.
   result = @[g.leaves, g.life]
 
-proc openGreenery*(r: var Renderer): Greenery {.raises.} =
+proc openGreenery*(r: var Renderer; life: Shape): Greenery {.raises.} =
   result = Greenery(patches: planted(), swarms: swarms(),
     leaves: r.openLook(lookOf(Leaves)), life: r.openLook(lookOf(Life)),
     shock: [0.0, 0.0, 99.0, 0.0])
@@ -513,7 +429,7 @@ proc openGreenery*(r: var Renderer): Greenery {.raises.} =
     result.patches[i].leaves = @[]
     result.patches[i].seeds = @[]
   r.fix([result.leaves], rows)
-  result.lifeShape = r.openShape(lifeShape(),
+  result.lifeShape = r.openShape(life,
     ball = vec4(0, 1.5, 0, 60))
   r.prepare(result.leaves, skinned = false)
   r.prepare(result.life, skinned = false)

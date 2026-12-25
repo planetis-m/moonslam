@@ -47,7 +47,7 @@ type
   Printed = object
     print, card: ShapeId
     bones: seq[Mat4]
-    numbers: array[4, Vec4]
+    numbers: seq[Vec4]
 
   Figures* = object
     models*: HeroModels        ## with their moves, once those are open
@@ -160,7 +160,7 @@ proc fileOf(c: Figures; body: FigureKind; near: bool): Shape {.raises.} =
 proc openBody(c: var Figures; r: var Renderer; body: FigureKind) {.raises.} =
   if body == Scarf:
     # the look lays it along its joints, away from the neck
-    c.shapes[body] = r.openShape(scarfShape(), ball = vec4(0, 0, 0, ScarfReach))
+    c.shapes[body] = r.openShape(readBaked(c.art, "scarf"), ball = vec4(0, 0, 0, ScarfReach))
   else:
     let s = c.fileOf(body, c.near and body <= Newt)
     c.shapes[body] = r.openShape(s)
@@ -173,11 +173,12 @@ proc openBody(c: var Figures; r: var Renderer; body: FigureKind) {.raises.} =
 
 proc openBoard(c: var Figures; r: var Renderer; hero: HeroKind) {.raises.} =
   if ord(hero) == 0: c.cardLook = r.openLook(Look(inks: @CardInks, lift: 1))
-  let body = c.fileOf(bodyOf(hero), false)
   for torn in [false, true]:
-    let b = cutBoard(hero, c.models[hero], body, torn)
-    c.boards[hero][torn] = Printed(print: r.openShape(b.print), card: r.openShape(b.card),
-      bones: b.pressed, numbers: b.numbers)
+    let name = "board_" & hero.fileName & (if torn: "_torn" else: "")
+    let print = readBaked(c.art, name & "_print")
+    c.boards[hero][torn] = Printed(print: r.openShape(print),
+      card: r.openShape(readBaked(c.art, name & "_card")), bones: print.pose,
+      numbers: print.numbers)
 
 proc openNext*(c: var Figures; r: var Renderer): bool {.raises.} =
   ## Opens one more shape. Returns false when all are open.

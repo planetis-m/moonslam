@@ -19,7 +19,7 @@ import std/[math, paths]
 import kit/geometry
 import ../core/points
 import ../game/[arena, defs, state]
-import ../gfx/[lighting, looks, modelling, renderer, shapes]
+import ../gfx/[lighting, looks, renderer, shapes]
 import heroes/[digby, halley, khep, laika, mira, moss, newt, nox, thump]
 import brushes, finale, hits, items, moonfx, paving, threats
 
@@ -397,32 +397,6 @@ proc draw*(fx: var Effects) =
 
 # Lumps of stone
 
-proc lumpShape(): Shape =
-  ## An uneven stone with twenty flat sides.
-  const Faces = [0, 11, 5, 0, 5, 1, 0, 1, 7, 0, 7, 10, 0, 10, 11, 1, 5, 9, 5, 11, 4, 11, 10,
-    2, 10, 7, 6, 7, 1, 8, 3, 9, 4, 3, 4, 2, 3, 2, 6, 3, 6, 8, 3, 8, 9, 4, 9, 5, 2, 4, 11, 6,
-    2, 10, 8, 6, 7, 9, 8, 1]
-  const G: float32 = 1.618034
-  let corners = [vec3(-1, G, 0), vec3(1, G, 0), vec3(-1, -G, 0), vec3(1, -G, 0),
-    vec3(0, -1, G), vec3(0, 1, G), vec3(0, -1, -G), vec3(0, 1, -G), vec3(G, 0, -1),
-    vec3(G, 0, 1), vec3(-G, 0, -1), vec3(-G, 0, 1)]
-  proc uneven(p: Vec3): Vec3 {.nimcall.} =
-    let q = upright(p) * 0.5
-    func whole(x: float32): float32 {.nimcall.} = floor(x * 50 + 0.5)
-    result = q * (0.86 + 0.3 * abs(sin(whole(q.x) * 12.9 + whole(q.y) * 78.2 +
-      whole(q.z) * 37.7)))
-  var places, normals: seq[Vec3] = @[]
-  var triangles: seq[uint32] = @[]
-  for i in 0..<Faces.len div 3:
-    let side = [uneven(corners[Faces[i * 3]]), uneven(corners[Faces[i * 3 + 1]]),
-      uneven(corners[Faces[i * 3 + 2]])]
-    let normal = upright(cross(side[1] - side[0], side[2] - side[0]))
-    for k in 0..2:
-      add triangles, uint32(places.len)
-      add places, side[k]
-      add normals, normal
-  result = plainShape(places, normals, triangles)
-
 proc placeOf(lump: Lump; age, left: float32): Mat4 =
   ## Thrown, turned about its axis, and shrinking at the end.
   var j = 3
@@ -497,7 +471,7 @@ proc openPainter*(r: var Renderer; art: Path): Painter {.raises.} =
   standWalls r
   result = Painter(area: r.openEffect("area", 6), stroke: r.openEffect("stroke", 7),
     pop: r.openEffect("pop", 6), bit: r.openEffect("bit", 5), stain: r.openEffect("decal", 4),
-    lump: r.openShape(lumpShape()),
+    lump: r.openShape(readBaked(art, "lump")),
     lumpLook: r.openLook(lookOf(Lump)), prints: default(array[Print, EffectId]),
     shapes: default(array[Model, ShapeId]), looks: default(array[Model, LookId]),
     joints: default(array[Model, int]), stones: r.openPavingStones)
