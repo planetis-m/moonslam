@@ -1,23 +1,23 @@
 ## Looks that share one shader, which picks by number, so that the game starts
 ## sooner: each pair of a vertex and a fragment shader takes the driver up to a
-## second on a computer's first run. shaders/build.mjs reads the lists.
+## second on a computer's first run. `tools/bake_shaders` joins them.
 
 const
   # Fragment shaders, of things that cover few pixels.
-  Worn = ["worn_moonboots", "worn_skates", "worn_glove", "worn_soup",
+  Worn* = ["worn_moonboots", "worn_skates", "worn_glove", "worn_soup",
     "worn_cardboard", "worn_backfire", "worn_superball", "worn_hottrail",
     "worn_piano", "worn_doubletap", "worn_eviction", "worn_straw",
     "worn_parachute", "worn_sender", "worn_cactus", "worn_leadboots",
     "worn_biglunch"]
-  Small = ["plain", "acorn", "ball", "bird", "boot", "crescent", "digbypit",
+  Small* = ["plain", "acorn", "ball", "bird", "boot", "crescent", "digbypit",
     "dish", "flame", "laikapaw", "lump", "mirapit", "mirarim", "newtpit",
     "petal", "rubble", "sewn", "shard", "shine"]
-  Grown = ["apple", "bit", "bramble", "flower", "gong", "hedge", "life",
+  Grown* = ["apple", "bit", "bramble", "flower", "gong", "hedge", "life",
     "mound", "oak", "scarf", "seed", "works"]
   # Vertex shaders: what moves without bones, and what is worn.
-  Moving = ["still", "bird", "bramble", "canopy", "floorturn", "flower",
+  Moving* = ["still", "bird", "bramble", "canopy", "floorturn", "flower",
     "gong", "hedge", "life", "mound", "oak", "petal", "scarf", "seed"]
-  Clothing = ["worn", "worn_cactus", "worn_doubletap", "worn_hottrail",
+  Clothing* = ["worn", "worn_cactus", "worn_doubletap", "worn_hottrail",
     "worn_leadboots", "worn_parachute"]
 
 func familyOf*(shader: string): (string, int) =

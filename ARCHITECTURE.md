@@ -110,8 +110,8 @@ corner view if it is open, and last the paper, the print and the interface. Hole
 in the floor are real: a stencil opens it and the pit is drawn below.
 
 Shaders are GLSL in `gfx/shaders`, a file for each look in `looks/`, and the effects'
-in `picture/shaders`. What several share is in `gfx/shaders/parts`. One script,
-`gfx/shaders/build.mjs`, builds all of them into `gfx/shaders/spv`.
+in `picture/shaders`. What several share is in `gfx/shaders/parts`. After a change run
+`tools/bake_shaders`, which needs `glslang` and builds all of them into `gfx/shaders/spv`.
 
 ## Leave these as they are
 
