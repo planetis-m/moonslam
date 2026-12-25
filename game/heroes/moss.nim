@@ -92,7 +92,7 @@ proc flowerTicks*(w: var World; i: ZoneId; inside: Bits) =
         let before = w.units[u].hp
         heal w, h, u, FlowerHeal + FlowerPart * w.units[u].stats.maxHp
         show w, MossBloom, zone.p, by = h, to = u, amount = w.units[u].hp - before
-        finish w.zones, w.zones.handle(i)
+        w.zones.place[i] = Done
         return
   if hasFoe:
     if zone.look == 0: show w, MossAlarm, zone.p, by = h, r = zone.r

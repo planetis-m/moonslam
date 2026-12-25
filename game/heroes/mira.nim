@@ -171,8 +171,9 @@ proc shardHits*(w: var World; i: ShotId; u: UnitId) =
 proc swapShots(w: var World; h: HeroId; image: MaybeUnit) =
   ## Shots that follow one of them go on to the same place.
   for i in 0..<w.shots.top:
-    if w.shots.items[i].homing == h: w.shots.items[i].homing = image
-    elif w.shots.items[i].homing == image: w.shots.items[i].homing = h
+    if w.shots.place[i] in {New, Used}:
+      if w.shots.items[i].homing == h: w.shots.items[i].homing = image
+      elif w.shots.items[i].homing == image: w.shots.items[i].homing = h
 
 proc turnFlight(w: var World; h: HeroId) =
   ## She flies on over there, a parachute's landing mark included.
@@ -181,7 +182,8 @@ proc turnFlight(w: var World; h: HeroId) =
   w.units[h].p = -w.units[h].p
   w.units[h].prev = w.units[h].p
   for i in 0..<w.zones.top:
-    if w.zones.items[i].kind == ItemParachuteSpot and w.zones.items[i].origin.unit == h:
+    if w.zones.place[i] in {New, Used} and w.zones.items[i].kind == ItemParachuteSpot and
+        w.zones.items[i].origin.unit == h:
       w.zones.items[i].p = -w.zones.items[i].p
   let p = w.units[h].p
   tell w, Event(kind: Teleported, unit: h, at: p)

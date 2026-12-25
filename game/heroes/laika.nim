@@ -322,4 +322,5 @@ proc cancelLaika*(w: var World; h: HeroId; cut: Cut) =
   if cut != Held or w.units[h].motion.kind != Leap:
     unbuff w, h, LaikaJet
     for i in 0..<w.tracks.top:
-      if w.tracks.items[i].unit == h: w.tracks.items[i].unit = Nobody
+      if w.tracks.place[i] in {New, Used} and w.tracks.items[i].unit == h:
+        w.tracks.items[i].unit = Nobody
