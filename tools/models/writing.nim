@@ -30,8 +30,7 @@ func bytesOf[T](items: seq[T]): string =
     copyMem(p, addr items[0], items.len * sizeof(T))
     endStore(result)
 
-proc accessor[T](g: var Glb; items: seq[T]; component: int; kind: string; count: int;
-    more = ""): int =
+proc accessor[T](g: var Glb; items: seq[T]; component: int; kind: string; more = ""): int =
   ## Its number. What is in the file already isn't written again.
   let bytes = bytesOf(items)
   var at = -1
@@ -47,22 +46,22 @@ proc accessor[T](g: var Glb; items: seq[T]; component: int; kind: string; count:
   inc g.count
   if result > 0: g.accessors.add ","
   g.accessors.add "{\"bufferView\":" & $at & ",\"componentType\":" & $component &
-    ",\"count\":" & $count & ",\"type\":\"" & kind & "\"" & more & "}"
+    ",\"count\":" & $items.len & ",\"type\":\"" & kind & "\"" & more & "}"
 
 proc positions(g: var Glb; places: seq[Vec3]): int =
   var (low, high) = (places[0], places[0])
   for p in places:
     low = vec3(min(low.x, p.x), min(low.y, p.y), min(low.z, p.z))
     high = vec3(max(high.x, p.x), max(high.y, p.y), max(high.z, p.z))
-  result = g.accessor(places, 5126, "VEC3", places.len, ",\"min\":" &
+  result = g.accessor(places, 5126, "VEC3", ",\"min\":" &
     joined([low.x, low.y, low.z]) & ",\"max\":" & joined([high.x, high.y, high.z]))
 
 proc triangles(g: var Glb; list: seq[uint32]; vertices: int): int =
-  if vertices > 65535: result = g.accessor(list, 5125, "SCALAR", list.len)
+  if vertices > 65535: result = g.accessor(list, 5125, "SCALAR")
   else:
     var small = newSeqOfCap[uint16](list.len)
     for i in list: add small, uint16(i)
-    result = g.accessor(small, 5123, "SCALAR", list.len)
+    result = g.accessor(small, 5123, "SCALAR")
 
 proc primitive(g: var Glb; s: Shape; isPen: bool): string =
   let count = s.vertices.len
@@ -84,14 +83,14 @@ proc primitive(g: var Glb; s: Shape; isPen: bool): string =
     add weights, skin.weights
   result = "{\"attributes\":{\"POSITION\":" & $g.positions(places)
   if not isPen:
-    result.add ",\"NORMAL\":" & $g.accessor(faces, 5126, "VEC3", count)
-    result.add ",\"_AG\":" & $g.accessor(climbs, 5120, "VEC4", count, ",\"normalized\":true")
-    result.add ",\"_AX\":" & $g.accessor(inks, 5126, "VEC4", count)
-  result.add ",\"_AN\":" & $g.accessor(normals, 5122, "VEC4", count, ",\"normalized\":true")
-  result.add ",\"_AM\":" & $g.accessor(parts, 5121, "VEC4", count)
+    result.add ",\"NORMAL\":" & $g.accessor(faces, 5126, "VEC3")
+    result.add ",\"_AG\":" & $g.accessor(climbs, 5120, "VEC4", ",\"normalized\":true")
+    result.add ",\"_AX\":" & $g.accessor(inks, 5126, "VEC4")
+  result.add ",\"_AN\":" & $g.accessor(normals, 5122, "VEC4", ",\"normalized\":true")
+  result.add ",\"_AM\":" & $g.accessor(parts, 5121, "VEC4")
   if joints.len > 0:
-    result.add ",\"JOINTS_0\":" & $g.accessor(joints, 5121, "VEC4", count)
-    result.add ",\"WEIGHTS_0\":" & $g.accessor(weights, 5121, "VEC4", count,
+    result.add ",\"JOINTS_0\":" & $g.accessor(joints, 5121, "VEC4")
+    result.add ",\"WEIGHTS_0\":" & $g.accessor(weights, 5121, "VEC4",
       ",\"normalized\":true")
   result.add "},\"indices\":" & $g.triangles(s.triangles, count) & "}"
 
@@ -115,7 +114,7 @@ proc file(g: Glb; mesh, nodes, rest: string): string =
 proc glb*(s: Plain): string =
   var g = Glb()
   let mesh = "{\"primitives\":[{\"attributes\":{\"POSITION\":" & $g.positions(s.places) &
-    ",\"NORMAL\":" & $g.accessor(s.normals, 5126, "VEC3", s.normals.len) & "},\"indices\":" &
+    ",\"NORMAL\":" & $g.accessor(s.normals, 5126, "VEC3") & "},\"indices\":" &
     $g.triangles(s.triangles, s.places.len) & "}]}"
   result = g.file(mesh, "\"scenes\":[{\"nodes\":[0]}],\"nodes\":[{\"mesh\":0}]", "")
 

@@ -161,9 +161,7 @@ proc lookOf*(w: ItemKind): Look =
 
 proc openWorn*(r: var Renderer; w: ItemKind; art: Path): WornShape {.raises.} =
   ## Reads the item's model from `art`/models and `art`/cuts.
-  let name = "items_" & toLowerAscii($w) & ".shape"
-  let s = rigid(readShape(art / path("models/" & name & ".glb"),
-    art / path("cuts/" & name & ".cut")))
+  let s = rigid(readModel(art, "items_" & toLowerAscii($w) & ".shape"))
   result = WornShape(straight: r.openShape(s), mirrored: r.openShape(turned(s)),
     bones: s.bones)
 

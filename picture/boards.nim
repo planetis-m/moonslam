@@ -5,7 +5,7 @@
 import std/math
 import kit/geometry
 import ../core/kinds
-import ../rig/maths
+import ../rig/[character, maths]
 
 const
   Lift*: float32 = 0.13   ## of the picture over the ground
@@ -15,10 +15,16 @@ const
     2.868, 2.482, 2.487]
     ## How high each hero's picture reaches; `bake_models` measures it.
 
-func foldOf*(hero: HeroKind): float32 = Lift + (BoardHeights[hero] - Lift) * 0.45
-  ## How high a torn board is folded.
+func foldAt*(high: float32): float32 = Lift + (high - Lift) * 0.45
+  ## How high a torn board is folded whose picture reaches so high.
+
+func foldOf*(hero: HeroKind): float32 = foldAt(BoardHeights[hero])
 
 func heightOf*(hero: HeroKind): float32 = BoardHeights[hero]
+
+func boardName*(hero: HeroKind; torn: bool): string =
+  ## Of its two models in `art/baked`, which add `_print` and `_card`.
+  "board_" & hero.fileName & (if torn: "_torn" else: "")
 
 # How it stands
 

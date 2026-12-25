@@ -28,11 +28,13 @@ proc corner*(p, n: Vec3; h = 0'f32; u = 0'f32; v = 0'f32): SurfacePoint =
 
 func whole(x, top: float32): int = int(clamp(x, -1, 1) * top)
 
+func packed*(n: Vec3): array[4, int16] =
+  [int16(whole(n.x, 32767)), int16(whole(n.y, 32767)), int16(whole(n.z, 32767)), 0'i16]
+
 proc add*(m: var Modeller; c: SurfacePoint): uint32 {.discardable.} =
   result = uint32(m.shape.vertices.len)
   add m.shape.vertices, Vertex(position: c.p,
-    normal: [int16(whole(c.n.x, 32767)), int16(whole(c.n.y, 32767)),
-      int16(whole(c.n.z, 32767)), 0'i16],
+    normal: c.n.packed,
     climb: [int8(whole(c.grain.x, 127)), int8(whole(c.grain.y, 127)),
       int8(whole(c.grain.z, 127)), 127'i8],
     ink: vec4(c.h, c.seam, c.u, c.v),
@@ -60,6 +62,7 @@ proc join*(m: var Modeller; first: uint32; across, down: int; wrap = false;
       else: quad m, a, b, d, e
 
 proc unit(a: Vec3): Vec3 =
+  ## The one in `rig/maths` rounds otherwise.
   safeNormalize(a, a, 1e-9)
 
 proc tube*(m: var Modeller; lift: float32; a, b: Vec3; r: float32; ink: int;

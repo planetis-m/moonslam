@@ -4,7 +4,8 @@
 ## their length, so a bent arm looks like a hose. Their skin is bound anew:
 ## the fade keeps to the elbow.
 
-import ../rig/[bones, figure, maths]
+import std/paths
+import ../rig/[bones, character, figure, maths]
 import ../gfx/shapes
 
 const
@@ -16,7 +17,7 @@ func numberOf(b: Body; bone: Bone): uint8 =
   for i in 0..<b.skeleton.order.len:
     if b.skeleton.order[i] == bone: result = uint8(i)
 
-proc crease*(s: var Shape; b: Body) =
+proc crease(s: var Shape; b: Body) =
   ## Skin that already keeps to one of the two bones stays as it is.
   for arm in b.arms:
     let upper = b.numberOf(arm.first + 1)
@@ -37,3 +38,8 @@ proc crease*(s: var Shape; b: Body) =
         let share = uint8(both * smooth(0.5 + far / (2 * fade)) + 0.5)
         skin.weights[f] = share
         skin.weights[u] = uint8(both) - share
+
+proc readBody*(art: Path; hero: HeroKind; b: Body; near = false): Shape {.raises.} =
+  ## The hero's body with its elbows mended.
+  result = readModel(art, "heroes_" & hero.fileName & ".body", near)
+  crease result, b

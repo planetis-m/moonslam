@@ -224,9 +224,8 @@ func emblemsOf(arena: Arena): array[24, Vec4] =
     let normal = arena.edges[i].normal
     result[arena.walls.len + i] = vec(-normal.z, normal.x, 999, 0)
 
-proc readModel(art: Path; name: string; isNear = false): Shape {.raises.} =
-  readShape(art / path("models/render_" & name & ".shape.glb"),
-    art / path("cuts/render_" & name & ".shape.cut"), isNear)
+proc readScenery(art: Path; name: string; isNear = false): Shape {.raises.} =
+  readModel(art, "render_" & name & ".shape", isNear)
 
 proc open(r: var Renderer; shape: Shape; look: LookId): Model {.raises.} =
   result = Model(shape: r.openShape(shape), look: look, bones: @[])
@@ -235,15 +234,15 @@ proc open(r: var Renderer; shape: Shape; look: LookId): Model {.raises.} =
   r.prepare(look, skinned = shape.skinning.len > 0)
 
 proc open(r: var Renderer; art: Path; name: string; look: LookId): Model {.raises.} =
-  r.open(readModel(art, name), look)
+  r.open(readScenery(art, name), look)
 
 proc open(r: var Renderer; art: Path; name: string; m: Material): Model {.raises.} =
-  r.open(readModel(art, name), r.openLook(lookOf(m)))
+  r.open(readScenery(art, name), r.openLook(lookOf(m)))
 
 proc rest*(s: var Stage; night: float32; seed = 0)
 
 proc openStage*(r: var Renderer; art: Path): Stage {.raises.} =
-  ## Reads the models from `art`/models and `art`/cuts, engraves the floor and
+  ## Reads the models from `models`, `cuts` and `baked` in `art`, engraves the floor and
   ## plants the greenery.
   let stone = r.open(art, "arena_west", Stone)
   let tower = r.open(art, "buildings_south", Tower)
@@ -262,12 +261,12 @@ proc openStage*(r: var Renderer; art: Path): Stage {.raises.} =
     slug: r.open(art, "arena_slug", Material.Snail),
     buildings: [r.open(art, "buildings_core", Core), tower,
       r.open(art, "buildings_north", tower.look)],
-    crowd: openCrowd(r, [readModel(art, "arena_guest", true), readModel(art, "arena_guest")],
-      [readModel(art, "arena_crowd", true), readModel(art, "arena_crowd"),
+    crowd: openCrowd(r, [readScenery(art, "arena_guest", true), readScenery(art, "arena_guest")],
+      [readScenery(art, "arena_crowd", true), readScenery(art, "arena_crowd"),
         readBaked(art, "crowd_far")],
       [readBaked(art, "crowd_flag"), readBaked(art, "crowd_hoof"),
         readBaked(art, "crowd_lantern"), readBaked(art, "crowd_cup"),
-        readBaked(art, "crowd_rest")], readModel(art, "arena_owl"), Riders),
+        readBaked(art, "crowd_rest")], readScenery(art, "arena_owl"), Riders),
     greenery: openGreenery(r, readBaked(art, "life")), emblems: emblemsOf(TheArena))
   r.prepare(result.floor.look, skinned = false)
   r.fix([result.floor.look, result.pieces.floor, stone.look, result.coil.look, result.slug.look],

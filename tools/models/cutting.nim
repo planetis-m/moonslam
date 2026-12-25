@@ -64,12 +64,10 @@ func normalOf(v: Vertex): Vec3 =
   Vec3(x: float32(v.normal[0]) / 32767, y: float32(v.normal[1]) / 32767,
     z: float32(v.normal[2]) / 32767)
 
-func packed(n: Vec3): array[4, int16] =
-  [int16(int(n.x * 32767)), int16(int(n.y * 32767)), int16(int(n.z * 32767)), 0'i16]
-
 # Where the hero covers the picture
 
-proc raster(at: seq[Vec3]; triangles: seq[uint32]): Grid =
+proc raster(at: seq[Vec3]): Grid =
+  ## `at` has three corners for each triangle.
   var (left, right, low, high) = (9'f32, -9'f32, 9'f32, -9'f32)
   for p in at:
     left = min(left, p.x)
@@ -84,9 +82,8 @@ proc raster(at: seq[Vec3]; triangles: seq[uint32]): Grid =
   result = Grid(x: left, y: low, across: across, down: down,
     front: newSeq[float32](across * down), out1: newSeq[float32](across * down))
   for i in 0..<result.front.len: result.front[i] = Nowhere
-  for t in 0..<triangles.len div 3:
-    let (a, b, c) = (at[int(triangles[t * 3])], at[int(triangles[t * 3 + 1])],
-      at[int(triangles[t * 3 + 2])])
+  for t in 0..<at.len div 3:
+    let (a, b, c) = (at[t * 3], at[t * 3 + 1], at[t * 3 + 2])
     let (ax, ay) = ((a.x - left) / Fine, (a.y - low) / Fine)
     let (bx, by) = ((b.x - left) / Fine, (b.y - low) / Fine)
     let (cx, cy) = ((c.x - left) / Fine, (c.y - low) / Fine)
@@ -158,9 +155,9 @@ func ragged(h: Hole; x, y: float32): float32 =
 const
   Clear: float32 = 0.034   # the print's distance from the board's middle
 
-proc print(body: Shape; at: seq[Vec3]; bend: seq[Mat4]; g: Grid; hole: Hole; fold: float32;
-    hidden: openArray[int]; pen: var Shape): Shape =
-  ## The part of the body that the picture shows. Normals are such that the
+proc print(body: Shape; shown: seq[uint32]; at: seq[Vec3]; bend: seq[Mat4]; g: Grid;
+    hole: Hole; fold: float32; pen: var Shape): Shape =
+  ## What the picture shows of the `shown` triangles. Normals are such that the
   ## pressed bones turn them up and to the front.
   result = default(Shape)
   let upright = Vec3(x: 0, y: cos(Lean), z: sin(Lean))
@@ -168,20 +165,16 @@ proc print(body: Shape; at: seq[Vec3]; bend: seq[Mat4]; g: Grid; hole: Hole; fol
   var known = newSeq[int](body.vertices.len)
   for i in 0..<known.len: known[i] = -1
   let bones = body.bones.len
-  func gone(v: Vertex; hidden: openArray[int]): bool {.nimcall.} =
-    result = false
-    for part in hidden:
-      if int(v.part[1]) == part: result = true
-  for t in 0..<body.triangles.len div 3:
+  for t in 0..<shown.len div 3:
     var seen = false
     var torn = true
     for k in 0..<3:
-      let i = int(body.triangles[t * 3 + k])
+      let i = int(shown[t * 3 + k])
       if g.isSeen(at[i]): seen = true
       if hole.ragged(at[i].x, at[i].y + Lift) > 0: torn = false
-    if seen and not torn and not gone(body.vertices[int(body.triangles[t * 3])], hidden):
+    if seen and not torn:
       for k in 0..<3:
-        let i = int(body.triangles[t * 3 + k])
+        let i = int(shown[t * 3 + k])
         if known[i] < 0:
           known[i] = result.vertices.len
           let n = transformVector(bend[i], body.vertices[i].normalOf).unit
@@ -363,19 +356,16 @@ proc cutBoard*(hero: HeroKind; model: Model; body: Shape; torn: bool): Board =
       for k in 0..<3: add shown, body.triangles[t * 3 + k]
   var outer: seq[Vec3] = @[]
   for i in shown: add outer, at[int(i)]
-  var plain = newSeqOfCap[uint32](outer.len)
-  for i in 0..<outer.len: add plain, uint32(i)
-  let g = raster(outer, plain)
-  var high, back = Nowhere
-  back = 9
+  let g = raster(outer)
+  var (high, back) = (Nowhere, 9'f32)
   for p in outer:
     high = max(high, p.y)
     if g.isSeen(p): back = min(back, p.z)
   high += Lift
-  let fold = Lift + (high - Lift) * 0.45
+  let fold = foldAt(high)
   let hole = if torn: Hole(x: 0.04, y: fold + 0.18, r: 0.21) else: Hole()
   result = Board(height: high)
-  result.print = print(body, at, bend, g, hole, fold, hidden, result.printPen)
+  result.print = print(body, shown, at, bend, g, hole, fold, result.printPen)
   result.card = card(g, hole, fold, result.cardPen)
   for v in numbers: add result.print.numbers, v
   for b in bones:

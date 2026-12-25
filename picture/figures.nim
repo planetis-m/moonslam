@@ -16,7 +16,7 @@ import kit/[errors, geometry]
 import ../core/points
 import ../game/defs
 import ../rig/[character, clothes, maths]
-import ../gfx/[extras, looks, renderer, shapes, worn]
+import ../gfx/[looks, renderer, shapes, worn]
 import boards, creases
 
 export Clear, Fade, Figure, Mat4, ItemParts
@@ -67,16 +67,16 @@ const
   BodyCount = ord(FigureKind.Item)        # `Item` itself is no shape
   Shapes = BodyCount + ord(high(ItemKind)) + 1
   BoardCount = ord(high(HeroKind)) + 1
+  ScarfJoints = 15
   ScarfReach: float32 = 4.4     # metres; it is 3.8 long, and wide at its end
   CardInks = [Tones(light: Color(0xFFFAEEFF'u32), shade: Color(0xCDC4E4FF'u32)),
     Tones(light: Color(0xC99A63FF'u32), shade: Color(0x7A4A52FF)),
     Tones(light: Color(0xA06A3CFF'u32), shade: Color(0x5A2A42FF)),
     Tones(light: Color(0x5A4A78FF), shade: Color(0x2A1D48FF))]
-  Files: array[FigureKind, string] = ["heroes_halley.body", "heroes_thump.body",
-    "heroes_moss.body", "heroes_digby.body", "heroes_khep.body", "heroes_laika.body",
-    "heroes_nox.body", "heroes_mira.body", "heroes_newt.body", "heroes_khep.ball.shape",
-    "heroes_laika.sputnik.shape", "", "heroes_newt.pellet.shape", "heroes_moss.seed.shape",
-    "render_creatures_crab.shape", "render_moon_moon.shape", "", ""]
+  Files: array[FigureKind, string] = ["", "", "", "", "", "", "", "", "",
+    "heroes_khep.ball.shape", "heroes_laika.sputnik.shape", "", "heroes_newt.pellet.shape",
+    "heroes_moss.seed.shape", "render_creatures_crab.shape", "render_moon_moon.shape", "", ""]
+    ## In `art/models`; the heroes' bodies are read by `readBody`.
   Materials: array[FigureKind, Material] = [Halley, Thump, Moss,
     Digby, Khep, Laika, Nox, Mira, Newt,
     KhepBall, Sputnik, Scarf, Apple, Seed,
@@ -107,6 +107,17 @@ proc add*(p: var Posed; d: Drawn; bones: openArray[Mat4]; count: int;
   d.numbers = numbers.len
   for i in 0..<numbers.len: add p.numbers, numbers[i]
   add p.figures, d
+
+proc scarfNumbers(joints, wide: array[ScarfJoints, Vec3]): array[32, Vec4] =
+  ## What the `Scarf` look reads: where the `ScarfJoints` joints are and which
+  ## way the cloth is wide at each.
+  result = default(array[32, Vec4])
+  for i in 0..<ScarfJoints:
+    result[i] = vec4(joints[i].x, joints[i].y, joints[i].z, 0)
+  for i in 0..<ScarfJoints:
+    result[ScarfJoints + i] = vec4(wide[i].x, wide[i].y, wide[i].z, 0)
+  result[30] = vec4(0.31, 3.6, 0.6, 0)
+  result[31] = vec4(0.007, 0.08, 0.4, 1.12)
 
 proc placed(at, turn: Vec3; size: float32): Mat4 =
   matrix(Place(axes: turnXYZ(turn.x, turn.y, turn.z).axes.scaled(vec3(size, size, size)), at: at))
@@ -142,7 +153,7 @@ proc add*(p: var Posed; c: Character; bones: openArray[Mat4]; figure: Figure) =
 # Opening
 
 proc initFigures*(art: Path; near = false): Figures =
-  ## `art` holds `models`, `cuts` and `clips`. `near` keeps the full bodies, for
+  ## `art` holds `models`, `cuts`, `baked` and `clips`. `near` keeps the full bodies, for
   ## close-ups; else the reduced ones for play are read. Shadows and outlines
   ## use the coarser hulls either way. Only without `near` there are boards.
   Figures(models: heroModels(), art: art, near: near)
@@ -152,17 +163,16 @@ func steps(c: Figures): int = (if c.near: Shapes else: Shapes + BoardCount)
 func progress*(c: Figures): float32 = float32(c.opened) / float32(c.steps)
   ## How much is open, 0 to 1.
 
-proc fileOf(c: Figures; body: FigureKind; near: bool): Shape {.raises.} =
-  result = readShape(c.art / path("models/" & Files[body] & ".glb"),
-    c.art / path("cuts/" & Files[body] & ".cut"), near)
-  if body <= Newt: crease result, c.models[HeroKind(ord(body))].body
-
 proc openBody(c: var Figures; r: var Renderer; body: FigureKind) {.raises.} =
   if body == Scarf:
     # the look lays it along its joints, away from the neck
     c.shapes[body] = r.openShape(readBaked(c.art, "scarf"), ball = vec4(0, 0, 0, ScarfReach))
   else:
-    let s = c.fileOf(body, c.near and body <= Newt)
+    let s =
+      if body <= Newt:
+        let hero = HeroKind(ord(body))
+        readBody(c.art, hero, c.models[hero].body, c.near)
+      else: readModel(c.art, Files[body])
     c.shapes[body] = r.openShape(s)
     c.skinned[body] = s.skinning.len > 0
     if body <= Newt:
@@ -174,7 +184,7 @@ proc openBody(c: var Figures; r: var Renderer; body: FigureKind) {.raises.} =
 proc openBoard(c: var Figures; r: var Renderer; hero: HeroKind) {.raises.} =
   if ord(hero) == 0: c.cardLook = r.openLook(Look(inks: @CardInks, lift: 1))
   for torn in [false, true]:
-    let name = "board_" & hero.fileName & (if torn: "_torn" else: "")
+    let name = boardName(hero, torn)
     let print = readBaked(c.art, name & "_print")
     c.boards[hero][torn] = Printed(print: r.openShape(print),
       card: r.openShape(readBaked(c.art, name & "_card")), bones: print.pose,

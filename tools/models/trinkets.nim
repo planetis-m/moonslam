@@ -187,13 +187,12 @@ proc scarfShape*(): Shape =
   func spot(i, k: int): Vec3 =
     Vec3(x: float32(i) / float32(Across - 1) * 2 - 1,
       y: float32(k) / float32(Down - 1), z: 0)
-  proc put(m: var Modeller; p, n: Vec3; pen = 0.5'f32): uint32 =
-    add m, SurfacePoint(p: p, n: n, grain: vec3(0, 1, 0), h: p.y,
-      u: p.x * 0.5 + 0.5, v: p.y)
+  proc put(m: var Modeller; p, n: Vec3) =
+    add m, corner(p, n, p.y, p.x * 0.5 + 0.5, p.y)
   for side in [1'f32, -1'f32]:
     let first = uint32(m.shape.vertices.len)
     for k in 0..<Down:
-      for i in 0..<Across: discard m.put(spot(i, k), vec3(0, 0, side))
+      for i in 0..<Across: put m, spot(i, k), vec3(0, 0, side)
     m.join(first, Across, Down, flip = side < 0)
   # The rounded hem, half a circle on every side.
   proc hem(m: var Modeller; at: openArray[Vec3]; out0: Vec3; flip: bool) =
@@ -201,7 +200,7 @@ proc scarfShape*(): Shape =
     for p in at:
       for n in 0..4:
         let a = float32(n) / 4 * float32(PI)
-        discard m.put(p, vec3(out0.x * sin(a), out0.y * sin(a), cos(a)))
+        put m, p, vec3(out0.x * sin(a), out0.y * sin(a), cos(a))
     m.join(first, 5, at.len, flip = flip)
   var ends: array[2, seq[Vec3]] = [@[], @[]]
   var sides: array[2, seq[Vec3]] = [@[], @[]]
@@ -215,8 +214,7 @@ proc scarfShape*(): Shape =
   hem m, ends[1], vec3(0, 1, 0), true
   hem m, sides[0], vec3(-1, 0, 0), true
   hem m, sides[1], vec3(1, 0, 0), false
-  result = m.shape
-  result.hull = result.triangles
+  result = m.finished
 
 # A lump of stone
 

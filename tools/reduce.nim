@@ -5,12 +5,14 @@
 ##   nimony c -r -d:release --nimcache:nimcache/reduce -p:../kit/src \
 ##     tools/reduce.nim art/models art/cuts
 ##
-## `bake_models` makes one more level of the crowd with it.
+## Run `tools/bake_models` after it: that reads the `.cut` files and puts the
+## scoreboards' lettering back in full. It makes one more level of the crowd with
+## this, too.
 ##
 ## Edges collapse in the order of the error they cause, and in a body only
 ## where the ink stays as it was.
 
-import std/[cmdline, dirs, files, heapqueue, math, paths, sets, strutils, syncio, tables]
+import std/[cmdline, dirs, files, heapqueue, math, paths, syncio, tables]
 import kit/[errors, geometry, sdl]
 import ../gfx/shapes
 

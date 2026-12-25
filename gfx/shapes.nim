@@ -3,8 +3,8 @@
 ##
 ## Besides positions and normals a shape carries what the ink needs: which way
 ## the hatching climbs, how far the next seam is, which ink a part has and how
-## hard the pen presses. The files keep these as `_AG`, `_AX` and `_AM`; see
-## `Vertex`. A file without them gets the defaults for plain meshes. A second
+## hard the pen presses. The files keep these as `_AN`, `_AG`, `_AX` and
+## `_AM`; see `Vertex`. A file without them gets the defaults for plain meshes. A second
 ## primitive is what the pen follows instead of the shape; see `readPen`.
 ##
 ## Raises `IOError` when a file can't be read, `SyntaxError` or `ValueError`
@@ -53,10 +53,10 @@ type
     triangles*: seq[uint32]   ## what the picture shows
     hull*: seq[uint32]        ## a coarser cover for shadows and outlines
     bones*: seq[ShapeBone]
-    points*: seq[InkPoint]    ## for plain shapes; else the vertices serve
-    edges*: seq[ShapeEdge]    ## likewise
+    points*: seq[InkPoint]    ## what the pen follows; if none, the vertices
+    edges*: seq[ShapeEdge]    ## its strokes; if none, the triangles
     pose*: seq[Mat4]          ## where the bones stand, if the file says so
-    numbers*: seq[Vec4]       ## what the look reads, likewise
+    numbers*: seq[Vec4]       ## what the look reads, if the file says so
 
 # -----------------------------------------------------------------------------
 # The parts of the glTF schema this uses, under their JSON names
@@ -426,6 +426,19 @@ proc trianglesOf(src: Source; prim: PrimitiveJson; count: int): seq[uint32] {.ra
     for i in 0 ..< count div 3 * 3:
       add result, uint32(i)
 
+proc skinningOf(src: Source; prim: PrimitiveJson; count, bones: int): seq[Skinning]
+    {.raises.} =
+  let joints = src.attribute(prim, "JOINTS_0", count, Uint8, 4)
+  let weights = src.attribute(prim, "WEIGHTS_0", count, Uint8, 4)
+  result = newSeqOfCap[Skinning](count)
+  for i in 0..<count:
+    let skin = Skinning(joints: copyInto[array[4, uint8]](joints, i),
+      weights: copyInto[array[4, uint8]](weights, i))
+    for k in 0..<4:
+      if skin.weights[k] > 0 and int(skin.joints[k]) >= bones:
+        fail(FormatMismatch, &("glTF: no bone ", int(skin.joints[k])))
+    add result, skin
+
 proc readPen(s: var Shape; src: Source; prim: PrimitiveJson) {.raises.} =
   ## What the pen follows, if it isn't the shape itself: a second primitive, in
   ## which a triangle that ends where it begins is a hard edge.
@@ -437,11 +450,10 @@ proc readPen(s: var Shape; src: Source; prim: PrimitiveJson) {.raises.} =
   for i in 0..<count:
     add s.points, inkPoint(positions.vector(i), normal.vector(i))
   if s.skinning.len > 0:
-    let joints = src.attribute(prim, "JOINTS_0", count, Uint8, 4)
-    let weights = src.attribute(prim, "WEIGHTS_0", count, Uint8, 4)
+    let skinning = src.skinningOf(prim, count, s.bones.len)
     for i in 0..<count:
-      s.points[i].joints = copyInto[array[4, uint8]](joints, i)
-      s.points[i].weights = copyInto[array[4, uint8]](weights, i)
+      s.points[i].joints = skinning[i].joints
+      s.points[i].weights = skinning[i].weights
   let corners = src.trianglesOf(prim, count)
   s.edges = newSeqOfCap[ShapeEdge](corners.len div 3)
   for t in 0 ..< corners.len div 3:
@@ -497,15 +509,7 @@ proc parseShape*(bytes: string): Shape {.raises.} =
         add result.pose, stands
     if result.bones.len > MaxBones:
       fail(FormatMismatch, "glTF: more than 256 bones")
-    let joints = src.attribute(prim, "JOINTS_0", count, Uint8, 4)
-    let weights = src.attribute(prim, "WEIGHTS_0", count, Uint8, 4)
-    for i in 0..<count:
-      let skin = Skinning(joints: copyInto[array[4, uint8]](joints, i),
-        weights: copyInto[array[4, uint8]](weights, i))
-      for k in 0..<4:
-        if skin.weights[k] > 0 and int(skin.joints[k]) >= result.bones.len:
-          fail(FormatMismatch, &("glTF: no bone ", int(skin.joints[k])))
-      add result.skinning, skin
+    result.skinning = src.skinningOf(prim, count, result.bones.len)
 
   if mesh.primitives.len > 1:
     result.readPen(src, mesh.primitives[1])
@@ -566,16 +570,17 @@ proc parseCut*(bytes: string; vertices: int): tuple[body, hull: seq[uint32]] {.r
     if i < body: add result.body, index
     else: add result.hull, index
 
-proc readShape*(file, cut: Path; near = false): Shape {.raises.} =
-  ## Reads a shape at the detail the game uses at a distance, or `near` for
-  ## close-ups.
-  result = parseShape(readBytes(file))
-  let (body, hull) = parseCut(readBytes(cut), result.vertices.len)
-  if near: result.hull = hull
-  else: result.keepOnly(body, hull)
-
 proc readShape*(file: Path): Shape {.raises.} =
   result = parseShape(readBytes(file))
+
+proc readModel*(art: Path; name: string; near = false): Shape {.raises.} =
+  ## One of `art`/models at the detail the game uses at a distance, or `near` for
+  ## close-ups.
+  result = readShape(art / path("models/" & name & ".glb"))
+  let (body, hull) = parseCut(readBytes(art / path("cuts/" & name & ".cut")),
+    result.vertices.len)
+  if near: result.hull = hull
+  else: result.keepOnly(body, hull)
 
 proc readBaked*(art: Path; name: string): Shape {.raises.} =
   ## One of those that `tools/bake_models` makes.

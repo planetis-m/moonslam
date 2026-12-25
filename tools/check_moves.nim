@@ -330,9 +330,7 @@ proc drawStrip(s: var Sheet; row: string; art: Path) {.raises.} =
   let step = if parts.len > 3: max(1, int(number(parts[3]))) else: 3
   let model = heroModel(hero)
   loadMoves model, hero, art
-  var shape = readShape(path(Art & "/models/heroes_" & hero.fileName & ".body.glb"),
-    path(Art & "/cuts/heroes_" & hero.fileName & ".body.cut"))
-  crease shape, model.body
+  let shape = readBody(path(Art), hero, model.body)
   let zoom = 175 / (model.body.shape.top * model.body.shape.big)
   var r = initRun(hero, model)
   if act in {PoseStill, Win, Lose, Wave}:

@@ -467,7 +467,7 @@ proc standWalls(r: var Renderer) =
     for i in 0..1: add r, Lighthouses[team][i], Lighthouses[team][i], LighthouseRadius + 0.2, 9
 
 proc openPainter*(r: var Renderer; art: Path): Painter {.raises.} =
-  ## Once, while the game loads. `art` holds `models` and `cuts`.
+  ## Once, while the game loads. `art` holds `models`, `cuts` and `baked`.
   standWalls r
   result = Painter(area: r.openEffect("area", 6), stroke: r.openEffect("stroke", 7),
     pop: r.openEffect("pop", 6), bit: r.openEffect("bit", 5), stain: r.openEffect("decal", 4),
@@ -479,8 +479,7 @@ proc openPainter*(r: var Renderer; art: Path): Painter {.raises.} =
   for print in Print:
     result.prints[print] = r.openEffect($print, rowsOf(print))
   for model in Model:
-    let shape = readShape(art / path("models/" & $model & ".shape.glb"),
-      art / path("cuts/" & $model & ".shape.cut"))
+    let shape = readModel(art, $model & ".shape")
     result.joints[model] = shape.bones.len
     result.shapes[model] = r.openShape(shape)
     result.looks[model] = r.openLook(lookOf(materialOf(model)))

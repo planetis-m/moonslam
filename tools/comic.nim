@@ -361,8 +361,7 @@ proc openStudio(s: Scene): Studio {.raises.} =
   result = Studio(painter: painter, stage: stage, figures: figures, width: s.width,
     height: s.height, pen: s.pen, r: ensureMove(r))
   for model in SuperballBall..SkatesFlame:
-    let shape = readShape(art / path("models/" & $model & ".shape.glb"),
-      art / path("cuts/" & $model & ".shape.cut"), near = true)
+    let shape = readModel(art, $model & ".shape", near = true)
     result.joints[model] = shape.bones.len
     result.models[model] = result.r.openShape(shape)
     result.looks[model] = result.r.openLook(lookOf(materialOf(model)))

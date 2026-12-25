@@ -67,8 +67,7 @@ func middleOf(s: Scene): Point =
 proc openSet*(r: var Renderer; art = Art): Set {.raises.} =
   proc doll(r: var Renderer; art: Path; name: string; m: Material): Doll
       {.nimcall, raises.} =
-    let s = readShape(art / path("models/" & name & ".glb"),
-      art / path("cuts/" & name & ".cut"))
+    let s = readModel(art, name)
     result = Doll(shape: r.openShape(s), look: r.openLook(lookOf(m)),
       bones: newSeq[Mat4](s.bones.len))
     for i in 0..<s.bones.len: result.bones[i] = Mat4Identity

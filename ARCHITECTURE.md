@@ -81,7 +81,7 @@ without the new kind is an error.
 - **A hero**: `HeroKind` in `core/kinds`; numbers in `defs`, words in `texts`, state
   in `state` if it needs any; then a file in each of `game/heroes`, `bots/brains`,
   `picture/heroes`, `rig/heroes` and `tools/moves/heroes`, and a model in `art/`;
-  run `tools/bake_models` for its picture on cardboard.
+  run `tools/reduce`, then `tools/bake_models` for its picture on cardboard.
 - **An ability**: a proc in `game/heroes/<hero>`, called from `rules.uses`. What it
   throws or lays down is a `ShotKind`, `WaveKind` or `ZoneKind`. A shot carries its
   slow, stun and throw itself and needs a branch only for more.
@@ -94,7 +94,7 @@ without the new kind is an error.
 - **A move**: `Move` in `rig/moves`, a script in `tools/moves/heroes/<hero>`; run
   `tools/bake_moves`, then `tools/check_moves`, which knows a T-pose when it sees one.
   `tools/turnaround` shows it from all sides.
-- **A shape**: a model in `art/models`, or code in `tools/models` that
+- **A shape**: a model in `art/models`, which `tools/reduce` makes coarser, or code in `tools/models` that
   `tools/bake_models` turns into one in `art/baked`. The game builds only what
   follows the arena's numbers or is a mere grid for a shader.
 - **A screen**: `Screen` in `core/screens`, its picture in `ui/screen`, the way there

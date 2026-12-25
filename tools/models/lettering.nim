@@ -1,6 +1,5 @@
-## The name over both scoreboards. The stands' model spells it in square
-## capitals; this puts the title's MOONSLAM there, its second O the moon. It does
-## so in the model itself, any number of times.
+## The name over both scoreboards: the title's MOONSLAM, its second O the moon. It
+## takes the place of the lettering that is in the stands' model already.
 
 import std/math
 import kit/types

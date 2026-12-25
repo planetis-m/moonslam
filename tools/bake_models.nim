@@ -2,7 +2,8 @@
 ## scarf, a lump of stone, the coarsest spectator and the heroes on cardboard, all
 ## in `art/baked`. The scoreboards' lettering goes into the stands' own model. Run
 ## it from the repository's root after a change to `models/`, to a hero's body or to
-## how it stands for its picture (`Front`); it takes a second or two.
+## how it stands for its picture (`Front`). A new or changed file in `art/models`
+## needs `tools/reduce` first.
 
 import std/[dirs, files, paths, syncio]
 import kit/[errors, sdl]
@@ -18,9 +19,6 @@ const Art = path"art"
 proc save(name, bytes: string) {.raises.} =
   writeFile(Art / path("baked/" & name & ".glb"), bytes)
 
-proc read(name: string): Shape {.raises.} =
-  readShape(Art / path("models/" & name & ".glb"), Art / path("cuts/" & name & ".cut"))
-
 proc bakeStands() {.raises.} =
   let model = Art / path"models/render_arena_stands.shape.glb"
   let cut = Art / path"cuts/render_arena_stands.shape.cut"
@@ -34,14 +32,14 @@ proc bakeBoards() {.raises.} =
   var models = heroModels()
   for hero in HeroKind:
     loadMoves models[hero], hero, Art
-    var body = read("heroes_" & hero.fileName & ".body")
-    crease body, models[hero].body
+    let body = readBody(Art, hero, models[hero].body)
     for torn in [false, true]:
       let b = cutBoard(hero, models[hero], body, torn)
-      let name = "board_" & hero.fileName & (if torn: "_torn" else: "")
+      if abs(b.height - heightOf(hero)) > 0.001:
+        quit "bake_models: set " & $hero & " to " & $b.height & " in `BoardHeights`"
+      let name = boardName(hero, torn)
       save name & "_print", glb(b.print, b.printPen)
       save name & "_card", glb(b.card, b.cardPen)
-      if not torn: echo hero, "'s picture is ", b.height, " m high, in `BoardHeights` ", heightOf(hero)
 
 proc main() {.raises.} =
   createDir Art / path"baked"
@@ -50,7 +48,7 @@ proc main() {.raises.} =
   save "life", glb(lifeShape())
   save "scarf", glb(scarfShape())
   save "lump", glb(lumpShape())
-  var spectator = read("render_arena_crowd.shape")
+  var spectator = readModel(Art, "render_arena_crowd.shape")
   # From afar a body is 25 pixels tall; its hatching isn't seen any more.
   let few = reduce(spectator, spectator.triangles,
     Limits(few: 140, fine: 0.003, rough: 0.07, turn: 0.3))
