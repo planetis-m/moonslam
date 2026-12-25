@@ -84,14 +84,14 @@ proc isLevel(left, right: Vec3): bool =
 
 proc hangs(b: Body; m: Motion): bool =
   ## Whether the feet are side by side in the air.
-  if b.legs.len < 2: return false
-  for i in 0..<b.legs.len:
+  if len(b.legs) < 2: return false
+  for i in 0..<len(b.legs):
     if m.legs[i].down >= 0.5: return false
   let apart = m.legs[0].ball - m.legs[1].ball
   result = abs(apart.y) < 0.08 and abs(apart.z) < 0.1
 
 proc checkArms(hero: HeroKind; b: Body; name: string; clip: Clip) =
-  if b.arms.len < 2: return
+  if len(b.arms) < 2: return
   var frames = ""
   var level = 0
   for i in 0..<clip.frames:
@@ -108,7 +108,7 @@ proc checkArms(hero: HeroKind; b: Body; name: string; clip: Clip) =
 proc between(a, b: Vec3): float32 = arccos(clamp(dot(a, b), -1, 1)) / Degree
 
 proc checkWrists(hero: HeroKind; b: Body; name: string; clip: Clip) =
-  for arm in 0..<b.arms.len:
+  for arm in 0..<len(b.arms):
     let first = b.arms[arm].first
     let along = unit(b.joint(first + 2, first + 1))
     var worst, most: float32 = 0
@@ -203,7 +203,7 @@ proc measure(hero: HeroKind; model: Model; course: Course): Slide =
   var since = default(array[4, float32])
   for i in 0..<Before + After:
     follow r, course, float32(i - Before) * Dt
-    for leg in 0..<b.legs.len:
+    for leg in 0..<len(b.legs):
       let toe = b.legs[leg].first + 3
       let at = r.c.performer.rig.at(toe)
       let low = (b.skeleton.rest[toe].y + 0.025) * b.shape.big
@@ -263,14 +263,14 @@ proc draw(s: var Sheet; shape: Shape; bones: seq[Mat4]; column: int; middle: Vec
   let (c, si, high, low) = (cos(s.yaw), sin(s.yaw), cos(s.tilt), sin(s.tilt))
   let left = column * Cell
   let top = (s.rows - 1) * Cell
-  var seen = newSeq[Vec3](shape.vertices.len)
-  for i in 0..<seen.len:
+  var seen = newSeq[Vec3](len(shape.vertices))
+  for i in 0..<len(seen):
     let p = shape.skinned(i, bones) - middle
     let ahead = p.x * si + p.z * c
     seen[i] = vec3(float32(left + Cell div 2) + (p.x * c - p.z * si) * zoom,
       float32(top + Cell - Ground) - (p.y * high - ahead * low) * zoom,
       (p.y * low + ahead * high) * zoom)
-  for k in 0..<shape.triangles.len div 3:
+  for k in 0..<len(shape.triangles) div 3:
     let first = int(shape.triangles[k * 3])
     let a = seen[first]
     let u = seen[int(shape.triangles[k * 3 + 1])] - a
@@ -314,7 +314,7 @@ proc heroOf(name: string): HeroKind =
 
 proc drawStrip(s: var Sheet; row: string; art: Path) {.raises.} =
   let parts = row.split(':')
-  if parts.len < 2: quit "not HERO:MOVE: " & row
+  if len(parts) < 2: quit "not HERO:MOVE: " & row
   let hero = heroOf(parts[0])
   var course = Straight
   var act = None
@@ -326,8 +326,8 @@ proc drawStrip(s: var Sheet; row: string; art: Path) {.raises.} =
   for each in Move:
     if $each == parts[1]: act = each
   if not isCourse and act == None: quit "no such move: " & parts[1]
-  let start = if parts.len > 2: number(parts[2]) else: 0'f32
-  let step = if parts.len > 3: max(1, int(number(parts[3]))) else: 3
+  let start = if len(parts) > 2: number(parts[2]) else: 0'f32
+  let step = if len(parts) > 3: max(1, int(number(parts[3]))) else: 3
   let model = heroModel(hero)
   loadMoves model, hero, art
   var shape = readShape(path(Art & "/models/heroes_" & hero.fileName & ".body.glb"),
@@ -371,12 +371,12 @@ proc main() {.raises.} =
       sheet.yaw = -0.35
       sheet.tilt = 0.12
     else: add words, arg
-  let check = if words.len > 0: words[0] else: ""
+  let check = if len(words) > 0: words[0] else: ""
   case check
   of "arms", "wrists", "feet":
-    for i in 1..<words.len: discard heroOf(words[i])
+    for i in 1..<len(words): discard heroOf(words[i])
     for hero in HeroKind:
-      if words.len > 1 and hero.fileName notin words: continue
+      if len(words) > 1 and hero.fileName notin words: continue
       let model = heroModel(hero)
       loadMoves model, hero, art
       if check == "feet":
@@ -389,8 +389,8 @@ proc main() {.raises.} =
       for act in Move:
         if model.moves[act].frames > 0: each $act, model.moves[act]
   of "strip":
-    if words.len < 3: quit "check_moves strip FILE.png HERO:MOVE[:FROM[:STEP]] ..."
-    for i in 2..<words.len: drawStrip sheet, words[i], art
+    if len(words) < 3: quit "check_moves strip FILE.png HERO:MOVE[:FROM[:STEP]] ..."
+    for i in 2..<len(words): drawStrip sheet, words[i], art
     save sheet, words[1]
   else: quit "check_moves arms|wrists|feet|strip ...; the lines at the top of its file say more"
 

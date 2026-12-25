@@ -27,7 +27,7 @@ proc read(file: string): Picture =
   if raw == nil: quit "can't read " & file
   result = Picture(width: int(w), height: int(h),
     pixels: newSeq[uint8](int(w) * int(h) * 4))
-  copyMem(addr result.pixels[0], raw, result.pixels.len)
+  copyMem(addr result.pixels[0], raw, len(result.pixels))
   stbi_image_free(raw)
 
 proc compare(before, after, name: string) =
@@ -36,7 +36,7 @@ proc compare(before, after, name: string) =
   if a.width != b.width or a.height != b.height:
     quit name & ": the sizes differ"
   var both = Picture(width: a.width * 3, height: a.height,
-    pixels: newSeq[uint8](a.pixels.len * 3))
+    pixels: newSeq[uint8](len(a.pixels) * 3))
   var (changed, plain, sum) = (0, 0, 0)
   for y in 0..<a.height:
     for x in 0..<a.width:
@@ -68,7 +68,7 @@ proc main() {.raises.} =
     if paramStr(i).startsWith("scale="): discard parseFloat(paramStr(i), scale, 6)
     for s in Scene:
       if $s == paramStr(i): add wanted, s
-  if wanted.len == 0:
+  if len(wanted) == 0:
     for s in Scene: add wanted, s
   if comparing:
     for s in wanted: compare paramStr(2), paramStr(3), $s

@@ -27,16 +27,16 @@ proc main() {.raises.} =
       let tune = r.packs.tune($style & "." & $part)
       b.tunes[style][part] = tune
       if tune.file != "": inc tunes
-  if r.packs.warned.len > 0:
+  if len(r.packs.warned) > 0:
     # A bank with holes would only hide what is wrong.
-    quit "Nothing was written: " & $r.packs.warned.len & " files couldn't be read."
+    quit "Nothing was written: " & $len(r.packs.warned) & " files couldn't be read."
   let file = art / path"sounds.pack"
   let scratch = art / path"sounds.pack.ogg"
   let (bank, streams, data) = b.pack(scratch)
   discard tryRemoveFile(scratch)
   save bank, streams, data, file
-  echo $file, ": ", bank.takes.len, " takes, ", (bank.samples.len * 2) div 1_000_000,
-    " MB in ", data.len div 1_000_000, ", ", tunes, " tunes"
+  echo $file, ": ", len(bank.takes), " takes, ", (len(bank.samples) * 2) div 1_000_000,
+    " MB in ", len(data) div 1_000_000, ", ", tunes, " tunes"
 
 try: main()
 except ErrorCode as e: quit("bake_sounds: " & $e)

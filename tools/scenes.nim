@@ -70,8 +70,8 @@ proc openSet*(r: var Renderer; art = Art): Set {.raises.} =
     let s = readShape(art / path("models/" & name & ".glb"),
       art / path("cuts/" & name & ".cut"))
     result = Doll(shape: r.openShape(s), look: r.openLook(lookOf(m)),
-      bones: newSeq[Mat4](s.bones.len))
-    for i in 0..<s.bones.len: result.bones[i] = Mat4Identity
+      bones: newSeq[Mat4](len(s.bones)))
+    for i in 0..<len(s.bones): result.bones[i] = Mat4Identity
     r.prepare(result.look, skinned = true, outline = true, fades = true)
   result = Set(stage: openStage(r, art), dolls: @[],
     moon: r.doll(art, "render_moon_moon.shape", Moon),
@@ -132,7 +132,7 @@ proc put*(s: Set; r: var Renderer; scene: Scene; frame: int) {.raises.} =
     MoonAt(p: MoonSpot, h: 0), true)
   var people: seq[Someone] = @[]
   var walkers: seq[Walker] = @[]
-  for i in 0..<s.dolls.len:
+  for i in 0..<len(s.dolls):
     var p = point(middle.x + float32(i) * 2.6 - 6.5, middle.z - 1.5)
     if scene == Crowded:
       case i
@@ -177,7 +177,7 @@ proc put*(s: Set; r: var Renderer; scene: Scene; frame: int) {.raises.} =
   r.draw(Figure(shape: s.moon.shape, look: s.moon.look, clear: Moon,
     outline: true, team: Golden), s.moon.bones, moonNumbers(s.face))
   const Still = [Vec4(), Vec4(), Vec4(x: 0, y: 1, z: 0, w: 0), Vec4()]
-  for i in 0..<s.dolls.len:
+  for i in 0..<len(s.dolls):
     let low = if i == 0 and holes: -1.6 else: 0.0
     let fades = scene == Fading and i >= 2 and i <= 4
     r.draw(Figure(shape: s.dolls[i].shape, look: s.dolls[i].look,

@@ -28,7 +28,7 @@ const
 
 proc number*(words: seq[string]; i: int): float32 =
   var x = 0.0
-  if i >= words.len or parseFloat(words[i], x) == 0: quit "a number is missing: " & words.join(" ")
+  if i >= len(words) or parseFloat(words[i], x) == 0: quit "a number is missing: " & words.join(" ")
   result = float32(x)
 
 proc vector(words: seq[string]; i: int): Vec3 =
@@ -49,7 +49,7 @@ proc strike*(c: var Character; lines: seq[seq[string]]; at, face: Vec3;
   c.performer.puppet.rig = initRig(c.performer.puppet.rig.skeleton)
   var limbs = initLimbs()
   var tilt = vec3(0, 0, 0)
-  for i in 0..<lines.len:
+  for i in 0..<len(lines):
     let words = lines[i]
     case words[0]
     of "turn":
@@ -92,7 +92,7 @@ proc strike*(c: var Character; lines: seq[seq[string]]; at, face: Vec3;
   whole c.performer.puppet.rig, place(at) * turnAbout(vec3(0, 1, 0), yawOf(face)) * place(hips) *
     turnXYZ(tilt.x * Degree, tilt.y * Degree, tilt.z * Degree) * place(hips * -1)
   if c.hero == Halley:
-    for i in 0..<c.halley.rope.len:
+    for i in 0..<len(c.halley.rope):
       let link = c.performer.puppet.rig.joints[Scarf0 + i]
       c.halley.rope[i] = link.at
       c.halley.wide[i] = link.axes.x
@@ -102,7 +102,7 @@ proc movedPart*(lines: seq[seq[string]]; n: int; joint: Vec3): Mat4 =
   ## Where the lines `part N  X Y Z  TURNX TURNY TURNZ SIZE` bring part `n` of
   ## an item, which turns about `joint`.
   var place = place(joint)
-  for i in 0..<lines.len:
+  for i in 0..<len(lines):
     if int(lines[i].number(1)) == n:
       let turn = lines[i].vector(5)
       let size = lines[i].number(8)

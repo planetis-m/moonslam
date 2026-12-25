@@ -89,10 +89,10 @@ func clip*(s: var Score; name: string; v = 0; vol = 1.0; pitch = 0.0;
   let phase = s.random(0, 1)
   let uses = s.countUse(name)
   var found = -1
-  if versions.len > 0 and v == 0:
-    found = shuffled(versions.len, s.name & name)[(s.take + uses) mod versions.len]
+  if len(versions) > 0 and v == 0:
+    found = shuffled(len(versions), s.name & name)[(s.take + uses) mod len(versions)]
   else:
-    for i in 0 ..< versions.len:
+    for i in 0 ..< len(versions):
       if versions[i].version == v: found = i
   if found < 0:
     add s.missing, name
@@ -176,7 +176,7 @@ func bessel(x: float64): float64 =
 func find(k: var Kernels; rate: float64): int =
   let cut = if rate < 1.06: 1.0 else: ceil(rate * 20) / 20
   result = -1
-  for i in 0 ..< k.made.len:
+  for i in 0 ..< len(k.made):
     if k.made[i].rate == cut: result = i
   if result < 0:
     let half = int(ceil(8 * cut))
@@ -197,7 +197,7 @@ func find(k: var Kernels; rate: float64): int =
         sum += w
       for i in 0 ..< width:
         weights[n * width + i] = float32(float64(weights[n * width + i]) / sum)
-    result = k.made.len
+    result = len(k.made)
     add k.made, Kernel(rate: cut, width: width, weights: weights)
 
 func shape(s: Spin; i: int): float64 =
@@ -219,7 +219,7 @@ func layDown*(kernels: var Kernels; s: Spin; recording: Samples;
   let base = recording.origin + c.start
   # Past the end of the file there is silence.
   let len = min(c.len, recording.frames - base)
-  let stereoOut = right.len > 0
+  let stereoOut = len(right) > 0
   let plain = abs(s.step) == 1
   let k = if plain: -1 else: kernels.find(abs(s.step))
   let whole0 = roundHalfUp(s.origin)
@@ -229,7 +229,7 @@ func layDown*(kernels: var Kernels; s: Spin; recording: Samples;
     elif s.pan <= 0: s.pan + 1 else: s.pan)
   let near = cos(angle)
   let far = sin(angle)
-  for i in first ..< min(last, left.len - s.first):
+  for i in first ..< min(last, len(left) - s.first):
     var value: array[2, float64] = [0.0, 0.0]
     if plain:
       let at = whole0 + i * dir

@@ -46,7 +46,7 @@ proc newRenderer*(packs: sink Packs): Renderer =
   result.halfGain = 1 / (1 + 4 * sum)
 
 func measure(m: var Meter; channel: range[0..1]; data: seq[float32]) =
-  for i in 0 ..< data.len:
+  for i in 0 ..< len(data):
     let x = float64(data[i])
     let y = m.lowCut.run(channel, m.shelfBoost.run(channel, x))
     m.blocks[i div Block] += y * y
@@ -63,14 +63,14 @@ func loudness(blocks: seq[float64]; window: float64): float64 =
   let count = max(1, roundHalfUp(window / 0.01))
   var sum = 0.0
   var most = 0.0
-  for i in 0 ..< blocks.len:
+  for i in 0 ..< len(blocks):
     sum += blocks[i]
     if i >= count: sum -= blocks[i - count]
     most = max(most, sum)
   result = 10 * log10(most / float64(count * Block) + 1e-12) - 0.69
 
 func blendLoop(data: var seq[float32]; len: int) =
-  let overlap = data.len - len
+  let overlap = len(data) - len
   for i in 0 ..< overlap:
     let r = float64(i) / float64(overlap)
     data[i] = float32(float64(data[i]) * sin(r * PI / 2) +
@@ -91,9 +91,9 @@ func limit(data: var seq[float32]; gain: float64) =
 
 func halved(r: Renderer; data: seq[float32]; wraps: bool): seq[float32] =
   ## Half the sample rate.
-  let len = data.len
+  let len = len(data)
   result = newSeq[float32](len div 2)
-  for i in 0 ..< result.len:
+  for i in 0 ..< len(result):
     let at = i * 2
     var sum = float64(data[at])
     for t in 0 ..< HalfTaps:
@@ -121,8 +121,8 @@ proc finish*(r: Renderer; name: SoundName; left, right: sink seq[float32]): Made
   ## loop has to be as long as `longest` says.
   let spec = Specs[name]
   let loops = spec.loop > 0
-  let count = left.len
-  let stereo = right.len > 0
+  let count = len(left)
+  let stereo = len(right) > 0
   result = Made(left: left, right: right)
   var m = Meter(shelfBoost: newFilter(Highshelf, 1682, gain = 4),
     lowCut: newFilter(Highpass, 38, q = -6),
@@ -160,7 +160,7 @@ proc finish*(r: Renderer; name: SoundName; left, right: sink seq[float32]): Made
     if stereo: result.right = r.halved(result.right, loops)
   for i in 0 ..< int(ceil(float64(len) / Hz * 20)):
     var most = 1e-12
-    for b in i * 5 ..< min(m.blocks.len, i * 5 + 5): most = max(most, m.blocks[b])
+    for b in i * 5 ..< min(len(m.blocks), i * 5 + 5): most = max(most, m.blocks[b])
     add result.fade, float32(min(0.0, 10 * log10(most / float64(Block)) - 0.69 - loudest))
 
 proc render*(r: var Renderer; name: SoundName; take: int): Made =

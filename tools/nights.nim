@@ -64,7 +64,7 @@ proc main() {.raises.} =
   rest stage, night, 5
   var spent = 0.0
   var endedFor: float32 = 0
-  for t in 0..ticks[ticks.len - 1]:
+  for t in 0..ticks[len(ticks) - 1]:
     step w
     if scene == "day" and t == 60: w.units[CrabPlace].team = 0
     if scene == "night" and t == 120: kickMoon w, 0, point(0.8, 1), 14
@@ -99,7 +99,7 @@ proc main() {.raises.} =
     draw fx
     update stadium, stage, r, fx
     var isWanted = false
-    for i in 0..<ticks.len:
+    for i in 0..<len(ticks):
       if ticks[i] == t: isWanted = true
     if isWanted:
       begin r
@@ -115,8 +115,8 @@ proc main() {.raises.} =
       light r.lighting, sky
       var pixels = r.finishAndRead(fx.eye, float64(Tick))
       saveSolid paramStr(1) & "/" & scene & "-" & $t & ".png", pixels, Width, Height
-  echo "saved ", ticks.len, ", buildings took us a frame: ",
-    spent / 1000 / float64(ticks[ticks.len - 1] + 1)
+  echo "saved ", len(ticks), ", buildings took us a frame: ",
+    spent / 1000 / float64(ticks[len(ticks) - 1] + 1)
 
 try: main()
 except: echo "failed: ", fromCString(SDL_GetError())

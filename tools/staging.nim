@@ -13,7 +13,7 @@ proc save*(file: string; pixels: var seq[uint8]; width, height: int) =
 
 proc saveSolid*(file: string; pixels: var seq[uint8]; width, height: int) =
   ## Nothing shows through.
-  for i in 0..<pixels.len div 4: pixels[i * 4 + 3] = 255
+  for i in 0..<len(pixels) div 4: pixels[i * 4 + 3] = 255
   save file, pixels, width, height
 
 proc numberOf*(s: string): float32 =
