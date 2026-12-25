@@ -20,7 +20,7 @@ proc testSixOf*(kind: HeroKind) =
     addHero w, h, (if kind == Moss: Gardeners[h mod 3] else: kind), (if h < 3: 0'i8 else: 1'i8)
   for i in 0..<9000:
     for h in 0..<MaxHeroes: command w, h
-    w.step
+    step w
     check w.settled == w.hits.len, why
     for h in 0..<MaxHeroes:
       check insideBy(w.units[h].p) > 0 and w.units[h].hp >= 0 and w.units[h].h > -8, why

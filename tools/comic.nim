@@ -416,14 +416,14 @@ proc draw(s: var Scene; o: var Studio) {.raises.} =
     begin fx, fx.now + Tick, Tick
     update buildings, fx
     update bodies, fx
-    fx.draw
+    draw fx
     update stadium, o.stage, o.r, fx
     lightSky follow, fx
   strikePoses s, o.figures, bodies.posed
   keepShown s, bodies.posed
   addProps s, o, bodies.posed
   for isEmpty in [false, true]:
-    o.r.begin
+    begin o.r
     if Ground in s.shown: draw o.stage, o.r
     if not isEmpty:
       if Towers in s.shown: draw buildings, o.stage, o.r, fx
@@ -591,7 +591,7 @@ proc drawFrames(file, folder: string; scenes: var seq[Scene]; wanted: seq[string
       elif name.len > 0:
         case words[0]
         of "clip": clipTo s, pointsOf(words, 1)
-        of "unclip": s.unclip
+        of "unclip": unclip s
         of "fill": fill s, pointsOf(words, 2), colorOf(words[1])
         of "line": line s, pointsOf(words, 3), words.number(2), colorOf(words[1])
         of "shape":

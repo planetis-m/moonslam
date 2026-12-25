@@ -85,7 +85,7 @@ proc main() {.raises.} =
     var pixels = r.finishAndRead(show.eye, 1 / 60, scene.corner)
     saveSolid paramStr(1) & "/" & $scene & ".png", pixels, Width, Height
     echo scene
-  r.close
+  close r
   SDL_Quit()
 
 try: main()

@@ -30,7 +30,7 @@ proc slabShape(k: int; isUnder: bool): Shape =
   proc add(places, normals: var seq[Vec3]; triangles: var seq[uint32]; n, a, b, c: Vec3)
       {.nimcall.} =
     for p in [a, b, c]:
-      add triangles, uint32(places.len)
+      add triangles, uint32(len(places))
       add places, p
       add normals, n
   let (hinge, way) = hingeOf(k)

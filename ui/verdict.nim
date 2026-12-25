@@ -57,8 +57,8 @@ proc cut(c: var Canvas; which: Drawing; middle: Vec2; w: Place; color: Color;
     bend: float32 = 0; seed = 0) =
   ## The drawing as if cut out by hand: its edges give way by `bend`.
   let span = c.drawings.spans[which]
-  c.start
-  let base = c.points.len
+  start c
+  let base = len(c.points)
   var first = 0
   for e in span.firstEnd..<span.firstEnd + span.ends:
     let stop = c.drawings.ends[e]
@@ -71,7 +71,7 @@ proc cut(c: var Canvas; which: Drawing; middle: Vec2; w: Place; color: Color;
         let p = a + way * (float32(j) / float32(pieces))
         c.put(w, p.x - middle.x + bend * wobble(p.y * 0.043 + p.x * 0.011, seed),
           p.y - middle.y + bend * wobble(p.x * 0.043 + p.y * 0.013, seed + 40))
-    add c.ends, c.points.len - base
+    add c.ends, len(c.points) - base
     first = stop
   fillShape c, color
 
@@ -81,7 +81,7 @@ proc crack(c: var Canvas; w: Place; open: float32) =
     Left = [vec2(9, -57), vec2(4, -43), vec2(13, -34), vec2(8, -23)]
     Right = [vec2(17, -31), vec2(19, -38), vec2(10, -45), vec2(17, -56)]
   if open > 0:
-    c.start
+    start c
     for p in Left: c.put(w, p.x, -57 + (p.y + 57) * open)
     for p in Right: c.put(w, p.x, -57 + (p.y + 57) * open)
     fillShape c, Pen
@@ -118,7 +118,7 @@ proc shine(c: var Canvas; w: Place; share: float32) =
       let b = MoonSize + 11 + long * share + more
       let thin = 2.4 + more
       let wide = 5 + more
-      c.start
+      start c
       c.put(w, x * a - y * thin, y * a + x * thin)
       c.put(w, x * b - y * wide, y * b + x * wide)
       c.put(w, x * (b + 2) + y * wide, y * (b + 2) - x * wide)
@@ -131,8 +131,8 @@ proc ink(c: var Canvas; w: Place; left, right, wide: float32; seed: int) =
     Steps = 9
     Hairs = 15
   let half = wide / 2
-  c.start
-  let base = c.points.len
+  start c
+  let base = len(c.points)
   for i in 0..Steps:
     c.put(w, left + (right - left) * float32(i) / float32(Steps),
       -half * (0.95 + 0.07 * wobble(float32(i) * 0.8, seed)))
@@ -146,14 +146,14 @@ proc ink(c: var Canvas; w: Place; left, right, wide: float32; seed: int) =
     c.put(w, right - (right - left) * float32(i) / float32(Steps),
       half * (0.95 + 0.07 * wobble(float32(i) * 0.8, seed + 31)))
   for i in 0..4: c.put(w, left - 4 - 9 * rnd(i, seed + 3), half * (0.66 - 0.33 * float32(i)))
-  add c.ends, c.points.len - base
+  add c.ends, len(c.points) - base
   for i in 0..2:
     let y = half * (-0.55 + 0.52 * float32(i) + 0.2 * rnd(i, seed + 15))
     let x = right - 42 + 14 * rnd(i, seed + 17)
     c.put(w, x, y)
     c.put(w, right - 20, y - 1.3)
     c.put(w, right - 21, y + 1.3)
-    add c.ends, c.points.len - base
+    add c.ends, len(c.points) - base
   c.fillShape(Night.fade(0.92), isEvenOdd = true)
 
 # The word

@@ -106,9 +106,9 @@ proc serve(r: var Reader; i: int) =
     if r.reels[i].stream == nil: atomicStore(r.reels[i].order, Broken)
     else:
       while atomicLoad(r.reels[i].written) < Enough and atomicLoad(r.reels[i].ended) == 0:
-        r.reels[i].readSome
+        readSome r.reels[i]
       atomicStore(r.reels[i].order, Ready)
-  of Ready: r.reels[i].readSome
+  of Ready: readSome r.reels[i]
   else: discard
 
 proc readAhead(arg: pointer) {.nimcall.} =

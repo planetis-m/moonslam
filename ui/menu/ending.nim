@@ -94,7 +94,7 @@ proc drawPodium*(ui: var Ui; s: Scene) =
   let x = Margin * u
   for place in 0..2:
     if s.podiumSeats[place] >= 0 and not s.podium[place].isBehind and not s.showsTable:
-      for i in 0..<s.rows.len:
+      for i in 0..<len(s.rows):
         if s.rows[i].seat == s.podiumSeats[place]: ui.drawName(s, s.podium[place].at, s.rows[i])
   let come = if ui.isCalm: 1'f32 else: easeOut(s.age / PageTime)
   let wide = 96 * u

@@ -24,7 +24,7 @@ proc corner*(p, n: Vec3; h = 0'f32; u = 0'f32; v = 0'f32): SurfacePoint =
 func whole(x, top: float32): int = int(clamp(x, -1, 1) * top)
 
 proc add*(m: var Modeller; c: SurfacePoint): uint32 {.discardable.} =
-  result = uint32(m.shape.vertices.len)
+  result = uint32(len(m.shape.vertices))
   add m.shape.vertices, Vertex(position: c.p,
     normal: [int16(whole(c.n.x, 32767)), int16(whole(c.n.y, 32767)),
       int16(whole(c.n.z, 32767)), 0'i16],
@@ -65,7 +65,7 @@ proc tube*(m: var Modeller; lift: float32; a, b: Vec3; r: float32; ink: int;
   let side = unit(cross(way,
     if abs(way.y) > 0.9: vec3(1, 0, 0) else: vec3(0, 1, 0)))
   let up = cross(way, side)
-  let first = uint32(m.shape.vertices.len)
+  let first = uint32(len(m.shape.vertices))
   for end0 in 0..1:
     let at = if end0 == 1: b else: a
     for i in 0..<sides:
@@ -79,7 +79,7 @@ proc ball*(m: var Modeller; lift: float32; at, size: Vec3; across, down: int;
     ink: int; first = 0'f32; last = 1'f32) =
   ## A squashed ball, or the part of it from `first` to `last` of the way up.
   m.ink = ink
-  let start = uint32(m.shape.vertices.len)
+  let start = uint32(len(m.shape.vertices))
   for o in 0..<down:
     let v = float32(o) / float32(down - 1)
     let up = (first + (last - first) * v) * float32(PI)
@@ -96,7 +96,7 @@ proc slab*(m: var Modeller; lift: float32; outline: openArray[(float32, float32)
     half: float32; ink: int; at: Vec3) =
   ## A flat board with this outline, `2 * half` thick.
   m.ink = ink
-  let count = outline.len
+  let count = len(outline)
   var (cx, cy) = (0'f32, 0'f32)
   for (x, y) in outline:
     cx += x / float32(count)

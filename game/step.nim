@@ -7,12 +7,12 @@ import ../core/[chance, pools]
 import combat, day, defs, field, rules, sight, state, turn
 
 proc sweepAll(w: var World) =
-  w.shots.sweep
-  w.zones.sweep
-  w.waves.sweep
-  w.walls.sweep
-  w.tracks.sweep
-  w.props.sweep
+  sweep w.shots
+  sweep w.zones
+  sweep w.waves
+  sweep w.walls
+  sweep w.tracks
+  sweep w.props
 
 proc step*(w: var World) =
   inc w.tick
@@ -24,24 +24,24 @@ proc step*(w: var World) =
   for u in 0..<MaxUnits:
     w.units[u].prev = w.units[u].p
     w.units[u].prevH = w.units[u].h
-  w.endWalls
-  w.stepDay
-  w.settle
-  w.shade
+  endWalls w
+  stepDay w
+  settle w
+  shade w
   for u in 0..<MaxUnits:
     if w.units[u].alive: refresh w, u
-  if w.tick mod LookEvery == 0: w.look
+  if w.tick mod LookEvery == 0: look w
   for i in 0..<MaxHeroes:
     w.stepHero(if w.eastFirst: MaxHeroes - 1 - i else: i)
-  w.settle
-  w.stepCrab
-  w.stepCrowd
-  w.stepProps
-  w.settle
-  w.stepShots
-  w.stepTracks
-  w.settle
-  w.stepWaves
-  w.stepZones
-  w.settle
-  w.sweepAll
+  settle w
+  stepCrab w
+  stepCrowd w
+  stepProps w
+  settle w
+  stepShots w
+  stepTracks w
+  settle w
+  stepWaves w
+  stepZones w
+  settle w
+  sweepAll w

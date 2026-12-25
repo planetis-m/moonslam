@@ -25,13 +25,13 @@ proc kick(w: var World; aim: Point): int =
   ## Gives the ball after its windup.
   press w, Q, aim
   let start = w.tick
-  while w.firstShot < 0 and w.tick < start + 30: w.step
+  while w.firstShot < 0 and w.tick < start + 30: step w
   result = w.firstShot
   check result >= 0, "a ball"
 
 proc goesHome(w: var World; i: int) =
   let start = w.tick
-  while w.shots.place[i] in {New, Used} and w.tick < start + 900: w.step
+  while w.shots.place[i] in {New, Used} and w.tick < start + 900: step w
   check w.shots.place[i] notin {New, Used}, "it comes home"
 
 # The ball at his side
@@ -66,7 +66,7 @@ proc testAtWall() =
   var w = newField(Away, point(0, -11))
   w.heroes[0].input = Input(walk: Along, way: point(0, -1), aim: Start)
   for i in 0..<120:
-    w.step
+    step w
     if i > 30: check hasRoom(w.units[w.ball].p, w.units[w.ball].r - 0.25, true)
 
 proc testFist() =
@@ -74,7 +74,7 @@ proc testFist() =
   run w, LookEvery
   w.heroes[0].input.aim = w.units[3].p
   w.heroes[0].input.attack = true
-  while w.heroes[0].strikes < 1: w.step
+  while w.heroes[0].strikes < 1: step w
   w.heroes[0].input.attack = false
   run w, 15
   check near(w.lost(3), Fist * 1.24)
@@ -88,7 +88,7 @@ proc testKick() =
   check w.units[w.ball].r < 0.3, "a new one grows"
   var flat = 0
   while w.lost(3) == 0 and w.tick < 200:
-    w.step
+    step w
     flat += w.shown(KhepFlat)
   check near(w.lost(3), Kick) and flat == 1 and w.hasBuff(3, KhepFlat)
   check near(w.units[3].stats.speed, 4.2)
@@ -99,7 +99,7 @@ proc testKick() =
   var merged = 0
   while w.shots.place[i] in {New, Used} and w.tick < 900:
     w.units[3].hurtAt = w.tick
-    w.step
+    step w
     merged += w.shown(KhepMerge)
   check merged == 1 and near(w.lost(3), Kick * 1.5)
   run w, 60
@@ -109,7 +109,7 @@ proc testCalledSoon() =
   # Whom it has only just hit it doesn't hit again.
   var w = newField(point(-10, 5))
   let i = w.kick(point(20, 5))
-  while w.lost(3) == 0 and w.tick < 200: w.step
+  while w.lost(3) == 0 and w.tick < 200: step w
   press w, Q, Start
   goesHome w, i
   check near(w.lost(3), Kick)
@@ -121,7 +121,7 @@ proc testKickGrows() =
   let i = w.kick(point(0, -14))
   check w.shots.items[i].size == 1 and near(w.shots.items[i].r, 1.2)
   check near(bankBonus(w.shots.items[i]), 0.2)
-  while w.shots.items[i].bounces == 0 and w.tick < 200: w.step
+  while w.shots.items[i].bounces == 0 and w.tick < 200: step w
   check w.shots.items[i].size == 2 and near(bankBonus(w.shots.items[i]), 0.4)
   press w, Q, Start
   goesHome w, i
@@ -139,7 +139,7 @@ proc testKickMoon() =
   var w = newField(Away)
   rollIn w, point(-9, 5)
   let i = w.kick(point(0, 5))
-  while w.units[MoonPlace].v == Point() and w.tick < 200: w.step
+  while w.units[MoonPlace].v == Point() and w.tick < 200: step w
   check near(w.units[MoonPlace].v.length, KickAbility, 0.2)
   goesHome w, i
   check w.heroes[0].score.kicks == 1
@@ -149,16 +149,16 @@ proc testKickMoon() =
   w = newField(Away, size = 3)
   rollIn w, point(-9, 5)
   discard w.kick(point(0, 5))
-  while w.units[MoonPlace].v == Point() and w.tick < 200: w.step
+  while w.units[MoonPlace].v == Point() and w.tick < 200: step w
   check near(w.units[MoonPlace].v.length, 10, 0.3)
 
   # On its way home, half as hard.
   w = newField(Away, point(0, 5))
   let j = w.kick(point(-20, 5))
-  while w.shots.items[j].p.x > -20 and w.tick < 300: w.step
+  while w.shots.items[j].p.x > -20 and w.tick < 300: step w
   rollIn w, point(-9, 5)
   press w, Q, Start
-  while w.units[MoonPlace].v == Point() and w.tick < 400: w.step
+  while w.units[MoonPlace].v == Point() and w.tick < 400: step w
   let v = w.units[MoonPlace].v.length
   check v > 3 and v < 4.6
   goesHome w, j
@@ -169,7 +169,7 @@ proc testSentBack() =
   var w = newField(point(-5, 5))
   incl w.heroes[3].has, Sender
   let i = w.kick(point(20, 5))
-  while not w.shots.items[i].under and w.tick < 200: w.step
+  while not w.shots.items[i].under and w.tick < 200: step w
   check w.lost(3) == 0 and w.shots.items[i].origin.unit == 0 and w.shots.items[i].team == 0
   check w.heroes[3].itemState.readyAt[Sender] > w.tick
   goesHome w, i
@@ -182,7 +182,7 @@ proc testCopy() =
   castCopy w, 0, Q, point(20, 5), 0.6
   let i = w.firstShot
   check w.shots.items[i].size == 2 and not w.shots.items[i].isOwn
-  while w.lost(3) == 0 and w.tick < 200: w.step
+  while w.lost(3) == 0 and w.tick < 200: step w
   check near(w.lost(3), Kick * 0.6 * 1.4)
   goesHome w, i
   check w.khep[0].size == 1
@@ -198,7 +198,7 @@ proc testRide() =
   check near(w.units[0].stats.speed, 8.4)
   var bumps = 0
   for i in 0..<60:
-    w.step
+    step w
     bumps += w.shown(KhepBump)
   check bumps == 1 and abs(w.units[3].p.z - 5) > 1.5 and w.lost(3) == 0
   check near(w.units[0].h, 0.45) and near(distance(w.units[w.ball].p, w.units[0].p), 0, 0.2)
@@ -230,7 +230,7 @@ proc testKickEndsRide() =
   press w, Space, point(0, 5)
   run w, 20
   discard w.kick(point(20, 5))
-  w.step
+  step w
   check not w.hasBuff(0, KhepRide) and w.heroes[0].again[Space].again == Nothing
 
 proc testOffCover() =
@@ -266,7 +266,7 @@ proc testSun() =
   for i in 0..<120:
     let was = w.lost(3)
     w.units[3].hurtAt = w.tick
-    w.step
+    step w
     if w.lost(3) > was: inc burns
   check burns == 10 and near(w.lost(3) - before, Burn * 1.2 * 10, 0.1)
   check InLight in w.units[3].flags and Burning in w.units[w.ball].flags
@@ -352,19 +352,19 @@ proc assertGone(w: World) =
 proc testFelled() =
   for rides in [false, true]:
     var w = if rides: newRide() else: newSun()
-    w.knockOut
+    knockOut w
     run w, 2
     check w.heroes[0].where == Sky and w.khep[0].size == 0
-    w.assertGone
+    assertGone w
 
 proc testDawn() =
   for rides in [false, true]:
     var w = if rides: newRide() else: newSun()
     let size = w.khep[0].size
-    w.breakDawn
-    w.step
+    breakDawn w
+    step w
     check w.heroes[0].where == Sky and w.khep[0].size == size
-    w.assertGone
+    assertGone w
 
 proc testKhep*() =
   testBall()

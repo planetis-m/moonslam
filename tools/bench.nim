@@ -36,7 +36,7 @@ proc milliseconds(since: uint64): float64 =
 
 proc sorted(times: seq[float64]): seq[float64] =
   result = times
-  result.sort
+  sort result
 
 func rounded(x: float64): float64 =
   let whole = int(abs(x) * 100 + 0.5)
@@ -67,14 +67,14 @@ proc measure(r, other: var Renderer; show, otherSet: Set; scene: Scene;
       put otherSet, other, scene, frame
       finish other, otherSet.eye, 1 / 60, scene.corner
       processor = milliseconds(begun)
-      other.wait
+      wait other
     else:
       r.skip = variants[v].skip
       r.timed = variants[v].timed
       put show, r, scene, frame
       finish r, show.eye, 1 / 60, scene.corner
       processor = milliseconds(begun)
-      r.wait
+      wait r
       if r.timed and frame >= Warmup:
         for s in Stretch: add stretches[s], r.spent[s]
     if frame >= Warmup:
@@ -125,7 +125,7 @@ proc main() {.raises.} =
   echo "opened in ", rounded(milliseconds(begun)), " ms"
   let pipes = r.pipelines.count
   let piped = SDL_GetPerformanceCounter()
-  r.prepared
+  prepared r
   echo pipes, " pipelines in ", rounded(milliseconds(piped)), " ms"
 
   var variants = @[Variant(name: "all")]
@@ -139,12 +139,12 @@ proc main() {.raises.} =
   apply other, Middling, scale, 1
   # Without a folder nothing is drawn with it.
   let otherSet = if folder.len > 0: openSet(other) else: show
-  if folder.len > 0: other.prepared
+  if folder.len > 0: prepared other
   for scene in wanted:
     SDL_Delay(Rest * 1000)
     measure r, other, show, otherSet, scene, variants
-  other.close
-  r.close
+  close other
+  close r
   SDL_Quit()
 
 try: main()

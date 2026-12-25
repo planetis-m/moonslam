@@ -41,7 +41,7 @@ proc newMoving(now: float32): Moving =
   # https://github.com/planetis-m/nimony-bugs-llms/issues/1148
   # On its own, so that nothing else is called meanwhile.
   result = Moving(now: now)
-  result[].reserve
+  reserve result[]
 
 proc newPicture*(art: Path): Picture =
   ## Nothing is open yet; `openNext` reads it from the folder `art`.
@@ -145,7 +145,7 @@ proc beginStill*(p: Picture; dt: float32) =
 proc finish*(p: Picture; r: var Renderer; finest: Quality) =
   update p.buildings, p.fx[]
   if p.isOpen: update p.bodies, p.fx[]
-  p.fx[].draw
+  draw p.fx[]
   if p.isOpen:
     p.openFor += p.fx.dt
     let goal = float32(Detail[finest])

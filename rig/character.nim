@@ -88,7 +88,7 @@ proc initCharacter*(hero: HeroKind; model: Model; seed: int): Character =
   of Nox: Character(performer: p, hero: Nox, nox: initNox(seed))
   of Thump: Character(performer: p, hero: Thump, thump: initThump())
 
-func bones*(c: Character): int = c.performer.puppet.rig.skeleton.order.len
+func bones*(c: Character): int = len(c.performer.puppet.rig.skeleton.order)
 
 proc rule(c: var Character): (bool, Move) =
   case c.hero
@@ -127,17 +127,17 @@ proc pose(c: var Character; actor: Actor): bool =
     if c.hero == Khep: (stands, floor) = c.khep.khepFloor(e, c.performer.t + e.dt)
     elif c.hero == Newt and Hero1 in e.flags: (stands, floor) = (true, e.at.y)
     goes c.performer, e, stands, floor
-    c.performer.begins
+    begins c.performer
     let (ruled, own) = c.rule
     does c.performer, ruled, own
-    c.performer.poses
-    c.bend
+    poses c.performer
+    bend c
 
 proc finish(c: var Character; bones: var openArray[Mat4]) =
-  c.performer.looks
-  if c.hero == Thump: c.performer.thumpNumbers
-  else: c.performer.plainNumbers
-  c.performer.squash
+  looks c.performer
+  if c.hero == Thump: thumpNumbers c.performer
+  else: plainNumbers c.performer
+  squash c.performer
   write c.performer.puppet.rig, bones
 
 proc update*(c: var Character; actor: Actor; bones: var openArray[Mat4]): bool =

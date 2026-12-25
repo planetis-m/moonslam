@@ -16,7 +16,7 @@ proc main() {.raises.} =
     else: add names, arg
   createDir art / path"clips"
   for hero in HeroKind:
-    if names.len == 0 or hero.fileName in names:
+    if len(names) == 0 or hero.fileName in names:
       let clips = hero.clipsOf
       save clips, hero.clipFile(art)
       echo hero, ": run ", clips.gaits[Run].length, " s a stride"

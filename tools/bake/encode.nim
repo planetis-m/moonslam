@@ -105,7 +105,7 @@ proc pack*(plain: Bank; scratch: Path): tuple[bank: Bank, streams: seq[Stream],
         add result.streams, Stream(first: first, values: values, at: all.len - 1,
           size: all[all.len - 1].len, channels: take.channels)
         first += values
-  result.streams.longestFirst
+  longestFirst result.streams
   for s in mitems(result.streams):
     let one = int(s.at)
     s.at = result.data.len

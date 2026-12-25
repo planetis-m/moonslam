@@ -31,11 +31,11 @@ func place*(x, z: float64): Place = Place(x: x, z: z)
 func `*`(p: Place; k: float64): Place = place(p.x * k, p.z * k)
 
 func add*(d: var seq[Part]; more: seq[Part]) =
-  for i in 0..<more.len: add d, more[i]
+  for i in 0..<len(more): add d, more[i]
 
 func all*(drawings: openArray[seq[Part]]): seq[Part] =
   result = @[]
-  for i in 0..<drawings.len:
+  for i in 0..<len(drawings):
     for p in drawings[i]: add result, p
 
 func drop*(ax, ay, bx, by, r0, r1: float64): seq[Part] =
@@ -49,7 +49,7 @@ func dot*(x, y, r: float64): seq[Part] = drop(x, y, x, y, r)
 func taper*(thick, thin: float64; points: openArray[float64]): seq[Part] =
   ## A line through `points`, x and y in turn.
   result = @[]
-  let n = points.len div 2 - 1
+  let n = len(points) div 2 - 1
   let by = (thin - thick) / float64(n)
   for i in 0..<n:
     add result, drop(points[i * 2], points[i * 2 + 1], points[i * 2 + 2],
@@ -70,7 +70,7 @@ func box*(x, y, w, h: float64; round: float64 = 0): seq[Part] =
 
 func cut*(drawings: openArray[seq[Part]]): seq[Part] =
   result = all(drawings)
-  for i in 0..<result.len: result[i].cut = true
+  for i in 0..<len(result): result[i].cut = true
 
 func arc*(x, y, radius, start, stop: float64; count = 7): seq[float64] =
   ## Points on a circle, for `stroke`.
@@ -91,7 +91,7 @@ func rays*(count: int; near, far, r0, r1: float64; turn: float64 = 0):
 
 func moved*(d: seq[Part]; x, y: float64): seq[Part] =
   result = d
-  for i in 0..<result.len:
+  for i in 0..<len(result):
     result[i].a = place(d[i].a.x + x, d[i].a.z + y)
     if d[i].kind == Drop: result[i].b = place(d[i].b.x + x, d[i].b.z + y)
 
@@ -104,7 +104,7 @@ func placed*(d: seq[Part]; x, z: float64; turn: float64 = 0;
   let c = cos(turn * Degree) * size
   let s = sin(turn * Degree) * size
   result = d
-  for i in 0..<d.len:
+  for i in 0..<len(d):
     result[i].a = turnedTo(d[i].a, x, z, c, s)
     result[i].r0 = d[i].r0 * size
     case d[i].kind
@@ -121,7 +121,7 @@ func placed*(d: seq[Part]; x, z: float64; turn: float64 = 0;
 func outlined*(width: float64; d: seq[Part]): seq[Part] =
   ## Only the outer `width` of the drawing.
   var inner = d
-  for i in 0..<inner.len:
+  for i in 0..<len(inner):
     inner[i].cut = true
     if d[i].kind == Box:
       inner[i].b = place(d[i].b.x - width, d[i].b.z - width)
@@ -181,12 +181,12 @@ func lettered*(text: string; size, r: float64): seq[Part] =
   var pen = 0.0
   for letter in text:
     let lines = letterStrokes(letter)
-    if lines.len == 0:
+    if len(lines) == 0:
       pen += unit * 3
       continue
     var (left, right) = (Inf, -Inf)
     var i = 0
-    while i < lines.len:
+    while i < len(lines):
       if lines[i] == ' ':
         inc i
         continue
@@ -196,7 +196,7 @@ func lettered*(text: string; size, r: float64): seq[Part] =
       i += 2
     var (last, open) = (place(0, 0), false)
     i = 0
-    while i < lines.len:
+    while i < len(lines):
       if lines[i] == ' ':
         open = false
         inc i
@@ -209,7 +209,7 @@ func lettered*(text: string; size, r: float64): seq[Part] =
       i += 2
     pen += right - left + r * 2 + unit * 1.1
   let half = (pen - unit * 1.1 - r * 2) / 2
-  for i in 0..<result.len:
+  for i in 0..<len(result):
     result[i].a.x -= half
     result[i].b.x -= half
 
@@ -224,7 +224,7 @@ func onCircle(p: Place; radius, middle: float64): Place =
 func letteredRound*(text: string; radius, size, middle: float64): seq[Part] =
   ## The same along a circle, its middle at the angle `middle`.
   result = lettered(text, size)
-  for i in 0..<result.len:
+  for i in 0..<len(result):
     result[i].a = onCircle(result[i].a, radius, middle)
     result[i].b = onCircle(result[i].b, radius, middle)
 

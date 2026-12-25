@@ -12,14 +12,14 @@ proc testPool() =
   let b = pool.keep(2)
   check pool.has(a) and pool.has(b)
   check pool.place[0] == New, "it acts from the next tick on"
-  pool.sweep
+  sweep pool
   check pool.place[0] == Used and pool.top == 2
 
   finish pool, a
   check not pool.has(a)
   add pool, 3
   check pool.items[2] == 3, "a place that is done isn't free until the sweep"
-  pool.sweep
+  sweep pool
   let c = pool.keep(4)
   check c.index == a.index
   check pool.has(c) and not pool.has(a), "the old handle doesn't find the new entry"
@@ -32,7 +32,7 @@ proc testPool() =
 
   finish pool, b
   for i in 2..3: finish pool, pool.handle(i)
-  pool.sweep
+  sweep pool
   check pool.top == 1, "steps end at the last entry"
   finish pool, b
   check pool.has(c)
@@ -42,7 +42,7 @@ proc testGenerations() =
   let first = pool.keep(0)
   for i in 0..<65535:
     finish pool, pool.handle(0)
-    pool.sweep
+    sweep pool
     add pool, i
   check pool.generation[0] != 0
   check pool.has(pool.handle(0))
@@ -103,13 +103,13 @@ proc testWorld() =
   add a.heroes[3].items, Straw
   incl a.heroes[3].has, Straw
   let shot = a.shots.keep(Shot(kind: MossSeed, origin: Origin(unit: 3, slot: Q), damage: 50))
-  a.step
+  step a
   check a.shots.has(shot)
 
   let seed = a.chance.seed
   var b = a
   check b.tick == a.tick and b.units[3].hp == 700 and b.shots.has(shot)
-  b.step
+  step b
   b.units[3].hp = 100
   add b.heroes[3].items, Soup
   b.shots.items[shot.index].damage = 1
@@ -127,9 +127,9 @@ proc testWorld() =
 proc testSettle() =
   var w = newWorld(1)
   for u in [3, MoonPlace, CrabPlace, 3]: add w.hits, Hit(target: u, felled: u == 3)
-  w.settle
+  settle w
   check w.settled == 4
-  w.settle
+  settle w
   check w.settled == 4
 
 proc testBasics*() =

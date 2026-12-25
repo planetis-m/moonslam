@@ -25,7 +25,7 @@ proc launch(w: var World; aim: Point) =
   w.heroes[0].readyAt[Q] = w.tick
   let before = w.props.alive
   press w, Q, aim
-  while w.props.alive == before and w.tick < 2000: w.step
+  while w.props.alive == before and w.tick < 2000: step w
   check w.props.alive == before + 1
 
 # Attack
@@ -38,11 +38,11 @@ proc testRay() =
   run w, LookEvery
   w.heroes[0].input.aim = w.units[3].p
   w.heroes[0].input.attack = true
-  w.step
+  step w
   w.heroes[0].input.attack = false
   var widest: float32 = 0
   for i in 0..<40:
-    w.step
+    step w
     if w.shots.place[0] == Used: widest = max(widest, w.shots.items[0].r)
   check near(w.lost(3), Ray) and near(w.lost(4), Ray) and w.lost(5) == 0
   check widest > 1.2 and widest < 1.36
@@ -55,7 +55,7 @@ proc testSputnik() =
   enter w, 4, Halley, point(-30, 5)
   press w, Q, w.units[3].p
   check w.heroes[0].readyAt[Q] == w.tick + ticks(8)
-  while w.props.alive == 0 and w.tick < 60: w.step
+  while w.props.alive == 0 and w.tick < 60: step w
   let begun = w.tick
   check w.props.items[0].kind == LaikaSputnik and w.shown(LaikaLaunch) == 1
   check w.props.items[0].until - begun == ticks(20.7)
@@ -69,12 +69,12 @@ proc testSputnik() =
   check w.units[0].revealUntil == shownUntil, "a hit from above doesn't show her"
   # Over her on its way back it is charged: wider, and 60% more. The far turn
   # takes 4 * Pi instead of 8 meters.
-  while not w.hasBuff(FirstProp, LaikaCharge) and w.tick < 1000: w.step
+  while not w.hasBuff(FirstProp, LaikaCharge) and w.tick < 1000: step w
   check w.shown(LaikaFetch) == 1 and near(w.units[FirstProp].h, 3.5, 0.05)
   check (w.tick - begun) in 440'i32..450'i32
-  while w.lost(4) == 0 and w.tick < 1000: w.step
+  while w.lost(4) == 0 and w.tick < 1000: step w
   check near(w.lost(4), Sputnik * 1.6) and w.units[FirstProp].r > 3
-  while w.props.alive > 0 and w.tick < 2000: w.step
+  while w.props.alive > 0 and w.tick < 2000: step w
   check (w.tick - begun) in 1241'i32..1243'i32
 
 proc testFour() =
@@ -93,24 +93,24 @@ proc testTow() =
   var w = newField(point(40, 20), point(-20, 0))
   rollIn w, Point()
   launch w, Point()
-  while w.units[MoonPlace].v.x == 0 and w.tick < 200: w.step
+  while w.units[MoonPlace].v.x == 0 and w.tick < 200: step w
   check near(w.units[MoonPlace].v.x, 11, 0.1) and w.shown(LaikaTow) == 1
   check w.units[FirstProp].h > 6 and near(w.units[FirstProp].p.x, -4.3, 0.4)
   var tows = 0
   while w.units[FirstProp].p.x < 40 and w.tick < 2000:
     rollIn w, Point(), point(1, 0)
-    w.step
+    step w
     tows += w.shown(LaikaTow)
   # On its way back it leaves a moon alone that rolls at the enemy.
   while w.units[FirstProp].p.x > -10 and w.tick < 2000:
     rollIn w, Point(), point(1, 0)
-    w.step
+    step w
     tows += w.shown(LaikaTow)
   check tows == 0
   # But it stops one that doesn't: here the moon comes at her.
   while w.units[FirstProp].p.x < 10 and w.tick < 2000:
     rollIn w, Point(), point(-3, 0)
-    w.step
+    step w
     tows += w.shown(LaikaTow)
   check tows == 1
 
@@ -124,7 +124,7 @@ proc testCopy() =
   check w.units[0].look[0] == 0
   run w, 50
   check near(w.lost(3), Sputnik * 0.6)
-  while w.props.alive > 0 and w.tick < 2000: w.step
+  while w.props.alive > 0 and w.tick < 2000: step w
   check w.units[MoonPlace].v == Point() and w.tick < 700
 
 proc testLamp() =
@@ -151,7 +151,7 @@ proc testJet() =
   for i in 0..<220:
     let before = w.lost(3)
     w.units[3].hurtAt = w.tick
-    w.step
+    step w
     if w.lost(3) > before + 1:
       inc fires
       check near(w.lost(3) - before, Burn)
@@ -165,10 +165,10 @@ proc testHome() =
   # Without a satellite one falls from the sky, 1.4 seconds after the windup.
   var w = newField(point(-8, 5))
   press w, R, w.units[3].p
-  while w.props.alive == 0 and w.tick < 60: w.step
+  while w.props.alive == 0 and w.tick < 60: step w
   let begun = w.tick
   check w.units[FirstProp].h > 40 and Hero3 in w.units[0].flags and w.isCrashing
-  while w.lost(3) == 0 and w.tick < 300: w.step
+  while w.lost(3) == 0 and w.tick < 300: step w
   check w.tick - begun == ticks(1.4) and near(w.lost(3), Crash)
   check w.shown(LaikaBoom) == 1 and near(distance(w.units[FirstProp].p, w.units[3].p), 0)
   check near(w.units[FirstProp].h, 0)
@@ -184,12 +184,12 @@ proc testHomeTwo() =
     run w, 20
   w.props.items[0].until = w.tick + 40
   press w, R, w.units[3].p
-  while not w.isCrashing and w.tick < 2000: w.step
+  while not w.isCrashing and w.tick < 2000: step w
   let begun = w.tick
   var booms: List[4, int32] = default(List[4, int32])
   for i in 0..<120:
     w.units[3].hurtAt = w.tick
-    w.step
+    step w
     if w.shown(LaikaBoom) > 0: add booms, w.tick - begun
   check booms.len == 2 and booms.items[0] == ticks(1.4) and booms.items[1] == ticks(1.55)
   check near(w.lost(3), Crash * 1.6) and w.props.alive == 0
@@ -198,7 +198,7 @@ proc testHomeKick() =
   var w = newField(point(40, 20))
   rollIn w, point(-5, 5)
   press w, R, point(-8, 5)
-  while w.units[MoonPlace].v == Point() and w.tick < 300: w.step
+  while w.units[MoonPlace].v == Point() and w.tick < 300: step w
   check near(w.units[MoonPlace].v.length, KickUltimate, 0.2)
   check w.heroes[0].score.kicks == 1
 
@@ -239,7 +239,7 @@ proc testThrown() =
 
 proc testFelled() =
   var w = newJet()
-  w.knockOut
+  knockOut w
   run w, 1
   check w.heroes[0].where == Sky and Hero1 notin w.units[0].flags and w.tracks.alive > 0
   run w, 200
@@ -247,14 +247,14 @@ proc testFelled() =
   # Satellites go on without her, and what she has called comes down.
   w = newField(point(-8, 5))
   launch w, w.units[3].p
-  w.knockOut
+  knockOut w
   run w, 40
   check w.props.alive == 1 and near(w.lost(3), Sputnik)
   w = newField(point(-8, 5))
   press w, R, w.units[3].p
   run w, 20
   check w.isCrashing
-  w.knockOut
+  knockOut w
   run w, 90
   check near(w.lost(3), Crash) and w.props.alive == 0
 
@@ -264,7 +264,7 @@ proc testDawn() =
   press w, R, point(-8, 5)
   run w, 40
   check w.isCrashing
-  w.breakDawn
+  breakDawn w
   check w.props.alive == 0 and not w.isCrashing and w.tracks.alive == 0
   run w, 1
   check w.units[0].look[0] == 0

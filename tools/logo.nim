@@ -34,7 +34,7 @@ proc shoot(r: var Renderer; p: var Painter; c: var Canvas; ground: Color;
         c.logo(x + cos(turn) * Edge * c.width, y + sin(turn) * Edge * c.width, wide,
           letters = Night, face = Night)
     c.logo(x, y, wide)
-    r.begin
+    begin r
     show p, r, c
     result = r.finishAndRead(eye, 0.016)
 
@@ -60,8 +60,8 @@ proc main() {.raises.} =
         else: uint8(min(255, int(onBlack[i * 4 + j]) * 255 div solid))
     clear[i * 4 + 3] = uint8(solid)
   save folder & "/moonslam.png", clear, width, height
-  p.close
-  r.close
+  close p
+  close r
 
 try: main()
 except ErrorCode as e: quit "failed: " & $e & ", " & $SDL_GetError()

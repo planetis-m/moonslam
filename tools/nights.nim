@@ -65,7 +65,7 @@ proc main() {.raises.} =
   var spent = 0.0
   var endedFor: float32 = 0
   for t in 0..ticks[ticks.len - 1]:
-    w.step
+    step w
     if scene == "day" and t == 60: w.units[CrabPlace].team = 0
     if scene == "night" and t == 120: kickMoon w, 0, point(0.8, 1), 14
     if scene == "night" and t == 20:
@@ -96,13 +96,13 @@ proc main() {.raises.} =
     let before = SDL_GetTicksNS()
     update buildings, fx
     spent += float64(SDL_GetTicksNS() - before)
-    fx.draw
+    draw fx
     update stadium, stage, r, fx
     var isWanted = false
     for i in 0..<ticks.len:
       if ticks[i] == t: isWanted = true
     if isWanted:
-      r.begin
+      begin r
       draw stage, r
       draw buildings, stage, r, fx
       paint painter, r, fx

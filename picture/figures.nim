@@ -100,12 +100,12 @@ proc add*(p: var Posed; d: Drawn; bones: openArray[Mat4]; count: int;
     numbers: openArray[Vec4]) =
   ## Adds a figure with the first `count` of `bones`.
   var d = d
-  d.firstBone = p.bones.len
+  d.firstBone = len(p.bones)
   d.bones = count
   for i in 0..<count: add p.bones, bones[i]
-  d.firstNumber = p.numbers.len
-  d.numbers = numbers.len
-  for i in 0..<numbers.len: add p.numbers, numbers[i]
+  d.firstNumber = len(p.numbers)
+  d.numbers = len(numbers)
+  for i in 0..<len(numbers): add p.numbers, numbers[i]
   add p.figures, d
 
 proc placed(at, turn: Vec3; size: float32): Mat4 =
@@ -164,7 +164,7 @@ proc openBody(c: var Figures; r: var Renderer; body: FigureKind) {.raises.} =
   else:
     let s = c.fileOf(body, c.near and body <= Newt)
     c.shapes[body] = r.openShape(s)
-    c.skinned[body] = s.skinning.len > 0
+    c.skinned[body] = len(s.skinning) > 0
     if body <= Newt:
       let hero = HeroKind(ord(body))
       try: loadMoves c.models[hero], hero, c.art
@@ -228,7 +228,7 @@ proc drawBoard(c: Figures; r: var Renderer; d: Drawn; foot, top: Mat4) {.raises.
   f.look = c.looks[bodyOf(d.hero)]
   f.shadow = false
   f.outline = false            # the board has one
-  let count = c.boards[d.hero][d.torn].bones.len
+  let count = len(c.boards[d.hero][d.torn].bones)
   var bones = default(array[MostBones * 2, Mat4])
   for i in 0..<count:
     bones[i] = foot * c.boards[d.hero][d.torn].bones[i]
@@ -238,7 +238,7 @@ proc drawBoard(c: Figures; r: var Renderer; d: Drawn; foot, top: Mat4) {.raises.
 
 proc draw*(c: Figures; r: var Renderer; p: Posed) {.raises.} =
   ## Adds the figures to the frame.
-  for i in 0..<p.figures.len:
+  for i in 0..<len(p.figures):
     let d = p.figures[i]
     if not c.isOpen(d): discard
     elif d.body == Board: drawBoard c, r, d, p.bones[d.firstBone], p.bones[d.firstBone + 1]

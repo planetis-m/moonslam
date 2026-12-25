@@ -65,8 +65,8 @@ proc hear*(m: var MoonBody; s: Snapshot; e: Event) =
   of MoonTurned:
     case s.moon.phase
     of Drop:
-      m.mind.calm
-      m.mind.forget
+      calm m.mind
+      forget m.mind
     of Play:
       hit m.moon.dent, Upright.y, 0.42
       feel m.mind, Flattened, 1.25, 5
@@ -113,10 +113,10 @@ proc hear*(m: var MoonBody; s: Snapshot; e: Event) =
     m.isFresh = true
     feel m.mind, Dizzy, 1.6, 4
   of MoonFedUp:
-    m.mind.calm
+    calm m.mind
     feel m.mind, Furious, 0.6, 6, 1.6
     hit m.moon.dent, Upright.y, -0.3
-  of CoreSlammed: m.mind.calm
+  of CoreSlammed: calm m.mind
   of FxShown:
     if e.fx == LaikaTow: feel m.mind, Pulled, 0.8, 2
     elif e.fx == MossSave: feel m.mind, Wince, 0.6, 3
@@ -464,7 +464,7 @@ proc update*(m: var MoonBody; list: var Posed; fx: var Effects; bones: var openA
   update m.moon, MoonView(dt: dt, at: at, turn: turn, size: size, look: look,
     full: 0.045 + 0.955 * m.full.x, legs: legs, heading: m.heading.x, stride: m.stride,
     eye: eye, right: fx.eye.right), bones
-  m.write
+  write m
   let shown = m.seen.x
   if shown > 0.02 and (phase != Up or fx.isOverhead(at)):
     let faded: float32 = if shown > 0.985: 0 elif shown < 0.62: 1 - shown * 0.55

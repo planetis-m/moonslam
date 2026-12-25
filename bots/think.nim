@@ -125,7 +125,7 @@ func restAbove(b: var Bot; t: var TeamView; w: World; input: var Input) =
   let me = b.me
   b.way = Point()
   b.heading = Point()
-  b.feet.forget
+  forget b.feet
   b.presses.len = 0
   b.dangers.len = 0
   b.target = Nobody

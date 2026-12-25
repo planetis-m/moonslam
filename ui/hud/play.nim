@@ -18,12 +18,12 @@ type
 
 proc reset*(p: var Play) =
   ## For a new match.
-  p.marks.reset
-  p.strip.reset
-  p.corner.reset
-  p.news.reset
-  p.cards.reset
-  p.table.reset
+  reset p.marks
+  reset p.strip
+  reset p.corner
+  reset p.news
+  reset p.cards
+  reset p.table
 
 proc show(p: var Play; ui: var Ui; s: Scene) =
   p.marks.draw(ui, s)
@@ -32,7 +32,7 @@ proc show(p: var Play; ui: var Ui; s: Scene) =
     p.corner.draw(ui, s)
   if s.showsTable: p.table.draw(ui, s, ui.canvas.width / 2)
   else:
-    p.table.reset
+    reset p.table
     p.cards.draw(ui, s)
   p.strip.draw(ui, s)
   p.news.draw(ui, s, p.strip.low + 6 * ui.k)
@@ -49,4 +49,4 @@ proc draw*(p: var Play; ui: var Ui; s: Scene; isCovered: bool) =
 proc drawTable*(p: var Play; ui: var Ui; s: Scene; middle: float32) =
   ## On the podium.
   if s.showsTable: p.table.draw(ui, s, middle)
-  else: p.table.reset
+  else: reset p.table

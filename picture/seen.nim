@@ -395,7 +395,7 @@ proc takeWay(s: var Snapshot; w: World) =
     add s.moon.way, w.moonIn(0)
     var time = 15 - w.tick mod 15
     var isPast = false
-    while s.moon.way.len < s.moon.way.items.len and not isPast:
+    while s.moon.way.len < len(s.moon.way.items) and not isPast:
       add s.moon.way, w.moonIn(time)
       isPast = time >= w.hitsIn
       time += 15

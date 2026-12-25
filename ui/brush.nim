@@ -37,7 +37,7 @@ proc stroke*(c: var Canvas; a, b: Vec2; wide: float32; color: Color; seed: int;
       c.point(a.x + ux * (along) - uy * (side), a.y + uy * (along) + ux * (side))
     let steps = clamp(int(long / (wide * 0.5)), 3, 22)
     let h = wide / 2
-    c.start
+    start c
     for i in 0..steps:
       at(long * float32(i) / float32(steps) * 0.985,
         -h * (0.95 + 0.07 * wobble(float32(i) * 0.8, seed)))
@@ -76,7 +76,7 @@ proc edge(c: var Canvas; box: Rect; side: Side; color: Color; seed: int; k: floa
     of Low: c.point(box.x + box.w * t, box.y + box.h + out1)
     of Side.Left: c.point(box.x - out1, box.y + box.h * t)
     of Side.Right: c.point(box.x + box.w + out1, box.y + box.h * t)
-  c.start
+  start c
   at(0, 0)
   for i in 0..n:
     at(float32(i) / float32(n), 5 * k * (0.55 + 0.45 * wobble(float32(i) * 0.55, seed)) *
@@ -102,7 +102,7 @@ proc wash*(c: var Canvas; right: float32; color: Color; u: float32) =
   var n = 0
   for piece in 1..Pieces:
     let stop = if piece == Pieces: c.height else: floor(c.height * float32(piece) / float32(Pieces))
-    c.start
+    start c
     c.point(x, y)
     while y < stop:
       let thick = u * (0.8 + 2.6 * rnd(n, 21))
@@ -126,7 +126,7 @@ proc floorWash*(c: var Canvas; top: float32; color: Color; u: float32) =
   var n = 0
   for piece in 1..Pieces:
     let stop = if piece == Pieces: c.width else: floor(c.width * float32(piece) / float32(Pieces))
-    c.start
+    start c
     c.point(x, y)
     while x < stop:
       let thick = u * (1 + 3 * rnd(n, 23))

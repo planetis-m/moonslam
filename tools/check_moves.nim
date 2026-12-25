@@ -143,7 +143,7 @@ proc acts(r: var Run; act: Move; t, start, long: float32) =
     r.e.actT = t - start
     r.e.actDur = long
     if t - start < Dt * 0.9:
-      if act == Attack: r.c.performer.onAttack
+      if act == Attack: onAttack r.c.performer
       else: onCast r.c.performer, act
 
 proc rises(r: var Run; share, high, long: float32) =
@@ -339,7 +339,7 @@ proc drawStrip(s: var Sheet; row: string; art: Path) {.raises.} =
     r.e.posing = Front
     r.e.rests = act
     r.e.camera = vec3(0, 2, 6)
-  s.addRow
+  addRow s
   let first = Before + int(start / Dt + 0.5)
   for i in 0..<first + step * (Columns - 1) + 1:
     let t = float32(i - Before) * Dt

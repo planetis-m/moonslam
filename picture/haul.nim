@@ -44,9 +44,9 @@ proc add(fx: var Effects; a, b, c, d: Vec4; solid, pen, kind: float32) =
 
 proc shade(fx: var Effects; a, b, c: Vec3; reach, k: float32) =
   ## A faint line on the ground, as far as the rope is near it.
-  var points = default(array[ShadeSteps.len, Point])
+  var points = default(array[len(ShadeSteps), Point])
   var n = 0
-  for i in 0..<ShadeSteps.len:
+  for i in 0..<len(ShadeSteps):
     let p = ground(on(a, b, c, ShadeSteps[i]))
     if distance(p, ground(a)) < reach * ShadeReach:
       points[n] = p

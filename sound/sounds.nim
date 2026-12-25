@@ -80,7 +80,7 @@ proc openSounds*(bank: sink Bank; music: Path; style = Style.Brass; seed = 1'u32
   ## `ResourceExhaustedError` when there is no sound card.
   result = newSounds(bank, style, seed)
   prepare result.mixer.reader, result.mixer.bank, music
-  result.mixer.reader.start
+  start result.mixer.reader
   result.output = openOutput(result.mixer)
 
 proc openSounds*(art: Path; style = Style.Brass; seed = 1'u32): Sounds {.raises.} =
@@ -100,8 +100,8 @@ proc openSounds*(art: Path; style = Style.Brass; seed = 1'u32): Sounds {.raises.
 proc close*(s: var Sounds) =
   ## Falls silent and ends the threads.
   let output = s.output
-  if output != nil: output.close
-  s.mixer.reader.stop
+  if output != nil: close output
+  stop s.mixer.reader
 
 proc load*(s: Sounds): tuple[blocks, late, longest, starved, missed: int] =
   ## How the mixing goes: see `output.load`; `starved` counts blocks without
@@ -312,8 +312,8 @@ proc update*(s: var Sounds) =
   ## Call it once per frame, after the frame's sounds.
   s.voices.now = s.mixer.clock
   s.band.now = s.voices.now
-  s.voices.update
-  s.band.update
+  update s.voices
+  update s.band
 
 proc mixBlock*(s: var Sounds; mix: var Stereo) =
   ## Mixes the next block. Only for sound that nobody plays.

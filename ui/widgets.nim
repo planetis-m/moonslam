@@ -190,7 +190,7 @@ proc mainButton*(ui: var Ui; id: Wid; label, key: string; box: Rect; isEnabled =
   if isEnabled:
     ui.canvas.stroke(a, vec2(box.x + far, y), box.h, Paper, 17, 0.5)
     ui.canvas.text(label, box.x + 7 * u, y, box.h * 0.48, Pen, Left, Heavy)
-    if key.len > 0:
+    if len(key) > 0:
       let left = box.x + box.w * 0.87 - ui.canvas.keyWidth(key, Small * u)
       ui.canvas.key(key, left, y, Small * u, Pen)
   else:
@@ -198,7 +198,7 @@ proc mainButton*(ui: var Ui; id: Wid; label, key: string; box: Rect; isEnabled =
     if share > 0:
       ui.canvas.stroke(a, vec2(box.x + max(far * share, u), y), box.h, Shade.fade(0.35), 17, 0.5)
     ui.canvas.text(label, box.x + 7 * u, y, box.h * 0.32, Paper, Left, Bold)
-  ui.canvas.plain
+  plain ui.canvas
 
 proc row*(ui: var Ui; id: Wid; label: string; x, y: float32; key = ""; size = Large;
     isOn = false): bool =
@@ -213,21 +213,21 @@ proc row*(ui: var Ui; id: Wid; label: string; x, y: float32; key = ""; size = La
     ui.canvas.stroke(vec2(x, y + 3.6 * u), vec2(x + wide * lit, y + 3.6 * u), 1.1 * u, Paper,
       29, 2)
   ui.canvas.text(label, x, y, size * u, Paper, Left, Medium)
-  if key.len > 0: ui.canvas.key(key, x + wide + 5 * u, y, Small * u, Shade)
-  ui.canvas.plain
+  if len(key) > 0: ui.canvas.key(key, x + wide + 5 * u, y, Small * u, Shade)
+  plain ui.canvas
 
 proc choice*(ui: var Ui; id: Wid; words: openArray[string]; at: int; x, y: float32): int =
   ## Words in a row, the chosen one underlined; returns the one chosen now.
   let u = ui.u
   result = at
   var right = x
-  for i in 0..<words.len: right += ui.canvas.wide(words[i], Normal * u) + 7 * u
+  for i in 0..<len(words): right += ui.canvas.wide(words[i], Normal * u) + 7 * u
   let box = rect(x - 2 * u, y - 4 * u, right - x - 3 * u, 8 * u)
   let wasHeld = ui.input.up and ui.held == id
   discard ui.touch(id, box)
   let hasFocus = ui.onKeys and ui.hasKeys and ui.focus == id
   var left = x
-  for i in 0..<words.len:
+  for i in 0..<len(words):
     let wide = ui.canvas.wide(words[i], Normal * u)
     let here = ui.hovers(rect(left - 3 * u, y - 4 * u, wide + 6 * u, 8 * u))
     if here and wasHeld: result = i
@@ -237,7 +237,7 @@ proc choice*(ui: var Ui; id: Wid; words: openArray[string]; at: int; x, y: float
       ui.canvas.stroke(vec2(left, y + 3.2 * u), vec2(left + wide, y + 3.2 * u),
         (if hasFocus: 1.8'f32 else: 1'f32) * u, Paper, 37 + i, 1.6)
     left += wide + 7 * u
-  result = clamp(result + ui.step(id), 0, words.len - 1)
+  result = clamp(result + ui.step(id), 0, len(words) - 1)
 
 proc slider*(ui: var Ui; id: Wid; at, x, y, wide: float32): float32 =
   ## 0 to 1.
@@ -272,7 +272,7 @@ proc nameField*(ui: var Ui; name: string; x, y, wide: float32) =
     for i in 0..<ui.input.keys.len:
       let key = ui.input.keys.items[i]
       if key == Key.Backspace:
-        var stop = ui.edited.len - 1
+        var stop = len(ui.edited) - 1
         while stop > 0 and ui.edited[stop].isInside: dec stop
         shrink ui.edited, max(stop, 0)
       elif key == Key.Return: isDone = true
@@ -306,13 +306,13 @@ proc wrapped(c: Canvas; text: string; size, room: float32; weight: Weight): seq[
   result = @[]
   var first = 0
   var stop = 0                ## of the words that fit
-  for i in 0..text.len:
-    if i == text.len or text[i] in {' ', '\n'}:
+  for i in 0..len(text):
+    if i == len(text) or text[i] in {' ', '\n'}:
       if stop > first and c.wide(text.substr(first, i - 1), size, weight) > room:
         add result, text.substr(first, stop - 1)
         first = stop + 1
       stop = i
-      if i == text.len or text[i] == '\n':
+      if i == len(text) or text[i] == '\n':
         add result, text.substr(first, i - 1)
         first = i + 1
 
@@ -321,16 +321,16 @@ proc paragraph*(ui: var Ui; text: string; x, y, size, room: float32; color: Colo
   ## Text on as many lines as it needs, `y` at its top. Returns its height.
   let i = ui.wrap
   inc ui.wrap
-  if i == ui.wraps.len: add ui.wraps, Wrapped(lines: @[])
+  if i == len(ui.wraps): add ui.wraps, Wrapped(lines: @[])
   if ui.wraps[i].text != text or ui.wraps[i].size != size or ui.wraps[i].room != room or
       ui.wraps[i].weight != weight:
     let lines = ui.canvas.wrapped(text, size, room, weight)
     ui.wraps[i] = Wrapped(text: text, size: size, room: room, weight: weight, lines: lines)
   let high = size * 1.4
-  for n in 0..<ui.wraps[i].lines.len:
+  for n in 0..<len(ui.wraps[i].lines):
     ui.canvas.text(ui.wraps[i].lines[n], x, y + (float32(n) + 0.5) * high, size, color, align,
       weight)
-  result = float32(ui.wraps[i].lines.len) * high
+  result = float32(len(ui.wraps[i].lines)) * high
 
 func isInside*(s: Scene; m: Mark; room: float32): bool =
   not m.isBehind and m.at.x > room and m.at.y > room and m.at.x < s.width - room and
@@ -349,7 +349,7 @@ func colorOf*(s: Scene; team: int8): Color =
 func nameAt*(s: Scene; seat: int): string =
   ## What the table calls the player in this seat.
   result = ""
-  for i in 0..<s.rows.len:
+  for i in 0..<len(s.rows):
     if int(s.rows[i].seat) == seat: result = s.rows[i].name
 
 proc tip*(ui: var Ui; title, text: string; x, y, k: float32; above = true) =

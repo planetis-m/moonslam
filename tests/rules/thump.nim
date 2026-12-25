@@ -23,7 +23,7 @@ func isMarked(w: World): bool = w.count(ThumpFlop) > 0
 
 proc untilShot(w: var World): int =
   let start = w.tick
-  while w.firstShot < 0 and w.tick < start + 200: w.step
+  while w.firstShot < 0 and w.tick < start + 200: step w
   result = w.firstShot
   check result >= 0, "a ripple"
 
@@ -34,10 +34,10 @@ proc testBeat() =
   run w, LookEvery
   w.heroes[0].input.aim = w.units[3].p
   w.heroes[0].input.attack = true
-  while w.heroes[0].strikes < 2: w.step
+  while w.heroes[0].strikes < 2: step w
   run w, 13
   check near(w.lost(3), Fist * 2) and w.units[0].look[0] == 2 and w.waves.alive == 0
-  while w.heroes[0].strikes < 3: w.step
+  while w.heroes[0].strikes < 3: step w
   w.heroes[0].input.attack = false
   run w, 13
   check w.units[0].look[0] == 0 and w.waves.alive == 2, "a ring and its encore"
@@ -56,7 +56,7 @@ proc testBass() =
   enter w, 5, Halley, point(4, 5)
   press w, Q, point(0, 5)
   check w.heroes[0].readyAt[Q] == w.tick + ticks(11)
-  while w.lost(3) == 0 and w.tick < 100: w.step
+  while w.lost(3) == 0 and w.tick < 100: step w
   check w.tick in 31'i32..35'i32, "17 ticks of windup and 16 of the way"
   check near(w.lost(3), Bass) and w.lost(4) == 0
   let slowed = w.buffOf(3, Slowed)
@@ -65,9 +65,9 @@ proc testBass() =
   # After 16 the middle goes on as a bouncing shot.
   let i = w.untilShot
   check w.shots.items[i].kind == ThumpRipple and near(w.shots.items[i].p.x, -4)
-  while w.lost(5) == 0 and w.tick < 200: w.step
+  while w.lost(5) == 0 and w.tick < 200: step w
   check near(w.lost(5), Bass / 2) and w.hasBuff(5, Slowed)
-  while near(w.lost(3), Bass) and w.tick < 300: w.step
+  while near(w.lost(3), Bass) and w.tick < 300: step w
   check near(w.lost(3), Bass * 1.4)
   let again = w.buffOf(3, Echoed)
   check again >= 0 and w.units[3].buffs.items[again].until - w.tick == ticks(0.6)
@@ -80,7 +80,7 @@ proc testRippleOffWall() =
   press w, Q, point(0, -14)
   let i = w.untilShot
   check near(w.shots.items[i].p.z, -12.85)
-  while w.shots.place[i] in {New, Used}: w.step
+  while w.shots.place[i] in {New, Used}: step w
   check w.shots.items[i].bounces == 1 and near(w.lost(3), Bass + Bass / 2 * 1.2)
 
 proc testHopRipple() =
@@ -90,7 +90,7 @@ proc testHopRipple() =
   w.heroes[3].hopUntil = w.tick + 30
   var cleared = 0
   for i in 0..<40:
-    w.step
+    step w
     cleared += w.count(WaveCleared)
   check w.lost(3) == 0 and cleared == 1
 
@@ -112,7 +112,7 @@ proc testBassKick() =
   var w = newField(point(30, 5))
   rollIn w, point(-12, 5)
   press w, Q, point(0, 5)
-  while w.units[MoonPlace].v == Point() and w.tick < 100: w.step
+  while w.units[MoonPlace].v == Point() and w.tick < 100: step w
   check near(w.units[MoonPlace].v.length, KickAbility, 0.2)
   run w, 150
   check w.heroes[0].score.kicks == 1, "neither ripple nor encore kick again"
@@ -125,7 +125,7 @@ proc testFlop() =
   let flight = w.units[0].motion
   check flight.kind == Leap and flight.until - w.tick == ticks(0.8)
   check near(distance(flight.goal, Start), 8) and w.isMarked
-  while w.units[0].motion.kind == Leap: w.step
+  while w.units[0].motion.kind == Leap: step w
   check near(w.lost(3), Cannonball) and Air in w.units[3].flags and not w.isMarked
   check w.units[3].airUntil - w.tick == ticks(0.6)
   run w, 100
@@ -141,7 +141,7 @@ proc testDunk() =
   press w, Space, point(-12, 5)
   var shown = 0
   while w.units[MoonPlace].motion.kind == Free and w.tick < 100:
-    w.step
+    step w
     for i in 0..<w.events.len:
       if w.events.items[i].fx == ThumpDunk: inc shown
   let flight = w.units[MoonPlace].motion
@@ -161,7 +161,7 @@ proc testTour() =
   check w.heroes[0].readyAt[R] == w.tick + ticks(40) and w.waves.alive == 3
   # They go along when something moves him.
   w.units[0].p = point(-20, 5.5)
-  w.step
+  step w
   check near(w.waves.items[2].p.z, 5.5)
   w.units[0].p = Start
   var hits: array[3, int32] = [0, 0, 0]
@@ -174,7 +174,7 @@ proc testTour() =
     # Nobody heals meanwhile.
     w.units[3].hurtAt = w.tick
     w.units[4].hurtAt = w.tick
-    w.step
+    step w
     let now = w.lost(3)
     if now > before + 1:
       if found < 3: hits[found] = w.tick
@@ -190,7 +190,7 @@ proc testTourKick() =
   var w = newField(point(30, 5))
   rollIn w, point(-12, 5)
   press w, R, point(-12, 5)
-  while w.units[MoonPlace].v == Point() and w.tick < 200: w.step
+  while w.units[MoonPlace].v == Point() and w.tick < 200: step w
   check near(w.units[MoonPlace].v.length, KickAbility, 0.2)
   run w, 220
   check w.heroes[0].score.kicks == 1
@@ -244,11 +244,11 @@ proc testThrown() =
 
 proc testFelled() =
   var w = newTour()
-  w.knockOut
+  knockOut w
   run w, 2
   check w.waves.alive == 0
   w = newLeap()
-  w.knockOut
+  knockOut w
   run w, 2
   check w.heroes[0].where == Sky and not w.isMarked
   run w, 60
@@ -258,14 +258,14 @@ proc testFelled() =
   w = newField(point(-10, 5))
   press w, R, point(-10, 5)
   run w, 55
-  w.knockOut
+  knockOut w
   run w, 30
   check w.heroes[0].where == Sky and near(w.lost(3), Tour)
 
 proc testDawn() =
   for isLeap in [false, true]:
     var w = if isLeap: newLeap() else: newTour()
-    w.breakDawn
+    breakDawn w
     check w.heroes[0].where == Sky and w.waves.alive == 0 and not w.isMarked
     check w.thump[0].rolling.len == 0
 

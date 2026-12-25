@@ -375,18 +375,18 @@ proc draw*(fx: var Effects) =
   for u in 0..<MaxHeroes:
     if fx.seen.units[u].isSeen and fx.seen.units[u].alive: drawSelf fx, u
     else: forget fx, u
-  fx.drawItems
-  fx.drawGone
-  fx.moonSelf
-  fx.celebrate
-  fx.drawSigns
-  fx.drawThreats
+  drawItems fx
+  drawGone fx
+  moonSelf fx
+  celebrate fx
+  drawSigns fx
+  drawThreats fx
   for i in 0..<fx.moments.len:
     if fx.now < fx.moments.ends[i]:
       let m = fx.moments.items[i]
       draw fx, m, fx.now - m.born
-  fx.drawLasting
-  for i in 0..<fx.ribbons.len:
+  drawLasting fx
+  for i in 0..<len(fx.ribbons):
     if fx.ribbons[i].len > 1: drawRibbon fx, i
   for i in 0..<fx.lights.len:
     if fx.now < fx.lights.ends[i]:
@@ -413,12 +413,12 @@ proc lumpShape(): Shape =
       whole(q.z) * 37.7)))
   var places, normals: seq[Vec3] = @[]
   var triangles: seq[uint32] = @[]
-  for i in 0..<Faces.len div 3:
+  for i in 0..<len(Faces) div 3:
     let side = [uneven(corners[Faces[i * 3]]), uneven(corners[Faces[i * 3 + 1]]),
       uneven(corners[Faces[i * 3 + 2]])]
     let normal = upright(cross(side[1] - side[0], side[2] - side[0]))
     for k in 0..2:
-      add triangles, uint32(places.len)
+      add triangles, uint32(len(places))
       add places, side[k]
       add normals, normal
   result = plainShape(places, normals, triangles)
@@ -479,13 +479,13 @@ proc standWalls(r: var Renderer) =
   proc add(r: var Renderer; a, b: Point; radius: float32; height: float64) {.nimcall.} =
     add r.walls, Blocker(a: a, b: b, radius: float64(radius), height: height)
   shrink r.walls, 0
-  for i in 0..<TheArena.walls.len:
+  for i in 0..<len(TheArena.walls):
     let wall = TheArena.walls[i]
     add r, wall.a, wall.b, wall.r, 2.6
-  for i in 0..<TheArena.gongs.len:
+  for i in 0..<len(TheArena.gongs):
     let gong = TheArena.gongs[i]
     add r, gong.a, gong.a, gong.r, 2.9
-  for i in 0..<TheArena.edges.len:
+  for i in 0..<len(TheArena.edges):
     let edge = TheArena.edges[i]
     add r, edge.a - edge.normal, edge.b - edge.normal, 1, 2.6
   for team in 0..1:
@@ -494,7 +494,7 @@ proc standWalls(r: var Renderer) =
 
 proc openPainter*(r: var Renderer; art: Path): Painter {.raises.} =
   ## Once, while the game loads. `art` holds `models` and `cuts`.
-  r.standWalls
+  standWalls r
   result = Painter(area: r.openEffect("area", 6), stroke: r.openEffect("stroke", 7),
     pop: r.openEffect("pop", 6), bit: r.openEffect("bit", 5), stain: r.openEffect("decal", 4),
     lump: r.openShape(lumpShape()),
@@ -507,10 +507,10 @@ proc openPainter*(r: var Renderer; art: Path): Painter {.raises.} =
   for model in Model:
     let shape = readShape(art / path("models/" & $model & ".shape.glb"),
       art / path("cuts/" & $model & ".shape.cut"))
-    result.joints[model] = shape.bones.len
+    result.joints[model] = len(shape.bones)
     result.shapes[model] = r.openShape(shape)
     result.looks[model] = r.openLook(lookOf(materialOf(model)))
-    prepare r, result.looks[model], skinned = shape.skinning.len > 0
+    prepare r, result.looks[model], skinned = len(shape.skinning) > 0
 
 proc paintThings(p: Painter; r: var Renderer; fx: Effects) {.raises.} =
   const Resting: array[17, Mat4] = [Mat4Identity, Mat4Identity, Mat4Identity, Mat4Identity,
@@ -534,7 +534,7 @@ proc paintThings(p: Painter; r: var Renderer; fx: Effects) {.raises.} =
 proc paintPrint(p: Painter; r: var Renderer; fx: Effects; print: Print) =
   let layer = if print in AirPrints: EffectLayer.Air else: Ground
   addEffects r, layer, p.prints[print], fx.frame.prints[print],
-    fx.frame.prints[print].len div rowsOf(print)
+    len(fx.frame.prints[print]) div rowsOf(print)
 
 proc paint*(p: Painter; r: var Renderer; fx: Effects) {.raises.} =
   ## Adds this frame's effects, later ones over earlier ones. Call it before

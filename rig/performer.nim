@@ -140,7 +140,7 @@ proc choose*(p: var Performer; act: Move; yes: bool): bool =
 
 proc onCast*(p: var Performer; act: Move) =
   p.pressed[act] = p.t
-  p.face.blink
+  blink p.face
 
 proc onAttack*(p: var Performer) = p.blowAt = p.t
 
@@ -170,7 +170,7 @@ proc onCalled*(p: var Performer) =
   p.called = p.t
   p.looking = TheCamera
   p.eyesOn = p.t + 1.3
-  p.face.blink
+  blink p.face
   feels p, Happy, 0.6, 0.9
 
 proc onDrill*(p: var Performer; own, goes: bool; hole, out1, digger: Vec3) =
@@ -409,7 +409,7 @@ proc takeOver*(p, other: var Performer) =
     p.walked = other.walked
     p.lastV = other.lastV
     p.before = other.before
-    other.leave
+    leave other
 
 proc rises*(p: var Performer; e: var Actor): bool =
   ## Knocked out, it flies up and out of the picture. Changes `e` to say so,
@@ -436,7 +436,7 @@ proc rises*(p: var Performer; e: var Actor): bool =
         (1 - (1 - gone) * (1 - gone) * (1 - gone))
     else:
       p.t += e.dt
-      p.leave
+      leave p
 
 proc measure(p: var Performer; off: Vec3; dt: float32) =
   ## Finds its speed from how far it went.
@@ -484,7 +484,7 @@ proc goes*(p: var Performer; e: Actor; hasFloor: bool; floor: float32) =
   if stands and p.hasFloor and e.dt > 0: p.rise = (floor - p.floor) / e.dt
   if on != p.on:
     p.on = on
-    if p.born and p.hasFloor: p.puppet.lift
+    if p.born and p.hasFloor: lift p.puppet
   p.hasFloor = stands
   p.floor = floor
   p.at = vec3(e.at.x, high, e.at.z)
@@ -563,7 +563,7 @@ proc looks*(p: var Performer) =
   if p.acts or p.since(p.aimed) < 0.25:
     to = eyes + heading(p.aim) * 6 - vec3(0, 0.5, 0)
   elif not e.gazes:
-    if p.t > p.eyesOn: p.picks
+    if p.t > p.eyesOn: picks p
     case p.looking
     of Nothing: has = false
     of TheMoon: to = e.moon + vec3(0, 2, 0)

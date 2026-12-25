@@ -18,7 +18,7 @@ func finite(m: Mat4): bool =
       if not (abs(m.m[c][r]) < 1e6): result = false
 
 proc allFinite(bones: openArray[Mat4]) =
-  for i in 0..<bones.len: check finite(bones[i])
+  for i in 0..<len(bones): check finite(bones[i])
 
 proc apart(a, b: Character; bones: set[Bone]): float32 =
   ## How far one of these joints is from the other's, at most.
@@ -34,7 +34,7 @@ const
 
 proc restIsIdentity(model: Model) =
   let p = initPuppet(model, 1)
-  var bones = newSeq[Mat4](p.rig.skeleton.order.len)
+  var bones = newSeq[Mat4](len(p.rig.skeleton.order))
   write p.rig, bones
   for m in bones:
     for c in 0..3:
@@ -143,7 +143,7 @@ proc walks(hero: HeroKind; model: Model) =
   ## its toes are on it.
   var p = initPuppet(model, 1)
   var s = Snapshot()
-  let legs = model.body.legs.len
+  let legs = len(model.body.legs)
   let ankle = p.rig.skeleton.rest[FootL].y
   let long = length(p.rig.at(ShinL) - p.rig.at(FootL))
   var steps = 0
@@ -180,7 +180,7 @@ proc feetStayUp(hero: HeroKind; model: Model) =
     e.camera = vec3(0, 1.7, 6)
     for i in 0..<640:
       check c.update(e, bones)
-      for leg in 0..<model.body.legs.len:
+      for leg in 0..<len(model.body.legs):
         let toe = model.body.legs[leg].first + 3
         check c.performer.rig.at(toe).y > 0, $hero & "'s foot is below the ground"
 
@@ -195,7 +195,7 @@ proc acts(hero: HeroKind; model: Model) =
       check c.update(e, bones)
       check still.update(e, bones)
     check apart(c, still, All) == 0
-    if act == Attack: c.performer.onAttack
+    if act == Attack: onAttack c.performer
     else: onCast c.performer, act
     var most, first: float32 = 0
     for i in 0..<720:
@@ -239,8 +239,8 @@ proc randomLife(hero: HeroKind; model: Model) =
       e.dt = if r.roll < 0.1: 0.05 else: Step
       let hit = r.roll < 0.2
       if e.act == Attack:
-        a.performer.onAttack
-        b.performer.onAttack
+        onAttack a.performer
+        onAttack b.performer
       elif e.act in {Q, Space, R}:
         onCast a.performer, e.act
         onCast b.performer, e.act
@@ -256,7 +256,7 @@ proc randomLife(hero: HeroKind; model: Model) =
       for k in 0..2: check b.update(still, two)
     if shown:
       allFinite one
-      for k in 0..<one.len:
+      for k in 0..<len(one):
         for col in 0..3:
           for row in 0..3: check one[k].m[col][row] == two[k].m[col][row]
 
@@ -365,7 +365,7 @@ proc crabWorks() =
     v.dug = i > 2200 and i < 2600
     check c.update(v, heroes, bones)
     allFinite bones
-  c.leave
+  leave c
   var left = 0
   while c.update(v, heroes, bones): inc left
   check left > 5 and left < 20
@@ -394,7 +394,7 @@ proc main() {.raises.} =
     let model = models[hero]
     handsMatch hero, model
     restIsIdentity model
-    if model.body.legs.len > 0: walks hero, model
+    if len(model.body.legs) > 0: walks hero, model
     feetStayUp hero, model
     chainsSettle hero, model
     standsCalm hero, model

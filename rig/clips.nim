@@ -52,7 +52,7 @@ type
     gaits*: array[GaitKind, Clip]
     moves*: array[Move, Clip]  ## `frames` 0 for none
 
-func turnsOf*(b: Body): int = 5 + b.arms.len * 6
+func turnsOf*(b: Body): int = 5 + len(b.arms) * 6
 
 func boneAt*(i: int): Bone =
   ## Which bone a turn is of.
@@ -62,7 +62,7 @@ proc add*(c: var Clip; m: Motion; b: Body) =
   for i in 0..<b.turnsOf:
     let q = m.turns[i]
     add c.quats, [int16(q.x * 32767), int16(q.y * 32767), int16(q.z * 32767), int16(q.w * 32767)]
-  for i in 0..<b.legs.len: add c.legs, m.legs[i]
+  for i in 0..<len(b.legs): add c.legs, m.legs[i]
   add c.extras, m.extra
   inc c.frames
 
@@ -82,7 +82,7 @@ proc sample*(c: Clip; time: float32; b: Body; into: var Motion) =
   let n = int(at)
   let share = at - float32(n)
   let turns = b.turnsOf
-  let legs = b.legs.len
+  let legs = len(b.legs)
   template quat(i: int): Quat =
     Quat(x: float32(c.quats[i][0]), y: float32(c.quats[i][1]), z: float32(c.quats[i][2]),
       w: float32(c.quats[i][3]))
@@ -99,7 +99,7 @@ type Header = object
   frames, quats, legs: int32
 
 proc put[T](f: var File; x: seq[T]) =
-  if x.len > 0: discard f.writeBuffer(addr x[0], x.len * sizeof(T))
+  if len(x) > 0: discard f.writeBuffer(addr x[0], len(x) * sizeof(T))
 
 proc get[T: HasDefault](f: var File; x: var seq[T]; n: int) =
   x = newSeq[T](n)
@@ -108,7 +108,7 @@ proc get[T: HasDefault](f: var File; x: var seq[T]; n: int) =
 proc write(f: var File; c: Clip) =
   var h = Header(length: c.length, hit: c.hit, repeats: c.repeats, speed: c.speed, phase: c.phase,
     cycle: c.cycle, lands: c.lands, turns: c.turns, frames: int32(c.frames),
-    quats: int32(c.quats.len), legs: int32(c.legs.len))
+    quats: int32(len(c.quats)), legs: int32(len(c.legs)))
   discard f.writeBuffer(addr h, sizeof(Header))
   put f, c.quats
   put f, c.legs

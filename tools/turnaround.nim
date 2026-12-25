@@ -54,9 +54,9 @@ proc main() {.raises.} =
   apply r, Middling, 1.5, 1
   let p = newPicture(path"art")
   restart p, Nobody, NoTeam, 1, 5
-  p.takeNobody
+  takeNobody p
   while not p.isOpen: openNext p, r, path"art"
-  p.dry
+  dry p
   var stand = Stand(isClose: true)
   show stand, hero
   var sheet = newSeq[uint8](Width * Rows * Cell * 4)
@@ -81,18 +81,18 @@ proc main() {.raises.} =
       for row in 0..<Rows:
         p.fx.eye = lookingAt(middle + ways[row] * away, middle, Fov, 1)
         # once more, for what the renderer smooths from picture to picture
-        r.begin
+        begin r
         draw p, r
         finish r, p.fx.eye, float64(Dt)
-        r.begin
+        begin r
         draw p, r
         copy sheet, r.finishAndRead(p.fx.eye, float64(Dt)), (frame - first) div step, row
     else:
-      r.begin
+      begin r
       draw p, r
       finish r, p.fx.eye, float64(Dt)
   saveSolid paramStr(1), sheet, Width, Rows * Cell
-  r.close
+  close r
   SDL_Quit()
 
 try: main()

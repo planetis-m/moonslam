@@ -152,7 +152,7 @@ proc main() {.raises.} =
     w.heroes[3 - caster].input = Input(aim: w.units[3 - caster].p)
     if isFrail and w.units[3 - caster].alive: w.units[3 - caster].hp = 1
     if isEclipsed: w.eclipseUntil = w.tick + 60
-    w.step
+    step w
     take views, w, 0, 0
     hear bodies, fx, views
     hear fx, views
@@ -165,14 +165,14 @@ proc main() {.raises.} =
     begin fx, fx.now + Tick, Tick
     update buildings, fx
     update bodies, fx
-    fx.draw
+    draw fx
     if standsHedge: standHedge fx, point(-12, 5), point(-6, 5), float32(t) * Tick, 0
     update stadium, stage, r, fx
     var isWanted = false
     for i in 0..<ticks.len:
       if ticks[i] == t: isWanted = true
     if isWanted:
-      r.begin
+      begin r
       draw stage, r
       draw buildings, stage, r, fx
       draw figures, r, bodies.posed

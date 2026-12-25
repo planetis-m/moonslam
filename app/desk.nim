@@ -38,7 +38,7 @@ proc openDesk*(title: string; width, height: int): Desk {.raises.} =
     SDL_WINDOW_RESIZABLE or SDL_WINDOW_HIGH_PIXEL_DENSITY)
   if window == nil: raise Failure
   result = Desk(window: window, width: float32(width), height: float32(height))
-  result.measure
+  measure result
 
 proc setTyping*(d: var Desk; on: bool) =
   ## Whether keys also give text, while a field is edited.
@@ -75,7 +75,7 @@ proc read*(d: var Desk; ui: var UiInput; c: var Controls; plays, clicks: bool;
     now: float32; settings: Settings) =
   ## Everything that happened since the last call. When the player `plays`, keys
   ## also go to the hero, and buttons if it `clicks`; letting go always does.
-  ui.forget
+  forget ui
   d.lostKeys = false
   var e {.noinit.}: SDL_Event
   while SDL_PollEvent(addr e):
@@ -92,7 +92,7 @@ proc read*(d: var Desk; ui: var UiInput; c: var Controls; plays, clicks: bool;
         let key = Key(code)
         let isAlt = (uint32(e.key.`mod`) and AltKeys) != 0'u32
         if key == Key.F11 or (key == Key.Return and isAlt):
-          if not e.key.repeat: d.toggleFullscreen
+          if not e.key.repeat: toggleFullscreen d
         else:
           add ui.keys, key
           if e.key.repeat: incl ui.repeats, key

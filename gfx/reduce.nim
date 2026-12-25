@@ -109,7 +109,7 @@ func weightOf(s: Skinning; bone: uint8): float64 =
 
 proc openMesh(shape: Shape; triangles: seq[uint32]; apart: bool): Mesh =
   ## `apart` keeps spots of different bones apart.
-  result = Mesh(shape: shape, spotOf: newSeq[int](shape.vertices.len))
+  result = Mesh(shape: shape, spotOf: newSeq[int](len(shape.vertices)))
   var spots = initTable[(int, int, int), seq[int]]()
   func grid(x: float32): int = int(floor(float64(x) * 20000 + 0.5))
   for i, v in shape.vertices:
@@ -121,7 +121,7 @@ proc openMesh(shape: Shape; triangles: seq[uint32]; apart: bool): Mesh =
       if not apart or int(shape.skinning[first].joints[0]) == bone:
         spot = known
     if spot < 0:
-      spot = result.vertices.len
+      spot = len(result.vertices)
       add result.vertices, @[]
       add spots.mgetOrPut(key, @[]), spot
     add result.vertices[spot], i
@@ -140,13 +140,13 @@ proc openMesh(shape: Shape; triangles: seq[uint32]; apart: bool): Mesh =
     add result.version, 0
     add result.around, @[]
   var borders = initTable[(int, int), int]()
-  for t in 0 ..< triangles.len div 3:
+  for t in 0 ..< len(triangles) div 3:
     let c: Triple = [int(triangles[t * 3]), int(triangles[t * 3 + 1]),
       int(triangles[t * 3 + 2])]
     let f: Triple = [result.spotOf[c[0]], result.spotOf[c[1]],
       result.spotOf[c[2]]]
     if f[0] != f[1] and f[1] != f[2] and f[0] != f[2]:
-      let face = result.faces.len
+      let face = len(result.faces)
       add result.faces, f
       add result.corners, c
       add result.alive, true
@@ -225,7 +225,7 @@ proc sameInk(m: Mesh; gone, kept: int; heir: Table[int, int]): bool =
           off[2] > 0.03 or off[3] > 0.03 or off[4] > 16 or
           off[5] + off[6] + off[7] > 8519.42:
         return false
-      if m.shape.skinning.len > 0:
+      if len(m.shape.skinning) > 0:
         let skin = m.shape.skinning[lost]
         for k in 0..<4:
           let bone = skin.joints[k]
@@ -240,7 +240,7 @@ proc sameInk(m: Mesh; gone, kept: int; heir: Table[int, int]): bool =
 proc bendsAlike(m: Mesh; recipe: Recipe; gone, kept: int): bool =
   let (a, b) = (m.vertices[gone][0], m.vertices[kept][0])
   result = true
-  if m.shape.skinning.len > 0 and
+  if len(m.shape.skinning) > 0 and
       m.shape.vertices[a].part[1] in recipe.bends:
     for k in 0..<4:
       let bone = m.shape.skinning[a].joints[k]
@@ -252,7 +252,7 @@ proc reduce*(shape: Shape; triangles: seq[uint32]; limits: Limits;
     recipe = Recipe()): seq[uint32] =
   ## The triangles that are left, as indices into the shape's vertices.
   let isHull = not limits.ink
-  var m = openMesh(shape, triangles, isHull and shape.skinning.len > 0)
+  var m = openMesh(shape, triangles, isHull and len(shape.skinning) > 0)
   var queue = initHeapQueue[Collapse]()
   proc offer(queue: var HeapQueue[Collapse]; m: Mesh; recipe: Recipe;
       isHull: bool; gone, kept: int) =
@@ -261,18 +261,18 @@ proc reduce*(shape: Shape; triangles: seq[uint32]; limits: Limits;
     let dear = if isHull and part in recipe.round: 9.0 else: 1.0
     push queue, Collapse(cost: (error(m, gone, kept) + dotOf(e, e) * 2e-4) *
       dear, gone: gone, kept: kept, version: m.version[gone] + m.version[kept])
-  for spot in 0..<m.around.len:
+  for spot in 0..<len(m.around):
     for other in m.neighbours(spot):
       queue.offer(m, recipe, isHull, spot, other)
 
   let (fine, rough) = (limits.fine * limits.fine, limits.rough * limits.rough)
-  while queue.len > 0:
+  while len(queue) > 0:
     let next = queue.pop()
     let (gone, kept) = (next.gone, next.kept)
     if next.cost > rough or (m.left <= limits.few and next.cost > fine):
       break
     var fits = next.version == m.version[gone] + m.version[kept] and
-      m.around[gone].len > 0 and m.around[kept].len > 0 and
+      len(m.around[gone]) > 0 and len(m.around[kept]) > 0 and
       dotOf(m.normal[gone], m.normal[kept]) >= limits.turn and
       (not isHull or m.bendsAlike(recipe, gone, kept))
     if fits:
@@ -334,7 +334,7 @@ proc reduce*(shape: Shape; triangles: seq[uint32]; limits: Limits;
         queue.offer(m, recipe, isHull, s, kept)
 
   result = @[]
-  for f in 0..<m.faces.len:
+  for f in 0..<len(m.faces):
     if m.alive[f]:
       if limits.ink:
         for v in m.corners[f]: add result, uint32(v)
@@ -372,8 +372,8 @@ proc reduceFile(file, target: Path; name: string) {.raises.} =
   let hull = reduce(shape, body, Limits(few: int(6000 * recipe.big),
     fine: 0.0035 / recipe.big, rough: 0.03 / recipe.big, turn: 0.85), recipe)
   writeFile(target, cutBytes(body, hull))
-  echo name, ": ", shape.triangles.len div 3, " -> ", body.len div 3, ", hull ",
-    hull.len div 3
+  echo name, ": ", len(shape.triangles) div 3, " -> ", len(body) div 3, ", hull ",
+    len(hull) div 3
 
 proc main() {.raises.} =
   if paramCount() != 2:

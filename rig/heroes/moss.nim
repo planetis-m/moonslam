@@ -228,7 +228,7 @@ proc sways(p: var Performer; d: var Tree; hidden, walks, step: float32) =
   scale p.rig, Acorn, max(0'f32, d.acorn.x)
   bird p, d, hidden, walks, step
   lily p, d, walks, step
-  p.brows
+  brows p
   let shows = p.actor.posing != InPlay
   let bud = clamp(d.bud.eased((if shows: 0.7'f32 else: p.actor.values[0]), dt, 0.22), 0, 1)
   p.numbers[2] = vec4(bud, 0, 0, 0)

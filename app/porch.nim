@@ -116,8 +116,8 @@ proc start(s: var Showing; act: Act; long: float32) =
 proc doTrick(s: var Showing) =
   # On the podium she has both hands free.
   let holdsBoard = s.hero == Halley and s.act == Idle
-  let act = if holdsBoard: HalleyTricks[s.trick mod HalleyTricks.len]
-    else: Tricks[s.trick mod Tricks.len]
+  let act = if holdsBoard: HalleyTricks[s.trick mod len(HalleyTricks)]
+    else: Tricks[s.trick mod len(Tricks)]
   let slot = case act
     of CastQ: Slot.Q
     of CastSpace: Space
@@ -150,7 +150,7 @@ proc goOn(s: var Showing; dt: float32; rests: Act) =
   s.sinceR += dt
   if s.act != rests and s.age >= s.actFor: start s, rests, 0
   s.next -= dt
-  if s.next <= 0 and s.act == rests: s.doTrick
+  if s.next <= 0 and s.act == rests: doTrick s
   s.h = s.high
 
 func put(seen: var Snapshot; u: int; s: Showing; team: int8; p, face: Point; h: float32;
@@ -212,7 +212,7 @@ proc putGoing(s: var Stand; dt: float32; face: Point; seen: var Snapshot) =
 proc fill*(s: var Stand; dt: float32; seen: var Snapshot) =
   ## Moves them on. After `Views.between`, which writes the stadium.
   let face = direction(At, FacesTo)
-  seen.clear
+  clear seen
   let before = s.since
   s.since += dt
   s.still += dt
@@ -308,7 +308,7 @@ proc openPodium*(s: var Stand; heroes: array[MaxHeroes, HeroKind]; me: MaybeUnit
   s.places[2] = offset(middle, right, toRight)
 
 proc fillPodium*(s: var Stand; dt: float32; seen: var Snapshot) =
-  seen.clear
+  clear seen
   s.age += dt
   let rests = if s.hasWon: Win else: Lose
   for i in 0..2:

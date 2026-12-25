@@ -736,12 +736,12 @@ proc ribbon*(fx: var Effects; voice: Voice; width, life: float32; color: Color;
   ## A new stroke, for `push`.
   inc fx.ribbonCount
   result = fx.ribbonCount
-  fx.ribbons[int(result) mod fx.ribbons.len] = Ribbon(id: result, width: width / 2 * voice.size,
+  fx.ribbons[int(result) mod len(fx.ribbons)] = Ribbon(id: result, width: width / 2 * voice.size,
     life: life * voice.size, color: color, core: core, seed: fx.roll * 97)
 
 proc push*(fx: var Effects; id: int32; p: Vec3) =
   ## Leads the stroke on to `p`, each frame. Does nothing once another has its place.
-  let i = int(id) mod fx.ribbons.len
+  let i = int(id) mod len(fx.ribbons)
   if id == 0 or fx.ribbons[i].id != id: return
   var last = int(fx.ribbons[i].len) - 1
   if last > 0:
@@ -801,7 +801,7 @@ proc reserve*(fx: var Effects) =
 
 proc print*[N: static int](fx: var Effects; print: Print; rows: array[N, Vec4]) =
   ## One copy of a hero's own shader. Left out when there are too many.
-  if fx.frame.prints[print].len + N <= MostRows:
+  if len(fx.frame.prints[print]) + N <= MostRows:
     for i in 0..<N: add fx.frame.prints[print], rows[i]
   else: inc fx.frame.lost[print]
 

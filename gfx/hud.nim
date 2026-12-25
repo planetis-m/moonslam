@@ -303,8 +303,8 @@ proc addEdges(r: var Renderer; hud: Hud; points: openArray[Vec2];
     low = vec2(min(low.x, p.x), min(low.y, p.y))
     high = vec2(max(high.x, p.x), max(high.y, p.y))
   var first = 0
-  for n in 0..max(0, ends.len - 1):
-    let stop = if ends.len > 0: ends[n] else: r.outlined.len
+  for n in 0..max(0, len(ends) - 1):
+    let stop = if len(ends) > 0: ends[n] else: len(r.outlined)
     for i in first..<stop:
       let p = r.outlined[i]
       let q = r.outlined[if i + 1 < stop: i + 1 else: first]
@@ -318,7 +318,7 @@ proc addShape*(r: var Renderer; hud: Hud; points: openArray[Vec2];
   ## `ends` says after how many points each outline ends; empty for a single
   ## one. Every pixel in the shape's box looks at every edge, which is fine
   ## for hundreds of edges and not for thousands.
-  if points.len < 3: return
+  if len(points) < 3: return
   var low, high = vec2(0, 0)
   let first = r.hudEdges
   r.addEdges(hud, points, ends, true, low, high)
@@ -344,7 +344,7 @@ proc clipTo*(r: var Renderer; hud: var Hud; points: openArray[Vec2];
   ## Until `clipToAll`, draws only inside the outlines, with smooth edges, and
   ## inside `hud.clip`. Must end before the frame does; `hud.pose` doesn't
   ## move it.
-  if points.len < 3: return
+  if len(points) < 3: return
   var low, high = vec2(0, 0)
   hud.cutFirst = r.hudEdges
   r.addEdges(hud, points, ends, false, low, high)

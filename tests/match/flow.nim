@@ -24,7 +24,7 @@ const
   Mixed: array[MaxSeats, HeroKind] = [Laika, Moss, Nox, Digby, Khep, Laika]
 
 proc run(m: var Match; count: int32) =
-  for i in 0..<count: m.stepMatch
+  for i in 0..<count: stepMatch m
 
 # Hero select
 
@@ -32,7 +32,7 @@ proc testSeats() =
   let m = newMatch(setupOf({0'i8}))
   check m.phase == Select and m.seats[0].name == "you" and not m.seats[0].hasHero
   for i in 1..<MaxSeats:
-    check m.seats[i].name.len > 0 and m.seats[i].name != "you"
+    check len(m.seats[i].name) > 0 and m.seats[i].name != "you"
     for k in 1..<i: check m.seats[i].name != m.seats[k].name
 
 proc testSkills() =
@@ -51,7 +51,7 @@ proc testSkills() =
 proc testBotsChoose() =
   for seed in 1'u32..20:
     var m = newMatch(setupOf({}, seed))
-    while m.phase == Select: m.stepMatch
+    while m.phase == Select: stepMatch m
     check m.tick <= ticks(13.5) + 1, "they don't use up the time"
     var taken: set[HeroKind] = {}
     for team in 0..1:
@@ -198,35 +198,35 @@ proc testTutorial() =
   m.inputs[0].aim = point(24, 6.5)
   run m, ticks(0.5) + 1
   check m.tutorial.chapter == Asleep and m.world.moon.phase == Drop
-  while m.world.moon.phase == Drop: m.play
+  while m.world.moon.phase == Drop: play m
   run m, ticks(1)
   check m.tutorial.chapter == Asleep and near(m.world.units[MoonPlace].v.length, 0)
   # The player walks into it.
   m.inputs[0].walk = To
   m.inputs[0].way = point(24, 6.5)
   for i in 0..<ticks(2):
-    if m.tutorial.chapter == Asleep: m.play
+    if m.tutorial.chapter == Asleep: play m
   check m.tutorial.chapter == Rolling
   m.inputs[0].walk = Stand
   let rolled = m.tick
-  while m.world.moon.phase == Play: m.play
+  while m.world.moon.phase == Play: play m
   check m.world.windows[1] == 2 and m.tick - rolled < ticks(8)
   for h in 1..<MaxSeats: check m.world.heroes[h].where == Sky
-  while m.tutorial.chapter == Rolling: m.play
+  while m.tutorial.chapter == Rolling: play m
   # Day: friends come down, the enemies wait for the crab to change sides.
   check m.tutorial.chapter == Day and not m.world.isSandbox
   check m.world.heroes[1].hand.len == 0, "no cards yet"
   while m.world.units[CrabPlace].team == NoTeam and m.tutorial.chapter == Day:
     for h in 3..5: check m.world.heroes[h].where == Sky
-    m.play
+    play m
   check m.world.units[CrabPlace].team == 0
   run m, ticks(2)
   for h in 3..5: check m.world.heroes[h].where != Sky
-  while m.tutorial.chapter == Day: m.play
+  while m.tutorial.chapter == Day: play m
   check m.tutorial.chapter == Night
   # Each enemy has one turn at the moon, and none an ultimate.
   while m.tutorial.chapter == Night and m.tick < MostTicks:
-    m.play
+    play m
     for h in 3..5:
       if m.tutorial.chapter == Night:
         check m.world.heroes[h].readyAt[R] > m.world.tick
@@ -238,9 +238,9 @@ proc testTutorial() =
 proc testTutorialAlone() =
   # A player who never does anything gets through as well.
   var m = newMatch(tutorialSetup(6, "me"))
-  while m.tutorial.chapter != Asleep and m.tick < ticks(20): m.play
+  while m.tutorial.chapter != Asleep and m.tick < ticks(20): play m
   check m.tick in ticks(8)..ticks(9)
-  while m.isOn: m.play
+  while m.isOn: play m
   check m.phase == Over and m.tutorial.chapter == Off
 
 proc testFlow*() =

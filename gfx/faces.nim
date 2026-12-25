@@ -33,7 +33,7 @@ proc openFace*(faces: Faces; files: openArray[Path]): Face {.raises.} =
   let font = openFont(files, float32(Reference))
   # Letters keep their shape and their width, as in browsers.
   font.hinting = Hinting.None
-  result = Face(faces.fonts.len)
+  result = Face(len(faces.fonts))
   add faces.fonts, font
   add faces.metrics, Metrics(
     ascent: float32(TTF_GetFontAscent(handle(font))) / float32(Reference),
@@ -41,7 +41,7 @@ proc openFace*(faces: Faces; files: openArray[Path]): Face {.raises.} =
     advances: initTable[uint32, float32](), kerns: initTable[uint64, float32]())
 
 proc close*(faces: Faces) =
-  for i in 0..<faces.fonts.len: close(faces.fonts[i])
+  for i in 0..<len(faces.fonts): close(faces.fonts[i])
   shrink faces.fonts, 0
   shrink faces.metrics, 0
 

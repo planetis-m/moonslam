@@ -493,7 +493,7 @@ func tornPart(i: int): CoreBone =
   else: result = RingB
 
 proc lose(c: var Core; fx: var Effects; t: float32; speed: Vec3) =
-  for i in 0..<TornAt.len:
+  for i in 0..<len(TornAt):
     if fx.isAt(t, TornAt[i]):
       let bone = tornPart(i)
       let normal = if bone == Gear or bone == RingB: Skyward else:
@@ -644,7 +644,7 @@ proc pose(t: var Tower; fx: var Effects; team: int8) =
     at = at.turned(swayZ * DrumSway[i], 0, -swayX * DrumSway[i])
     t.bones[TowerBone(ord(DrumA) + i)] = at.scaled(wide, tall, wide).moved(0, -Levels[i], 0)
     at = at.moved(0, (Levels[i + 1] - Levels[i]) * tall, 0)
-  for i in 0..<BrickDrum.len:
+  for i in 0..<len(BrickDrum):
     t.bones[TowerBone(ord(Brick0) + i)] = t.bones[TowerBone(ord(DrumA) + BrickDrum[i])]
   at = at.turned(swayZ * 1.3, 0, -swayX * 1.3)
   t.bones[Deck] = at.moved(0, -Levels[4], 0)

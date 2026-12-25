@@ -142,7 +142,7 @@ proc work*(p: var Pipelines) =
     let i = claimNext(s)
     if i > 0: open(s.device, s.jobs[i])
   elif atomicLoad(s.active) == 0 and p.left > 0:
-    s.join
+    join s
     try:
       for n in 0..<p.threads:
         discard atomicFetchAdd(s.active, 1)
@@ -178,7 +178,7 @@ proc close*(p: var Pipelines) =
   let s = p.shared
   if s == nil: return
   atomicStore(s.stop, 1)
-  s.join
+  join s
   for i in 1..<s.count:
     if s.jobs[i].raw != nil:
       SDL_ReleaseGPUGraphicsPipeline(s.device, s.jobs[i].raw)

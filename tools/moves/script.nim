@@ -60,9 +60,9 @@ func beatLines*(text: string): seq[string] =
   for raw in splitLines(text):
     let note = find(raw, '#')
     let line = strip(if note >= 0: substr(raw, 0, note - 1) else: raw)
-    if line.len > 0:
-      if line[0] == '|' and result.len > 0:
-        add result[result.len - 1], " " & line
+    if len(line) > 0:
+      if line[0] == '|' and len(result) > 0:
+        add result[len(result) - 1], " " & line
       else:
         add result, line
 
@@ -81,12 +81,12 @@ func headerMerged(old, changes: seq[string]): string =
   ## The old header's settings that `changes` leaves alone, then the changes.
   var kept: seq[string] = @[]
   var i = 0
-  while i < old.len:
+  while i < len(old):
     let size = if old[i] == "repeat": 3 elif old[i] == "turns": 1 else: 2
     let gone = old[i] in changes or (old[i] == "hit" and "lands" in changes) or
       (old[i] == "lands" and "hit" in changes)
     if not gone:
-      for k in i..<min(i + size, old.len): add kept, old[k]
+      for k in i..<min(i + size, len(old)): add kept, old[k]
     i += size
   for c in changes: add kept, c
   result = join(kept, " ")
@@ -97,28 +97,28 @@ proc patched*(name: string; base, changes: seq[string]): seq[string] =
   for line in changes:
     let bits = parts(line)
     let words = splitWhitespace(bits[0])
-    if words[0] in HeaderWords and bits.len == 1:
+    if words[0] in HeaderWords and len(bits) == 1:
       var at = -1
-      for i in 0..<result.len:
+      for i in 0..<len(result):
         if at < 0 and isHeader(result[i]): at = i
       if at < 0: result = @[bits[0]] & result
       else: result[at] = headerMerged(splitWhitespace(result[at]), words)
     else:
       var at = -1
-      for i in 0..<result.len:
+      for i in 0..<len(result):
         if at < 0 and firstWord(result[i]) == words[0]: at = i
       if at < 0: broken(name, "the move it is like has no beat " & words[0])
-      if words.len > 1:
+      if len(words) > 1:
         result[at] = line
       else:
         let old = parts(result[at])
         var joined = old[0]
-        for i in 1..<old.len:
+        for i in 1..<len(old):
           var replaced = false
-          for k in 1..<bits.len:
+          for k in 1..<len(bits):
             if firstWord(bits[k]) == firstWord(old[i]): replaced = true
           if not replaced: add joined, " | " & old[i]
-        for k in 1..<bits.len: add joined, " | " & bits[k]
+        for k in 1..<len(bits): add joined, " | " & bits[k]
         result[at] = joined
 
 # -----------------------------------------------------------------------------
@@ -126,12 +126,12 @@ proc patched*(name: string; base, changes: seq[string]): seq[string] =
 
 proc number(move, s: string): float32 =
   var x = 0.0
-  if s.len == 0 or parseBiggestFloat(s, x) != s.len:
+  if len(s) == 0 or parseBiggestFloat(s, x) != len(s):
     broken(move, "expected a number, got \"" & s & "\"")
   result = float32(x)
 
 proc numberAt(move: string; words: seq[string]; i: int): float32 =
-  number(move, (if i < words.len: words[i] else: ""))
+  number(move, (if i < len(words): words[i] else: ""))
 
 func feelOf(word: string; feel: var Feel): bool =
   result = false
@@ -142,7 +142,7 @@ func feelOf(word: string; feel: var Feel): bool =
 
 proc readTime(move, s: string; b: var ScriptBeat) =
   var i = 0
-  while i < s.len:
+  while i < len(s):
     var sign: float32 = 1
     if s[i] in {'+', '-'}:
       if s[i] == '-': sign = -1
@@ -151,15 +151,15 @@ proc readTime(move, s: string; b: var ScriptBeat) =
     if word == "hit" or word == "end":
       i += 3
       var k: float32 = 1
-      if i < s.len and s[i] == '*':
+      if i < len(s) and s[i] == '*':
         let e = i + 1
         i = e
-        while i < s.len and s[i] in {'0'..'9', '.'}: inc i
+        while i < len(s) and s[i] in {'0'..'9', '.'}: inc i
         k = number(move, substr(s, e, i - 1))
       if word == "hit": b.whenHit += sign * k else: b.whenEnd += sign * k
     else:
       let e = i
-      while i < s.len and s[i] in {'0'..'9', '.'}: inc i
+      while i < len(s) and s[i] in {'0'..'9', '.'}: inc i
       b.when0 += sign * number(move, substr(s, e, i - 1))
 
 func bodyWord(part, word: string; channel: var int; k: var float32): bool =
@@ -276,9 +276,9 @@ func legsNamed(part: string): seq[int] =
   ## Feet by number: the left of a pair is even, the right odd.
   var name = part
   var pairs = @[0, 2]
-  if name.len > 0 and name[name.len - 1] in {'1', '2'}:
-    pairs = @[2 * (ord(name[name.len - 1]) - ord('1'))]
-    setLen name, name.len - 1
+  if len(name) > 0 and name[len(name) - 1] in {'1', '2'}:
+    pairs = @[2 * (ord(name[len(name) - 1]) - ord('1'))]
+    setLen name, len(name) - 1
   let sides = case name
     of "legs": @[1, 0]
     of "leg": @[1]
@@ -290,16 +290,16 @@ func legsNamed(part: string): seq[int] =
 
 func isNumber(s: string): bool =
   var x = 0.0
-  s.len > 0 and parseBiggestFloat(s, x) == s.len
+  len(s) > 0 and parseBiggestFloat(s, x) == len(s)
 
 proc readHand(move: string; b: var ScriptBeat; hand: int; words: seq[string]; feel: Feel) =
   let arm = ArmAt[hand]
   var spot = Spot()
   var i = 1
-  while i < words.len:
+  while i < len(words):
     let word = words[i]
     # "back" alone is a place; before a number it is a direction
-    let place = word != "back" or i + 1 >= words.len or not isNumber(words[i + 1])
+    let place = word != "back" or i + 1 >= len(words) or not isNumber(words[i + 1])
     var part = 0
     var k: float32 = 0
     if place and spotNamed(word, spot):
@@ -336,7 +336,7 @@ proc readLeg(move: string; b: var ScriptBeat; leg: int; words: seq[string]; feel
   for t in 0..<4: set b, first + t, 0, feel
   var up: float32 = 0
   var i = 1
-  while i < words.len:
+  while i < len(words):
     let x = numberAt(move, words, i + 1)
     case words[i]
     of "out": b.goal[first] = x
@@ -357,14 +357,14 @@ proc readLeg(move: string; b: var ScriptBeat; leg: int; words: seq[string]; feel
 
 proc readPart(move: string; b: var ScriptBeat; text: string) =
   var words = splitWhitespace(text)
-  if words.len == 0: return
+  if len(words) == 0: return
   let part = words[0]
   if part == "home":
     b.home = true
     return
   var feel = b.feel
-  if words.len > 1 and feelOf(words[1], feel): delete words, 1
-  let goesHome = words.len > 1 and words[1] == "home"
+  if len(words) > 1 and feelOf(words[1], feel): delete words, 1
+  let goesHome = len(words) > 1 and words[1] == "home"
   let hands = handsNamed(part)
   let legs = legsNamed(part)
   if part in ["hips", "chest", "head", "body", "face"]:
@@ -372,26 +372,26 @@ proc readPart(move: string; b: var ScriptBeat; text: string) =
       freePart b, part
     else:
       var i = 1
-      if part == "face" and words.len > 1:
+      if part == "face" and len(words) > 1:
         for mood in Mood:
           if $mood == words[1]:
             for t in 0..<4: set b, FaceAt + t, Moods[mood][FacePart(t)], feel
             set b, FaceAt + 4, Moods[mood][Effort], feel
             i = 2
-      while i < words.len:
+      while i < len(words):
         var channel = 0
         var k: float32 = 0
         if not bodyWord(part, words[i], channel, k):
           broken(move, part & " can't \"" & words[i] & "\"")
         set b, channel, numberAt(move, words, i + 1) * k, feel
         i += 2
-  elif hands.len > 0:
+  elif len(hands) > 0:
     for h in hands:
       if goesHome:
         for t in 0..<ArmParts: b.says[ArmAt[h] + t] = Leave
       else:
         readHand(move, b, h, words, feel)
-  elif legs.len > 0:
+  elif len(legs) > 0:
     for l in legs:
       if goesHome:
         for t in 0..<4: b.says[LegAt + l * 4 + t] = Leave
@@ -403,11 +403,11 @@ proc readPart(move: string; b: var ScriptBeat; text: string) =
 
 proc readHeader(s: var Script; words: seq[string]; again: var string) =
   var i = 0
-  while i < words.len:
-    let next = if i + 1 < words.len: words[i + 1] else: ""
+  while i < len(words):
+    let next = if i + 1 < len(words): words[i + 1] else: ""
     case words[i]
     of "repeat":
-      if next != "from" or i + 2 >= words.len: broken(s.name, "\"repeat from NAME\"")
+      if next != "from" or i + 2 >= len(words): broken(s.name, "\"repeat from NAME\"")
       again = words[i + 2]
       i += 3
     of "turns":
@@ -429,24 +429,24 @@ proc readScript*(name: string; lines: seq[string]): Script =
     let bits = parts(line)
     let words = splitWhitespace(bits[0])
     var feel = Firm
-    let plainHit = words[0] == "hit" and (bits.len > 1 or result.beats.len > 0 or
-      words.len != 2)
+    let plainHit = words[0] == "hit" and (len(bits) > 1 or len(result.beats) > 0 or
+      len(words) != 2)
     if words[0] in HeaderWords and not plainHit:
       readHeader(result, words, again)
     else:
-      if words.len < 2: broken(name, "when does " & words[0] & " come?")
-      if words.len > 2 and not feelOf(words[2], feel):
+      if len(words) < 2: broken(name, "when does " & words[0] & " come?")
+      if len(words) > 2 and not feelOf(words[2], feel):
         broken(name, "\"" & words[2] & "\" is not a way to move")
       var b = ScriptBeat(name: words[0], feel: feel, home: words[0] == "home",
-        lifted: (if result.beats.len > 0: result.beats[result.beats.len - 1].lifted else: 0))
+        lifted: (if len(result.beats) > 0: result.beats[len(result.beats) - 1].lifted else: 0))
       for c in 0..<Posed: b.feels[c] = feel
       readTime(name, words[1], b)
-      for k in 1..<bits.len: readPart(name, b, bits[k])
+      for k in 1..<len(bits): readPart(name, b, bits[k])
       if b.home: b.lifted = 0
       for hand in 0..<4: result.big[hand] += b.big[hand]
       add result.beats, b
-  if result.beats.len == 0: broken(name, "no beats")
-  if again.len > 0:
-    for i in 0..<result.beats.len:
+  if len(result.beats) == 0: broken(name, "no beats")
+  if len(again) > 0:
+    for i in 0..<len(result.beats):
       if result.repeats < 0 and result.beats[i].name == again: result.repeats = i
     if result.repeats < 0: broken(name, "no beat called \"" & again & "\"")

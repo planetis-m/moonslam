@@ -59,7 +59,7 @@ proc stride*(c: var Clip; b: Body; lift: float32) =
   ## Gives the legs of a gait a clean stride. When each comes down, and where
   ## its lane is, stays as it was.
   let frames = c.frames - 1
-  let legs = b.legs.len
+  let legs = len(b.legs)
   let long = b.legLength
   let speed = abs(c.speed)
   let forward: float32 = if c.speed < 0: -1 else: 1

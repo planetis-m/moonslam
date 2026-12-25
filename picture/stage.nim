@@ -198,7 +198,7 @@ let Riders: seq[Rider] = seatRiders()
 proc floorShape(): Shape =
   var positions: seq[Vec3] = @[]
   var normals: seq[Vec3] = @[]
-  for i in 0..<TheArena.edges.len:
+  for i in 0..<len(TheArena.edges):
     add positions, TheArena.edges[i].a.at
     add normals, vec3(0, 1, 0)
   var triangles: seq[uint32] = @[]
@@ -211,7 +211,7 @@ proc floorShape(): Shape =
 func emblemsOf(arena: Arena): array[24, Vec4] =
   ## The emblem's upright, half the wall's length, and its turn.
   result = default(array[24, Vec4])
-  for i in 0..<arena.walls.len:
+  for i in 0..<len(arena.walls):
     let a = arena.walls[i].a
     let dir = direction(a, arena.walls[i].b)
     let isWest = a.x < 0
@@ -220,9 +220,9 @@ func emblemsOf(arena: Arena): array[24, Vec4] =
     let up = if isUpright: dir else: -dir
     let turn: float32 = if isAlong: 0 elif isWest: 1 else: -1
     result[i] = vec(up.x, up.z, distance(a, arena.walls[i].b) / 2, turn)
-  for i in 0..<arena.edges.len:
+  for i in 0..<len(arena.edges):
     let normal = arena.edges[i].normal
-    result[arena.walls.len + i] = vec(-normal.z, normal.x, 999, 0)
+    result[len(arena.walls) + i] = vec(-normal.z, normal.x, 999, 0)
 
 proc readModel(art: Path; name: string; isNear = false): Shape {.raises.} =
   readShape(art / path("models/render_" & name & ".shape.glb"),
@@ -230,9 +230,9 @@ proc readModel(art: Path; name: string; isNear = false): Shape {.raises.} =
 
 proc open(r: var Renderer; shape: Shape; look: LookId): Model {.raises.} =
   result = Model(shape: r.openShape(shape), look: look, bones: @[])
-  if shape.skinning.len > 0:
-    for i in 0..<shape.bones.len: add result.bones, Mat4Identity
-  r.prepare(look, skinned = shape.skinning.len > 0)
+  if len(shape.skinning) > 0:
+    for i in 0..<len(shape.bones): add result.bones, Mat4Identity
+  r.prepare(look, skinned = len(shape.skinning) > 0)
 
 proc open(r: var Renderer; art: Path; name: string; look: LookId): Model {.raises.} =
   r.open(readModel(art, name), look)
@@ -278,20 +278,20 @@ proc rest*(s: var Stage; night: float32; seed = 0) =
   ## Before a new match: no cracks or tracks. `seed` picks where the snail starts.
   rest s.crowd, float64(night)
   s.greenery.rest()
-  for i in 0..<s.rings.len: s.rings[i] = vec(0, 1, 99, 0)
-  for i in 0..<s.vents.len: s.vents[i] = vec(99, 99, s.vents[i].z, 0)
-  for i in 0..<s.hits.len:
+  for i in 0..<len(s.rings): s.rings[i] = vec(0, 1, 99, 0)
+  for i in 0..<len(s.vents): s.vents[i] = vec(99, 99, s.vents[i].z, 0)
+  for i in 0..<len(s.hits):
     s.hits[i] = vec(0, 0, 99, 0)
     s.hitOn[i] = -1
-  for i in 0..<s.thuds.len: s.thuds[i] = vec(0, 0, 99, -1)
-  for i in 0..<s.wounds.len: s.wounds[i].isOpen = false
+  for i in 0..<len(s.thuds): s.thuds[i] = vec(0, 0, 99, -1)
+  for i in 0..<len(s.wounds): s.wounds[i].isOpen = false
   s.shockR = Far
   s.falls = 0
   s.wounded = 0
   s.display = Display()
   s.latch = Latch()
   inc s.snail.matches
-  s.snail.way = (seed + s.snail.matches * 5) mod SnailWays.len
+  s.snail.way = (seed + s.snail.matches * 5) mod len(SnailWays)
   s.snail.side = if (seed div 8 + s.snail.matches) mod 2 == 1: 1 else: -1
   s.snail.since = 0
 
@@ -301,21 +301,21 @@ func wallAt(p: Point): float32 =
   ## The wall, or after the walls the edge, that something met at `p`, or -1.
   result = -1
   var near: float32 = 0.9
-  for i in 0..<TheArena.walls.len:
+  for i in 0..<len(TheArena.walls):
     let d = abs(distance(p, nearest(TheArena.walls[i], p)) - TheArena.walls[i].r)
     if d < near:
       near = d
       result = float32(i)
-  for i in 0..<TheArena.edges.len:
+  for i in 0..<len(TheArena.edges):
     let d = abs(p.dot(TheArena.edges[i].normal) + TheArena.edges[i].d)
     if d < near:
       near = d
-      result = float32(TheArena.walls.len + i)
+      result = float32(len(TheArena.walls) + i)
 
 proc ringGong(s: var Stage; p: Point; hard: float32): bool =
   ## Whether a gong is at `p`.
   result = false
-  for i in 0..<TheArena.gongs.len:
+  for i in 0..<len(TheArena.gongs):
     let gong = TheArena.gongs[i].a
     if not result and within(gong, p, TheArena.gongs[i].r + 0.6) and gong != p:
       let dir = direction(p, gong)
@@ -327,7 +327,7 @@ proc bounce*(s: var Stage; p: Point; times: int) =
   if not s.ringGong(p, min(1.4'f32, 0.7 + 0.2 * float32(times))):
     s.hits[s.nextHit] = vec(p.x, p.z, 0, min(2'f32, 0.9 + 0.3 * float32(times)))
     s.hitOn[s.nextHit] = wallAt(p)
-    s.nextHit = (s.nextHit + 1) mod s.hits.len
+    s.nextHit = (s.nextHit + 1) mod len(s.hits)
   react s.crowd, Bounce, true, p
   scare s.crowd, p, 3.6
 
@@ -337,13 +337,13 @@ proc thud*(s: var Stage; p: Point; hard: float32) =
     let wall = wallAt(p)
     if wall >= 0:
       s.thuds[s.nextThud] = vec(p.x, p.z, 0, wall)
-      s.nextThud = (s.nextThud + 1) mod s.thuds.len
+      s.nextThud = (s.nextThud + 1) mod len(s.thuds)
   react s.crowd, Thud, true, p, float64(hard)
   scare s.crowd, p, 6
 
 proc post*(s: var Stage; half: int; moon: Point) =
   ## The moon hit the post of the half with x below (0) or above (1) zero.
-  for i in 0..<TheArena.gongs.len:
+  for i in 0..<len(TheArena.gongs):
     let gong = TheArena.gongs[i].a
     if abs(gong.z) <= 1 and ord(gong.x > 0) == half:
       let dir = direction(moon, gong)
@@ -351,7 +351,7 @@ proc post*(s: var Stage; half: int; moon: Point) =
 
 proc blow*(s: var Stage; p: Point) =
   ## The vent at `p` blows.
-  for i in 0..<TheArena.vents.len:
+  for i in 0..<len(TheArena.vents):
     if within(TheArena.vents[i].p, p, 1):
       s.vents[i].y = s.vents[i].x
       s.vents[i].x = 0
@@ -511,7 +511,7 @@ proc moveFerry(s: var Stage; t: float32) =
 
 proc moveAround(s: var Stage) =
   let t = s.now + 11
-  for i in 0..<Hovering.len:
+  for i in 0..<len(Hovering):
     let it = Hovering[i]
     # Islands and rocks each count from 0.
     let phase = t / it.period * 2 * Pi + float32(i)
@@ -520,7 +520,7 @@ proc moveAround(s: var Stage) =
       .turned(0.02 * sin(phase * 0.7 + 1), 0, 0).turned(0, 0, 0.024 * sin(phase * 0.53))
       .mirrored(s.mirror)
   moveFerry s, t
-  for i in 0..<Riders.len: place s.crowd, Riders[i], i, s.around.bones[Riders[i].bone]
+  for i in 0..<len(Riders): place s.crowd, Riders[i], i, s.around.bones[Riders[i].bone]
 
 func crept(s: Snail): float32 = 0.026 * s.since / (1 + 0.0017 * s.since)
   ## Metres since the match began: it tires.
@@ -594,7 +594,7 @@ func nearestTremors(fx: Effects): List[8, Tremor] =
 proc moveFloor(s: var Stage; fx: Effects) =
   ## The waves that run through it, and the discs that Mira turns over.
   let tremors = fx.nearestTremors
-  for i in 0..<s.tremors.len:
+  for i in 0..<len(s.tremors):
     s.tremors[i] = Vec4()
     s.tremorWays[i] = Vec4()
     if i < tremors.len:
@@ -607,7 +607,7 @@ proc moveFloor(s: var Stage; fx: Effects) =
     let disc = fx.frame.discs.items[i]
     add s.turns, FloorTurn(p: disc.p, r: disc.r, inner: disc.inner,
       angle: disc.angle, over: disc.isOver, color: disc.color)
-  for i in 0..<s.wounds.len:
+  for i in 0..<len(s.wounds):
     if s.wounds[i].isOpen:
       s.wounds[i].age += fx.dt
       if s.wounds[i].age - s.wounds[i].stay >= 7: s.wounds[i].isOpen = false
@@ -616,7 +616,7 @@ proc moveShock(s: var Stage; dt: float32) =
   if s.shockR < 80:
     let before = s.shockR
     s.shockR += dt * 26
-    for i in 0..<TheArena.gongs.len:
+    for i in 0..<len(TheArena.gongs):
       let way = TheArena.gongs[i].a - s.shockAt
       let far = way.length
       let hums = s.rings[i].w * exp(-s.rings[i].z)
@@ -624,16 +624,16 @@ proc moveShock(s: var Stage; dt: float32) =
         s.rings[i] = vec(way.x / far, way.z / far, 0, s.shockHard)
 
 proc ageMarks(s: var Stage; dt: float32) =
-  for i in 0..<s.rings.len:
+  for i in 0..<len(s.rings):
     s.rings[i].z += dt
     if s.rings[i].z > 5: s.rings[i].w = 0
-  for i in 0..<s.hits.len:
+  for i in 0..<len(s.hits):
     s.hits[i].z += dt
     if s.hits[i].z > 2.2: s.hits[i].w = 0
-  for i in 0..<s.thuds.len:
+  for i in 0..<len(s.thuds):
     s.thuds[i].z += dt
     if s.thuds[i].z > 24: s.thuds[i].w = -1
-  for i in 0..<s.vents.len:
+  for i in 0..<len(s.vents):
     let vent = s.vents[i]
     s.vents[i] = vec(vent.x + dt, vent.y + dt,
       (vent.z + dt * (0.55 + 9 * exp(-1.1 * vent.x))) mod (2 * Pi), 0)
@@ -662,11 +662,11 @@ proc update*(s: var Stage; r: var Renderer; fx: Effects; watched: Watched;
   s.bow = smoother((fx.eye.at.z * s.mirror - 28.5) / 8)
   s.standsShow = s.anyStandShows
   update s.display, board, dt
-  s.moveAround
+  moveAround s
   update s.crowd, r, watched, float64(s.bow)
   moveDomes s, dt
   moveHoops s, dt
-  s.moveClocks
+  moveClocks s
   moveSnail s, fx
   moveFloor s, fx
   moveShock s, dt
@@ -685,7 +685,7 @@ func floorNumbers(s: Stage): array[35, Vec4] =
     result[i] = s.tremors[i]
     result[8 + i] = s.tremorWays[i]
   var next = 16
-  for i in 0..<s.wounds.len:
+  for i in 0..<len(s.wounds):
     if s.wounds[i].isOpen:
       let wound = s.wounds[i]
       let left = 1 - unit((wound.age - wound.stay) / 7)
@@ -727,7 +727,7 @@ proc anyHoopShows(s: Stage): bool =
 
 func anyIslandShows(s: Stage): bool =
   result = false
-  for i in 0..<AroundSizes.len:
+  for i in 0..<len(AroundSizes):
     let p = s.around.bones[i].m[3]
     let below: float32 = if AroundSizes[i] > 20: 7 else: 0
     if s.sees(Vec3(x: p[0], y: p[1] - below, z: p[2]), AroundSizes[i]): result = true
@@ -769,11 +769,11 @@ proc draw*(s: var Stage; r: var Renderer) {.raises.} =
   if s.anyIslandShows:
     draw r, Figure(shape: s.around.shape, look: s.around.look, shadow: false), s.around.bones,
       [lamps]
-  for i in 0..<TheArena.gongs.len:
+  for i in 0..<len(TheArena.gongs):
     let gong = TheArena.gongs[i]
     draw r, Figure(shape: s.gong.shape, look: s.gong.look,
       place: placed(gong.a.at, point(0, 1)).scaled(gong.r, 1, gong.r)), [], [s.rings[i]]
-  for i in 0..<TheArena.vents.len:
+  for i in 0..<len(TheArena.vents):
     for k in 0..7:
       draw r, Figure(shape: s.petal.shape, look: s.petal.look,
         place: placed(TheArena.vents[i].p.at, headingDir((float32(k) + 0.5) * Pi / 4)))
@@ -811,14 +811,14 @@ proc paintIn*(s: Stage; r: var Renderer; age: float32): bool =
     s.sails.look]
   let leaves = s.greenery.looks
   let people = s.crowd.looks
-  for i in 0..<leaves.len: add looks, leaves[i]
-  for i in 0..<people.len: add looks, people[i]
+  for i in 0..<len(leaves): add looks, leaves[i]
+  for i in 0..<len(people): add looks, people[i]
   add looks, s.petal.look
   add looks, s.coil.look
   add looks, s.slug.look
   paintSkyIn r, wetAt(age, 0.42, middle)
   result = false
-  for i in 0..<looks.len:
+  for i in 0..<len(looks):
     let wet = wetAt(age, 0.42 + 0.1 * float32(i + 1), middle)
     if wet.y < 9: result = true
     paintIn r, looks[i], wet, clamp(age / 0.7, 0, 1)

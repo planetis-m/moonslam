@@ -100,7 +100,7 @@ proc hide(w: var World; who, rest: UnitId) =
 
 proc testSnapshot() =
   var a = newField()
-  a.step
+  step a
   var b = a
   hide a, Foe3, Foe4
   hide b, Foe4, Foe3
@@ -146,12 +146,12 @@ proc testNoticed() =
       for u in 3..<MaxHeroes:
         f.w.units[u].p = foeAt
         f.w.units[u].prev = foeAt
-      for i in 0..<8: f.w.step
+      for i in 0..<8: step f.w
       take f.views, f.w, me, 0
       let sees = f.w.sight[1][me] == Seen
       check f.views.now.isNoticed == (sees and f.w.units[me].grass >= 0)
       if spot == Patch: check f.views.now.isNoticed == (foeAt.x < -10), "only from close by"
-      for i in 0..<30: f.look
+      for i in 0..<30: look f
       let isDashed = f.fx.hits.signs[me].shown[Sneaking] == 1
       check isDashed == (spot == Patch and not sees), "the ring shows who is hidden"
       take f.views, f.w, Nobody, NoTeam
@@ -201,12 +201,12 @@ proc testHiddenPicture() =
   a.w.heroes[Rival].has = {Umbrella, Superball}
   b.w.heroes[Rival].has = {Glove}
   for tick in 0..<300:
-    a.w.step
-    b.w.step
+    step a.w
+    step b.w
     act a.w, tick, 0
     act b.w, tick, 1
-    a.look
-    b.look
+    look a
+    look b
     check not a.fx.seen.units[Rival].isSeen, "they are hidden"
     let told = sameFrame(a.fx, b.fx)
     check a.fx.shook == b.fx.shook and a.fx.focus == b.fx.focus, "the camera tells of them"
@@ -227,11 +227,11 @@ proc testHiddenNox() =
     for f in [a, b]:
       f.w.heroes[Rival].input = Input(aim: point(40, 0), attack: tick > 200 and tick < 260)
       if tick == 5: f.w.heroes[Rival].input.casts = {R}
-      f.w.step
+      step f.w
       f.w.sight[0][Rival] = Unseen
       excl f.w.known[0], Rival
       f.w.units[Rival].revealUntil = Never
-      f.look
+      look f
     check not a.fx.seen.units[Rival].isSeen, "she is hidden"
     let told = sameFrame(a.fx, b.fx)
     check a.fx.shook == b.fx.shook, "it shakes"

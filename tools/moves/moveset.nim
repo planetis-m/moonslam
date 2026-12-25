@@ -28,7 +28,7 @@ proc stillPose(name, text: string; b: Body; ease: Pose): Pose =
 func find(layers: Layers; act: Move; top: int): (int, int) =
   ## The topmost of the first `top` layers that has the act, and where in it.
   for n in countdown(top - 1, 0):
-    for i in 0..<layers[n].len:
+    for i in 0..<len(layers[n]):
       if layers[n][i].act == act: return (n, i)
   result = (-1, 0)
 
@@ -41,7 +41,7 @@ proc linesOf(layers: Layers; act: Move; top: int): seq[string] =
     let base = substr(result[0], 5)
     for a in Move:
       if $a == base:
-        let under = linesOf(layers, a, (if a == act: n else: layers.len))
+        let under = linesOf(layers, a, (if a == act: n else: len(layers)))
         return patched($act, under, result[1..^1])
     quit "move " & $act & ": there is no move called " & base
 
@@ -67,10 +67,10 @@ proc newMoveSet*(shape: FigureShape; narrow: float32; bearing: Bearing;
   for act in Move:
     result.index[act] = -1
     result.mirror[act] = -1
-    if layers.find(act, layers.len)[0] >= 0:
-      let s = readScript($act, linesOf(layers, act, layers.len))
-      result.index[act] = result.moves.len
+    if layers.find(act, len(layers))[0] >= 0:
+      let s = readScript($act, linesOf(layers, act, len(layers)))
+      result.index[act] = len(result.moves)
       add result.moves, compile(s, act, b, false, stand)
       if s.turns:
-        result.mirror[act] = result.moves.len
+        result.mirror[act] = len(result.moves)
         add result.moves, compile(s, act, b, true, stand)

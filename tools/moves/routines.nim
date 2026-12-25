@@ -337,7 +337,7 @@ proc compile*(s: Script; act: Move; body: Body; mirrored: bool; ease: Pose): Rou
   for e in 0..<Posed:
     c.rest[c.there(e)] = if mirrored and flipsSign(e): -ease[e] else: ease[e]
   c.now = c.rest
-  for i in 0..<s.beats.len:
+  for i in 0..<len(s.beats):
     let beat = s.beats[i]
     let before = c.now
     add c.move.beats, Beat(whenHit: beat.whenHit, whenEnd: beat.whenEnd, when0: beat.when0,
@@ -355,7 +355,7 @@ proc compile*(s: Script; act: Move; body: Body; mirrored: bool; ease: Pose): Rou
         elif e == Drop: x *= body.skeleton.rest[Hips].y / 0.83
         elif e == Flip: c.move.flips = true
         put c, i, e, x
-    for hand in 0..<body.arms.len:
+    for hand in 0..<len(body.arms):
       if beat.hands[hand].given: putHand c, s, i, hand, body, before
-    for hand in 2..<body.arms.len: echoArm c, s, i, hand
+    for hand in 2..<len(body.arms): echoArm c, s, i, hand
   result = c.move

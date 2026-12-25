@@ -178,7 +178,7 @@ proc hitsHear*(fx: var Effects; e: Event) =
   of HitBlocked: hitBlocked fx, e.other
   of Healed: healed fx, e
   of HeroKilled: heroKilled fx, e
-  of DawnBroke: fx.dawnBroke
+  of DawnBroke: dawnBroke fx
   of WaveCleared:
     if fx.isMine(by):
       burst fx, fixedVoice(1), Burst(kind: Hoop, at: e.at.at(0.2), r: 1.5, start: 0.6,

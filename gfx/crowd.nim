@@ -177,7 +177,7 @@ func isFree(s: StandSide; along: float64; row, seat: int): bool =
 
 proc buildSeats(): seq[Seat] =
   result = @[]
-  for i in 0..<StandSides.len:
+  for i in 0..<len(StandSides):
     let s = StandSides[i]
     let inward = arctan2(-s.nx, -s.nz)
     for row in 0..5:
@@ -207,7 +207,7 @@ proc buildSeats(): seq[Seat] =
   func nearest(seats: seq[Seat]; nz, x: float64; row: int): int {.nimcall.} =
     ## Of equally near ones the last.
     result = -1
-    for i in 0..<seats.len:
+    for i in 0..<len(seats):
       if StandSides[seats[i].edge].nz == nz and seats[i].row == row and
           (result < 0 or abs(seats[i].x - x) <= abs(seats[result].x - x)):
         result = i
@@ -220,9 +220,9 @@ proc buildSeats(): seq[Seat] =
       for r in [-1.3, 0.0, 1.3]:
         let i = nearest(result, nz, n + r, 2)
         if i >= 0: result[i].hold = Drum
-  for i in 0..<result.len:
+  for i in 0..<len(result):
     var near = 9.0
-    for l in 0..<result.len:
+    for l in 0..<len(result):
       if result[l].hold == Lantern:
         let t = sqrt((result[l].x - result[i].x) * (result[l].x - result[i].x) +
           0.49 * (result[l].y - result[i].y) * (result[l].y - result[i].y) +
@@ -250,7 +250,7 @@ proc propShapes(): array[5, Shape] =
   var flag = Modeller()
   flag.tube(24, vec3(0, -0.35, 0), vec3(0, 1.5, 0), 0.032, Wood)
   flag.ink = 1
-  let cloth = uint32(flag.shape.vertices.len)
+  let cloth = uint32(len(flag.shape.vertices))
   for v in 0..<3:
     for u in 0..<8:
       add flag, corner(vec3(0, 1.46 - float32(v) * 0.34 + 24, 0), vec3(0, 0, 1),
@@ -287,7 +287,7 @@ proc propShapes(): array[5, Shape] =
       0.03, Wood, 4)
   rest.piece = ord(Drum)
   rest.ink = 7
-  let tub = uint32(rest.shape.vertices.len)
+  let tub = uint32(len(rest.shape.vertices))
   for v in 0..1:
     for i in 0..<12:
       let a = float32(i) / 12 * float32(Tau)
@@ -299,7 +299,7 @@ proc propShapes(): array[5, Shape] =
   rest.piece = ord(Book)
   for t in [-1'f32, 1'f32]:
     rest.ink = 8
-    let page = uint32(rest.shape.vertices.len)
+    let page = uint32(len(rest.shape.vertices))
     for v in 0..1:
       for i in 0..<4:
         let r = float32(i) / 3 * 0.34
@@ -317,7 +317,7 @@ proc propShapes(): array[5, Shape] =
   rest.piece = ord(Asleep)
   rest.ink = 11
   for t in 0..<3:
-    let z = uint32(rest.shape.vertices.len)
+    let z = uint32(len(rest.shape.vertices))
     for v in 0..1:
       for u in 0..1:
         add rest, corner(vec3(0, 36, 0), vec3(0, 0, 1), float32(t),
@@ -330,7 +330,7 @@ proc paperShape(): Shape =
   ## All the pieces, each a strip that the shader throws.
   result = Shape()
   for e in 0..<Papers:
-    let first = uint32(result.vertices.len)
+    let first = uint32(len(result.vertices))
     for v in 0..1:
       for u in 0..6:
         let x = float32(u) / 6
@@ -347,10 +347,10 @@ proc paperShape(): Shape =
 proc paperRows(seats: seq[Seat]): seq[Vec4] =
   result = @[]
   var some: seq[int] = @[]
-  for i in 0..<seats.len:
+  for i in 0..<len(seats):
     if seats[i].side < 2: add some, i
   for e in 0..<Papers:
-    let s = seats[some[e * 7 mod some.len]]
+    let s = seats[some[e * 7 mod len(some)]]
     let edge = StandSides[s.edge]
     let share = float64(e) * 0.618034
     add result, vec4(float32(s.x), float32(s.y + 1.3), float32(s.z),
@@ -364,7 +364,7 @@ proc paperRows(seats: seq[Seat]): seq[Vec4] =
 proc buildOwls(): seq[Owl] =
   result = @[]
   proc add(owls: var seq[Owl]; x, y, z, nx, nz: float64) {.nimcall.} =
-    let a = float64(owls.len)
+    let a = float64(len(owls))
     let yaw = arctan2(-nx, -nz) + (owlHash(a + 0.5) - 0.5) * 0.9
     var o = Owl(x: x, y: y, z: z, nx: nx, nz: nz, yaw0: yaw,
       size: 1.12 + 0.3 * owlHash(a + 0.2), wait: -1, flap: a,
@@ -372,14 +372,14 @@ proc buildOwls(): seq[Owl] =
     for k in 0..4: o.dice[k] = owlHash(a * 5 + float64(k) + 900)
     o.yaw.jump(yaw)
     add owls, o
-  for n in 0..<StandSides.len:
+  for n in 0..<len(StandSides):
     let s = StandSides[n]
     let spots =
       case s.kind
       of Long: @[-31.0, -13.5, 3.2, 24.5]
       of Short: @[-11.0, 9.5]
       of Slant: @[if n mod 4 == 1: 2.6 else: -3.1]
-    for i in 0..<spots.len:
+    for i in 0..<len(spots):
       var along = spots[i]
       let count = 1 + int(floor(owlHash(float64(n * 9 + i)) * 2.99))
       for r in 0..<count:
@@ -397,7 +397,7 @@ proc buildOwls(): seq[Owl] =
 
 proc scare*(c: var Crowd; p: Point; r: float64; wild: float64 = 0) =
   ## Owls within `r` fly up; `wild` 1 sends them far and high.
-  for i in 0..<c.owls.len - Perched:
+  for i in 0..<len(c.owls) - Perched:
     let far = hypot(c.owls[i].x - float64(p.x), c.owls[i].z - float64(p.z))
     if far <= r * 2 and (far <= r or c.owls[i].dice[4] <= 0.4):
       if c.owls[i].left <= 0:
@@ -411,15 +411,15 @@ proc fly(c: var Crowd; w: Watched) =
   c.owlTime += dt
   let now = c.owlTime
   let side: float64 = if w.team == 1: -1 else: 1
-  for i in 0..<c.owls.len:
-    let free = i >= c.owls.len - Perched
+  for i in 0..<len(c.owls):
+    let free = i >= len(c.owls) - Perched
     let n = float64(i)
     var o = c.owls[i]
     var (x, y, z, open) = (0.0, 0.0, 0.0, 1.0)
     if free:
-      let e = float64(i - (c.owls.len - Perched))
+      let e = float64(i - (len(c.owls) - Perched))
       let t = -side * (now * 0.075 - e * 0.055 -
-        float64((i - (c.owls.len - Perched)) mod 2) * 0.03)
+        float64((i - (len(c.owls) - Perched)) mod 2) * 0.03)
       let r = 1 + 0.03 * sin(now * 0.31 + e * 2.1)
       x = 77 * r * sin(t)
       z = 60 * r * cos(t)
@@ -515,7 +515,7 @@ proc lookAt(c: var Crowd; x, z, worth, left: float64; y: float64 = 1) =
 
 proc toss(c: var Crowd; side: int; strength, late: float64) =
   ## Paper flies from your side (0) or theirs (1).
-  for i in 0..<c.tosses.len:
+  for i in 0..<len(c.tosses):
     if c.tosses[i].strength <= 0:
       c.tosses[i] = Toss(age: -late, side: side, strength: strength)
       return
@@ -573,8 +573,8 @@ proc react*(c: var Crowd; what: Happening; ours: bool; p: Point;
 
 proc rest*(c: var Crowd; night: float64) =
   ## Before a new match.
-  for i in 0..<c.cues.len: c.cues[i] = Cue()
-  for i in 0..<c.tosses.len: c.tosses[i] = Toss()
+  for i in 0..<len(c.cues): c.cues[i] = Cue()
+  for i in 0..<len(c.tosses): c.tosses[i] = Toss()
   c.quiet = 0
   c.runs = 0
   c.glance = Glance()
@@ -588,7 +588,7 @@ proc rest*(c: var Crowd; night: float64) =
   c.lamps = c.lit
   c.dark = false
   c.flare = 0
-  for i in 0..<c.owls.len:
+  for i in 0..<len(c.owls):
     c.owls[i].air.jump(0)
     c.owls[i].high.jump(0)
     c.owls[i].wait = -1
@@ -605,7 +605,7 @@ func offer(b: var Best; worth, x, z, y: float64) =
 
 proc follow(c: var Crowd; w: Watched) =
   let dt = w.dt
-  for i in 0..<c.cues.len:
+  for i in 0..<len(c.cues):
     if c.cues[i].strength > 0: c.cues[i].late -= dt
   c.glance.left -= dt
   c.quiet += dt
@@ -683,7 +683,7 @@ proc follow(c: var Crowd; w: Watched) =
   for i in 0..1: discard c.shake[i].follow(0, 1.4, dt)
   c.shut = not w.ending and (w.moon in {Warned, Falling} or
     (w.moon == Playing and w.moonAge < 1.2 and not w.moonFed))
-  for i in 0..<c.tosses.len:
+  for i in 0..<len(c.tosses):
     if c.tosses[i].strength > 0:
       c.tosses[i].age += dt
       if c.tosses[i].age > 8.1: c.tosses[i].strength = 0
@@ -691,8 +691,8 @@ proc follow(c: var Crowd; w: Watched) =
 # -----------------------------------------------------------------------------
 
 func walkerCount(): int = 4
-func firstWalker(c: Crowd): int = c.seats.len
-func firstRider(c: Crowd): int = c.seats.len + walkerCount()
+func firstWalker(c: Crowd): int = len(c.seats)
+func firstRider(c: Crowd): int = len(c.seats) + walkerCount()
 
 proc walk(c: var Crowd; mirror: float64) =
   ## The sellers go up and down the stairs.
@@ -759,7 +759,7 @@ proc openCrowd*(r: var Renderer; guest, spectator, owl: array[2, Shape];
     spectator[1].triangles, Limits(few: 140, fine: 0.003, rough: 0.07,
       turn: 0.3))), lines = false, ball = ball)
   let props = propShapes()
-  for i in 0..<props.len:
+  for i in 0..<len(props):
     result.props[i] = r.openShape(props[i], lines = false,
       ball = vec4(0, 1.6, 0, 2.4))
   result.owlShape = r.openShape(owl[0], lines = false,
@@ -769,8 +769,8 @@ proc openCrowd*(r: var Renderer; guest, spectator, owl: array[2, Shape];
   r.fix([result.paperLook], paperRows(result.seats))
   for look in [result.look, result.propLook, result.owlLook, result.paperLook]:
     r.prepare(look, skinned = false)
-  result.rows = newSeq[Row](result.seats.len + walkerCount() + riders.len)
-  for i in 0..<result.seats.len:
+  result.rows = newSeq[Row](len(result.seats) + walkerCount() + len(riders))
+  for i in 0..<len(result.seats):
     let s = result.seats[i]
     result.rows[i] = Row(place: standing(s.x, s.y, s.z, s.yaw, s.size),
       row: vec4(float32(s.warm * 0.49),
@@ -778,13 +778,13 @@ proc openCrowd*(r: var Renderer; guest, spectator, owl: array[2, Shape];
       sink: 0, tall: if s.hold == Nothing: 1.7 else: 2.7)
   for i in 0..<walkerCount():
     result.rows[result.firstWalker + i] = Row(place: Mat4Identity, tall: 2.7)
-  for i in 0..<riders.len:
+  for i in 0..<len(riders):
     result.rows[result.firstRider + i] = Row(place: Mat4Identity,
       tall: if riders[i].hold == Nothing: 1.7 else: 2.7)
-  result.far = newSeq[float64](result.rows.len)
-  for i in 0..<result.far.len: result.far[i] = -1
+  result.far = newSeq[float64](len(result.rows))
+  for i in 0..<len(result.far): result.far[i] = -1
 
-func count*(c: Crowd): int = c.rows.len
+func count*(c: Crowd): int = len(c.rows)
 func beats*(c: Crowd): float64 = c.beat  ## seconds, for what waves
 func watching*(c: Crowd): Point = point(float32(c.way[0].x), float32(c.way[2].x))
   ## Where all heads turn.
@@ -796,7 +796,7 @@ proc update*(c: var Crowd; r: var Renderer; w: Watched; bow: float64) =
   c.beat += w.dt
   if c.team != team:
     c.team = team
-    for i in 0..<c.seats.len:
+    for i in 0..<len(c.seats):
       let s = c.seats[i]
       c.rows[i].row.z = sideFor(s.side, team) + float32(4 * ord(s.hold))
       c.rows[i].sink = s.y - bowedHeight(s.y, bowAt(s.z, mirror, 1))
@@ -839,8 +839,8 @@ proc draw*(c: var Crowd; r: var Renderer; eye: Eye; sight: Frustum; bow: float64
   let scale = pixels * 0.5 / tan(float64(eye.fov) * PI / 360)
   let first = if stands: 0 else: c.firstRider
   var nearest = 0.0
-  for i in 0..<c.far.len: c.far[i] = -1
-  for i in first..<c.rows.len:
+  for i in 0..<len(c.far): c.far[i] = -1
+  for i in first..<len(c.rows):
     let p = c.rows[i].place.m[3]
     let y = float64(p[1]) + 0.8 - bow * c.rows[i].sink
     if sight.sees(float64(p[0]), y, float64(p[2]), c.rows[i].tall):
@@ -863,7 +863,7 @@ proc draw*(c: var Crowd; r: var Renderer; eye: Eye; sight: Frustum; bow: float64
       sum += bins[k]
       inc k
     ends[level] = float64(k) / 48 * reach
-  for i in first..<c.rows.len:
+  for i in first..<len(c.rows):
     let f = c.far[i]
     if f < 0: continue
     let level = if f < ends[0]: 0 elif f < ends[1]: 1 elif f < ends[2]: 2
@@ -871,11 +871,11 @@ proc draw*(c: var Crowd; r: var Renderer; eye: Eye; sight: Frustum; bow: float64
     r.draw(Figure(shape: c.figures[level], look: c.look,
       place: c.rows[i].place, shadow: false), [], [c.rows[i].row])
     let hold = Hold(int(c.rows[i].row.z) div 4)
-    for p in 0..<HeldBy.len:
+    for p in 0..<len(HeldBy):
       if hold in HeldBy[p] and (hold != Lantern or c.lamps > 0):
         r.draw(Figure(shape: c.props[p], look: c.propLook,
           place: c.rows[i].place, shadow: false), [], [c.rows[i].row])
-  for i in 0..<c.owls.len:
+  for i in 0..<len(c.owls):
     let at = c.owls[i].last
     if sight.sees(at.x, at.y, at.z, 1.4):
       r.draw(Figure(shape: c.owlShape, look: c.owlLook,

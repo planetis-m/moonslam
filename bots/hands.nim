@@ -218,7 +218,7 @@ func pressDue(b: var Bot; w: World; input: var Input) =
 
 func useHands*(b: var Bot; w: World; input: var Input) =
   let me = b.me
-  b.turnFeet
+  turnFeet b
   if b.heading != Point():
     input.walk = Along
     input.way = b.heading

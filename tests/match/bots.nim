@@ -29,10 +29,10 @@ proc step(f: var Field) =
   for h in 0..<MaxHeroes: inputs[h] = f.w.heroes[h].input
   decide f.bots, f.w, inputs
   for h in 0..<MaxHeroes: f.w.heroes[h].input = inputs[h]
-  f.w.step
+  step f.w
 
 proc run(f: var Field; count: int32) =
-  for i in 0..<count: f.step
+  for i in 0..<count: step f
 
 proc moodAgainst(own, foe, far: float32): Mood =
   var f = newField(Digby, point(0, 5))
@@ -63,7 +63,7 @@ proc testSaving() =
     var f = newField(kind, point(-34, (if isIdle: 20'f32 else: 0'f32)), 1, seed)
     f.w.heroes[0].isHuman = isIdle
     rollIn f.w, point(-22, 3), point(-9, 0), naps = false
-    while f.w.moon.phase == Play and f.w.tick < ticks(30): f.step
+    while f.w.moon.phase == Play and f.w.tick < ticks(30): step f
     result = f.w.tick
   let alone = holds(Digby, 1, true)
   check alone < ticks(8)
@@ -88,7 +88,7 @@ proc testDodging() =
         speed: 8, reach: 20, damage: 10))
       var wasHit = false
       for k in 0..<ticks(2.5):
-        f.step
+        step f
         if f.w.waves.has(wave) and 0 in f.w.waves.items[wave.index].hits:
           if f.w.units[0].hurtAt >= f.w.tick - 1: wasHit = true
       if wasHit: inc result
@@ -118,7 +118,7 @@ proc testHauling() =
   check f.w.units[CrabPlace].alive and f.w.units[CrabPlace].team == NoTeam
   var count = 0
   while f.w.units[CrabPlace].team != 0 and count < ticks(25):
-    f.step
+    step f
     inc count
   check f.w.units[CrabPlace].team == 0
   let x = f.w.units[CrabPlace].p.x
@@ -140,7 +140,7 @@ proc walkBeside(a, b: Point): float32 =
     let way = feet.toward(w, w.units[0].p, goal, 0, 1)
     if way != Point(): w.units[0].p = offset(w.units[0].p, way, 0.09)
     pushOut w, 0
-    w.step
+    step w
   check feet.toward(w, w.units[0].p, goal, 0, 1) == Point(), "it still walks"
   result = distance(w.units[0].p, goal)
 

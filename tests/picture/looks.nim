@@ -32,7 +32,7 @@ proc testEach() =
       for dir in [point(1, 0), Point()]:
         f.w.events.len = 0
         show f.w, fx, point(-3, 0), by = by, to = to, dir = dir, r = 4, amount = 1
-        f.look
+        look f
         if by == Player and fx != MiraTurn: check f.fx.lasting > 0, "shows nothing: " & $fx
         ends f, $fx
 
@@ -43,7 +43,7 @@ proc testHits() =
     f.w.events.len = 0
     tell f.w, Event(kind: kind, unit: Player, other: Rival, at: f.w.units[Rival].p,
       dir: point(1, 0), amount: 200, hurt: Ability)
-    f.look
+    look f
     check f.fx.lasting > 0, "shows nothing: " & $kind
     ends f, $kind
 
@@ -98,15 +98,15 @@ proc testFollow() =
   f.w.moon.phase = Slam
   f.w.units[MoonPlace].p = point(40, 0)
   f.w.units[MoonPlace].prev = point(40, 0)
-  for i in 0..<80: f.look
+  for i in 0..<80: look f
   check within(f.fx.focus, Cores[1], 16), "it shows the core that is hit"
-  for i in 0..<120: f.look
+  for i in 0..<120: look f
   check within(f.fx.focus, f.w.units[Player].p, 12), "and comes back"
   f.w.moon.phase = Back
-  for i in 0..<300: f.look
+  for i in 0..<300: look f
   check f.fx.night < 0.05, "day comes back"
   f.w.units[FirstBuilding + BuildingsEach].alive = false
-  for i in 0..<120: f.look
+  for i in 0..<120: look f
   check f.fx.focus == Cores[1], "in the end it shows the core that fell"
 
 proc testTrip(me: MaybeUnit) =
@@ -119,7 +119,7 @@ proc testTrip(me: MaybeUnit) =
   f.follow = newFollow(0, 16'f32 / 9, isSpectator = me == Nobody)
   f.follow.watched = Player
   for i in 0..<120:
-    f.w.step
+    step f.w
     look f, 2
   let low = f.fx.eye.at.y
   tunnel f.w, Player, 60, IntoHole
@@ -128,9 +128,9 @@ proc testTrip(me: MaybeUnit) =
   var farthest: float32 = 0
   var fastest: float32 = 0
   for i in 0..<60:
-    f.w.step
+    step f.w
     let was = f.fx.focus
-    f.look
+    look f
     if i < 59:
       check f.fx.seen.units[Player].trip >= 0
       check (f.fx.seen.units[Rival].trip >= 0) == (me == Nobody), "an enemy's trip is a secret"
@@ -149,7 +149,7 @@ proc testFinale() =
   ## Rockets and paper for the winner's side only, and they end.
   for team in 0'i8..1'i8:
     let f = newFight([Thump, Thump, Thump, Thump])
-    f.w.step
+    step f.w
     f.w.moon.phase = Up # which raises no dust
     f.w.over = true
     f.w.winner = team
@@ -175,11 +175,11 @@ proc testDanger() =
 proc testBetween() =
   var w = newFight([Thump, Thump, Thump, Thump]).w
   wave w, Wave(kind: ThumpBass, origin: Origin(unit: Player), p: w.units[Player].p, speed: 18, reach: 16)
-  w.step
+  step w
   var v = Views()
   take v, w, Player, 0
   w.units[Player].prev = point(-4, 0)
-  w.step
+  step w
   w.units[Player].prev = point(-4, 0)
   w.units[Player].p = point(-3, 0)
   take v, w, Player, 0

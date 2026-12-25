@@ -83,15 +83,15 @@ proc openGame*(options: Options; file: Opt[Path]; seed: uint32): Game =
   result.settings.fineness = options.fineness.get(result.settings.fineness)
   result.hero = options.hero.get(result.profile.hero)
   result.heights = heights()
-  result.scene.loadingText = int(seed mod uint32(LoadingTexts.len))
-  result.showProfile
+  result.scene.loadingText = int(seed mod uint32(len(LoadingTexts)))
+  showProfile result
 
 # From screen to screen
 
 proc enter(g: var Game; ear: nil Ear; screen: Screen) =
   enter g.flow, screen
-  g.controls.drop
-  g.controls.forget
+  drop g.controls
+  forget g.controls
   if ear != nil: show ear, screen
 
 proc quieten(g: var Game; p: Picture; d: Desk; loser: int8) =
@@ -106,7 +106,7 @@ proc goTitle(g: var Game; p: Picture; ear: nil Ear; d: Desk) =
 proc beginPlay(g: var Game; p: Picture; ear: nil Ear; d: Desk) =
   ## The heroes are chosen.
   restart p, g.me, (if g.isPlayed: teamOf(int(g.me)) else: NoTeam), d.aspect, g.seed
-  p.dry
+  dry p
   g.hand = Hand()
   g.guides = Guides()
   g.inset = CoreWatch()
@@ -121,7 +121,7 @@ proc beginMatch(g: var Game; p: Picture; ear: nil Ear; d: Desk; isFirst = false)
   g.isFirst = isFirst
   g.isCoached = g.isFirst or (g.profile.matches < CoachedMatches and not g.options.bots)
   g.me = if g.options.bots: Nobody else: Player
-  let name = if g.profile.name.len > 0: g.profile.name else: "You"
+  let name = if len(g.profile.name) > 0: g.profile.name else: "You"
   if g.isFirst: g.match = newMatch(tutorialSetup(g.seed, name))
   else:
     var setup = MatchSetup(seed: g.seed, botSkill: if g.isPlayed: g.profile.botSkill else: 1)
@@ -147,7 +147,7 @@ proc finishMatch(g: var Game; ear: nil Ear) =
   if g.isPlayed:
     g.profile.learnt = g.lessons.learnt
     g.scene.isFirstWin = g.profile.finished(g.match.world.heroes[g.me].kind, hasWon, g.isFirst)
-    g.keep
+    keep g
   enter g, ear, Verdict
 
 proc goPodium(g: var Game; p: Picture; ear: nil Ear; d: Desk) =
@@ -169,8 +169,8 @@ proc change(g: var Game; settings: Settings) =
   g.profile.settings = settings
   # What the command line said isn't the player's choice.
   if isForThisRun: g.profile.settings.fineness = was
-  g.controls.drop
-  g.keep
+  drop g.controls
+  keep g
 
 proc takeCard(g: var Game; item: ItemKind) =
   if g.isPlayed and g.flow.screen == Play: takeItem g.match.world, asHero(g.me), item
@@ -186,14 +186,14 @@ proc obey*(g: var Game; p: Picture; ear: nil Ear; d: var Desk) =
     of Leave:
       if g.isInMatch and g.isPlayed:
         g.profile.learnt = g.lessons.learnt
-        g.keep
+        keep g
       if g.options.bots: d.isClosed = true # the title is for players
       else: goTitle g, p, ear, d
     of Quit: d.isClosed = true
     of Open:
       open g.flow, ask.page
-      g.controls.drop
-    of Close: g.flow.close
+      drop g.controls
+    of Close: close g.flow
     of PickHero:
       if g.flow.screen == Select and g.match.pick(int(Player), ask.hero) and ear != nil:
         introduce ear, ask.hero
@@ -203,7 +203,7 @@ proc obey*(g: var Game; p: Picture; ear: nil Ear; d: var Desk) =
       g.hero = ask.hero
       g.profile.hero = ask.hero
       if ear != nil: introduce ear, ask.hero
-      g.keep
+      keep g
     of TakeCard: takeCard g, ask.item
     of SkipVerdict:
       if g.flow.screen == Verdict: goPodium g, p, ear, d
@@ -211,9 +211,9 @@ proc obey*(g: var Game; p: Picture; ear: nil Ear; d: var Desk) =
     of Change: change g, ask.settings
     of Rename:
       g.profile.name = cleaned(ask.name)
-      g.keep
+      keep g
   g.answer.asks.len = 0       # it stays as it is while the window is hidden
-  if count > 0: g.showProfile
+  if count > 0: showProfile g
   setTyping d, g.answer.isTyping
 
 proc readKeys*(g: var Game) =
@@ -226,7 +226,7 @@ proc readKeys*(g: var Game) =
 
 proc loseKeys*(g: var Game) =
   ## Another window has them: a match waits.
-  g.controls.drop
+  drop g.controls
   if g.flow.isPlaying and g.isPlayed: open g.flow, Pause
 
 # Ticks
@@ -240,7 +240,7 @@ proc useKeys(g: var Game) =
   if Card3 in g.controls.taps: chosen = 2
   if chosen >= 0 and chosen < hand.len: takeCard g, hand.items[chosen]
   if Attack in g.controls.taps and g.match.world.heroes[g.me].where == Sky:
-    g.hand.askLanding
+    askLanding g.hand
 
 proc hear(g: var Game; p: Picture; ear: nil Ear) =
   ## What the tick has brought.
@@ -252,20 +252,20 @@ proc hear(g: var Game; p: Picture; ear: nil Ear) =
       for i in 0..<p.views.now.events.len:
         if p.views.now.events.items[i].kind == CoreSlammed:
           g.profile.hasPlayed = true
-          g.keep
+          keep g
 
 proc tick(g: var Game; p: Picture; ear: nil Ear; d: Desk) =
   let isPlaying = g.flow.screen == Play
   if isPlaying and g.isPlayed:
-    g.useKeys
+    useKeys g
     let helps = not g.guides.isLeading
     g.match.inputs[g.me] = g.hand.inputFor(g.match.world, p.fx[], g.me, g.controls, helps)
     if g.match.tutorial.chapter in {Waiting, Asleep}:
       # The first blow can't miss.
       g.match.inputs[g.me].aim = g.match.world.units[MoonPlace].p
-  g.controls.forget
-  g.match.decide
-  g.match.stepMatch
+  forget g.controls
+  decide g.match
+  stepMatch g.match
   if g.flow.screen == Select and g.match.phase != Select:
     beginPlay g, p, ear, d
   if g.isInMatch:

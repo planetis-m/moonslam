@@ -49,7 +49,7 @@ proc openProgram*(options: Options): Program {.raises.} =
 
 proc draw(p: var Program) {.raises.} =
   var corner = Corner()
-  p.r.begin
+  begin p.r
   if not p.isLoading:
     draw p.picture, p.r
     if p.game.scene.corner.w > 0:
@@ -58,9 +58,9 @@ proc draw(p: var Program) {.raises.} =
   draw p.ui, p.r, p.game.scene, p.game.input, p.game.answer
   lap p.times, Interface
   finish p.r, p.picture.fx.eye, float64(p.picture.fx.dt), corner
-  if p.options.timing: p.r.wait
+  if p.options.timing: wait p.r
   lap p.times, Waiting
-  p.times.shows
+  shows p.times
 
 proc openNext(p: var Program) {.raises.} =
   openNext p.picture, p.r, path"art"
@@ -74,16 +74,16 @@ proc turn*(p: var Program; dt: float32) {.raises.} =
   ## draws it.
   let isLoading = p.isLoading
   let plays = p.game.flow.isPlaying and not p.game.answer.isTyping
-  p.desk.measure
+  measure p.desk
   read p.desk, p.game.input, p.game.controls, plays, plays and not p.game.answer.hasMouse,
     p.game.now, p.game.settings
-  p.game.readKeys
-  if p.desk.lostKeys: p.game.loseKeys
+  readKeys p.game
+  if p.desk.lostKeys: loseKeys p.game
   obey p.game, p.picture, p.ear, p.desk
   settle p.pace, p.r, p.desk, p.game.settings.fineness
   p.game.now += dt
   p.game.flow.age += dt
-  p.times.begin
+  begin p.times
   if isLoading: showProgram p.game, p.desk, dt, p.picture.progress(p.r)
   else:
     simulate p.game, p.picture, p.ear, p.desk, dt
@@ -91,7 +91,7 @@ proc turn*(p: var Program; dt: float32) {.raises.} =
     showProgram p.game, p.desk, dt, 1
     show p.game, p.picture, p.r, dt, p.pace.quality
     lap p.times, Posing
-  if not p.desk.isHidden: p.draw
+  if not p.desk.isHidden: draw p
   # The ring says that a click attacks.
   let aims = p.game.flow.isPlaying and not p.game.answer.hasMouse and not p.options.bots
   p.pointer.show(if aims: PointerKind.Ring else: PointerKind.Arrow)
@@ -105,18 +105,18 @@ proc turn*(p: var Program; dt: float32) {.raises.} =
     lap p.times, Hearing
   p.game.answer.sounds.len = 0
   # After the drawing: the window shows at once how far it is.
-  if isLoading: p.openNext
+  if isLoading: openNext p
   else:
-    p.times.finish
+    finish p.times
     p.played += dt
     if p.options.seconds > 0 and p.played >= p.options.seconds: p.desk.isClosed = true
 
 proc close*(p: var Program) =
   let ear = p.ear
-  if ear != nil: ear.close
-  p.ui.close
-  p.r.close
-  p.desk.close
+  if ear != nil: close ear
+  close p.ui
+  close p.r
+  close p.desk
   SDL_Quit()
 
 proc run(options: Options) {.raises.} =
@@ -137,11 +137,11 @@ proc run(options: Options) {.raises.} =
       else: float32(p.pace.every - 1) * p.desk.refresh
     if waited > 0: SDL_DelayNS(uint64(waited * 1e9))
   if options.timing: report p.times, p.r.pipelines.late
-  p.close
+  close p
 
 proc main*() =
   let options = readOptions()
   try: run options
   except ErrorCode as e:
     let why = fromCString(SDL_GetError())
-    quit "Moonslam can't run: " & $e & (if why.len > 0: ". " & why else: "")
+    quit "Moonslam can't run: " & $e & (if len(why) > 0: ". " & why else: "")

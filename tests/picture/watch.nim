@@ -21,7 +21,7 @@ type Fight* = ref object ## Megabytes, too much for the stack
 
 proc watch*(w: World): Fight =
   result = Fight(w: w, follow: newFollow(0, 16'f32 / 9))
-  result.fx.reserve
+  reserve result.fx
 
 proc newFight*(heroes: array[4, HeroKind]): Fight =
   ## Two heroes on each side, no day, no crab, and a moon at play.
@@ -44,19 +44,19 @@ proc look*(f: Fight; frames = 1) =
     follow f.follow, f.fx, dt, Cursor(x: 0.3, y: -0.2, on: true)
     begin f.fx, f.now, dt
     update f.buildings, f.fx
-    f.fx.draw
+    draw f.fx
     lightSky f.follow, f.fx
 
 proc go*(f: Fight; ticks: int; frames = 1) =
   for i in 0..<ticks:
-    f.w.step
+    step f.w
     look f, frames
 
 proc goQuietly*(f: Fight; ticks: int) =
   ## Looks on while the match stands still.
   for i in 0..<ticks:
     f.w.events.len = 0
-    f.look
+    look f
 
 func missed*(fx: Effects): string =
   ## Which list of the frame is too small.
@@ -96,9 +96,9 @@ func sameFrame*(a, b: Effects): string =
   if a.frame.glows.len != b.frame.glows.len: result = "glows"
   if a.threats.ways.len != b.threats.ways.len: result = "threats"
   for print in Print:
-    if a.frame.prints[print].len != b.frame.prints[print].len: result = $print
+    if len(a.frame.prints[print]) != len(b.frame.prints[print]): result = $print
     else:
-      for i in 0..<a.frame.prints[print].len:
+      for i in 0..<len(a.frame.prints[print]):
         if a.frame.prints[print][i] != b.frame.prints[print][i]: result = $print
   for rank in Rank:
     if a.frame.areas[rank].len != b.frame.areas[rank].len: result = $rank

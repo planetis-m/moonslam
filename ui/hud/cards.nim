@@ -40,7 +40,7 @@ proc burst(ui: var Ui; box: Rect; age: float32) =
   ## Flies out behind the card that is taken.
   let size = easeOut(age / 0.16)
   for (more, color) in [(6'f32 * ui.k, Pen), (0'f32, Paper)]:
-    ui.canvas.start
+    start ui.canvas
     for i in 0..<36:
       let turn = float32(i) * Pi / 18
       let far = (if i mod 2 == 0: 1.02'f32 + 0.1 * sin(float32(i) * 2.4) else: 0.8) * size
@@ -84,7 +84,7 @@ proc draw*(c: var Cards; ui: var Ui; s: Scene) =
         box.y += away * gone * gone
         lean ui, box, 1, (if i < c.taken: -0.3'f32 else: 0.3) * gone
         card ui, c.hand.items[i], box.x, box.y, i + 1
-      ui.canvas.plain
+      plain ui.canvas
     if isGoing:
       # Over the others.
       var box = rect(left + float32(c.taken) * (Wide + Gap) * k, top - 12 * k, Wide * k, High * k)
@@ -95,4 +95,4 @@ proc draw*(c: var Cards; ui: var Ui; s: Scene) =
         lean ui, box, stamp(c.takenAge, 1.3, 0.12), -0.05
       card ui, c.hand.items[c.taken], box.x, box.y, c.taken + 1
       ui.canvas.opacity = 1
-      ui.canvas.plain
+      plain ui.canvas

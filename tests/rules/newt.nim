@@ -27,7 +27,7 @@ proc testFallingApple() =
   var w = newField(point(-14, 5))
   w.heroes[0].input.aim = w.units[3].p
   w.heroes[0].input.attack = true
-  while w.heroes[0].strikes < 3: w.step
+  while w.heroes[0].strikes < 3: step w
   check w.units[0].look[1] == 2 and w.zones.alive == 0
   w.heroes[0].input.attack = false
   run w, 10
@@ -36,7 +36,7 @@ proc testFallingApple() =
   check near(w.lost(3), Pellet * 3) and not w.hasBuff(3, NewtFall)
   var bonks = 0
   for i in 0..<20:
-    w.step
+    step w
     bonks += w.shown(NewtBonk)
   check bonks == 1 and near(w.lost(3), Pellet * 3.5)
   check near(w.units[3].stats.speed, 4.2)
@@ -47,16 +47,16 @@ proc rollApple(w: var World; aim: Point): int =
   ## Gives the apple after its windup.
   press w, Q, aim
   let start = w.tick
-  while w.firstShot < 0 and w.tick < start + 30: w.step
+  while w.firstShot < 0 and w.tick < start + 30: step w
   result = w.firstShot
   check result >= 0, "an apple"
 
 proc testAppleDrags() =
   var w = newField(point(-12, 7))
   let i = w.rollApple(point(20, 5))
-  while w.shots.items[i].p.x < -13: w.step
+  while w.shots.items[i].p.x < -13: step w
   check w.units[3].p.z < 6.6, "drawn in"
-  while w.shots.items[i].p.x < 0: w.step
+  while w.shots.items[i].p.x < 0: step w
   check near(w.lost(3), Roll) and w.isAlive(i), "it rolls on"
   check w.units[3].p.x > -11.3
 
@@ -73,7 +73,7 @@ proc testAppleBursts() =
     let z = w.shots.items[i].fuse.index
     if w.isAlive(i) and n > 1:
       check near(distance(w.zones.items[z].p, w.shots.items[i].p), 0, 0.2)
-    w.step
+    step w
     check w.heroes[0].again[Q].again == Nothing
     bursts += w.shown(NewtBurst)
   check bursts == 1 and not w.isAlive(i) and w.zones.alive == 0
@@ -83,17 +83,17 @@ proc testAppleByItself() =
   # Somebody near its end lights it; with nobody there, it only ends.
   var w = newField(Away)
   let i = w.rollApple(point(20, 5))
-  while w.shots.items[i].flown < 94: w.step
+  while w.shots.items[i].flown < 94: step w
   while w.isAlive(i) and w.tick < 1200:
     if w.lost(3) == 0: w.units[3].p = w.shots.items[i].p - w.shots.items[i].dir * 3
-    w.step
+    step w
   check w.lost(3) >= Boom - 0.1
   w = newField(Away)
   let j = w.rollApple(point(20, 5))
   var bursts = 0
   while w.isAlive(j) and w.tick < 1200:
     w.units[3].p = -w.shots.items[j].p
-    w.step
+    step w
     bursts += w.shown(NewtBurst)
   check bursts == 0 and w.shots.items[j].flown > 99
 
@@ -102,10 +102,10 @@ proc testAppleKick() =
   var w = newField(Away)
   rollIn w, point(-13, 5)
   let i = w.rollApple(point(0, 5))
-  while w.units[MoonPlace].v == Point() and w.tick < 200: w.step
+  while w.units[MoonPlace].v == Point() and w.tick < 200: step w
   check near(w.units[MoonPlace].v.length, KickAbility, 0.2)
   press w, Q, point(0, 5)
-  while w.isAlive(i): w.step
+  while w.isAlive(i): step w
   check w.heroes[0].score.kicks == 1
 
 proc testAppleSentBack() =
@@ -115,10 +115,10 @@ proc testAppleSentBack() =
   let i = w.rollApple(point(20, 5))
   run w, 25
   press w, Q, point(0, 5)
-  while w.shots.items[i].turns == 0 and w.isAlive(i): w.step
+  while w.shots.items[i].turns == 0 and w.isAlive(i): step w
   check w.shots.items[i].origin.unit == 3
   w.units[0].p = w.shots.items[i].p + point(-4, 0)
-  while w.isAlive(i): w.step
+  while w.isAlive(i): step w
   check w.lost(3) == 0 and w.lost(0) > 0
 
 # SPACE
@@ -132,7 +132,7 @@ proc testFloat() =
   check w.units[0].p.x > -18, "he walks"
   # What he shoots starts up there.
   w.heroes[0].input.attack = true
-  while w.firstShot < 0: w.step
+  while w.firstShot < 0: step w
   w.heroes[0].input.attack = false
   let i = w.firstShot
   check w.shots.items[i].h > 4.5
@@ -140,7 +140,7 @@ proc testFloat() =
   check w.shots.items[i].h < 2
   var landed = 0
   for n in 0..<60:
-    w.step
+    step w
     landed += w.shown(NewtLand)
   check landed == 1 and w.units[0].h == 0 and Ghost notin w.units[0].flags
   check w.units[0].motion.kind == Free and not w.newt[0].floats
@@ -151,7 +151,7 @@ proc testFloatOverWall() =
   press w, Space, Start
   for i in 0..<110:
     w.heroes[0].input = Input(walk: To, way: point(0, -14.5), aim: Start)
-    w.step
+    step w
   check not w.newt[0].floats and w.units[0].h == 0
   check w.hasRoom(w.units[0].p, w.units[0].r * 0.95, 0)
 
@@ -162,7 +162,7 @@ proc testOverMoon() =
   w.heroes[0].input = Input(walk: Along, way: point(1, 0), aim: point(0, 5))
   var top: float32 = 0
   for i in 0..<110:
-    w.step
+    step w
     top = max(top, w.units[0].h)
   check top > 5.6 and w.units[0].p.x > -11
   check w.heroes[0].score.kicks == 0
@@ -181,7 +181,7 @@ proc testLift() =
   var slams = 0
   var last: float32 = 0
   for i in 0..<130:
-    w.step
+    step w
     top = max(top, w.units[3].h)
     if Air in w.units[3].flags:
       check w.lost(3) == 0
@@ -208,7 +208,7 @@ proc testLiftMoon() =
   var w = newField(Away)
   rollIn w, point(-14, 5)
   press w, R, point(-14, 5)
-  while w.units[MoonPlace].motion.kind == Free and w.tick < 200: w.step
+  while w.units[MoonPlace].motion.kind == Free and w.tick < 200: step w
   let flight = w.units[MoonPlace].motion
   check flight.until - w.tick == ticks(2) and near(distance(flight.start, flight.goal), 12)
   check flight.goal.x > -3 and w.moon.owner == 0
@@ -252,20 +252,20 @@ proc newLift(): World =
 
 proc testFelled() =
   var w = newFloat()
-  w.knockOut
+  knockOut w
   run w, 2
   check w.heroes[0].where == Sky and not w.newt[0].floats and w.units[0].h == 0
   # Whom he has lifted still falls.
   w = newLift()
-  w.knockOut
+  knockOut w
   run w, 130
   check near(w.lost(3), Drop)
 
 proc testDawn() =
   for lifts in [false, true]:
     var w = if lifts: newLift() else: newFloat()
-    w.breakDawn
-    w.step
+    breakDawn w
+    step w
     check w.heroes[0].where == Sky and not w.newt[0].floats and w.zones.alive == 0
     check w.heroes[3].where == Sky and w.units[3].h == 0
 

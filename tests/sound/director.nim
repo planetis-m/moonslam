@@ -19,7 +19,7 @@ func madeUp(): Bank =
   ## A short take of every sound, a long one of the loops.
   result = newBank()
   var noise = newSeq[int16](Rate)
-  for i in 0 ..< noise.len: noise[i] = int16((i * 7919) mod 20000 - 10000)
+  for i in 0 ..< len(noise): noise[i] = int16((i * 7919) mod 20000 - 10000)
   for name in SoundName:
     let frames = if Specs[name].loop > 0: Rate else: Rate div 10
     add result, name, Take(first: 0, frames: int32(frames), channels: 1, rate: 1,
@@ -63,8 +63,8 @@ proc settled(): Stage {.raises.} =
   ## Hellos are over and forgotten.
   result = newStage()
   for i in 0 ..< 200:
-    result.tick
-    result.frame
+    tick result
+    frame result
   shrink result.s.requests, 0
 
 proc calmDown(g: var Stage; empty: Snapshot) =
@@ -74,13 +74,13 @@ proc calmDown(g: var Stage; empty: Snapshot) =
   g.v.now.tick = tick
   g.v.was = g.v.now
   for i in 0 ..< 40:
-    g.tick
-    g.frame
+    tick g
+    frame g
   shrink g.s.requests, 0
 
 func hears(g: Stage; name: SoundName; isLoop = false): bool =
   result = false
-  for i in 0 ..< g.s.requests.len:
+  for i in 0 ..< len(g.s.requests):
     if g.s.requests[i].name == name and g.s.requests[i].loop == isLoop: result = true
 
 # Every kind
@@ -105,12 +105,12 @@ proc testEvents() {.raises.} =
     else: discard
     let before = g.s.voices.count
     add g.v.now.events, e
-    g.tick
+    tick g
     if kind == HeroFalling: check g.s.band.scene == Day, "falling"
     elif kind == ShotBounced:
       # It is a note of the band's chord, which `requests` doesn't list.
       check g.s.voices.count > before, "bounced"
-    else: check (g.s.requests.len == 0) == (kind in Silent), $kind
+    else: check (len(g.s.requests) == 0) == (kind in Silent), $kind
 
 proc testEffects() {.raises.} =
   var g = settled()
@@ -118,13 +118,13 @@ proc testEffects() {.raises.} =
   for fx in Fx:
     calmDown g, empty
     add g.v.now.events, Event(kind: FxShown, fx: fx, unit: Foe, at: point(2, 0))
-    g.tick
+    tick g
     case soundOf(fx)
-    of Some(name): check g.hears(name) and g.s.requests.len == 1, $fx
-    of None(): check g.s.requests.len == 0, $fx
+    of Some(name): check g.hears(name) and len(g.s.requests) == 1, $fx
+    of None(): check len(g.s.requests) == 0, $fx
   calmDown g, empty
   add g.v.now.events, Event(kind: FxShown, fx: NoxClaw, unit: Foe, count: 1)
-  g.tick
+  tick g
   check g.hears(NoxAmbush)
 
 # Things that last
@@ -154,12 +154,12 @@ proc testLoops() {.raises.} =
   g.v.now.units[Foe].flags = {Rocket}
   g.v.now.moon.phase = Play
   g.v.now.units[MoonPlace] = UnitSeen(kind: MoonUnit, isSeen: true, alive: true, v: point(5, 0))
-  g.tick
-  g.frame
+  tick g
+  frame g
   for name in expected: check g.hears(name, isLoop = true), $name
   for i in 0 ..< 60:
-    g.tick
-    g.frame
+    tick g
+    frame g
   # Most are an enemy's, and drowned by the moon.
   check g.s.voices.count > before
   let tick = g.v.was.tick
@@ -168,8 +168,8 @@ proc testLoops() {.raises.} =
   g.v.was.tick = tick
   shrink g.s.requests, 0
   for i in 0 ..< 400:
-    g.tick
-    g.frame
+    tick g
+    frame g
   # The crowd calms down for longer than that.
   check g.s.voices.count <= before + 1, "a loop goes on"
 
@@ -181,11 +181,11 @@ proc testZones() {.raises.} =
     var zone = ZoneSeen(handle: Handle(index: 1, generation: 1), kind: KhepSun, r: 3, team: 1,
       by: Foe, wait: 0.5)
     add g.v.now.zones, zone
-    g.tick
+    tick g
     check g.hears(KhepSunWarn) and not g.hears(KhepSunGo)
     if isCalledOff: g.v.now.zones = empty
     else: g.v.now.zones.items[0].wait = 0
-    g.tick
+    tick g
     check g.hears(KhepSunGo) != isCalledOff
     check g.hears(KhepSunGone) == isCalledOff
 
@@ -196,18 +196,18 @@ proc testSteps() {.raises.} =
     Tread(unit: Friend, speed: 5, feet: 2, landed: [false, true, false, false])]
   update g.d, g.s, g.v, SoundFrame(), treads, Frame
   var steps = 0
-  for i in 0 ..< g.s.requests.len:
+  for i in 0 ..< len(g.s.requests):
     if g.s.requests[i].name in {StepHalley, StepGrass}: inc steps
   check steps == 1
   g.v.now.units[Me].flags = {Invisible}
   for i in 0 ..< 60:
-    g.tick
-    g.frame
+    tick g
+    frame g
   check g.hears(MeHide)
   shrink g.s.requests, 0
   update g.d, g.s, g.v, SoundFrame(), treads, Frame
   steps = 0
-  for i in 0 ..< g.s.requests.len:
+  for i in 0 ..< len(g.s.requests):
     if g.s.requests[i].name in {StepHalley, StepGrass}: inc steps
   check steps == 2
 
@@ -215,25 +215,25 @@ proc testHiding() {.raises.} =
   ## An attack gives the player away, and so do light and a foe who comes close.
   var g = settled()
   g.v.now.units[Me].flags = {Invisible}
-  g.tick
+  tick g
   check g.hears(MeHide)
   add g.v.now.events, Event(kind: Attacked, unit: Me, other: Nobody)
-  g.tick
+  tick g
   shrink g.s.requests, 0
   for i in 0 ..< 240:
-    g.tick
-    g.frame
+    tick g
+    frame g
   check g.hears(MeHide)
   g.v.now.units[Me].flags = {Invisible, InLight}
-  g.tick
+  tick g
   check g.hears(MeSeen)
   g.v.now.units[Me].flags = {Invisible}
   for i in 0 ..< 240:
-    g.tick
-    g.frame
+    tick g
+    frame g
   shrink g.s.requests, 0
   g.v.now.isNoticed = true
-  g.tick
+  tick g
   check g.hears(MeSeen)
 
 proc testThreats() {.raises.} =
@@ -247,7 +247,7 @@ proc testThreats() {.raises.} =
   view.ways.items[0] = Way(key: 1, isWave: true, along: 1)
   update g.d, g.s, g.v, view, [], Frame
   var shots, waves = 0
-  for i in 0 ..< g.s.requests.len:
+  for i in 0 ..< len(g.s.requests):
     if g.s.requests[i].name == CoreIncoming: inc shots
     if g.s.requests[i].name == CoreRumble: inc waves
   check shots == 1 and waves == 1
@@ -256,9 +256,9 @@ proc testPause() {.raises.} =
   ## Nothing lasting is asked for but the crowd, and the clock goes on.
   var g = settled()
   g.v.now.units[Foe].flags = {Rocket}
-  g.tick
+  tick g
   let before = g.s.now
-  for i in 0 ..< 60: g.frame
+  for i in 0 ..< 60: frame g
   check g.hears(ItemSkatesLoop, isLoop = true)
   let voices = g.s.voices.count
   var mix = default(Stereo)
@@ -276,53 +276,53 @@ proc testNight() {.raises.} =
   g.v.now.moon.left = 5
   add g.v.now.events, Event(kind: MoonSoon, count: 1)
   for i in 0 ..< 180:
-    g.tick
-    g.frame
+    tick g
+    frame g
   check g.s.band.scene == Scene.Dusk and g.s.band.final
   g.v.now.moon.phase = MoonPhase.Drop
   add g.v.now.events, Event(kind: MoonTurned, unit: Nobody,
     count: int16(ord(MoonPhase.Drop)))
   for i in 0 ..< 120:
-    g.tick
-    g.frame
+    tick g
+    frame g
   check g.s.band.scene == Scene.Moon
   # Far from a core, near it, and then unknown.
   g.v.now.moon.phase = MoonPhase.Play
   g.v.now.moon.side = 1
   g.v.now.moon.hitsIn = 9
-  g.tick
-  g.frame
+  tick g
+  frame g
   check g.s.band.heat == 0
   g.v.now.moon.hitsIn = 6.5
-  g.tick
-  g.frame
+  tick g
+  frame g
   check abs(g.s.band.heat - 0.5) < 1e-6
   g.v.now.moon.hitsIn = 2
   for i in 0 ..< 120:
-    g.tick
-    g.frame
+    tick g
+    frame g
   check g.s.band.heat == 1 and g.hears(CrowdStamp)
   g.v.now.moon.isHidden = true
-  g.tick
-  g.frame
+  tick g
+  frame g
   check g.s.band.heat == 0
   # A window more on each side, and the day comes back.
   g.v.now.windows = [2, 2]
   g.v.now.moon.phase = MoonPhase.Up
   g.v.now.moon.warned = false
   for i in 0 ..< 360:
-    g.tick
-    g.frame
+    tick g
+    frame g
   check g.s.band.scene == Scene.Day and not g.s.band.final
 
 proc testVerdict() {.raises.} =
   var g = settled()
   add g.v.now.events, Event(kind: CoreSlammed, unit: Me, other: 10, count: 0)
   add g.v.now.events, Event(kind: MatchOver, count: 0)
-  g.tick
+  tick g
   check g.hears(Slam) and g.hears(SlamGood) and g.hears(UiWin) and not g.hears(UiLose)
   var strokes = 0
-  for i in 0 ..< g.s.requests.len:
+  for i in 0 ..< len(g.s.requests):
     if g.s.requests[i].name == SlamCount: inc strokes
   check strokes == CoreWindows
   # Another match may follow, whose ticks start anew.
@@ -331,7 +331,7 @@ proc testVerdict() {.raises.} =
   shrink g.s.requests, 0
   g.v.was.tick = 0
   add g.v.now.events, Event(kind: HeroKilled, unit: Me, other: Foe, count: 2)
-  g.tick
+  tick g
   check g.hears(Kill) and g.hears(Streak2)
 
 # A whole match
@@ -358,13 +358,13 @@ proc testSpectator() {.raises.} =
   show g.d, g.s, Play
   var heard: array[6, int] = [0, 0, 0, 0, 0, 0]
   for i in 0 ..< 1500:
-    played.decide
-    played.stepMatch
+    decide played
+    stepMatch played
     take g.v, played.world, Nobody, NoTeam
     shrink g.s.requests, 0
     hear g.d, g.s, g.v, Point()
-    g.frame
-    for k in 0 ..< g.s.requests.len:
+    frame g
+    for k in 0 ..< len(g.s.requests):
       let by = g.s.requests[k].options.by
       if by in 0..5: inc heard[by]
   for u in 0..5: check heard[u] > 0, $u
@@ -383,10 +383,10 @@ proc testMatch() {.raises.} =
   var heard = 0
   var grown: int64 = 0
   for i in 0 ..< 3600:
-    played.decide
-    played.stepMatch
-    alone.decide
-    alone.stepMatch
+    decide played
+    stepMatch played
+    decide alone
+    stepMatch alone
     take g.v, played.world, Me, 0
     g.s.noting = i mod 2 == 0
     shrink g.s.requests, 0
@@ -395,7 +395,7 @@ proc testMatch() {.raises.} =
     update g.d, g.s, g.v, SoundFrame(focus: g.v.now.units[Me].p), [], Frame
     if i > 600 and not g.s.noting: grown += getOccupiedMem() - memory
     for k in 0..1: mixBlock g.s, mix
-    for k in 0 ..< g.s.requests.len:
+    for k in 0 ..< len(g.s.requests):
       let by = g.s.requests[k].options.by
       inc heard
       if by in 3..5 and not g.v.now.units[by].isSeen and not g.v.was.units[by].isSeen and

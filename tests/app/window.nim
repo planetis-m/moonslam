@@ -60,7 +60,7 @@ proc tap(p: var Program; key: Key) {.raises.} =
 func placeOf(c: Canvas; text: string): Vec2 =
   ## Of the first that says it.
   result = Vec2(x: -1, y: -1)
-  for i in 0..<c.commands.len:
+  for i in 0..<len(c.commands):
     if c.commands[i].kind == Text and c.commands[i].text == text:
       return Vec2(x: c.commands[i].box.x + 4, y: c.commands[i].box.y)
 
@@ -100,7 +100,7 @@ proc open(o: Options): Program {.raises.} =
   for kind in PointerKind: check result.pointer.cursors[kind] != nil
   check SDL_SetWindowSize(result.desk.window, 960, 600)
   turn result, FrameTime
-  check result.ui.canvas.commands.len > 0 # the first picture shows something
+  check len(result.ui.canvas.commands) > 0 # the first picture shows something
   var left = 30000
   while result.isLoading and left > 0:
     turn result, FrameTime
@@ -115,12 +115,12 @@ proc changeHeroes(p: var Program; kind: AskKind; times: int) {.raises.} =
     Khep]
   const Stays = [3, 9, 24, 45, 75, 110]
   for n in 0..<times:
-    add p.game.answer.asks, Ask(kind: kind, hero: Heroes[n mod Heroes.len])
-    for i in 0..<Stays[(n div 3 + n) mod Stays.len]:
+    add p.game.answer.asks, Ask(kind: kind, hero: Heroes[n mod len(Heroes)])
+    for i in 0..<Stays[(n div 3 + n) mod len(Stays)]:
       turn p, FrameTime
       var counts = default(array[FigureKind, int])
       var first = 0
-      for k in 0..<p.picture.bodies.posed.figures.len:
+      for k in 0..<len(p.picture.bodies.posed.figures):
         let body = p.picture.bodies.posed.figures[k].body
         if body <= Newt:
           inc counts[body]
@@ -288,8 +288,8 @@ proc pauseHere(p: var Program; moment: string) {.raises.} =
     check p.picture.fx.now == now, moment
     check p.picture.fx.eye.aspect == p.desk.width / p.desk.height, moment
     check p.picture.fx.eye.at == eye.at and p.picture.fx.eye.back == eye.back, moment
-    check p.picture.bodies.posed.bones.len == bones.len, moment
-    for b in 0..<bones.len:
+    check len(p.picture.bodies.posed.bones) == len(bones), moment
+    for b in 0..<len(bones):
       for i in 0..3:
         for k in 0..3: check p.picture.bodies.posed.bones[b].m[i][k] == bones[b].m[i][k], "a bone moves, " & moment
   tap p, Key.Escape
@@ -334,14 +334,14 @@ proc finish(p: var Program): int {.raises.} =
 
 proc playEvening(p: var Program) {.raises.} =
   ## Three matches in a row, and the memory after each.
-  p.playGuided
+  playGuided p
   discard p.finish
   check p.game.profile.hasPlayed
   click p, "Again"
-  p.playKeys
+  playKeys p
   let second = p.finish
   click p, "Again"
-  p.playPauses
+  playPauses p
   let third = p.finish
   # Now and then a list of what is drawn grows for its fullest frame yet; the
   # largest step seen in six matches was 37 KB.
@@ -358,7 +358,7 @@ proc playWithoutFiles() {.raises.} =
   var isRaised = false
   try:
     var p = openProgram(options())
-    p.close
+    close p
   except: isRaised = true
   setCurrentDir here
   check isRaised
@@ -383,7 +383,7 @@ proc quitAndKeep(p: var Program) {.raises.} =
   click p, "Quit"
   turn p, FrameTime
   check p.desk.isClosed
-  p.close
+  close p
   let kept = openProfile(profileFile())
   check kept.hasPlayed and kept.hero == hero and kept.settings.isCalm
   check kept.settings.fineness == Good and kept.settings.scheme == Mouse
@@ -399,7 +399,7 @@ proc testWindow*() {.raises.} =
   damageProfile()
   var p = open(options())
   turns p, 30
-  p.playMenus
-  p.playEvening
-  p.quitAndKeep
+  playMenus p
+  playEvening p
+  quitAndKeep p
   removeDir path(Home)

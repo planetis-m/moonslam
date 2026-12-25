@@ -47,7 +47,7 @@ proc testPassedOn() =
   let u = w.image
   var hit = Hit(origin: FromFoe, target: u, damage: 128)
   hurt w, hit
-  w.settle
+  settle w
   check near(w.lost(0), 100 * Third) and near(w.units[u].hp, w.units[0].hp)
   # A press that hits both counts once, with its greater part.
   hit.target = 0
@@ -55,7 +55,7 @@ proc testPassedOn() =
   check near(w.lost(0), 100)
   hit.target = u
   hurt w, hit
-  w.settle
+  settle w
   check near(w.lost(0), 100)
   hit.target = 0
   hit.origin.press = 100
@@ -66,7 +66,7 @@ proc testPassedOn() =
   hit.origin.press = 101
   hit.damage = 99999
   hurt w, hit
-  w.settle
+  settle w
   check w.heroes[0].where == Sky and w.knockOuts[0].killer == 3
   check not w.props.has(w.mira[0].image)
 
@@ -80,7 +80,7 @@ proc testHopWave() =
     for i in 0..<40:
       if way == 0: w.heroes[0].hopUntil = w.tick + 3
       elif way == 1: w.heroes[0].clearUntil = w.tick + 3
-      w.step
+      step w
     check (w.lost(0) == 0) == (way < 2)
 
 # Attack
@@ -91,7 +91,7 @@ proc testBolts() =
   run w, LookEvery
   w.heroes[0].input.aim = w.units[3].p
   w.heroes[0].input.attack = true
-  while w.heroes[0].strikes < 1: w.step
+  while w.heroes[0].strikes < 1: step w
   w.heroes[0].input.attack = false
   run w, 40
   check near(w.lost(3), Bolt) and near(w.lost(4), Bolt * Third)
@@ -106,7 +106,7 @@ proc testShards() =
   run w, 12
   check near(w.lost(3), Shard) and Stun notin w.units[3].flags
   # The image's comes from the other side, a third as strong, and shatters.
-  while Stun notin w.units[3].flags and w.tick < 200: w.step
+  while Stun notin w.units[3].flags and w.tick < 200: step w
   check near(w.lost(3), Shard + Shard * Third + Shattered, 0.1)
   let held = w.buffOf(3, Stunned)
   check held >= 0 and w.units[3].buffs.items[held].until - w.tick == ticks(0.7)
@@ -133,7 +133,7 @@ proc testSameSide() =
   press w, Q, w.units[3].p
   run w, 11
   w.shots.place[w.shotOf(0)] = Done
-  while w.lost(3) == before and w.tick < 300: w.step
+  while w.lost(3) == before and w.tick < 300: step w
   check near(w.lost(3), before + Shard * Third, 0.1) and Stun notin w.units[3].flags
 
 proc testBackfire() =
@@ -234,7 +234,7 @@ proc testMoonFlip() =
   var w = newField(point(30, 20))
   rollIn w, point(-14, 5)
   press w, R, Start
-  while w.units[MoonPlace].p == point(-14, 5) and w.tick < 200: w.step
+  while w.units[MoonPlace].p == point(-14, 5) and w.tick < 200: step w
   let spot = offset(Cores[1], direction(Cores[1], point(14, -5)), MoonFlipGap)
   check near(distance(w.units[MoonPlace].p, spot), 0) and w.moon.owner == 0
   check w.moon.napUntil - w.tick == MoonNapFor
@@ -243,7 +243,7 @@ proc testMoonFlip() =
   w = newField(point(30, 20), point(12, 5))
   rollIn w, point(18, 5)
   press w, R, w.units[0].p
-  while w.units[MoonPlace].v == Point() and w.tick < 200: w.step
+  while w.units[MoonPlace].v == Point() and w.tick < 200: step w
   check near(w.units[MoonPlace].v.length, KickUltimate, 0.4)
   check near(distance(w.units[MoonPlace].p, point(18, 5)), 0)
 
@@ -266,8 +266,8 @@ proc testTakenOff() =
     var w = newField(point(-17, 5))
     press w, R, Start
     run w, 30
-    if isDawn: w.breakDawn
-    else: w.knockOut
+    if isDawn: breakDawn w
+    else: knockOut w
     run w, 2
     check w.heroes[0].where == Sky and w.count(MiraFlip) == 0
     check w.props.top == 0

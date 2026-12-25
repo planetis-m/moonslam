@@ -20,7 +20,7 @@ proc throwComet(w: var World; aim: Point): int =
   ## Gives the comet after its windup.
   press w, Q, aim
   let start = w.tick
-  while w.firstShot < 0 and w.tick < start + 30: w.step
+  while w.firstShot < 0 and w.tick < start + 30: step w
   result = w.firstShot
   check result >= 0, "a comet"
 
@@ -30,7 +30,7 @@ proc testComet() =
   var w = newField(point(-5, 5))
   discard w.throwComet(point(20, 5))
   check w.heroes[0].again[Q].again == HalleyBend and w.tracks.alive == 1
-  while w.lost(3) == 0 and w.tick < 200: w.step
+  while w.lost(3) == 0 and w.tick < 200: step w
   check near(w.lost(3), Comet) and w.firstShot < 0
   run w, 2
   check w.heroes[0].again[Q].again == Nothing, "nothing is left to bend"
@@ -58,12 +58,12 @@ proc testBend() =
   # Bent, it hits who stood beside its way, harder.
   var w = newField(point(-5, 14))
   let i = w.throwComet(point(20, 5))
-  while w.shots.items[i].p.x < -5: w.step
+  while w.shots.items[i].p.x < -5: step w
   press w, Q, w.units[3].p
   check w.shots.items[i].spent and w.heroes[0].again[Q].again == Nothing
   check w.shots.items[i].dir.z > 0.9
   check w.shots.items[i].origin.press != w.heroes[0].press[Q]
-  while w.lost(3) == 0 and w.tick < 200: w.step
+  while w.lost(3) == 0 and w.tick < 200: step w
   check near(w.lost(3), Comet * 1.25)
 
 proc testCometKick() =
@@ -71,17 +71,17 @@ proc testCometKick() =
   var w = newField(Away)
   rollIn w, point(-9, 5)
   let i = w.throwComet(point(0, 5))
-  while w.units[MoonPlace].v == Point() and w.tick < 200: w.step
+  while w.units[MoonPlace].v == Point() and w.tick < 200: step w
   check near(w.units[MoonPlace].v.length, KickAbility, 0.2)
   run w, 12
   press w, Q, w.units[MoonPlace].p
-  while w.shots.place[i] in {New, Used} and w.tick < 900: w.step
+  while w.shots.place[i] in {New, Used} and w.tick < 900: step w
   check w.heroes[0].score.kicks == 2
 
 proc testCopy() =
   var w = newField(point(-5, 5))
   castCopy w, 0, Q, point(20, 5), 0.6
-  while w.lost(3) == 0 and w.tick < 200: w.step
+  while w.lost(3) == 0 and w.tick < 200: step w
   check near(w.lost(3), Comet * 0.6)
 
 # SPACE
@@ -107,7 +107,7 @@ proc testRide() =
   check distance(w.units[0].p, w.shots.items[i].p) < 0.6 and near(w.units[0].h, 1.5)
   # She can attack meanwhile.
   w.heroes[0].input.attack = true
-  w.step
+  step w
   w.heroes[0].input.attack = false
   check w.heroes[0].strikes == 1
   run w, 25
@@ -130,7 +130,7 @@ proc testRideEnds() =
   # The comet hits somebody: she flies on.
   var w = newField(point(-8, 5))
   discard w.startRide
-  while w.units[0].motion.kind == Carried and w.tick < 200: w.step
+  while w.units[0].motion.kind == Carried and w.tick < 200: step w
   check near(w.lost(3), Comet)
   check w.units[0].motion.kind == Leap and w.heroes[0].again[Space].again == Nothing
   check distance(w.units[0].motion.goal, Start) > 7
@@ -143,7 +143,7 @@ proc testThrownOff() =
     w.heroes[0].input = Input(walk: Along, way: point(0, -1), aim: point(0, -14))
     let i = w.throwComet(point(0, -14))
     press w, Space, point(0, -14)
-    while w.shots.items[i].bounces == 0 and w.tick < 200: w.step
+    while w.shots.items[i].bounces == 0 and w.tick < 200: step w
     run w, 2
     check (w.units[0].motion.kind == Carried) == not isHuman
 
@@ -176,16 +176,16 @@ proc testShower() =
   press w, R, point(0, 5)
   run w, 18
   check w.heroes[0].readyAt[R] - w.tick < ticks(40)
-  w.step
+  step w
   check w.units[0].stats.haste == 60 and near(w.units[0].stats.speed, 6.9)
   w.heroes[0].input = Input(aim: w.units[3].p, attack: true)
-  while w.lost(3) == 0 and w.tick < 200: w.step
+  while w.lost(3) == 0 and w.tick < 200: step w
   check near(w.lost(3), Comet * 0.55)
   w.heroes[0].input.attack = false
   run w, 400
   check w.units[0].stats.haste == 0
   w.heroes[0].input.attack = true
-  w.step
+  step w
   w.heroes[0].input.attack = false
   run w, 9
   check w.firstShot >= 0 and w.shots.items[w.firstShot].kind == HalleyBolt
@@ -196,7 +196,7 @@ proc testShowerKnocksOut() =
   run w, 20
   w.units[3].hp = 1
   w.heroes[0].input = Input(aim: w.units[3].p, attack: true)
-  while w.heroes[3].where == Ground and w.tick < 200: w.step
+  while w.heroes[3].where == Ground and w.tick < 200: step w
   check w.heroes[3].where == Sky, "it hits"
   check w.knockOuts[3].killer == 0 and w.knockOuts[3].hurt == Ability
   check w.knockOuts[3].origin.slot == R, "it counts as the shower's"
@@ -241,20 +241,20 @@ proc assertOff(w: World) =
 proc testFelled() =
   for onMoon in [false, true]:
     var w = if onMoon: newMoonRide() else: newCometRide()
-    w.knockOut
+    knockOut w
     run w, 2
     check w.heroes[0].where == Sky
-    w.assertOff
+    assertOff w
     run w, 200
     check w.heroes[0].score.kicks == 0
-    w.assertOff
+    assertOff w
 
 proc testDawn() =
   for onMoon in [false, true]:
     var w = if onMoon: newMoonRide() else: newCometRide()
-    w.breakDawn
+    breakDawn w
     check w.heroes[0].where == Sky and w.firstShot < 0
-    w.assertOff
+    assertOff w
     run w, 2
     check w.tracks.alive == 0
 

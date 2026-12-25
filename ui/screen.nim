@@ -47,7 +47,7 @@ proc drawPage(i: var Interface; s: Scene; page: Page) =
   if page notin {Page.Roster, How} and not i.ui.isCalm:
     i.ui.canvas.x = -(1 - easeOut(i.pageAge / PageTime)) * 0.4 * i.ui.canvas.width
   case page
-  of Pause: i.ui.drawPause
+  of Pause: drawPause i.ui
   of Settings: i.pages.drawSettings(i.ui, s)
   of Credits: i.pages.drawCredits(i.ui)
   of How: i.ui.drawHow(s, i.pageAge)
@@ -81,14 +81,14 @@ proc update*(i: var Interface; s: Scene; input: UiInput; answer: var Answer) =
   ## One frame, into `canvas`.
   i.ui.begin(s, input)
   if s.screen != i.screen:
-    if s.screen == Play: i.play.reset
+    if s.screen == Play: reset i.play
     i.screen = s.screen
   let depth = s.pages.len
   let page = if depth > 0: s.pages.items[depth - 1] else: Pause
   if depth != i.depth or page != i.page:
     i.pageAge = 0
-    i.pages.top
-    i.ui.closeField
+    top i.pages
+    closeField i.ui
     i.depth = depth
     i.page = page
   i.pageAge += s.dt
@@ -99,15 +99,15 @@ proc update*(i: var Interface; s: Scene; input: UiInput; answer: var Answer) =
   else:
     if i.ui.wentDown(Key.Escape) and not i.ui.isEditing: escape i, s
     i.ui.hasKeys = depth == 0 and s.screen != Play
-    if i.ui.hasKeys and s.screen != Select: i.ui.moveFocus
+    if i.ui.hasKeys and s.screen != Select: moveFocus i.ui
     drawStage i, s
     if depth > 0:
       i.ui.hasKeys = true
-      if page notin {Page.Roster, Credits}: i.ui.moveFocus
+      if page notin {Page.Roster, Credits}: moveFocus i.ui
       i.drawPage(s, page)
       # Nothing below a page may be clicked.
       i.ui.answer.hasMouse = true
-  i.ui.finish
+  finish i.ui
   answer = i.ui.answer
 
 proc draw*(i: var Interface; r: var Renderer; s: Scene; input: UiInput;

@@ -89,7 +89,7 @@ func touches(w: World; h: HeroId): bool =
 proc callIt(t: var Tutorial; w: var World; hasActed: bool) =
   if t.askedAt == Never and (hasActed or w.tick - t.since >= Unasked): t.askedAt = w.tick
   if t.askedAt != Never and w.tick - t.askedAt >= BreathFor:
-    w.callMoon
+    callMoon w
     enter t, w, Asleep
 
 func wayHome(t: Tutorial; w: World): Point =

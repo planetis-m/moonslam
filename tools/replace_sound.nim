@@ -88,7 +88,7 @@ proc main() {.raises.} =
     data: made.data)
   var whole = Pack(bank: Bank(tunes: old.bank.tunes))
   for n in SoundName: whole.copy(if n == name: new else: old, n)
-  whole.streams.longestFirst
+  longestFirst whole.streams
   # Only its length counts.
   whole.bank.samples = newSeq[int16](int(whole.values))
   let fresh = path($file & ".new")

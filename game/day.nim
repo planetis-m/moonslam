@@ -43,7 +43,7 @@ proc dropMoon(w: var World) =
 
 proc callMoon*(w: var World) =
   ## Drops a moon that is still up. For the tutorial.
-  if w.moon.phase == Up: w.dropMoon
+  if w.moon.phase == Up: dropMoon w
 
 proc landAt(w: var World; tick: int32) =
   ## Sets when the heroes who wait in the sky come down.
@@ -197,7 +197,7 @@ proc startDawn(w: var World) =
       for item in ItemKind: w.heroes[h].itemState.readyAt[item] = w.tick
       for slot in Slot: w.heroes[h].readyAt[slot] = w.tick
   landAt w, w.tick + FirstSkyFor
-  w.clearAway
+  clearAway w
 
 # The phases
 
@@ -228,14 +228,14 @@ proc stepUp(w: var World) =
   if w.over: return
   if w.downAt > w.tick + SoonFor and not w.isChoosing: landAt w, w.tick + SoonFor
   if not w.isSandbox:
-    if not w.moon.warned and w.tick >= w.moon.until - MoonWarnFor: w.announceMoon
-    if w.tick >= w.moon.until: w.dropMoon
-  if w.moon.warned: w.lookAhead
+    if not w.moon.warned and w.tick >= w.moon.until - MoonWarnFor: announceMoon w
+    if w.tick >= w.moon.until: dropMoon w
+  if w.moon.warned: lookAhead w
 
 proc stepDrop(w: var World) =
   let t = float32(w.tick - w.moon.since) / float32(MoonDropFor)
   w.units[MoonPlace].h = MoonHeight * max(0'f32, 1 - t * t)
-  w.lookAhead
+  lookAhead w
   if w.tick >= w.moon.until:
     w.units[MoonPlace].h = 0
     enterPhase w, Play, MoonPatience
@@ -248,7 +248,7 @@ proc stepPlay(w: var World) =
     if w.moon.isFed:
       slam w, w.moon.goal
       return
-    w.feedUp
+    feedUp w
   let speed = w.units[MoonPlace].v.length
   let hit = w.rollMoon
   if hit != NoTeam: slam w, hit
@@ -277,12 +277,12 @@ proc stepBack(w: var World) =
 
 proc stepDay*(w: var World) =
   case w.moon.phase
-  of Up: w.stepUp
-  of Drop: w.stepDrop
-  of Play: w.stepPlay
+  of Up: stepUp w
+  of Drop: stepDrop w
+  of Play: stepPlay w
   of Slam:
     if not w.over and w.dawnAt < w.moon.since and w.tick >= w.moon.since + DawnAfter:
-      w.startDawn
+      startDawn w
     if w.tick >= w.moon.until: enterPhase w, Back, MoonBackFor
-  of Back: w.stepBack
-  if w.isDay and not w.isSandbox and not w.over and not w.units[CrabPlace].alive: w.wakeCrab
+  of Back: stepBack w
+  if w.isDay and not w.isSandbox and not w.over and not w.units[CrabPlace].alive: wakeCrab w

@@ -29,12 +29,12 @@ proc testSameSeed() =
   var a = newMatch(matchOf(77))
   var b = newMatch(matchOf(77))
   for i in 0..<6000:
-    a.play
-    b.play
+    play a
+    play b
     check a.checksum == b.checksum
     if i == 3000: b = a       # a copy goes on alike
   var c = newMatch(matchOf(78))
-  for i in 0..<6000: c.play
+  for i in 0..<6000: play c
   check c.checksum != a.checksum
 
 func isSame(a, b: Input): bool =
@@ -71,7 +71,7 @@ proc testOnlyWhatTheyKnow() =
             for k in 0..<MaxHeroes:
               if m.world.units[k].team != m.world.units[h].team:
                 check isSame(inputs[k], plain[k]), "seed " & $seed & " tick " & $i
-      m.play
+      play m
   check hidden > 2000, $hidden
 
 func isWalking(m: Match; h: UnitId): bool =
@@ -93,7 +93,7 @@ proc testWholeMatches() =
     var missed, memory, dawns = 0
     var dawn: int32 = 0
     while m.isOn:
-      m.play
+      play m
       inc played
       if m.world.eastFirst: inc firsts
       if m.tick == TickRate: memory = getOccupiedMem()
@@ -134,7 +134,7 @@ proc testBetterTeamWins() =
     for h in 0..<MaxHeroes:
       m.bots.bots[h] = newBot(h, (if (h < 3) == isWest: 1.5'f32 else: 0.3'f32),
         seed * 100 + uint32(h))
-    while m.isOn: m.play
+    while m.isOn: play m
     if (m.world.winner == 0) == isWest: inc won
   check won >= 10, $won
 

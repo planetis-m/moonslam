@@ -29,13 +29,13 @@ type
     score: Score
 
 proc play(m: var Match): Outcome =
-  while m.phase == Select: m.stepMatch
+  while m.phase == Select: stepMatch m
   let first = m.tick
   let begun = getMonoTime()
   result = Outcome()
   while m.phase != Over and m.tick - first < MostTicks:
-    m.decide
-    m.stepMatch
+    decide m
+    stepMatch m
     result.missed += m.world.events.missed + m.world.hits.missed
   result.ticks = m.tick - first
   result.spent = float64((getMonoTime() - begun).inNanoseconds) * 1e-3 / float64(result.ticks)

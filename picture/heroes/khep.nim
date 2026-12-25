@@ -284,7 +284,7 @@ proc reach(fx: var Effects; sun: var SunKept; zone: ZoneSeen): Bits =
       let at = (way - sun.turn) / Apart
       let close = unit((sun.r + 0.9 - far + 1.05 * foe.size) / 0.8)
       for k in 0..1:
-        let n = (int(floor(at)) + k + 64 * sun.rays.len) mod sun.rays.len
+        let n = (int(floor(at)) + k + 64 * len(sun.rays)) mod len(sun.rays)
         if n notin result:
           incl result, n
           let off = min(0.7'f32, (0.34 + (0.75 * foe.size + 0.1) * close) / max(0.6'f32, far))

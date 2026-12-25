@@ -382,7 +382,7 @@ func viaVent(p, goal: Point): Point =
   result = goal
   let far = distance(p, goal)
   if far > 24:
-    for i in 0..<TheArena.vents.len:
+    for i in 0..<len(TheArena.vents):
       let vent = TheArena.vents[i]
       if distance(p, vent.p) + 6 + distance(offset(vent.p, vent.dir, vent.dist), goal) <
           far * VentSaves:
@@ -401,7 +401,7 @@ func watchFeet(b: var Bot; w: World) =
     b.unstickUntil = w.tick + UnstickFor
     b.spotAt = w.tick
     b.weave = -b.weave
-    b.feet.forget
+    forget b.feet
 
 func step*(b: var Bot; t: TeamView; w: World) =
   ## Chooses which way to walk.

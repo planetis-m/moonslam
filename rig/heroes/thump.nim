@@ -160,7 +160,7 @@ proc thumpParts*(p: var Performer; d: var ThumpParts) =
 proc thumpNumbers*(p: var Performer) =
   ## Look: 0 the skin's ring, 1 the face, 2 the gaze.
   let skin = p.numbers[0]
-  p.plainNumbers
+  plainNumbers p
   p.numbers[2] = p.numbers[1]
   p.numbers[1] = p.numbers[0]
   p.numbers[0] = skin

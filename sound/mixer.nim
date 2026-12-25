@@ -371,8 +371,8 @@ proc liftVeil(m: Mixer) =
 
 proc mixBlock*(m: Mixer; mix: var Stereo) =
   ## The next `BlockLen` samples. Only for the audio thread, or without one.
-  m.obey
-  m.clear
+  obey m
+  clear m
   for i in 0 ..< Channels:
     if m.channels[i].take >= 0 and m.channels[i].start < m.time + BlockLen: mixVoice m, i
   for i in 0 ..< DeckCount:
@@ -380,7 +380,7 @@ proc mixBlock*(m: Mixer; mix: var Stereo) =
   leave m, Others                # it goes through the world's
   for bus in Bus:
     if bus != Others: leave m, bus
-  m.liftVeil
+  liftVeil m
   mix = m.main[Dry]
   let court = m.main[Send.Court]
   run m.court, court, m.mainHeard[Send.Court], RoomGain, mix

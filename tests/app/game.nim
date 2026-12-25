@@ -38,24 +38,24 @@ proc frame(b: var Bench) =
   b.g.scene.events.len = 0
 
 proc frames(b: var Bench; count: int) =
-  for i in 0..<count: b.frame
+  for i in 0..<count: frame b
 
 proc ask(b: var Bench; ask: Ask) =
   add b.g.answer.asks, ask
-  b.frame
+  frame b
 
 proc play(b: var Bench) =
   ## From the title into a match.
   ask b, Ask(kind: Play)
   ask b, Ask(kind: Lock)
-  while b.g.flow.screen == Select: b.frame
+  while b.g.flow.screen == Select: frame b
 
 # The profile
 
 proc testProfile() =
   check cleaned("  Ada  ") == "Ada"
-  check cleaned("abcdefghijklmnopqrstuvwxyz").len == MaxName
-  check cleaned("ééééééééééééééééééé").len == 2 * MaxName
+  check len(cleaned("abcdefghijklmnopqrstuvwxyz")) == MaxName
+  check len(cleaned("ééééééééééééééééééé")) == 2 * MaxName
   var p = Profile(name: "Ada", hero: Mira, step: 3)
   p.settings.volume = 0.25
   p.settings.scheme = Mouse
@@ -78,7 +78,7 @@ proc testProfile() =
 proc testCommandLineStaysOut() =
   ## `--hero` and `--quality` hold for one run.
   var b = open(Options(hero: some(Nox), fineness: some(Fineness.Fast)))
-  b.frame
+  frame b
   check b.g.scene.hero == Nox and b.g.settings.fineness == Fast
   check b.g.profile.hero == Halley
   var settings = b.g.scene.settings
@@ -107,13 +107,13 @@ proc testStages() =
   frames b, 10
   check b.g.match.tick >= 9 and b.g.answer.asks.len == 0
   ask b, Ask(kind: PickHero, hero: Thump)
-  b.frame
+  frame b
   check b.g.scene.picks[0].hero == Thump and not b.g.scene.picks[0].isLocked
   check b.g.scene.picks[5].isHidden
   ask b, Ask(kind: Lock)
   var waited = 0
   while b.g.flow.screen == Select and waited < 60 * 30:
-    b.frame
+    frame b
     inc waited
   check b.g.flow.screen == Play and b.g.match.world.heroes[0].kind == Thump
   # A page stops the match, and so does losing the keys.
@@ -122,13 +122,13 @@ proc testStages() =
   frames b, 20
   check b.g.match.world.tick == tick
   ask b, Ask(kind: Close)
-  b.g.loseKeys
+  loseKeys b.g
   check b.g.flow.isPaused
   ask b, Ask(kind: Close)
   # The player stands still for the rest of it.
   waited = 0
   while b.g.flow.screen == Play and waited < 60 * 60 * 25:
-    b.frame
+    frame b
     inc waited
   check b.g.flow.screen == Verdict and b.g.profile.matches == 1
   check b.g.scene.winner in 0'i8..1'i8
@@ -142,19 +142,19 @@ proc testStages() =
   ask b, Ask(kind: ToggleTable)
   check b.g.scene.showsTable
   add b.g.input.keys, Key.Tab
-  b.g.readKeys
+  readKeys b.g
   check not b.g.scene.showsTable
   ask b, Ask(kind: Again)
   check b.g.flow.screen == Select
   ask b, Ask(kind: Leave)
   check b.g.flow.screen == Title
   ask b, Ask(kind: Quit)
-  b.frame
+  frame b
   check b.d.isClosed
 
 proc testPlayer() =
   var b = open(Options())
-  b.play
+  play b
   frames b, 30
   check b.g.scene.you.where == Sky and b.g.scene.you.hand.len == HandSize
   let card = b.g.scene.you.hand.items[1]
@@ -163,7 +163,7 @@ proc testPlayer() =
   release b.g.controls, Key.Digit2, b.g.now, settings
   frames b, 2
   check b.g.scene.you.items.len == 1 and b.g.scene.you.items.items[0] == card
-  while b.g.match.world.heroes[0].where != Ground: b.frame
+  while b.g.match.world.heroes[0].where != Ground: frame b
   let start = b.g.match.world.units[0].p
   press b.g.controls, Key.D, b.g.now, settings
   frames b, 40
@@ -183,16 +183,16 @@ proc testPlayer() =
   press b.g.controls, MouseButton.Left, b.g.now, settings
   release b.g.controls, MouseButton.Left, b.g.now, settings
   release b.g.controls, Key.R, b.g.now, settings
-  b.frame
+  frame b
   check b.g.scene.you.aiming == Basic and b.g.controls.casts.len == 0
 
 proc testAdviceIsTrue() =
   ## In every frame of a match's first minutes, whatever turns.
   var b = open(Options(hero: some(Halley)), 3)
-  b.play
+  play b
   var told: set[Todo] = {}
   for i in 1..60 * 150:
-    b.frame
+    frame b
     let s = b.g.scene
     incl told, s.todo
     case s.todo
@@ -212,10 +212,10 @@ proc testSameMatch() =
   ## The picture and the interface only look on.
   var b = open(Options(bots: true), 11)
   var alone = newMatch(MatchSetup(seed: 12, selectFor: 0))
-  while b.g.match.tick < 60 * 120: b.frame
+  while b.g.match.tick < 60 * 120: frame b
   while alone.tick < b.g.match.tick:
-    alone.decide
-    alone.stepMatch
+    decide alone
+    stepMatch alone
   check alone.phase == b.g.match.phase and alone.world.tick == b.g.match.world.tick
   for u in 0..<MaxUnits:
     check alone.world.units[u].p == b.g.match.world.units[u].p

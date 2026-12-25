@@ -40,7 +40,7 @@ proc carry(j: var Joint; by: Place) {.inline.} =
 
 proc whole*(r: var Rig; by: Place) =
   ## Moves every bone.
-  for i in 0..<r.skeleton.order.len: carry r.joints[r.skeleton.order[i]], by
+  for i in 0..<len(r.skeleton.order): carry r.joints[r.skeleton.order[i]], by
 
 proc stretchAll*(r: var Rig; by, at: Vec3) =
   ## Moves every bone's place by `by` along the world's axes and then `at`,
@@ -50,7 +50,7 @@ proc stretchAll*(r: var Rig; by, at: Vec3) =
 proc carry(r: var Rig; bone: Bone; by: Place) =
   ## Moves the bone and all that hangs from it.
   var moved = {bone}
-  for i in 0..<r.skeleton.order.len:
+  for i in 0..<len(r.skeleton.order):
     let b = r.skeleton.order[i]
     if r.skeleton.parent[b] in moved or b == bone:
       incl moved, b
@@ -84,7 +84,7 @@ proc scale*(r: var Rig; bone: Bone; size: float32) =
   ## Makes the bone and all that hangs from it bigger.
   let about = r.at(bone)
   var grown = {bone}
-  for i in 0..<r.skeleton.order.len:
+  for i in 0..<len(r.skeleton.order):
     let b = r.skeleton.order[i]
     if r.skeleton.parent[b] in grown or b == bone:
       incl grown, b
@@ -97,7 +97,7 @@ proc stretch*(r: var Rig; bone: Bone; by: Vec3) =
 
 proc resize*(r: var Rig; origin: Vec3; size: float32; to: Vec3) =
   ## Makes all of it `size` as big and moves `origin` to `to`.
-  for i in 0..<r.skeleton.order.len:
+  for i in 0..<len(r.skeleton.order):
     let b = r.skeleton.order[i]
     r.joints[b].at = to + (r.joints[b].at - origin) * size
     r.joints[b].size = r.joints[b].size * size
@@ -112,4 +112,4 @@ proc skinning*(r: Rig; bone: Bone): Place =
 
 proc write*(r: Rig; into: var openArray[Mat4]) =
   ## Writes one matrix a bone, in the order of the model's file.
-  for i in 0..<r.skeleton.order.len: into[i] = r.skinning(r.skeleton.order[i]).matrix
+  for i in 0..<len(r.skeleton.order): into[i] = r.skinning(r.skeleton.order[i]).matrix

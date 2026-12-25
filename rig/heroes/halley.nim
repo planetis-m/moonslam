@@ -146,7 +146,7 @@ proc underFeet(p: var Performer; d: var HalleyParts; much: float32) =
 
 proc halleyParts*(p: var Performer; d: var HalleyParts) =
   let e = p.actor
-  p.onBack
+  onBack p
   let holds = d.holds.eased(p.doing == PoseStill, e.dt, 0.4)
   d.held = if p.doing == PoseStill: d.held + e.dt else: 0'f32
   if holds > 0.001: byHand p, d, holds

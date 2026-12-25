@@ -22,7 +22,7 @@ const
 
 func familyOf*(shader: string): (string, int) =
   ## The fragment shader of a look, and its number there.
-  let name = if shader.len == 0: "plain" else: shader
+  let name = if len(shader) == 0: "plain" else: shader
   result = (shader, 0)
   for i, x in Worn:
     if x == name: result = ("worn", i)

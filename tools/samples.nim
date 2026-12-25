@@ -57,7 +57,7 @@ proc sample*(name: string; width, height: float32): Scene =
   ## The scene as it is after a few seconds.
   result = Scene(width: width, height: height, now: 30.2, dt: 1'f32 / 60, age: 5, loaded: 1,
     name: "Selene", hero: Halley, golden: {Halley, Moss}, screen: Play)
-  result.setKeys
+  setKeys result
   for seat in 0..<MaxHeroes: result.rows[seat].seat = -1
   case name
   of "loading":
@@ -82,7 +82,7 @@ proc sample*(name: string; width, height: float32): Scene =
     result.picks[2] = Pick(name: "Laika", hero: Laika, hasHero: name == "locked", isHuman: false)
     for seat in 3..5: result.picks[seat] = Pick(isHidden: true)
   of "won", "lost", "podium", "results":
-    result.setMatch
+    setMatch result
     result.screen = if name in ["won", "lost"]: Verdict else: Podium
     result.winner = if name == "lost": 1 else: 0
     result.windows = if name == "lost": [0'i32, 1] else: [2'i32, 0]
@@ -91,7 +91,7 @@ proc sample*(name: string; width, height: float32): Scene =
     result.isFirstWin = true
     result.showsTable = name == "results"
   else:
-    result.setMatch
+    setMatch result
     if name == "pause": add result.pages, Pause
     elif name == "table": result.showsTable = true
     elif name == "play":

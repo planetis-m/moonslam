@@ -484,7 +484,7 @@ const
     [0x4FD8FF'u32, 0x1F74E6'u32]]
 
 func tones*(pairs: openArray[Pair]): seq[Tones] =
-  result = newSeqOfCap[Tones](pairs.len)
+  result = newSeqOfCap[Tones](len(pairs))
   for p in pairs:
     add result, Tones(light: Color(p[0] shl 8 or 0xFF),
       shade: Color(p[1] shl 8 or 0xFF))

@@ -8,5 +8,5 @@ func isOn*(m: Match): bool = m.phase != Over and m.tick < MostTicks
 
 proc play*(m: var Match) =
   ## One tick, in which the bots decide.
-  m.decide
-  m.stepMatch
+  decide m
+  stepMatch m

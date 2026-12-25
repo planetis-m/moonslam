@@ -89,8 +89,8 @@ func step*(t: Tempo): Step = t.steps[t.at]
 
 func near(t: Tempo; work: float64): int =
   ## The finest step that costs no more than `work`.
-  result = t.steps.len - 1
-  for i in 0..<t.steps.len:
+  result = len(t.steps) - 1
+  for i in 0..<len(t.steps):
     if t.steps[i].work <= work * 1.02: return i
 
 proc clear(t: var Tempo) =
@@ -109,7 +109,7 @@ proc wait*(t: var Tempo; seconds: float64) =
 
 proc forget(t: var Tempo) =
   t.failed = @[]
-  for i in 0..<t.steps.len: add t.failed, 0
+  for i in 0..<len(t.steps): add t.failed, 0
 
 proc openTempo*(steps: seq[Step]; work = Inf): Tempo =
   ## `work` is what the machine managed last time, if known.
@@ -129,7 +129,7 @@ func isSure*(t: Tempo): bool = t.pause <= 0 and t.quiet > 5
 
 proc go(t: var Tempo; to: int): bool =
   let old = t.step
-  t.at = clamp(to, 0, t.steps.len - 1)
+  t.at = clamp(to, 0, len(t.steps) - 1)
   t.card *= t.step.work * float64(t.step.every) /
     (old.work * float64(old.every))
   t.quiet = 0
@@ -142,7 +142,7 @@ proc go(t: var Tempo; to: int): bool =
   result = true
 
 proc down(t: var Tempo; load, processor: float64; brief = false): bool =
-  let last = t.steps.len - 1
+  let last = len(t.steps) - 1
   let old = t.step
   if t.at >= last: return false
   if not brief: inc t.failed[t.at]
@@ -169,8 +169,8 @@ proc frame*(t: var Tempo; took, refresh, processor: float64; card = 0.0;
     t.far = if card > every * 1.15: t.far + 1 else: 0
   elif guess > 0:
     add t.recent, guess
-    if t.recent.len > 8:
-      for i in 1..<t.recent.len: t.recent[i - 1] = t.recent[i]
+    if len(t.recent) > 8:
+      for i in 1..<len(t.recent): t.recent[i - 1] = t.recent[i]
       shrink t.recent, 8
     t.card = t.recent[0]
     for g in t.recent: t.card = min(t.card, g)
@@ -203,12 +203,12 @@ proc frame*(t: var Tempo; took, refresh, processor: float64; card = 0.0;
   let known = if t.seen > 2: t.onCard / float64(t.seen) / every else: 0.0
   let load =
     if known > 0: known
-    elif t.recent.len > 5:
+    elif len(t.recent) > 5:
       min(t.card, t.time / float64(t.frames)) / every
     else: 1.0
   t.quiet = if late < 0.03: t.quiet + t.time else: 0.0
   t.clear()
-  let next = if t.at + 1 < t.steps.len: t.steps[t.at + 1] else: t.step
+  let next = if t.at + 1 < len(t.steps): t.steps[t.at + 1] else: t.step
   if late > (if next.every > t.step.every: 0.3 else: 0.12):
     inc t.bad
     if known > 0.7 or (known == 0 and t.bad > 1) or busy > 0.7 or t.bad > 4:

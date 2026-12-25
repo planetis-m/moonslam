@@ -102,7 +102,7 @@ proc show*(p: var Painter; r: var Renderer; c: Canvas) {.raises.} =
   # One a frame, while the game loads: the window needn't wait for them.
   if p.opened <= Frames + ord(high(ItemKind)): openNext p, r
   let k = r.pixelsPerPoint
-  for i in 0..<c.commands.len:
+  for i in 0..<len(c.commands):
     let kind = c.commands[i].kind
     p.hud.clip = c.commands[i].clip
     p.hud.opacity = c.commands[i].opacity

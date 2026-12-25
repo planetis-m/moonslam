@@ -64,9 +64,9 @@ proc haul(w: var World) =
 proc stepCrab*(w: var World) =
   if w.units[CrabPlace].alive:
     w.units[CrabPlace].v = Point()
-    if not w.over: w.healCrab
-    if w.units[CrabPlace].team == NoTeam: w.watchFoes
-    else: w.haul
+    if not w.over: healCrab w
+    if w.units[CrabPlace].team == NoTeam: watchFoes w
+    else: haul w
 
 # Crowding
 

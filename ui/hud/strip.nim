@@ -43,7 +43,7 @@ proc windows(t: var Strip; ui: var Ui; s: Scene; team: int; y: float32) =
     if i == int(s.windows[team]) and not ui.isCalm and t.brokeAt[team] > 0:
       ui.canvas.about(x, y, stamp(ui.now - t.brokeAt[team], 1.25))
     ui.canvas.window(x, y, 8.2 * k, k, isBroken, team == 1)
-    ui.canvas.plain
+    plain ui.canvas
 
 type
   Words = object
@@ -95,7 +95,7 @@ proc draw*(t: var Strip; ui: var Ui; s: Scene) =
   ui.canvas.face(Grumpy, vec2(x, y), 14 * k, if isThere: Paper else: Shade.fade(0.6), Pen)
   t.low = y + High / 2 * k
   let words = s.words
-  if words.text.len > 0:
+  if len(words.text) > 0:
     let size = Regular * k
     let long = ui.canvas.wide(words.text, size, Bold)
     let seconds = int(ceil(words.left))

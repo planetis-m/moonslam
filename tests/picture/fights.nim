@@ -34,7 +34,7 @@ proc press(w: var World; tick: int) =
       # Pianos fall on whom a blow meets in the air.
       hurt w, Hit(origin: Origin(unit: u, slot: R, press: int32(tick)), target: foe, damage: 5,
         airFor: if at == 300: 60 else: 0)
-      w.settle
+      settle w
 
 proc fight(heroes: array[4, HeroKind]; hasItems: bool): set[Fx] =
   ## What it shows.
@@ -49,9 +49,9 @@ proc fight(heroes: array[4, HeroKind]; hasItems: bool): set[Fx] =
   var memory: int64 = 0
   for tick in 0..<6 * Turn:
     press f.w, tick
-    f.w.step
+    step f.w
     press alone, tick
-    alone.step
+    step alone
     look f, 2
     for i in 0..<f.views.now.events.len:
       if f.views.now.events.items[i].kind == FxShown:
@@ -109,11 +109,11 @@ proc testMatch() =
   var sinceOver = 0
   while sinceOver < 3000: # rockets fly for 40 s
     # A step begins with no events, so that those of `play` come after it.
-    f.w.step
+    step f.w
     play f.w, tick
-    alone.step
+    step alone
     play alone, tick
-    f.look
+    look f
     incl phases, f.w.moon.phase
     for i in 0..<f.views.now.events.len:
       incl heard, f.views.now.events.items[i].kind

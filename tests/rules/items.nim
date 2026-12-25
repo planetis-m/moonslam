@@ -39,7 +39,7 @@ proc runUntil(w: var World; fx: Fx; most: int32): bool =
   ## Until the tick that shows it.
   result = false
   for i in 0..<most:
-    w.step
+    step w
     if w.shown(fx) > 0: return true
 
 func through(w: World; u: UnitId; damage: float32): float32 =
@@ -59,7 +59,7 @@ func punch(by, target: UnitId; damage: float32): Hit =
 proc strike(w: var World; hit: Hit): bool {.discardable.} =
   ## With all that it causes.
   result = w.hurt(hit)
-  w.settle
+  settle w
 
 func propOf(w: World; kind: PropKind): int =
   result = -1
@@ -158,7 +158,7 @@ proc testHotTrailCorner() =
   var most: float32 = 0
   for i in 0..<90:
     let before = w.lost(Foe)
-    w.step
+    step w
     most = max(most, w.lost(Foe) - before)
   check w.lost(Foe) > 0 and near(most, w.through(Foe, 9.035))
 
@@ -202,7 +202,7 @@ proc testPianoOfTheFallen() =
   check w.zoneOf(ItemPiano) >= 0
   fell w, Me, Hit()
   fell w, Foe, Hit()
-  w.settle
+  settle w
   run w, 60
   check w.zoneOf(ItemPiano) < 0 and w.heroes[Foe].score.deaths == 1
 
@@ -211,7 +211,7 @@ proc testDoubleTap() =
   give w, Me, DoubleTap
   put w, Foe, point(-15, 5)
   w.heroes[Me].input = Input(aim: point(-15, 5), attack: true)
-  while w.heroes[Me].strikes < 3: w.step
+  while w.heroes[Me].strikes < 3: step w
   let press = w.heroes[Me].press[Slot.Basic]
   w.heroes[Me].input.attack = false
   check w.runUntil(ItemDoubleTapHit, 30)
@@ -225,7 +225,7 @@ proc testDoubleTapStunned() =
   give w, Me, DoubleTap
   put w, Foe, point(-15, 5)
   w.heroes[Me].input = Input(aim: point(-15, 5), attack: true)
-  while w.heroes[Me].strikes < 4: w.step
+  while w.heroes[Me].strikes < 4: step w
   stun w, Me, 40, Origin(unit: Foe, slot: Q, press: 1)
   check not w.runUntil(ItemDoubleTapHit, 20), "the stunned don't strike again"
 
@@ -267,7 +267,7 @@ proc testStraw() =
   strike w, blow(Me, Foe, 136, 2)
   check near(w.units[Me].hp, 530) and w.shown(ItemStraw) == 1, "shown twice a second"
   darken w, 0, 600
-  w.step
+  step w
   check near(w.units[Me].stats.lifesteal, 0.25), "more at night"
 
 # Guard
@@ -335,12 +335,12 @@ proc testParachute() =
   check near(w.units[Foe].hp, 539.7, 0.1), "35 % of 1542"
   check Untouchable in w.units[Foe].flags and Stun notin w.units[Foe].flags
   w.heroes[Foe].input = Input(walk: To, way: point(-14, 8), aim: point(-14, 8))
-  w.step
+  step w
   check w.units[Foe].motion.kind == Leap and near(w.units[Foe].motion.goal, point(-14, 8))
   check w.units[Foe].motion.until - w.tick >= 90 and w.zoneOf(ItemParachuteSpot) >= 0
   while w.units[Foe].motion.kind == Leap:
     check not w.strike(blow(Me, Foe, 100, 3)), "untouchable all the way down"
-    w.step
+    step w
   check near(w.units[Foe].p, point(-14, 8), 0.1)
   run w, 2
   check w.units[Foe].motion.kind == Free and Untouchable notin w.units[Foe].flags
@@ -361,7 +361,7 @@ proc testMoonboots() =
   var w = newField()
   give w, Me, Moonboots
   w.heroes[Me].input = Input(aim: point(-12, 5), casts: {Space})
-  w.step
+  step w
   check w.shown(ItemMoonboots) == 1
   check w.heroes[Me].cooldown[Space] == 630, "14 seconds, a quarter less"
   check w.heroes[Me].readyAt[Space] - w.tick == 630
@@ -393,7 +393,7 @@ proc testSkates() =
   check w.heroes[Me].itemState.skatesFor == 0
   w.heroes[Me].itemState.skatesFor = 200
   stun w, Me, 30, Origin(unit: Foe, slot: Q, press: 1)
-  w.step
+  step w
   check w.heroes[Me].itemState.skatesFor == 0, "a stun ends the run"
 
 proc testSkatesAtAWall() =
@@ -410,7 +410,7 @@ proc testCardboard() =
   var w = newField()
   give w, Me, Cardboard
   w.heroes[Me].input = Input(walk: Along, way: East, aim: point(0, 5), casts: {Space})
-  w.step
+  step w
   let i = w.propOf(ItemCardboard)
   let u = asUnit(FirstProp + i)
   check i >= 0 and w.restOf(Me, Cardboard) == 900
@@ -426,7 +426,7 @@ proc testCardboard() =
   check near(w.units[u].hp, 822, 0.5) and w.units[u].alive
   strike w, blow(Foe, u, 300, 2)
   check not w.units[u].alive and w.shown(ItemCardboardGone) == 1
-  w.step
+  step w
   check w.props.top == 0
   w.heroes[Me].readyAt[Space] = w.tick
   w.heroes[Me].input.casts = {Space}
@@ -437,7 +437,7 @@ proc testCardboardTurns() =
   var w = newField()
   give w, Me, Cardboard
   w.heroes[Me].input = Input(walk: Along, way: point(0, 1), aim: point(-20, 9), casts: {Space})
-  w.step
+  step w
   w.heroes[Me].input = Input(aim: point(-20, 9))
   let u = asUnit(FirstProp + w.propOf(ItemCardboard))
   # A bar at z 9.5 stops it, so it turns around.
@@ -455,7 +455,7 @@ proc testFrailCopy() =
   give w, Me, Cardboard
   w.units[Me].hp = 122.2
   w.heroes[Me].input = Input(aim: point(0, 5), casts: {Space})
-  w.step
+  step w
   let u = asUnit(FirstProp + w.propOf(ItemCardboard))
   check w.units[u].hp < 123
   strike w, blow(Foe, u, 272)
@@ -467,9 +467,9 @@ proc testCopyOfTheFallen() =
   var w = newField()
   give w, Me, Cardboard
   w.heroes[Me].input = Input(aim: point(0, 5), casts: {Space})
-  w.step
+  step w
   fell w, Me, Hit()
-  w.settle
+  settle w
   check w.runUntil(ItemCardboardGone, 2)
   check w.propOf(ItemCardboard) < 0
 
@@ -479,7 +479,7 @@ proc testCopyHides() =
   put w, Me, point(-3, 5) # out of the lighthouses' light
   darken w, 1, 600
   w.heroes[Me].input = Input(aim: point(0, 5), casts: {Space})
-  w.step
+  step w
   let u = asUnit(FirstProp + w.propOf(ItemCardboard))
   run w, 10
   check Invisible notin w.units[u].flags
@@ -505,15 +505,15 @@ proc testSoup() =
   for h in [Me, Friend]:
     w.units[h].hurtAt = w.tick
     w.units[h].hp = 500
-  w.step
+  step w
   check w.units[Me].hp == 500
   w.units[Me].hp = 490 # 40 % of 1242 is 496.8
-  w.step
+  step w
   check w.shown(ItemSoup) == 1 and w.restOf(Me, Soup) == 1500
   check near(w.units[Me].hp, 719.04), "80 and 12 %"
   check near(w.units[Friend].hp, 714.64)
   w.units[Me].hp = 100
-  w.step
+  step w
   check near(w.units[Me].hp, 100)
 
 # Cut off
@@ -535,7 +535,7 @@ proc testRests() =
   strike w, blow(Foe, Me, 5000, 3)
   check w.heroes[Me].where == Sky and w.restOf(Me, Umbrella) > 0
   w.moon = Moon(phase: Slam, since: w.tick, until: w.tick + 130)
-  while w.dawnAt == 0: w.step
+  while w.dawnAt == 0: step w
   check w.heroes[Me].isDawn and w.isReady(Me, Umbrella) and w.isReady(Me, Parachute)
 
 proc testCutOffAnywhere() =
@@ -557,7 +557,7 @@ proc testCutOffAnywhere() =
           if cut == Held: stun w, Me, 40, Origin(unit: Foe, slot: R, press: 9999)
           elif cut == Felled: fell w, Me, Hit()
           else: w.moon = Moon(phase: Slam, since: w.tick - 66, until: w.tick + 10)
-        w.step
+        step w
         for h in 0..<MaxHeroes:
           check w.units[h].hp >= 0 and w.units[h].hp <= w.units[h].stats.maxHp
           check w.units[h].buffs.missed == 0

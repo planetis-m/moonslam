@@ -152,7 +152,7 @@ func turnOn(b: var Bot; t: var TeamView; w: World; isEasy: bool) =
     not within(w.units[b.foe].p, w.units[b.me].p, w.units[b.me].stats.range + 5)
   if not isEasy and w.tick - b.bout.last > ticks(1.5) and isGone:
     part b, w
-    b.makePeace
+    makePeace b
   elif w.tick - b.bout.at > ticks(4) and b.odds < 0.38:
     b.bout.step = Lead
     b.bout.at = w.tick
@@ -160,25 +160,25 @@ func turnOn(b: var Bot; t: var TeamView; w: World; isEasy: bool) =
 func stepBout(b: var Bot; t: var TeamView; w: World; isEasy: bool; by: MaybeUnit;
     latest: int32) =
   if b.leavesToAnother(t, w):
-    b.makePeace
+    makePeace b
     return
   if b.bout.step == Trade: trade b, w, isEasy, latest
   if b.bout.step == Done:
     if by != b.bout.foe or latest < b.bout.at + ticks(1.8):
-      if b.bout.isLost or w.tick - latest > ticks(0.7): b.makePeace
+      if b.bout.isLost or w.tick - latest > ticks(0.7): makePeace b
       return
     answerChaser b, t, w
   if b.bout.step == Lead:
     if w.tick - latest > ticks(3):
       part b, w
-      b.makePeace
+      makePeace b
       return
     if b.hasHelp(w) or w.tick - b.bout.at > ticks(9):
       b.bout.step = Turn
       b.bout.at = w.tick
     else:
       b.isLed = true
-      b.makePeace
+      makePeace b
       return
   if b.bout.step == Turn: turnOn b, t, w, isEasy
 
@@ -223,7 +223,7 @@ func mindManners(b: var Bot; t: var TeamView; w: World) =
       if isEasy: starts = w.tick >= b.spareUntil
       else: starts = w.tick >= b.calmUntil and not b.isWeak and b.hasCause(w, b.foe)
     if not isStruck and not starts:
-      b.makePeace
+      makePeace b
       return
     b.bout = Bout(foe: (if isStruck: by else: w.heroOf(b.foe)),
       since: (if isStruck: w.tick else: Never), last: latest, at: w.tick)

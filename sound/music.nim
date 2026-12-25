@@ -67,8 +67,8 @@ func octaves(hertz: float64): float32 = float32(log2(hertz))
 func chordsOf(text: string): Chords {.raises.} =
   result = default(Chords)
   var chord = ""
-  for i in 0..text.len:
-    if i == text.len or text[i] == ' ':
+  for i in 0..len(text):
+    if i == len(text) or text[i] == ' ':
       result.walls[result.count] = chordWall(chord)
       inc result.count
       chord = ""
@@ -205,7 +205,7 @@ proc put(b: var Band; style: Style; part: Part; at: int64; level, hertz: float64
   b.lead = Lead(part: part, style: style, at: at, vol: levelOf(style, part, level),
     tone: octaves(hertz), deck: -1, entry: 0)
   b.playing = true
-  if b.heard: b.enter
+  if b.heard: enter b
 
 # Scenes
 
@@ -235,7 +235,7 @@ proc start(b: var Band; scene: Scene; at: int64) =
     open b, (if scene == Sky: FarTone else: OpenTone), ease, since
     if day: b.used = true
   else:
-    if scene == Dusk: b.runDown
+    if scene == Dusk: runDown b
     else: leave b, at, 0.15
     # `part` was chosen before the turn moves on.
     if scene == Day: b.used = true
@@ -321,13 +321,13 @@ proc prime(b: var Band) =
 proc update*(b: var Band) =
   ## Enters, changes and prepares pieces.
   if b.heard:
-    if b.playing and b.lead.deck < 0 and not b.lead.isMute: b.enter
-    else: b.prime
-  if b.wish != Off: b.turn
+    if b.playing and b.lead.deck < 0 and not b.lead.isMute: enter b
+    else: prime b
+  if b.wish != Off: turn b
   elif b.playing and b.scene in {Win, Lose} and
       b.lead.part == b.partOf(b.scene):
     let piece = Pieces[b.lead.style][b.lead.part]
     if b.now > b.lead.at + samples(float64(piece.bars) * piece.bar + 0.6):
       leave b, b.now, 0.3
       put b, b.style, Part.Title, b.now + samples(0.1), Levels[Select], OpenTone
-  if b.scene == Moon: b.burn
+  if b.scene == Moon: burn b

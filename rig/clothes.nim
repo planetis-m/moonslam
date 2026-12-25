@@ -293,7 +293,7 @@ type Choices = List[7, (Spot, float32)]
 
 func listed(spots: openArray[(Spot, float32)]): Choices =
   result = Choices()
-  for i in 0..<spots.len: add result, spots[i]
+  for i in 0..<len(spots): add result, spots[i]
 
 func choices(want: Want): Choices =
   ## The places an item takes, its own first, and how much it minds each.
@@ -447,8 +447,8 @@ proc initWornSet*(hero: HeroKind): WornSet =
 proc dress*(w: var WornSet; body: Performer; items: openArray[ItemKind]; parts: ItemParts) =
   ## Puts on exactly these. A new item grows; what the hero wears as it
   ## appears is there at once.
-  var same = items.len == w.was.len
-  for i in 0..<items.len:
+  var same = len(items) == w.was.len
+  for i in 0..<len(items):
     if same: same = items[i] == w.was.items[i]
   if not same:
     w.was.len = 0
@@ -540,7 +540,7 @@ proc begin(e: var WornThing; told: WornTold; actor: Actor) =
   follow e.pace, speed, 14, e.dt
   e.speed = e.pace.x
   follow e.size, 1, 16, e.dt
-  for i in 0..<e.poses.len: e.poses[i] = PartPose(turn: Zero, move: Zero, grow: vec3(1, 1, 1))
+  for i in 0..<len(e.poses): e.poses[i] = PartPose(turn: Zero, move: Zero, grow: vec3(1, 1, 1))
   show e, 0
 
 proc moonboots(e: var WornThing; told: WornTold) =
@@ -852,12 +852,12 @@ proc live*(w: var WornSet; i: int; body: Performer; id: int; told: WornTold) =
   of Moonboots: moonboots e, told
   of Skates: skates e, told, body, w.flames, w.sparks
   of Glove: glove e, hero, body
-  of Soup: e.soup
+  of Soup: soup e
   of Cardboard: cardboard e, id
   of Backfire: backfire e, told
   of Superball: superball e, told
   of HotTrail: hotTrail e, told
-  of Piano: e.piano
+  of Piano: piano e
   of DoubleTap: doubleTap e, told
   of Eviction: eviction e, told
   of Straw: straw e, told
@@ -866,7 +866,7 @@ proc live*(w: var WornSet; i: int; body: Performer; id: int; told: WornTold) =
   of Sender: sender e, told
   of Cactus: cactus e, hero, told
   of LeadBoots: leadBoots e, hero, told, body
-  of BigLunch: e.bigLunch
+  of BigLunch: bigLunch e
 
 # -----------------------------------------------------------------------------
 # Where it hangs

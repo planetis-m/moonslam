@@ -62,8 +62,8 @@ proc main() {.raises.} =
         ui.draw(r, s, input, answer)
       var pixels = r.finishAndRead(eye, 0.016)
       saveSolid(folder & "/" & name & "-" & paramStr(3) & ".png", pixels, width, height)
-      ui.close
-  r.close
+      close ui
+  close r
 
 try: main()
 except ErrorCode as e: quit "failed: " & $e & ", " & $SDL_GetError()

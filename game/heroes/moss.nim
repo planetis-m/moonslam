@@ -55,7 +55,7 @@ proc plant(w: var World; h: HeroId) =
     if w.zones.items[at].bornAt <
         w.zones.items[w.moss[h].flowers.items[oldest].index].bornAt:
       oldest = i
-  if w.moss[h].flowers.len == w.moss[h].flowers.items.len: wilt w, h, oldest
+  if w.moss[h].flowers.len == len(w.moss[h].flowers.items): wilt w, h, oldest
   let opens = w.tick + FlowerOpensFor
   let flower = w.zone(Zone(kind: MossFlower, affects: Everyone, origin: Origin(unit: h), p: p,
     r: FlowerRadius, armAt: opens, until: opens + FlowerFor, every: FlowerTick))

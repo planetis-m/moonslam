@@ -205,15 +205,15 @@ proc lookAhead*(w: var World) =
 proc lookAnew(w: var World) =
   ## After a touch, which the old forecast may not notice.
   w.moon.ahead.way.len = 0
-  w.lookAhead
+  lookAhead w
   w.moon.lookedAt = w.tick
 
 proc keepLooking(w: var World) =
   ## `lookAnew` for a push that goes on.
   let since = w.tick - w.moon.lookedAt
-  if since == LookEvery: w.lookAnew
+  if since == LookEvery: lookAnew w
   elif since > LookEvery:
-    w.lookAhead
+    lookAhead w
     w.moon.lookedAt = w.tick
 
 func hitsIn*(w: World): int32 =
@@ -335,7 +335,7 @@ proc strikeMoon(w: var World; by: HeroId; dir: Point; power: float32; isTap: boo
   add w.events, Event(kind: MoonHit, unit: by, amount: power,
     at: w.units[MoonPlace].p, dir: after - before)
   creditSpeed w, by, before
-  w.lookAnew
+  lookAnew w
   if not isTap: checkSave w, by, before, after
 
 proc kickMoon*(w: var World; by: HeroId; dir: Point; power = KickAbility): bool {.discardable.} =
@@ -399,7 +399,7 @@ proc throwMoon*(w: var World; by: HeroId; dir: Point; far: float32; time: int32;
     w.takeOff(MoonPlace, Motion(kind: Leap, passes: true, goal: goal, peak: peak,
       until: w.tick + time))
     credit w, by, goal.x + direction(start, goal, way).x * onward * MoonGlide - w.moon.rollsTo
-    w.lookAnew
+    lookAnew w
 
 func flipSpot(w: World; by: HeroId): Point =
   ## The mirrored spot, but never close to the enemy's core.
@@ -435,7 +435,7 @@ proc flipMoon*(w: var World; by: HeroId): bool {.discardable.} =
     w.units[MoonPlace].p = spot
     w.units[MoonPlace].v = Point()
     credit w, by, spot.x - w.moon.rollsTo
-    w.lookAnew
+    lookAnew w
     add w.events, Event(kind: MoonFlipped, unit: by, at: start, dir: spot - start)
 
 # Khep rolls it by walking into it
@@ -506,7 +506,7 @@ proc rollBy(w: var World) =
   for h in countdown(MaxHeroes - 1, 0):
     if h in pushers and w.units[h].team == side: by = h
   creditSpeed w, by, before
-  w.keepLooking
+  keepLooking w
   for h in 0..<MaxHeroes:
     if h in pushers: checkSave w, h, w.moon.grips[h].was, w.units[MoonPlace].v
 
@@ -557,7 +557,7 @@ proc rollMoon*(w: var World): int8 =
     for i in 0..<w.walls.top:
       if w.walls.place[i] == Used and touchesWall(w.walls.items[i], ball.p, MoonRadius):
         w.walls.place[i] = Done
-  elif not w.over: w.rollBy
+  elif not w.over: rollBy w
   let before = w.units[MoonPlace].v
   let p = offset(ball.p, before, TickTime)
   w.units[MoonPlace].p = p
@@ -572,7 +572,7 @@ proc rollMoon*(w: var World): int8 =
   for i in 0..<w.walls.top:
     if w.stands(i): bounce w, asSolid(w.walls.items[i]), before
   credit w, Nobody, w.units[MoonPlace].p.x + w.units[MoonPlace].v.x * MoonGlide - w.moon.rollsTo
-  w.lookAhead
+  lookAhead w
 
 func mark*(w: World): Point =
   ## Where the moon will fall: over the crab, or the place it has chosen.

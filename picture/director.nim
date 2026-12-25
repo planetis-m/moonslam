@@ -337,7 +337,7 @@ proc matchOver(d: var Director; s: var Sounds; v: Snapshot; winner: int8) =
 
 func isGong(p: Point; r: float32): bool =
   result = false
-  for i in 0..<TheArena.gongs.len:
+  for i in 0..<len(TheArena.gongs):
     if within(TheArena.gongs[i].a, p, TheArena.gongs[i].r + r): result = true
 
 proc shown(s: var Sounds; v: Snapshot; e: Event) =
@@ -526,7 +526,7 @@ proc begin(d: var Director; s: var Sounds) =
   let screen = d.screen
   d = newDirector()
   d.screen = screen
-  s.restart
+  restart s
 
 proc hear*(d: var Director; s: var Sounds; v: Views; focus: Point) =
   ## After each tick; `focus` is the middle of the picture.
@@ -740,7 +740,7 @@ proc setLevels(d: Director; s: var Sounds; v: Snapshot; view: SoundFrame) =
 
 proc walk(d: var Director; s: var Sounds; v: Snapshot; treads: openArray[Tread]) =
   ## Steps of others are only heard while the player hides.
-  for i in 0..<treads.len:
+  for i in 0..<len(treads):
     let tread = treads[i]
     let isMine = v.isMe(tread.unit)
     let isOn = v.units[tread.unit].isStanding and tread.speed >= 1 and not tread.isAirborne and
@@ -808,4 +808,4 @@ proc update*(d: var Director; s: var Sounds; v: Views; view: SoundFrame; treads:
       feel d, s, v.now, view, (if view.isPaused: 0.0 else: time)
       setLevels d, s, v.now, view
   greetGuest d, s
-  s.update
+  update s

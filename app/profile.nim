@@ -32,7 +32,7 @@ const Skills: array[6, float32] = [0.5, 0.65, 0.8, 1, 1.2, 1.4]
 func cleaned*(name: string): string =
   ## Without spaces around it and at most `MaxName` letters long.
   var first = 0
-  var last = name.len - 1
+  var last = len(name) - 1
   while first <= last and name[first] == ' ': inc first
   while last >= first and name[last] == ' ': dec last
   result = ""
@@ -47,7 +47,7 @@ func botSkill*(p: Profile): float32 = Skills[p.step]
 proc finished*(p: var Profile; hero: HeroKind; hasWon, wasGuided: bool): bool =
   ## After a match. Whether it was the first win with this hero.
   inc p.matches
-  if not wasGuided: p.step = clamp(p.step + (if hasWon: 1 else: -1), 0, Skills.len - 1)
+  if not wasGuided: p.step = clamp(p.step + (if hasWon: 1 else: -1), 0, len(Skills) - 1)
   result = hasWon and hero notin p.golden
   if result: incl p.golden, hero
 
@@ -65,7 +65,7 @@ proc profileFrom*(text: string): Profile {.raises.} =
   if tree.hasError: raise ValueError
   let saved = tree.fromJson(Saved)
   result = Profile(settings: saved.settings, name: cleaned(saved.name), hero: saved.hero,
-    hasPlayed: saved.hasPlayed, step: clamp(saved.step, 0, Skills.len - 1),
+    hasPlayed: saved.hasPlayed, step: clamp(saved.step, 0, len(Skills) - 1),
     matches: max(0, saved.matches))
   result.settings.volume = clamp(result.settings.volume, 0, 1)
   result.settings.music = clamp(result.settings.music, 0, 1)

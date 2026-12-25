@@ -32,7 +32,7 @@ func isCircled(w: World): bool = w.count(ZoneKind.NoxPounce) > 0 ## the landing 
 proc land(w: var World) =
   ## Goes on until she is down.
   let start = w.tick
-  while w.isCircled and w.tick < start + 100: w.step
+  while w.isCircled and w.tick < start + 100: step w
   check not w.isCircled
 
 # The shade
@@ -51,11 +51,11 @@ proc testShade() =
   # The first attack out of the shade does 40% more, the second doesn't.
   w.heroes[0].input.aim = w.units[3].p
   w.heroes[0].input.attack = true
-  while w.lost(3) == 0 and w.tick < 100: w.step
+  while w.lost(3) == 0 and w.tick < 100: step w
   check near(w.lost(3), Claw * 1.4)
   run w, 1
   check Invisible notin w.units[0].flags and w.units[0].look[1] == 0
-  while near(w.lost(3), Claw * 1.4) and w.tick < 200: w.step
+  while near(w.lost(3), Claw * 1.4) and w.tick < 200: step w
   check near(w.lost(3), Claw * 2.4)
 
 proc testAmbush() =
@@ -66,14 +66,14 @@ proc testAmbush() =
   var fire = blow
   fire.isDot = true
   hurt w, fire
-  w.settle
+  settle w
   check near(w.lost(3), 100 * Taken)
   hurt w, blow
   hurt w, blow
-  w.settle
+  settle w
   hurt w, blow
   check near(w.lost(3), 520 * Taken)
-  w.step
+  step w
   hurt w, blow
   check near(w.lost(3), 620 * Taken)
 
@@ -93,7 +93,7 @@ proc testCrescent() =
   check w.heroes[0].readyAt[Q] == w.tick + ticks(5.5) and w.shots.top == 0
   var marks = 0
   while w.lost(3) == 0 and w.tick < 100:
-    w.step
+    step w
     marks += w.shown(NoxMark)
   check near(w.lost(3), Slash) and w.markFor(3) == ticks(5) and marks == 1
   check Marked in w.units[3].flags and w.lost(4) == 0
@@ -123,7 +123,7 @@ proc testCrescentKick() =
   var w = newField(point(30, 5))
   rollIn w, point(-12, 5)
   press w, Q, point(-12, 5)
-  while w.units[MoonPlace].v == Point() and w.tick < 100: w.step
+  while w.units[MoonPlace].v == Point() and w.tick < 100: step w
   check near(w.units[MoonPlace].v.length, KickAbility, 0.2)
 
 # SPACE
@@ -135,7 +135,7 @@ proc testPounce() =
   let ready = w.heroes[0].readyAt[Space]
   check flight.kind == Leap and flight.until - w.tick == ticks(0.6) and near(flight.peak, 2.4)
   check ready == w.tick + ticks(10) and w.isCircled
-  w.land
+  land w
   # Unmarked it doesn't come back, and she springs off, 0.9 + 0.9 + 0.1 away.
   check near(w.lost(3), Pounce) and w.heroes[0].readyAt[Space] == ready
   let spring = w.units[0].motion
@@ -152,7 +152,7 @@ proc testPounceMarked() =
   var w = newField(point(-15, 5))
   mark w, 3
   press w, Space, w.units[3].p
-  w.land
+  land w
   check w.heroes[0].readyAt[Space] == w.tick + ticks(0.2) and w.markFor(3) == 0
   check w.units[0].look[3] == 1 and Marked notin w.units[3].flags
   check w.shown(NoxMark) == 1 and w.shown(NoxLand) == 1
@@ -180,7 +180,7 @@ proc testPounceMoon() =
     w.heroes[0].readyAt[Space] = w.tick
     press w, Space, Point()
     let ready = w.heroes[0].readyAt[Space]
-    w.land
+    land w
     check near(w.units[MoonPlace].v.length, KickUltimate, 0.1) and w.units[MoonPlace].v.x > 11
     if turn == 1: check w.heroes[0].readyAt[Space] == ready
     else: check w.heroes[0].readyAt[Space] == w.tick + ticks(0.2)
@@ -192,7 +192,7 @@ proc testTakedown() =
   w.heroes[0].readyAt[Space] = 500
   run w, 20
   hurt w, Hit(origin: Origin(unit: 0, slot: Q, press: 7), target: 3, damage: 9999)
-  w.settle
+  settle w
   check w.heroes[3].where == Sky and w.heroes[0].readyAt[Space] == w.tick
   check w.units[0].look[3] == 1
 
@@ -206,7 +206,7 @@ proc testEclipse() =
   w.heroes[5].where = Falling
   press w, R, w.units[0].p
   check not w.isNight and w.heroes[0].readyAt[R] == w.tick + ticks(40)
-  while w.shown(NoxEclipse) == 0 and w.tick < 60: w.step
+  while w.shown(NoxEclipse) == 0 and w.tick < 60: step w
   let until = w.tick + ticks(7)
   check w.isNight and w.isDark(w.units[0].p) and w.markFor(3) == ticks(7)
   check w.markFor(4) == 0 and w.markFor(5) == 0
@@ -264,7 +264,7 @@ proc testThrown() =
 proc testFelled() =
   var w = newLeap()
   w.nox[0].hitMoon = true
-  w.knockOut
+  knockOut w
   run w, 2
   check w.heroes[0].where == Sky and not w.isCircled and not w.nox[0].hitMoon
   run w, 60
@@ -273,19 +273,19 @@ proc testFelled() =
   w = newField(point(-10, 5))
   press w, R, Start
   run w, 20
-  w.knockOut
+  knockOut w
   enter w, 4, Halley, point(20, 5)
   run w, 10
   check w.isNight and w.markFor(3) > 0 and w.markFor(4) == 0
 
 proc testDawn() =
   var w = newLeap()
-  w.breakDawn
+  breakDawn w
   check w.heroes[0].where == Sky and not w.isCircled
   w = newField(point(-10, 5))
   press w, R, Start
   run w, 20
-  w.breakDawn
+  breakDawn w
   run w, 2
   check w.nox[0].huntUntil == 0 and w.units[0].look[2] == 0 and w.tick >= w.eclipseUntil
 

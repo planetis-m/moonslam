@@ -52,24 +52,24 @@ proc rollIn*(w: var World; p: Point; v = Point(); naps = true) =
   w.units[MoonPlace].motion = Motion()
 
 proc run*(w: var World; count: int32) =
-  for i in 0..<count: w.step
+  for i in 0..<count: step w
 
 proc press*(w: var World; slot: Slot; aim: Point) =
   ## Hero 0 does.
   w.heroes[0].input.aim = aim
   w.heroes[0].input.casts = {slot}
-  w.step
+  step w
 
 proc knockOut*(w: var World) =
   ## The foe does it to hero 0.
   hurt w, Hit(origin: FromFoe, target: 0, damage: 99999)
-  w.settle
+  settle w
 
 proc breakDawn*(w: var World) =
   ## The moon slammed so long ago that dawn breaks with this tick.
   w.moon = Moon(phase: Slam, since: w.tick + 1 - DawnAfter, until: w.tick + 100)
   w.dawnAt = Never
-  w.step
+  step w
 
 func lost*(w: World; u: UnitId): float32 = w.units[u].stats.maxHp - w.units[u].hp
 

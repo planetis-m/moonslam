@@ -104,7 +104,7 @@ proc laikaRule*(p: var Performer; d: var LaikaParts): (bool, Move) =
   elif d.calm < 1.4 and fast: result = (true, Ready)
   elif d.fetched < 0.9 and not fast: result = (true, Catch)
   elif e.posing == InPlay:
-    for i in 0..<Habits.len:
+    for i in 0..<len(Habits):
       if d.idle > Habits[i].at and d.idle < Habits[i].at + Habits[i].long:
         return (true, Habits[i].act)
 
@@ -197,7 +197,7 @@ proc keepClear(p: var Performer; d: var LaikaParts; arm: int; bumps: openArray[B
   let axis = unit(helmet - rim)
   var off = Zero
   for round in 0..<3:
-    for i in 0..<bumps.len:
+    for i in 0..<len(bumps):
       let r = bumps[i].r
       let much = if bumps[i].bone == Gun: 1'f32 else: share
       let at = p.rig.at(bumps[i].bone, bumps[i].at)
@@ -257,7 +257,7 @@ proc wags(p: var Performer; d: var LaikaParts; shows: Move; four, fights: float3
     let share = if i < 2: 0.5'f32 elif i < 4: 0.12 else: 0
     turn p.rig, Tail0 + i, share * up, wide * TailWaves[i] * sin(d.wag - 0.62 * float32(i)) +
       1.6 * stiff * wave(p.t, 71, float32(i)), 0
-  p.keepTail
+  keepTail p
 
 proc toward(way, to: Vec3; most: float32): Axes =
   ## A turn that brings `way` to within `most` radians of `to`.
@@ -343,7 +343,7 @@ proc tosses(p: var Performer; d: var LaikaParts) =
   if much > 0.001:
     var at = p.rig.at(MittL, 0.02, -0.02, 0.12)
     var flies = false
-    for i in 0..<Throws.len:
+    for i in 0..<len(Throws):
       let throw = Throws[i]
       if p.doing == Toss and time > throw.begins and time < throw.ends:
         flies = true

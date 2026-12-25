@@ -258,7 +258,7 @@ proc drawThreats*(fx: var Effects) =
     for i in 0..<fx.seen.waves.len:
       let wave = fx.seen.waves.items[i]
       seeWave fx, wave
-    fx.seeMoon
+    seeMoon fx
   for i in countdown(fx.threats.ways.len - 1, 0):
     let isOn = fx.threats.ways.items[i].isOn
     let k = unit(fx.threats.ways.items[i].k + fx.dt * (if isOn: 13'f32 else: -8'f32))

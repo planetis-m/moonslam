@@ -171,7 +171,7 @@ proc findsOwn(e: var Actor; fx: Effects; unit: UnitSeen; u: UnitId) =
     var n = 0
     for i in 0..<fx.seen.waves.len:
       let wave = fx.seen.waves.items[i]
-      if wave.kind == ThumpTour and wave.nth > 0 and wave.by == u and n < e.waves.len:
+      if wave.kind == ThumpTour and wave.nth > 0 and wave.by == u and n < len(e.waves):
         e.waves[n] = TourWave(n: int(wave.nth), speed: wave.speed,
           radius: if wave.wait > 0: -wave.wait * wave.speed else: wave.front)
         inc n
@@ -201,7 +201,7 @@ proc begin(b: Bodies; p: Player; unit: UnitSeen; u: MaybeUnit) =
   p.c.performer.stiff = unit.isPaper
 
 proc take(b: var Bodies): Player =
-  if b.spare.len > 0: b.spare.pop else: newPlayer(b.models)
+  if len(b.spare) > 0: b.spare.pop else: newPlayer(b.models)
 
 proc paint(p: Player; fx: Effects; isGone, isMine: bool) =
   ## How far it fades.
@@ -302,7 +302,7 @@ proc noteHand(fx: var Effects; p: Player; u: UnitId) =
   let model = p.c.performer.puppet.model
   let turns = p.c.performer.now.n mod 2 == 1 and model.moves[p.c.performer.doing].turns
   let bone = if p.c.hero == Moss: Acorn
-    elif model.body.arms.len == 0: Head
+    elif len(model.body.arms) == 0: Head
     elif turns: MittL else: MittR
   incl fx.hasHand, int(u)
   fx.hands[u] = p.c.performer.rig.at(bone)
@@ -340,7 +340,7 @@ proc track(b: var Bodies; fx: var Effects; unit: UnitSeen; u: UnitId) =
     elif known.isGone or known.unit.handle != unit.handle or known.unit.hero != unit.hero:
       b.enters(unit, u)
     else: known
-  if unit.isImage and Hop in unit.flags and Hop notin p.unit.flags: p.c.performer.onHop
+  if unit.isImage and Hop in unit.flags and Hop notin p.unit.flags: onHop p.c.performer
   p.unit = unit
   let wasBorn = p.c.performer.born
   p.isShown = false
@@ -434,7 +434,7 @@ proc noteTrails(b: var Bodies; fx: Effects) =
 
 proc update*(b: var Bodies; fx: var Effects) =
   ## Goes on by `fx.dt` and lists what to draw.
-  b.posed.clear
+  clear b.posed
   b.treads.len = 0
   fx.hasHand = Bits(0)
   fx.hasBall = Bits(0)
@@ -448,7 +448,7 @@ proc update*(b: var Bodies; fx: var Effects) =
     let unit = fx.seen.units[u]
     if unit.isSeen and unit.isLikeHero: track b, fx, unit, u
     else: leave b, fx, u
-  b.sweep
+  sweep b
   if fx.seen.units[MoonPlace].isSeen: update b.moon, b.posed, fx, b.bones
   update b.haul, b.posed, fx, b.moon, b.bones
   var stars = default(array[MaxHeroes, HeldBall])
@@ -593,9 +593,9 @@ proc hear*(b: var Bodies; fx: var Effects; v: Views) =
     of Attacked:
       if p != nil:
         p.target = e.other
-        p.c.performer.onAttack
+        onAttack p.c.performer
     of Hopped:
-      if p != nil: p.c.performer.onHop
+      if p != nil: onHop p.c.performer
     of UnitHit:
       if e.other == CrabPlace: struck b.haul, fx, e
       elif e.other >= 0:
@@ -606,10 +606,10 @@ proc hear*(b: var Bodies; fx: var Effects; v: Views) =
     of RopeTaken: wonBy b.haul, int(by)
     of HeroKilled:
       flies b, v.now, by, e.other
-      if p != nil: p.c.performer.onKill
+      if p != nil: onKill p.c.performer
       for helper in v.now.knockOuts[e.other].helpers:
         let friend = b.players[helper]
-        if friend != nil: friend.c.performer.onKill
+        if friend != nil: onKill friend.c.performer
     of MatchOver:
       for u in 0..<MaxUnits:
         let player = b.players[u]
@@ -623,7 +623,7 @@ proc hear*(b: var Bodies; fx: var Effects; v: Views) =
 proc call*(b: Bodies; u: UnitId) =
   ## Somebody points at the hero `u` in the menu.
   let p = b.players[u]
-  if p != nil: p.c.performer.onCalled
+  if p != nil: onCalled p.c.performer
 
 func kept*(b: Bodies): int =
   ## How much is remembered, for tests.

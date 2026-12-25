@@ -47,4 +47,4 @@ proc update*(e: Ear; views: Views; fx: Effects; eclipse: float32; isPaused: bool
   view.ways = fx.threats.ways
   update e.director, e.sounds, views, view, treads, dt
 
-proc close*(e: Ear) = e.sounds.close
+proc close*(e: Ear) = close e.sounds

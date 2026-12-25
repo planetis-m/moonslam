@@ -92,17 +92,17 @@ func tutorialSetup*(seed: uint32; name: string): MatchSetup =
 proc newMatch*(setup: MatchSetup): Match =
   result = Match(world: newWorld(setup.seed), chance: Chance(seed: not setup.seed),
     selectUntil: setup.selectFor, isTutorial: setup.isTutorial)
-  var names = default(array[BotNames.len, int])
-  for i in 0..<names.len: names[i] = i
+  var names = default(array[len(BotNames), int])
+  for i in 0..<len(names): names[i] = i
   for i in 0..<MaxSeats:
-    let at = i + result.chance.pick(names.len - i)
+    let at = i + result.chance.pick(len(names) - i)
     let name = names[at]
     names[at] = names[i]
     result.seats[i] = Seat(name: setup.seats[i].name, isHuman: setup.seats[i].isHuman,
       hasHero: setup.seats[i].hasHero, isLocked: setup.seats[i].hasHero,
       hero: setup.seats[i].hero, skill: skillFor(setup, teamOf(i)),
       actAt: ticks(1.5) + int32(result.chance.roll * float32(ticks(9))))
-    if not setup.seats[i].isHuman and setup.seats[i].name.len == 0:
+    if not setup.seats[i].isHuman and len(setup.seats[i].name) == 0:
       result.seats[i].name = BotNames[name]
   var skills = default(array[MaxSeats, float32])
   for i in 0..<MaxSeats: skills[i] = result.seats[i].skill
@@ -201,7 +201,7 @@ proc begin(m: var Match) =
     m.world.heroes[h].isHuman = m.seats[h].isHuman
     m.inputs[h] = Input()
   if m.isTutorial: begin m.tutorial, m.world, 0
-  else: m.dealAll
+  else: dealAll m
 
 proc stepSelect(m: var Match) =
   for i in 0..<MaxSeats:
@@ -216,7 +216,7 @@ proc stepSelect(m: var Match) =
   if m.tick >= m.selectUntil:
     for i in 0..<MaxSeats:
       if not m.seats[i].hasHero: chooseFor m, i, false
-    m.begin
+    begin m
 
 # Play
 
@@ -248,18 +248,18 @@ func isIdle(input: Input): bool =
   input.walk == Stand and input.aim == Point() and not input.attack and input.casts == {}
 
 proc stepPlay(m: var Match) =
-  m.takeCards
+  takeCards m
   let hasActed = not isIdle(m.inputs[m.tutorial.player])
   for h in 0..<MaxSeats:
     if not m.seats[h].isHuman: holdBack m.tutorial, m.world, h, m.inputs[h]
     m.world.heroes[h].input = m.inputs[h]
     m.inputs[h].casts = {}
     m.inputs[h].picksLand = false
-  m.world.step
+  step m.world
   lead m.tutorial, m.world, hasActed
   if m.dealtAt != m.world.dawnAt:
     m.dealtAt = m.world.dawnAt
-    if m.tutorial.chapter == Off: m.dealAll
+    if m.tutorial.chapter == Off: dealAll m
   if m.world.over and m.phase == Play:
     m.phase = Over
     for team in 0..1: m.best[team] = m.world.bestOf(int8(team))
@@ -274,5 +274,5 @@ proc stepMatch*(m: var Match) =
   ## end the world goes on for the look of it.
   inc m.tick
   case m.phase
-  of Select: m.stepSelect
-  of Play, Over: m.stepPlay
+  of Select: stepSelect m
+  of Play, Over: stepPlay m

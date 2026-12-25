@@ -141,13 +141,13 @@ func split(s: Spectrum; h: var Half) =
 func newConvolver*(room: Room): Convolver =
   let left = impulse(room, 0)
   let right = impulse(room, 1)
-  let count = (left.len + BlockLen - 1) div BlockLen
+  let count = (len(left) + BlockLen - 1) div BlockLen
   result = Convolver(parts: newSeqOfCap[Half](count),
     heard: newSeqOfCap[Half](count), quiet: count)
   result.setTurns()
   for p in 0 ..< count:
     var s = default(Spectrum)
-    for i in 0 ..< min(BlockLen, left.len - p * BlockLen):
+    for i in 0 ..< min(BlockLen, len(left) - p * BlockLen):
       s.re[i] = left[p * BlockLen + i]
       s.im[i] = right[p * BlockLen + i]
     result.transform(s)
@@ -166,7 +166,7 @@ func run*(c: var Convolver; input: array[2, Signal]; heard: bool; gain: float32;
     output: var array[2, Signal]) =
   ## Adds the room's answer to `output`. `heard` is false when `input` is
   ## silent.
-  let count = c.parts.len
+  let count = len(c.parts)
   if heard: c.quiet = 0
   else: inc c.quiet
   if c.quiet <= count:

@@ -32,7 +32,7 @@ proc newFlower(): World =
   result = newField(point(30, 5), point(-20, 20))
   result.heroes[0].input.walk = Along
   result.heroes[0].input.way = point(1, 0)
-  while result.flower < 0 and result.tick < 200: result.step
+  while result.flower < 0 and result.tick < 200: step result
   result.heroes[0].input.walk = Stand
   check result.flower >= 0
 
@@ -53,7 +53,7 @@ proc testFlower() =
   check w.units[1].hp == 500
   var blooms = 0
   for n in 0..<9:
-    w.step
+    step w
     blooms += w.shown(MossBloom)
   check near(w.units[1].hp, 559.76) and w.units[0].hp == 1000
   check blooms == 1 and w.flower < 0 and w.units[0].look[1] == 0
@@ -64,7 +64,7 @@ proc testAlarm() =
   w.units[3].p = w.zones.items[i].p
   var alarms = 0
   for n in 0..<60:
-    w.step
+    step w
     alarms += w.shown(MossAlarm)
   check alarms == 1 and w.zones.items[i].look == 1 and w.lights.len > 0
   w.units[3].p = point(30, 5)
@@ -78,7 +78,7 @@ proc testGarden() =
   for i in 0..<1500:
     w.heroes[0].input.walk = To
     w.heroes[0].input.way = if (i div 700) mod 2 == 0: point(30, 20) else: point(-40, 20)
-    w.step
+    step w
     most = max(most, w.units[0].look[1])
   check most >= 6 and most <= 8
   for i in 0..<w.zones.top:
@@ -98,7 +98,7 @@ proc testSeed() =
   check w.heroes[0].readyAt[Q] == w.tick + ticks(7.5)
   var mends = 0
   while w.lost(3) == 0 and w.tick < 100:
-    w.step
+    step w
     mends += w.shown(MossMend)
   check near(w.units[1].hp, 300 + Seed, 0.1) and mends == 1
   check near(w.lost(3), Seed * 1.2 * Taken, 0.1) and Root in w.units[3].flags
@@ -110,7 +110,7 @@ proc testSeedKick() =
   var w = newField(point(30, 5))
   rollIn w, point(-12, 5)
   press w, Q, point(-12, 5)
-  while w.units[MoonPlace].v == Point() and w.tick < 100: w.step
+  while w.units[MoonPlace].v == Point() and w.tick < 100: step w
   check near(w.units[MoonPlace].v.length, KickAbility, 0.2)
 
 proc testCopy() =
@@ -141,7 +141,7 @@ proc testSpin() =
     speed: 30, range: 20, damage: 100)
   var bonks = 0
   for i in 0..<35:
-    w.step
+    step w
     if i == 5: check Reflect in w.units[0].flags and w.units[0].look[2] > 0.5
     bonks += w.shown(MossBonk)
   check w.lost(0) == 0 and near(w.lost(3), Spin + 100 * Taken) and bonks == 1
@@ -155,7 +155,7 @@ proc testSave() =
   press w, Space, Point()
   var saves = 0
   while w.units[MoonPlace].v.x < 0 and w.tick < 60:
-    w.step
+    step w
     saves += w.shown(MossSave)
   check w.units[MoonPlace].v.x > 9 and w.units[MoonPlace].v.x < 10 and saves == 1
   check w.moon.owner == 0 and w.heroes[0].score.kicks == 1
@@ -168,7 +168,7 @@ proc testSave() =
   w = newField(point(30, 5), point(-6, 0))
   rollIn w, Point()
   press w, Space, Point()
-  while w.units[MoonPlace].v.x == 0 and w.tick < 60: w.step
+  while w.units[MoonPlace].v.x == 0 and w.tick < 60: step w
   check near(w.units[MoonPlace].v.x, KickAbility, 0.05)
 
 # R
@@ -179,7 +179,7 @@ proc testHedge() =
   enter w, 1, Halley, point(-20.2, -4)
   press w, R, point(-20, 10)
   check w.heroes[0].readyAt[R] == w.tick + ticks(40)
-  while w.walls.alive == 0 and w.tick < 60: w.step
+  while w.walls.alive == 0 and w.tick < 60: step w
   let begun = w.tick
   check w.walls.alive == 8 and w.shown(MossHedge) == 1
   var sum: float32 = 0
@@ -192,7 +192,7 @@ proc testHedge() =
   check near(sum, 60)
   # The enemy ends up beside it, step by step; the friend stays.
   for i in 0..<60:
-    w.step
+    step w
     check distance(w.units[3].p, w.units[3].prev) < 0.3
   check w.units[3].p.x < -21.55 and near(w.units[3].p.z, 4, 0.3) and w.lost(3) == 0
   check near(w.units[1].p.x, -20.2)
@@ -221,13 +221,13 @@ proc testHedgeMoon() =
   run w, 80
   let count = w.walls.alive
   rollIn w, point(-12, 0), point(-14, 0)
-  while w.units[MoonPlace].v.x < 0 and w.tick < 200: w.step
+  while w.units[MoonPlace].v.x < 0 and w.tick < 200: step w
   check w.moon.owner == 0 and near(w.units[MoonPlace].p.x, -16.5, 0.3)
   check w.walls.alive == count
   throwMoon w, 3, point(-1, 0), w.units[MoonPlace].p.x + 20, 20, 5, 0
   var trampled = 0
   for i in 0..<30:
-    w.step
+    step w
     trampled += w.shown(MossTrample)
   check trampled >= 1 and w.walls.alive == count - trampled
 
@@ -236,7 +236,7 @@ proc testHedgeMoon() =
   rollIn w, point(-18.5, 0)
   press w, R, point(-20, 24)
   while w.tick < 90:
-    w.step
+    step w
     check w.shown(MossTrample) == 0
     check distance(w.units[MoonPlace].p, w.units[MoonPlace].prev) < 0.36
   check w.units[MoonPlace].p.x >= -16.51
@@ -277,13 +277,13 @@ proc testThrown() =
 
 proc testFelled() =
   var w = newSpin()
-  w.knockOut
+  knockOut w
   run w, 1
   check w.heroes[0].where == Sky and not w.isSpinning
   # His flowers wilt.
   w = newFlower()
   let i = w.flower
-  w.knockOut
+  knockOut w
   run w, 1
   check w.zones.items[i].until <= w.tick + ticks(0.5) and w.units[0].look[1] == 0
   run w, 60
@@ -292,19 +292,19 @@ proc testFelled() =
   w = newField(point(-20.2, 4), point(-20, 0))
   press w, R, point(-20, 10)
   run w, 25
-  w.knockOut
+  knockOut w
   run w, 60
   check w.heroes[0].where == Sky and w.walls.alive == 8 and w.units[3].p.x < -21.55
 
 proc testDawn() =
   var w = newSpin()
-  w.breakDawn
+  breakDawn w
   check w.heroes[0].where == Sky and not w.isSpinning
   w = newFlower()
   press w, R, point(-20, 10)
   run w, 30
   check w.walls.alive > 0
-  w.breakDawn
+  breakDawn w
   check w.walls.alive == 0 and w.flower < 0
   run w, 1
   check w.moss[0].flowers.len == 0

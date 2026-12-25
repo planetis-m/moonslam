@@ -62,7 +62,7 @@ proc row(t: var Table; ui: var Ui; s: Scene; i: int; x, y: float32) =
       ui.canvas.about(at, y, stamp(ui.now - t.changedAt[seat][n], 1.25))
     ui.canvas.number(int(numbers[n]), at, y, 16 * k, if numbers[n] == 0: Shade.fade(0.75) else: ink,
       Center)
-    ui.canvas.plain
+    plain ui.canvas
   for n in 0..<r.items.len:
     ui.sign(r.items.items[n], vec2(x + (Items0 + float32(n) * ItemStep) * k, y), 12 * k)
 

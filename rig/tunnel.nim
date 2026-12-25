@@ -102,14 +102,14 @@ proc surface*(t: var Tunnel; e: Actor; now: Seconds; p: var Puppet; snapshot: va
   var by = t.by
   if by != 0:
     if t.was > 0.5 * e.size:
-      p.lift
+      lift p
       by = 0
     elif e.dt > 0 and (off < -0.02 or (off == 0 and high == 0)):
-      p.lift
+      lift p
       by = 0
   elif t.was < -1 and off > 1e-4 and speed < 14 and (Under in e.flags or t.busy(now)):
     by = 0.3 - t.was
-    p.lift
+    lift p
   let shown = if high < 0 and by == 0: t.shown * exp(-20 * e.dt) else: max(0'f32, high + by)
   if shown != max(0'f32, e.at.y): snapshot.at.y = shown / e.size
   t.was = high

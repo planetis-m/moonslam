@@ -94,7 +94,7 @@ proc scan(s: var Paper; o: Loops; y: int; isEvenOdd = false) =
           add s.crossings, Meeting(x: a.x - s.left.x + (b.x - a.x) * (at - a.y) / (b.y - a.y),
             way: if b.y > a.y: 1 else: -1)
       first = o.ends[e]
-    s.sortCrossings
+    sortCrossings s
     var winding = 0
     for i in 0..<s.crossings.len:
       let isIn = if isEvenOdd: i mod 2 == 1 else: winding != 0
