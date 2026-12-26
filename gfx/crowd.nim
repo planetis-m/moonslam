@@ -6,6 +6,22 @@ import kit/geometry
 import ../core/points
 import camera, looks, placing, renderer, shapes, stands
 
+const
+  Cues = 8
+  Tosses = 3
+  Gazes = 4
+  # Where the numbers are that `parts/seated.glsl` shares.
+  BeatAt = 1
+  GazeAt = 2
+  CueAt = GazeAt + Gazes
+  CuePlaceAt = CueAt + Cues
+  WaveAt = CuePlaceAt + Cues
+  DuckAt = WaveAt + 1
+  LampsAt = DuckAt + 1
+  # And those of `looks/paper.glsl`.
+  TossAt = 1
+  TeamAt = TossAt + Tosses
+
 type
   Hold* {.pure.} = enum
     Nothing, Flag, Hoof, Lantern, Sign, Drum, Book, Asleep, Tray, Cup
@@ -96,6 +112,12 @@ type
   V3 = object
     x, y, z: float64
 
+  Special = object
+    ## Holds something of its own, in the seat nearest to `x`.
+    nz, x: float64            ## `nz` as its stand's
+    row: int
+    hold: Hold
+
   Crowd* = object
     seats: seq[Seat]
     rows: seq[Row]
@@ -106,9 +128,9 @@ type
     look, propLook, owlLook, paperLook: LookId
     far: seq[float64]
     beat: float64
-    cues: array[8, Cue]
-    tosses: array[3, Toss]
-    gaze: array[4, V3]
+    cues: array[Cues, Cue]
+    tosses: array[Tosses, Toss]
+    gaze: array[Gazes, V3]
     way: array[3, Spring]
     hush, wave, up: Spring
     shake*: array[2, Spring]
@@ -134,20 +156,27 @@ const
   Levels = [(88.0, 70), (42.0, 230), (30.0, 560), (20.0, high(int))]
   HeldBy = [{Flag}, {Hoof}, {Lantern}, {Cup},
     {Sign, Drum, Book, Asleep, Tray}]
+  Walkers = 4        # who sell from trays
+  Specials = [Special(nz: -1, x: -12.4, row: 0, hold: Asleep),
+    Special(nz: 1, x: 12.4, row: 1, hold: Asleep),
+    Special(nz: -1, x: 14.2, row: 1, hold: Book),
+    Special(nz: 1, x: -14.2, row: 0, hold: Book)]
+  DrumPlaces = [-37.5, -36.2, -34.9, 34.9, 36.2, 37.5]  # along both long stands
+  DomeOwls = [-0.95, 0.05, 1.2]                         # along the short ones
 
 func hash(x: float64): float64 =
   let t = sin(x * 127.1 + 311.7) * 43758.5453
-  t - floor(t)
+  result = t - floor(t)
 func owlHash(x: float64): float64 =
   let t = sin(x * 127.1 + 47.3) * 43758.5453
-  t - floor(t)
+  result = t - floor(t)
 func turns(x: float64): float64 =
   ## The part of a whole turn, 0..1.
   let t = x / Tau
-  t - floor(t)
+  result = t - floor(t)
 func eased(x: float64): float64 =
   let e = clamp(x, 0.0, 1.0)
-  e * e * e * (e * (e * 6 - 15) + 10)
+  result = e * e * e * (e * (e * 6 - 15) + 10)
 func toward(a, b: float64): float64 =
   ## `b` as the angle nearest to `a`.
   a + floorMod(b - a + PI, Tau) - PI
@@ -189,37 +218,34 @@ proc buildSeats(): seq[Seat] =
         let n = float64(seat)
         let along = (float64(a) + 0.5) * (2 * half / float64(count)) - half +
           (hash(n) - 0.5) * 0.2
-        if not isFree(s, along, row, seat): continue
-        let p = s.spot(along, back + (hash(n + 0.7) - 0.5) * 0.12)
-        var clear = true
-        for o in StandSides:
-          let t = o.spot(o.half + Slope * TowerOut, TowerOut)
-          if distance(p, t) < 3.1 + 0.75: clear = false
-        if not clear: continue
-        let d = 0.5 - float64(p.x) / 30 + (hash(n + 0.9) - 0.5) * 0.9
-        add result, Seat(x: float64(p.x), y: rowHeight(row), z: float64(p.z),
-          yaw: inward + (hash(n + 0.2) - 0.5) * 0.3,
-          size: 0.92 + 0.24 * hash(n + 0.5),
-          side: (if d > 0.71: 0 elif d < 0.29: 1 else: 2), row: row, edge: i,
-          dice: hash(n + 0.1), hold: holdFor(s, row, hash(n + 0.6)),
-          warm: 0, way: 0, lamp: 0)
+        if isFree(s, along, row, seat):
+          let p = s.spot(along, back + (hash(n + 0.7) - 0.5) * 0.12)
+          var clear = true
+          for o in StandSides:
+            let t = o.spot(o.half + Slope * TowerOut, TowerOut)
+            if distance(p, t) < 3.1 + 0.75: clear = false
+          if clear:
+            let d = 0.5 - float64(p.x) / 30 + (hash(n + 0.9) - 0.5) * 0.9
+            add result, Seat(x: float64(p.x), y: rowHeight(row), z: float64(p.z),
+              yaw: inward + (hash(n + 0.2) - 0.5) * 0.3,
+              size: 0.92 + 0.24 * hash(n + 0.5),
+              side: (if d > 0.71: 0 elif d < 0.29: 1 else: 2), row: row, edge: i,
+              dice: hash(n + 0.1), hold: holdFor(s, row, hash(n + 0.6)))
 
   func nearest(seats: seq[Seat]; nz, x: float64; row: int): int {.nimcall.} =
     ## Of equally near ones the last.
     result = -1
     for i in 0..<seats.len:
-      if StandSides[seats[i].edge].nz == nz and seats[i].row == row and
-          (result < 0 or abs(seats[i].x - x) <= abs(seats[result].x - x)):
-        result = i
-  for (nz, x, row, hold) in [(-1.0, -12.4, 0, Asleep), (1.0, 12.4, 1, Asleep),
-      (-1.0, 14.2, 1, Book), (1.0, -14.2, 0, Book)]:
-    let i = nearest(result, nz, x, row)
-    if i >= 0: result[i].hold = hold
+      if StandSides[seats[i].edge].nz == nz and seats[i].row == row:
+        if result < 0: result = i
+        elif abs(seats[i].x - x) <= abs(seats[result].x - x): result = i
+  for s in Specials:
+    let i = nearest(result, s.nz, s.x, s.row)
+    if i >= 0: result[i].hold = s.hold
   for nz in [-1.0, 1.0]:
-    for n in [-36.2, 36.2]:
-      for r in [-1.3, 0.0, 1.3]:
-        let i = nearest(result, nz, n + r, 2)
-        if i >= 0: result[i].hold = Drum
+    for x in DrumPlaces:
+      let i = nearest(result, nz, x, 2)
+      if i >= 0: result[i].hold = Drum
   for i in 0..<result.len:
     var near = 9.0
     for l in 0..<result.len:
@@ -306,7 +332,7 @@ proc buildOwls(): seq[Owl] =
         along += 0.62 + 0.5 * owlHash(float64(n * 17 + i * 3 + r))
   for s in StandSides:
     if s.kind == Short:
-      for n in [-0.95, 0.05, 1.2]:
+      for n in DomeOwls:
         let p = s.spot(n, 5.2)
         result.add(float64(p.x), 4.75 + sqrt(4.12 * 4.12 - n * n) - 0.02,
           float64(p.z), s.nx, s.nz)
@@ -332,15 +358,16 @@ proc fly(c: var Crowd; w: Watched) =
     let free = i >= c.owls.len - Perched
     let n = float64(i)
     var o = c.owls[i]
-    var (x, y, z, open) = (0.0, 0.0, 0.0, 1.0)
+    var p = V3()
+    var open = 1.0
     if free:
       let e = float64(i - (c.owls.len - Perched))
       let t = -side * (now * 0.075 - e * 0.055 -
         float64((i - (c.owls.len - Perched)) mod 2) * 0.03)
       let r = 1 + 0.03 * sin(now * 0.31 + e * 2.1)
-      x = 77 * r * sin(t)
-      z = 60 * r * cos(t)
-      y = 21 + 4 * sin(t * 2 + 1) + 1.6 * sin(now * 0.43 + e * 1.7)
+      p.x = 77 * r * sin(t)
+      p.z = 60 * r * cos(t)
+      p.y = 21 + 4 * sin(t * 2 + 1) + 1.6 * sin(now * 0.43 + e * 1.7)
     else:
       for h in w.heroes:
         let far = hypot(float64(h.p.x) - o.x, float64(h.p.z) - o.z)
@@ -364,37 +391,36 @@ proc fly(c: var Crowd; w: Watched) =
         (7 + 3 * o.dice[1]) * wild
       let g = open * open * (3 - 2 * open)
       let rise = 1 - (1 - open) * (1 - open)
-      x = o.x + (toX - o.x) * g
-      z = o.z + (toZ - o.z) * g
-      y = o.y + (toY - o.y) * (rise * 0.6 + g * 0.4)
-    var (vx, vy, vz) = (0.0, 0.0, 0.0)
+      p.x = o.x + (toX - o.x) * g
+      p.z = o.z + (toZ - o.z) * g
+      p.y = o.y + (toY - o.y) * (rise * 0.6 + g * 0.4)
+    var way = V3()
     if dt > 0:
-      vx = (x - o.last.x) / dt
-      vy = (y - o.last.y) / dt
-      vz = (z - o.last.z) / dt
-    o.last = V3(x: x, y: y, z: z)
-    let speed = hypot(vx, vz)
+      way = V3(x: (p.x - o.last.x) / dt, y: (p.y - o.last.y) / dt,
+        z: (p.z - o.last.z) / dt)
+    o.last = p
+    let speed = hypot(way.x, way.z)
     let v = if free: 1.0 else: ramp(0.004, 0.05, open)
-    let course = if v > 0.3 and speed > 0.3: arctan2(vx, vz) else: o.yaw0
+    let course = if v > 0.3 and speed > 0.3: arctan2(way.x, way.z) else: o.yaw0
     let turning: float64 = if free: 9 else: 7
     let yaw = o.yaw.follow(toward(o.yaw.x, course), turning, dt)
     let beat =
       if free: 0.12 + 0.88 * ramp(0.55, 0.95, sin(now * 0.55 + n * 2.4))
-      else: max(0.25 + 0.75 * ramp(0.85, 0.4, open), ramp(0.5, 2.5, vy))
+      else: max(0.25 + 0.75 * ramp(0.85, 0.4, open), ramp(0.5, 2.5, way.y))
     o.flap += dt * (9 + 13 * beat)
     let wing = 0.16 + (0.1 + 0.72 * beat) * sin(o.flap)
     let tip = -0.06 + (0.12 + 0.95 * beat) * sin(o.flap - 0.85)
     var goal = 0.0
     if v <= 0.5:
-      goal = clamp(toward(0, arctan2(c.way[0].x - x, c.way[2].x - z) - o.yaw0) +
+      goal = clamp(toward(0, arctan2(c.way[0].x - p.x, c.way[2].x - p.z) - o.yaw0) +
         0.5 * sin(now * 0.4 + n * 3) * ramp(0.6, 0.9, sin(now * 0.23 + n * 1.9)),
         -2.3, 2.3)
     let look = o.look.follow(goal, 4 + 3 * o.dice[2], dt)
     let roll = clamp(-o.yaw.v * 0.3, -0.9, 0.9) * v
-    let pitch = -arctan2(vy, max(speed, 1.5)) * 0.55 * v
+    let pitch = -arctan2(way.y, max(speed, 1.5)) * 0.55 * v
     let bob = if v > 0: 0.05 * beat * sin(o.flap + 2.6) * v else: 0.0
     let size = o.size * (if free: 1.5 else: 1.0)
-    o.place = at(x, y + bob, z) * turnY(yaw) * turnX(pitch) * turnZ(roll) *
+    o.place = at(p.x, p.y + bob, p.z) * turnY(yaw) * turnX(pitch) * turnZ(roll) *
       sized(size, size, size)
     o.row = vec4(float32(v * 0.49), float32(wing), float32(tip),
       float32(n + 0.5 + look / Tau / 1.02))
@@ -407,8 +433,9 @@ proc cue*(c: var Crowd; ours, theirs: Mood; strength, late, life: float64;
     x: float64 = 0; z: float64 = 0; slow: float64 = Slow) =
   ## Your side of the crowd does one thing and theirs another, `late` seconds
   ## from now, spreading from (x, z).
-  var i = if strength >= 1: 7 else: 5
-  while i >= 0:
+  # The last two are kept for what is strong.
+  let last = if strength >= 1: Cues - 1 else: Cues - 3
+  for i in countdown(last, 0):
     let q = c.cues[i]
     if not (q.strength > 0 and -q.late < q.life * 1.2 + 0.3 + q.slow * 140):
       c.cues[i] = Cue(ours: ours, theirs: theirs, late: late,
@@ -417,7 +444,6 @@ proc cue*(c: var Crowd; ours, theirs: Mood; strength, late, life: float64;
       if ours == Cheer: c.shake[0].v += 2.8 * strength
       if theirs == Cheer: c.shake[1].v += 2.8 * strength
       return
-    dec i
 
 proc luck(c: var Crowd; ours: bool; strength, late, life: float64;
     x: float64 = 0; z: float64 = 0) =
@@ -526,7 +552,7 @@ proc follow(c: var Crowd; w: Watched) =
     if c.cues[i].strength > 0: c.cues[i].late -= dt
   c.glance.left -= dt
   c.quiet += dt
-  var b = Best(at: V3(x: 0, y: 1, z: 0), worth: 0)
+  var b = Best(at: V3(y: 1))
   var hush = 0.0
   if c.glance.left > 0:
     b.offer(c.glance.worth, c.glance.x, c.glance.z, c.glance.y)
@@ -607,39 +633,38 @@ proc follow(c: var Crowd; w: Watched) =
 
 # -----------------------------------------------------------------------------
 
-func walkerCount(): int = 4
 func firstWalker(c: Crowd): int = c.seats.len
-func firstRider(c: Crowd): int = c.seats.len + walkerCount()
+func firstRider(c: Crowd): int = c.seats.len + Walkers
 
 proc walk(c: var Crowd; mirror: float64) =
   ## The sellers go up and down the stairs.
   var t = 0
   for s in StandSides:
-    if s.kind != Long: continue
-    for k in 0..1:
-      let late = float64((t div 2) * 17 + k * 9)
-      let n = (c.beat + late) mod 32.8
-      let down = n < 16.4
-      let i = if down: n else: n - WalkTime - Pause
-      let a = min(1.0, i / WalkTime)
-      let o = a * a * (3 - 2 * a)
-      let along = (if down: o else: 1 - o) * 12.9 + 0.5
-      let step = min(12.0, floor(along))
-      let y = 2.5 + 0.06 + 0.95 * 0.5 * (step - 1 +
-        (if step < 12 or along - step < 1: eased((along - step) / 0.55)
-        else: 1.0))
-      let turn = (if down: 0.0 else: PI) +
-        PI * eased((i - WalkTime - 0.4) / TurnTime) +
-        0.9 * sin((i - WalkTime - 0.4 - TurnTime) / 1.9 * PI * 2) *
-        (if i > 14.5: 0.35 else: 0.0)
-      let p = s.spot(if k == 0: -20.0 else: 32.5, 2.8 + along * 1.08 * 0.5)
-      let w = c.firstWalker + t
-      c.rows[w].place = standing(float64(p.x), max(2.5, y), float64(p.z),
-        arctan2(s.nx, s.nz) + turn, 1.02)
-      c.rows[w].row = vec4(0.3, float32(float64(w) + 0.25),
-        float32(2 + 4 * ord(Tray)), 0.2)
-      c.rows[w].sink = y - bowedHeight(y, bowAt(float64(p.z), mirror, 1))
-      inc t
+    if s.kind == Long:
+      for k in 0..1:
+        let late = float64((t div 2) * 17 + k * 9)
+        let n = (c.beat + late) mod 32.8
+        let down = n < 16.4
+        let i = if down: n else: n - WalkTime - Pause
+        let a = min(1.0, i / WalkTime)
+        let o = a * a * (3 - 2 * a)
+        let along = (if down: o else: 1 - o) * 12.9 + 0.5
+        let step = min(12.0, floor(along))
+        let y = 2.5 + 0.06 + 0.95 * 0.5 * (step - 1 +
+          (if step < 12 or along - step < 1: eased((along - step) / 0.55)
+          else: 1.0))
+        let turn = (if down: 0.0 else: PI) +
+          PI * eased((i - WalkTime - 0.4) / TurnTime) +
+          0.9 * sin((i - WalkTime - 0.4 - TurnTime) / 1.9 * PI * 2) *
+          (if i > 14.5: 0.35 else: 0.0)
+        let p = s.spot(if k == 0: -20.0 else: 32.5, 2.8 + along * 1.08 * 0.5)
+        let w = c.firstWalker + t
+        c.rows[w].place = standing(float64(p.x), max(2.5, y), float64(p.z),
+          arctan2(s.nx, s.nz) + turn, 1.02)
+        c.rows[w].row = vec4(0.3, float32(float64(w) + 0.25),
+          float32(2 + 4 * ord(Tray)), 0.2)
+        c.rows[w].sink = y - bowedHeight(y, bowAt(float64(p.z), mirror, 1))
+        inc t
 
 proc place*(c: var Crowd; rider: Rider; index: int; place: Mat4) =
   ## Puts one of those outside the stadium where its bone has gone.
@@ -656,7 +681,7 @@ proc place*(c: var Crowd; rider: Rider; index: int; place: Mat4) =
 
 func looks*(c: Crowd): seq[LookId] =
   ## For painting them in.
-  result = @[c.look, c.propLook, c.owlLook, c.paperLook]
+  @[c.look, c.propLook, c.owlLook, c.paperLook]
 
 proc openCrowd*(r: var Renderer; guest: array[2, Shape]; spectator: array[3, Shape];
     props: array[5, Shape]; owl: Shape; riders: openArray[Rider]): Crowd {.raises.} =
@@ -681,14 +706,14 @@ proc openCrowd*(r: var Renderer; guest: array[2, Shape]; spectator: array[3, Sha
   r.fix([result.paperLook], paperRows(result.seats))
   for look in [result.look, result.propLook, result.owlLook, result.paperLook]:
     r.prepare(look, skinned = false)
-  result.rows = newSeq[Row](result.seats.len + walkerCount() + riders.len)
+  result.rows = newSeq[Row](result.seats.len + Walkers + riders.len)
   for i in 0..<result.seats.len:
     let s = result.seats[i]
     result.rows[i] = Row(place: standing(s.x, s.y, s.z, s.yaw, s.size),
       row: vec4(float32(s.warm * 0.49),
         float32(float64(i) + turns(s.way) * 0.98), 2, float32(s.lamp)),
-      sink: 0, tall: if s.hold == Nothing: 1.7 else: 2.7)
-  for i in 0..<walkerCount():
+      tall: if s.hold == Nothing: 1.7 else: 2.7)
+  for i in 0..<Walkers:
     result.rows[result.firstWalker + i] = Row(place: Mat4Identity, tall: 2.7)
   for i in 0..<riders.len:
     result.rows[result.firstRider + i] = Row(place: Mat4Identity,
@@ -716,31 +741,33 @@ proc update*(c: var Crowd; r: var Renderer; w: Watched; bow: float64) =
   fly c, w
   walk c, mirror
 
-  var shared = newSeqOfCap[Vec4](25)
   let bend = vec4(float32(mirror), float32(bow), 0, 0)
-  add shared, bend
-  add shared, vec4(float32(c.beat), 0, 0, 0)
-  for g in c.gaze:
-    add shared, vec4(float32(g.x), float32(g.z), float32(g.y), 0)
-  for q in c.cues:
-    add shared, vec4(float32(-q.late), float32(ord(q.ours)),
+  var shared = default(array[LampsAt + 1, Vec4])
+  shared[0] = bend
+  shared[BeatAt] = vec4(float32(c.beat), 0, 0, 0)
+  for i in 0..<Gazes:
+    let g = c.gaze[i]
+    shared[GazeAt + i] = vec4(float32(g.x), float32(g.z), float32(g.y), 0)
+  for i in 0..<Cues:
+    let q = c.cues[i]
+    shared[CueAt + i] = vec4(float32(-q.late), float32(ord(q.ours)),
       float32(q.strength), float32(ord(q.theirs)))
-  for q in c.cues:
-    add shared, vec4(float32(q.x), float32(q.z), float32(q.slow),
+    shared[CuePlaceAt + i] = vec4(float32(q.x), float32(q.z), float32(q.slow),
       float32(q.life))
-  add shared, vec4(float32(c.waveAt), float32(c.wave.x),
+  shared[WaveAt] = vec4(float32(c.waveAt), float32(c.wave.x),
     float32(max(0.0, c.hush.x)), float32(c.up.x))
-  add shared, c.duck
-  add shared, vec4(float32(c.lamps), 0, 0, 0)
+  shared[DuckAt] = c.duck
+  shared[LampsAt] = vec4(float32(c.lamps), 0, 0, 0)
   r.share(c.look, shared)
   r.share(c.propLook, shared)
-  var paper = [bend, Vec4(), Vec4(), Vec4(), vec4(float32(team), 0, 0, 0)]
-  # A side of the crowd is 0 for yours; the pieces know their team.
-  paper[4].x = float32(team)
-  for i in 0..2:
+  var paper = default(array[TeamAt + 1, Vec4])
+  paper[0] = bend
+  for i in 0..<Tosses:
     let t = c.tosses[i]
-    paper[1 + i] = vec4(float32(t.age), float32(t.side), float32(t.strength),
+    paper[TossAt + i] = vec4(float32(t.age), float32(t.side), float32(t.strength),
       0)
+  # A side of the crowd is 0 for yours; the pieces know their team.
+  paper[TeamAt] = vec4(float32(team), 0, 0, 0)
   r.share(c.paperLook, paper)
 
 proc draw*(c: var Crowd; r: var Renderer; eye: Eye; sight: Frustum; bow: float64;
@@ -763,30 +790,30 @@ proc draw*(c: var Crowd; r: var Renderer; eye: Eye; sight: Frustum; bow: float64
   # Each level takes the nearest of those left, but not more than its share.
   var ends = [0.0, 0.0, 0.0, 0.0]
   for level in 0..3:
-    if level < least: continue
-    let (fine, most) = Levels[level]
-    let reach = scale / fine
-    let start = if level > 0: ends[level - 1] else: 0.0
-    var bins = default(array[48, int])
-    for f in c.far:
-      if f >= start and f < reach: inc bins[int(f / reach * 48)]
-    var (sum, k) = (0, 0)
-    while k < 48 and sum + bins[k] <= most:
-      sum += bins[k]
-      inc k
-    ends[level] = float64(k) / 48 * reach
+    if level >= least:
+      let (fine, most) = Levels[level]
+      let reach = scale / fine
+      let start = if level > 0: ends[level - 1] else: 0.0
+      var bins = default(array[48, int])
+      for f in c.far:
+        if f >= start and f < reach: inc bins[int(f / reach * 48)]
+      var (sum, k) = (0, 0)
+      while k < 48 and sum + bins[k] <= most:
+        sum += bins[k]
+        inc k
+      ends[level] = float64(k) / 48 * reach
   for i in first..<c.rows.len:
     let f = c.far[i]
-    if f < 0: continue
-    let level = if f < ends[0]: 0 elif f < ends[1]: 1 elif f < ends[2]: 2
-      elif f < ends[3]: 3 else: 4
-    r.draw(Figure(shape: c.figures[level], look: c.look,
-      place: c.rows[i].place, shadow: false), [], [c.rows[i].row])
-    let hold = Hold(int(c.rows[i].row.z) div 4)
-    for p in 0..<HeldBy.len:
-      if hold in HeldBy[p] and (hold != Lantern or c.lamps > 0):
-        r.draw(Figure(shape: c.props[p], look: c.propLook,
-          place: c.rows[i].place, shadow: false), [], [c.rows[i].row])
+    if f >= 0:
+      let level = if f < ends[0]: 0 elif f < ends[1]: 1 elif f < ends[2]: 2
+        elif f < ends[3]: 3 else: 4
+      r.draw(Figure(shape: c.figures[level], look: c.look,
+        place: c.rows[i].place, shadow: false), [], [c.rows[i].row])
+      let hold = Hold(int(c.rows[i].row.z) div 4)
+      for p in 0..<HeldBy.len:
+        if hold in HeldBy[p] and (hold != Lantern or c.lamps > 0):
+          r.draw(Figure(shape: c.props[p], look: c.propLook,
+            place: c.rows[i].place, shadow: false), [], [c.rows[i].row])
   for i in 0..<c.owls.len:
     let at = c.owls[i].last
     if sight.sees(at.x, at.y, at.z, 1.4):
