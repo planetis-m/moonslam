@@ -5,9 +5,8 @@
 ##   nimony c -r -d:release --nimcache:nimcache/reduce -p:../kit/src \
 ##     tools/reduce.nim art/models art/cuts
 ##
-## Run `tools/bake_models` after it: that reads the `.cut` files and puts the
-## scoreboards' lettering back in full. It makes one more level of the crowd with
-## this, too.
+## `tools/bake_models` does this for every model it makes, so this is only for models
+## from elsewhere. It makes one more level of the crowd with this, too.
 ##
 ## Edges collapse in the order of the error they cause, and in a body only
 ## where the ink stays as it was.
@@ -374,15 +373,15 @@ func recipeOf(name: string): Recipe =
   of "render_moon_moon.shape": result = Recipe(big: 2.7)
   else: result = Recipe()
 
-proc reduceFile(file, target: Path; name: string) {.raises.} =
-  let shape = readShape(file)
+proc cutOf*(shape: Shape; name: string): string =
+  ## The contents of the `.cut` file of the shape with this name.
   let recipe = recipeOf(name)
   let body = reduce(shape, shape.triangles, Limits(
     few: int(9000 * recipe.big), fine: 0.003 / recipe.big,
     rough: 0.01 / recipe.big, turn: 0.8, ink: true), recipe)
   let hull = reduce(shape, body, Limits(few: int(6000 * recipe.big),
     fine: 0.0035 / recipe.big, rough: 0.03 / recipe.big, turn: 0.85), recipe)
-  writeFile(target, cutBytes(body, hull))
+  result = cutBytes(body, hull)
   echo name, ": ", shape.triangles.len div 3, " -> ", body.len div 3, ", hull ",
     hull.len div 3
 
@@ -394,7 +393,7 @@ proc main() {.raises.} =
   for entry in walkDir(source):
     let (_, name, ext) = splitFile(entry.path)
     if ext == ".glb":
-      reduceFile(entry.path, target / path($name & ".cut"), $name)
+      writeFile(target / path($name & ".cut"), cutOf(readShape(entry.path), $name))
 
 when isMainModule:
   try:

@@ -83,8 +83,8 @@ find is named below.
 
 - **A hero**: `HeroKind` in `core/kinds`; numbers in `defs`, words in `texts`, state
   in `state` if it needs any; then a file in each of `game/heroes`, `bots/brains`,
-  `picture/heroes`, `rig/heroes` and `tools/moves/heroes`, and a model in `art/`;
-  run `tools/reduce`, then `tools/bake_models` for its picture on cardboard. Two
+  `picture/heroes`, `rig/heroes`, `tools/moves/heroes` and `tools/models/heroes`; run
+  `tools/bake_models`, which makes its body and its picture on cardboard. Two
   things the compiler doesn't ask for: its name in `--hero=` of `app/options`, and its
   mark and three icons in `ui/drawings`. Both go by their order, which is `HeroKind`'s.
 - **An ability**: a proc in `game/heroes/<hero>`, called from `rules.uses`. What it
@@ -103,9 +103,11 @@ find is named below.
 - **A move**: `Move` in `rig/moves`, a script in `tools/moves/heroes/<hero>`; run
   `tools/bake_moves`, then `tools/check_moves`, which knows a T-pose when it sees one.
   `tools/turnaround` shows it from all sides.
-- **A shape**: a model in `art/models`, which `tools/reduce` makes coarser, or code in
-  `tools/models` that `tools/bake_models` turns into one in `art/baked`. The game
-  builds only what follows the arena's numbers or is a mere grid for a shader.
+- **A shape**: code in `tools/models` and a line in `tools/bake_models`, which makes the
+  model and its coarser meshes. `clay` there melts rounded parts into one skin, `forms`
+  has what is laid over it: cloth, straps, hair, plates. A model from elsewhere goes
+  into `art/models` and through `tools/reduce`. The game builds only what
+  follows the arena's numbers or is a mere grid for a shader.
 - **A screen**: `Screen` in `core/screens`, its picture in `ui/screen`, the way there
   through `flow.enter`. A page over a screen is a `Page` in `ui/scene`. `STYLE.md` has
   the steps.

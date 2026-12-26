@@ -1,5 +1,4 @@
-## The name over both scoreboards: the title's MOONSLAM, its second O the moon. It
-## takes the place of the lettering that is in the stands' model already.
+## The name over both scoreboards: the title's MOONSLAM, its second O the moon.
 
 import std/math
 import kit/types
@@ -115,15 +114,7 @@ proc stand(m: var Modeller; l: Letter; back, front, turn: float32) =
         add m, SurfacePoint(p: at, n: n, h: at.y, seam: 0.3, u: at.x, v: at.y)
       quad m, side, side + 1, side + 2, side + 3
 
-func isLettering(s: Shape; first: uint32): bool = int(s.vertices[int(first)].part[1]) == Name
-
-func without(s: Shape; list: seq[uint32]; place: seq[uint32]): seq[uint32] =
-  ## The triangles that aren't lettering, with the vertices' new places.
-  result = newSeqOfCap[uint32](list.len)
-  for i in list:
-    if not s.isLettering(i): add result, place[int(i)]
-
-proc rename*(stands: var Shape; body, hull: var seq[uint32]) =
+proc letter*(stands: var Shape; body, hull: var seq[uint32]) =
   ## Puts the title's lettering over both scoreboards. `body` and `hull` are the
   ## reduced shape's triangles.
   var word = Letter()
@@ -139,16 +130,8 @@ proc rename*(stands: var Shape; body, hull: var seq[uint32]) =
   var face = Letter()
   for (line, half) in LogoFace: stroke face, line, float32(half), 291, 50
 
-  var kept = default(Shape)
-  var place = newSeq[uint32](stands.vertices.len)
-  for i in 0..<stands.vertices.len:
-    place[i] = uint32(kept.vertices.len)
-    if not stands.isLettering(uint32(i)): add kept.vertices, stands.vertices[i]
-  kept.triangles = stands.without(stands.triangles, place)
-  body = stands.without(body, place)
-  hull = stands.without(hull, place)
-  let first = kept.triangles.len
-  var m = Modeller(piece: Name, shape: kept)
+  let first = stands.triangles.len
+  var m = Modeller(piece: Name, shape: stands)
   for turn in [1'f32, -1'f32]:
     m.ink = Brass
     stand m, word, Back, Front, turn
