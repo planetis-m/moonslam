@@ -264,7 +264,7 @@ proc laikaScorch*(fx: var Effects; track: TrackSeen; gone: float32) =
   let area = Area(shape: Strip, p: offset(track.p, track.dir, track.tail), dir: track.dir,
     r: track.head - track.tail, w: track.half)
   if area.r < 0.05: return
-  func heat(t: TrackSeen; way: float32): float32 {.nimcall.} =
+  func heat(t: TrackSeen; way: float32): float32 =
     1 - (t.age - way / JetSpeed) / t.life
   if fx.isFoe(track.team):
     let ink = fx.inkFor(Foe)

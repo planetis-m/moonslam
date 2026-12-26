@@ -107,7 +107,7 @@ proc describe*(look: PipelineLook; vertex, fragment: nil ptr SDL_GPUShader;
   ## must stay where they are.
   var (at, streamCount) = (0, 0)
   proc read(attributes: var array[8, SDL_GPUVertexAttribute]; at: var int;
-      slot, offset: int; format: SDL_GPUVertexElementFormat) {.nimcall.} =
+      slot, offset: int; format: SDL_GPUVertexElementFormat) =
     attributes[at] = attribute(at, slot, offset, format)
     inc at
   case look.input

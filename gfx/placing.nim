@@ -42,7 +42,7 @@ proc standing*(x, y, z, yaw: float64; size: float64 = 1): Mat4 =
 
 proc sightOf*(m: Mat4): Frustum =
   ## Left, right, bottom, top and near of a matrix to the screen.
-  func row(m: Mat4; i: int): Vec4 {.nimcall.} =
+  func row(m: Mat4; i: int): Vec4 =
     Vec4(x: m.m[0][i], y: m.m[1][i], z: m.m[2][i], w: m.m[3][i])
   let (x, y, z, w) = (row(m, 0), row(m, 1), row(m, 2), row(m, 3))
   result = Frustum(planes: [w + x, w - x, w + y, w - y, z])

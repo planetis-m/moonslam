@@ -172,7 +172,7 @@ proc updateReflection*(c: var Character; owner: Character; actor: Actor; there: 
 
 proc mirrored*(owner: Actor): Actor =
   ## The same, half round the centre of the pitch.
-  proc round(v: Vec3): Vec3 {.nimcall.} = vec3(-v.x, v.y, -v.z)
+  proc round(v: Vec3): Vec3 = vec3(-v.x, v.y, -v.z)
   result = owner
   result.at = round(owner.at)
   result.v = round(owner.v)

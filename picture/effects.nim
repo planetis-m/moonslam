@@ -597,7 +597,7 @@ func quiet*(fx: Effects; dist: float32): float32 =
 
 func dimmed(c: Color; r, g, b: float32): Color =
   ## Dust takes the colour of the night.
-  func part(x: uint8; by: float32): uint8 {.nimcall.} =
+  func part(x: uint8; by: float32): uint8 =
     uint8(clamp(float32(x) * by + 0.5, 0, 255))
   result = rgb(part(c.r, r), part(c.g, g), part(c.b, b))
 

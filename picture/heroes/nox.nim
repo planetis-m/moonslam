@@ -196,7 +196,7 @@ proc noxEclipse*(fx: var Effects; e: Event) =
 proc sky(fx: Effects; p: Point): Vec3 =
   ## Where `p` is on the sky that shows through the ground, as the shader
   ## measures it, and how far that is from the eye.
-  func along(a, b: Vec3): float32 {.nimcall.} = a.x * b.x + a.y * b.y + a.z * b.z
+  func along(a, b: Vec3): float32 = a.x * b.x + a.y * b.y + a.z * b.z
   let look = fx.eye.back * -1
   let right = upright(vec3(-look.z, 0, look.x))
   let up = cross(right, look)

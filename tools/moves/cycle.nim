@@ -32,7 +32,7 @@ func toNext(k: seq[Knot]; i: int): float32 =
 proc smoothen(k: var seq[Knot]) =
   ## Makes the knots' values a closed cubic spline.
   let n = k.len
-  func rise(k: seq[Knot]; i: int): float32 {.nimcall.} =
+  func rise(k: seq[Knot]; i: int): float32 =
     (k[(i + 1) mod k.len].a - k[i].a) / toNext(k, i)
   # solved for the second derivatives, a row a knot
   var rows = newSeq[seq[float32]](n)

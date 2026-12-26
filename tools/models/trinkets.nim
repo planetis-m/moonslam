@@ -107,7 +107,7 @@ proc fan(m: var Modeller; outline: openArray[(float32, float32)];
 
 proc sliver(m: var Modeller; turn, near, far, half: float32) =
   let (x, y) = (sin(turn), cos(turn))
-  proc spot(m: var Modeller; x, y, t, n: float32): uint32 {.nimcall.} =
+  proc spot(m: var Modeller; x, y, t, n: float32): uint32 =
     add m, corner(vec3(x * t + y * n, y * t - x * n, 0), vec3(0, 0, 1),
       y * t - x * n)
   let a = m.spot(x, y, near, 0)
@@ -227,9 +227,9 @@ proc lumpShape*(): Plain =
   let corners = [vec3(-1, G, 0), vec3(1, G, 0), vec3(-1, -G, 0), vec3(1, -G, 0),
     vec3(0, -1, G), vec3(0, 1, G), vec3(0, -1, -G), vec3(0, 1, -G), vec3(G, 0, -1),
     vec3(G, 0, 1), vec3(-G, 0, -1), vec3(-G, 0, 1)]
-  proc uneven(p: Vec3): Vec3 {.nimcall.} =
+  proc uneven(p: Vec3): Vec3 =
     let q = unit(p) * 0.5
-    func whole(x: float32): float32 {.nimcall.} = floor(x * 50 + 0.5)
+    func whole(x: float32): float32 = floor(x * 50 + 0.5)
     result = q * (0.86 + 0.3 * abs(sin(whole(q.x) * 12.9 + whole(q.y) * 78.2 +
       whole(q.z) * 37.7)))
   result = Plain()

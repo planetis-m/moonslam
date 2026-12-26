@@ -363,7 +363,7 @@ proc khepParts*(p: var Performer; d: var KhepParts) =
     d.grown = ball
     d.away = ball.at - e.at
   else: d.grown.at = e.at + d.away
-  proc off(ball: Star; way: Vec3): float32 {.nimcall.} =
+  proc off(ball: Star; way: Vec3): float32 =
     abs(wrapAngle(yawOf(way) - yawOf(ball.way)))
   let hold = if here and d.grown.r > 0.45 and not p.puppet.helpless and not p.puppet.airborne:
       (if e.posing != InPlay: 1'f32

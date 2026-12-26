@@ -30,7 +30,7 @@ func lensOf*(eye: Eye; width, height: float32): Lens =
   let away = Vec3(x: -eye.back.x, y: -eye.back.y, z: -eye.back.z)
   let across = eye.shiftX + 1
   let down = 1 - eye.shiftY
-  func row(a: Vec3; at: Vec3): Vec4 {.nimcall.} =
+  func row(a: Vec3; at: Vec3): Vec4 =
     Vec4(x: a.x, y: a.y, z: a.z, w: -(a.x * at.x + a.y * at.y + a.z * at.z))
   let kx = 1 / (t * eye.aspect)
   let ky = 1 / t

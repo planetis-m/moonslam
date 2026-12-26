@@ -358,7 +358,7 @@ proc boxAt(hero: HeroKind; spot: Spot): Box =
 proc overlap(a, b: Box): bool =
   ## Whether the two get in each other's way by more than a little.
   let off = b.middle - a.middle
-  proc reach(b: Box; axis: Vec3): float32 {.nimcall.} =
+  proc reach(b: Box; axis: Vec3): float32 =
     abs(dot(b.axes[0], axis)) * b.half.x + abs(dot(b.axes[1], axis)) * b.half.y +
       abs(dot(b.axes[2], axis)) * b.half.z
   for i in 0..<15:
@@ -406,7 +406,7 @@ proc seatsAt(hero: HeroKind; want: Want; spot: Spot; rest: Skeleton): List[MostS
   result = List[MostSeats, WornSeat]()
   const Plain = Vec4(x: 1, y: 1, z: 1, w: 0)
   proc sits(spot: Spot; bone: Bone; at: Place; mirrored: bool; fit: Vec4;
-      rest: Skeleton): WornSeat {.nimcall.} =
+      rest: Skeleton): WornSeat =
     WornSeat(spot: spot, bone: bone, mirrored: mirrored, fit: fit,
       rel: Place(axes: at.axes, at: at.at - rest.rest[bone]))
   if spot in {Feet, Soles}:

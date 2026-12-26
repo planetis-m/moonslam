@@ -99,7 +99,7 @@ func nearestOnSegment*(a, b, p: Point): Point =
 func segmentDistance*(p, a, b: Point): float32 = distance(p, nearestOnSegment(a, b, p))
 
 func segmentsCross*(a, b, c, d: Point): bool =
-  func side(a, b, p: Point): float32 {.nimcall.} = (p - a).dot(perpendicular(b - a))
+  func side(a, b, p: Point): float32 = (p - a).dot(perpendicular(b - a))
   result = side(a, b, c) * side(a, b, d) < 0 and side(c, d, a) * side(c, d, b) < 0
 
 func rayCircle*(p, dir, center: Point; r: float32): float32 =

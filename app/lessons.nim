@@ -117,7 +117,7 @@ proc isDue(l: Lessons; w: World; fx: Effects; me: HeroId; lesson: Lesson): bool 
   let onShot = not onMoon and w.heroes[me].again[Slot.Space].again == HalleyJumpOff
   let isStuck = hero.flags * {Stun, Air} != {}
   let isDown = w.heroes[me].where == Ground
-  func isReady(w: World; me: HeroId; slot: Slot): bool {.nimcall.} =
+  func isReady(w: World; me: HeroId; slot: Slot): bool =
     w.heroes[me].readyAt[slot] <= w.tick
   case lesson
   of Nothing: result = false

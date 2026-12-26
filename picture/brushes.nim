@@ -258,7 +258,7 @@ proc shout*(fx: var Effects; voice: Voice; text: string; at: Vec3; color: Color;
     size: float32 = 1; life: float32 = 0.7) =
   ## Shows a word made of `ABGHKMNORTW!`, unless another one still stands.
   const Letters = "ABGHKMNORTW!"
-  func width(c: char): float32 {.nimcall.} =
+  func width(c: char): float32 =
     case c
     of 'M', 'W': result = 1.2444
     of '!': result = 0.6324

@@ -105,7 +105,7 @@ proc headClear(s: var ArmState; b: Body; arm: Arm; skull: Vec3) =
 
 proc reach(s: var ArmState; b: Body; arm: Arm; t: Trunk) =
   ## The arm before the ground has a say: shoulder, direction, wrist.
-  proc hung(v: Vec3; ahead, aside: float32): Vec3 {.nimcall.} =
+  proc hung(v: Vec3; ahead, aside: float32): Vec3 =
     let (c, n) = (cos(ahead), sin(ahead))
     let (d, m) = (cos(aside), sin(aside))
     let y = v.y * c + v.z * n

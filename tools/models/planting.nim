@@ -198,7 +198,7 @@ proc plantBeds(): seq[Sprig] =
   g.ivyOnWall(4, false, -0.2, 0.9, 4)
   g.ivyOnWall(2, false, -0.8, 0.3, 4)
   g.ivyOnWall(0, false, 0.1, 1, 3)
-  func across(a: V): V {.nimcall.} = [-a[0], a[1], -a[2]]
+  func across(a: V): V = [-a[0], a[1], -a[2]]
   result = g.leaves
   for l in g.leaves:
     add result, Sprig(kind: l.kind, x: across(l.x), y: across(l.y),

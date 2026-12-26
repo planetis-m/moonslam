@@ -59,7 +59,7 @@ func placeAt(s: Satellite; clock: float32): float32 =
 
 func timeAt(s: Satellite; place: float32): float32 =
   ## When it first passes `place`.
-  func bent(s: Satellite; far: float32): float32 {.nimcall.} =
+  func bent(s: Satellite; far: float32): float32 =
     arccos(clamp(1 - far / s.turn, -1, 1)) * s.turn / s.speed
   if place < s.turn: result = s.bent(place)
   elif place > s.length - s.turn: result = s.pass - s.bent(s.length - place)

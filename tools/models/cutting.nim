@@ -179,7 +179,7 @@ proc print(body: Shape; shown: seq[uint32]; at: seq[Vec3]; bend: seq[Mat4]; g: G
           known[i] = result.vertices.len
           let n = transformVector(bend[i], body.vertices[i].normalOf).unit
           let flat = Vec3(x: n.x * Flat, y: n.y * Flat, z: n.z).unit
-          proc back(m: Mat4; n: Vec3): Vec3 {.nimcall.} =
+          proc back(m: Mat4; n: Vec3): Vec3 =
             # The bones only turn and scale, so their transpose turns back.
             transformVector(transpose(m), Vec3(x: n.x, y: n.y, z: n.z / Flat)).unit
           var v = body.vertices[i]
@@ -231,7 +231,7 @@ proc piece(m: var Modeller; pen: var Shape; g: Grid; hole: Hole;
       let (x, y) = g.spot(c, r)
       fars[c + r * across] = far(g, hole, fold, above, x, y)
       fronts[c + r * across] = -1
-  proc both(m: var Modeller; hole: Hole; x, y: float32): (int, int) {.nimcall.} =
+  proc both(m: var Modeller; hole: Hole; x, y: float32): (int, int) =
     m.ink = if hole.ragged(x, y) < 0: Kraft else: White
     m.piece = 1
     let front = m.add corner(vec3(x, y, Half), Front, y, x, y)

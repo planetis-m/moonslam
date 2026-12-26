@@ -103,8 +103,7 @@ proc leafShape(leaves: seq[Leaf]; first: int): Shape =
 
 proc swarms(): seq[Swarm] =
   result = @[]
-  proc put(all: var seq[Swarm]; kind: Flyer; r: float64; places: seq[Mat4])
-      {.nimcall.} =
+  proc put(all: var seq[Swarm]; kind: Flyer; r: float64; places: seq[Mat4]) =
     let first = places[0]
     add all, Swarm(kind: kind, x: float64(first.m[3][0]),
       z: float64(first.m[3][2]), r: r, places: places)

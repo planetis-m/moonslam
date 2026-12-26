@@ -44,7 +44,7 @@ const
   AllLooks: float32 = 13.1
 
 proc initNox*(seed: int): NoxParts =
-  proc rim(turn, far, high: float32): Vec3 {.nimcall.} =
+  proc rim(turn, far, high: float32): Vec3 =
     heading(turn * Degree) * far + vec3(0, high, -0.05)
   result = default(NoxParts)
   result.ahead = float32(seed) * 1.7

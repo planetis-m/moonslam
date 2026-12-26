@@ -172,7 +172,7 @@ proc worst(d: Dodge; swing: Vec3): float32 =
 
 proc swungClear(d: Dodge; way, axis: Vec3; bend: float32): Vec3 =
   ## Swings the arm round until it is clear, or as clear as it gets.
-  proc at(way, axis: Vec3; angle, bend: float32): Vec3 {.nimcall.} =
+  proc at(way, axis: Vec3; angle, bend: float32): Vec3 =
     let (a, b) = armSwings(aboutAxis(axis, angle) * way)
     result = vec3(a, b, bend)
   const Clear: float32 = 0.002
@@ -290,7 +290,7 @@ proc putHand(c: var Compiling; s: Script; i, hand: int; body: Body; before: Pose
   let palm = arm.palm
   let height = shoulderHeight(body, arm, pose)
   let axes = trunkAxes(arm, pose, side)
-  func said(b: ScriptBeat; channel: int): float32 {.nimcall.} =
+  func said(b: ScriptBeat; channel: int): float32 =
     if b.says[channel] == Goal: b.goal[channel] else: 0'f32
   let twist = s.beats[i].said(first + Twist)
   var swing = swingsTo(arm, axes, spot, spot.y)

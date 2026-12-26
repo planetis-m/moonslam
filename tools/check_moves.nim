@@ -249,7 +249,7 @@ proc lineGround(s: var Sheet; column: int; middle: Vec3; zoom: float32) =
   ## Lines half a metre apart, which show whether a foot stands. `middle` is
   ## the hero, whom the picture follows.
   let (c, si, high, low) = (cos(s.yaw), sin(s.yaw), cos(s.tilt), sin(s.tilt))
-  proc isLine(x: float32): bool {.nimcall.} = abs(x * 2 - floor(x * 2 + 0.5)) < 0.02
+  proc isLine(x: float32): bool = abs(x * 2 - floor(x * 2 + 0.5)) < 0.02
   for y in 0..<Cell:
     for x in 0..<Cell:
       let across = float32(x - Cell div 2) / zoom

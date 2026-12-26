@@ -201,7 +201,7 @@ proc trade*(a, b: var Performer) =
   swap a.walked, b.walked
   swap a.before, b.before
   swap a.rise, b.rise
-  proc shifted(p: var Performer; by: Seconds) {.nimcall.} =
+  proc shifted(p: var Performer; by: Seconds) =
     p.began += by
     p.last += by
     p.ownAt += by
@@ -246,7 +246,7 @@ proc squash*(p: var Performer) =
     stretchAll p.rig, size, p.actor.at - times(p.actor.at, size)
   let hangs = p.since(p.chuteAt)
   if hangs >= 0 and hangs < p.chuteFor:
-    func sway(t, long: float32): float32 {.nimcall.} =
+    func sway(t, long: float32): float32 =
       sin(t * 5.4 + 0.5) * smooth(t / 0.35) * smooth((long - t) / 0.35)
     whole p.rig, p.tip(12 * sway(hangs, p.chuteFor), 5 * sway(hangs * 0.8 + 0.3, p.chuteFor),
       3 * p.actor.size)

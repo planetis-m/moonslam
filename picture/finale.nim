@@ -81,7 +81,7 @@ proc bloom(fx: var Effects; at: Vec3; size: float32; color: Color; hasHoop: bool
   light fx, Everybody, at, size * 2.5, color, 1, 0.3
 
 proc coreRocket*(fx: var Effects; m: Moment; age: float32) =
-  func along(m: Moment; age: float32): Vec3 {.nimcall.} =
+  func along(m: Moment; age: float32): Vec3 =
     let t = unit(age / RiseFor)
     let foot = max(0'f32, m.h - 15)
     result = offset(m.p, m.dir, 1 - t).at(foot + (m.h - foot) * t * (2 - t))

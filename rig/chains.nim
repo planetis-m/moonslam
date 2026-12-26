@@ -275,7 +275,7 @@ proc write(c: Chain; at: Vec3; time: float32; into: var Joints) =
   ## Writes the chain's bones as they are `time` ticks after the last, the
   ## root now at `at`.
   let (early, now, late) = ((1 - time) * (1 - time) / 2, 0.5 + time - time * time, time * time / 2)
-  proc between(a, b, c: Vec3; x, y, z: float32): Vec3 {.nimcall.} = a * x + b * y + c * z
+  proc between(a, b, c: Vec3; x, y, z: float32): Vec3 = a * x + b * y + c * z
   var here = between(c.each[0].q0, c.each[0].q, c.each[0].q1, early, now, late)
   for i in 0..<c.links:
     let next = between(c.each[i + 1].q0, c.each[i + 1].q, c.each[i + 1].q1, early, now, late)

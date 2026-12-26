@@ -27,15 +27,14 @@ func hingeOf(k: int): (Point, Point) =
 proc slabShape(k: int; isUnder: bool): Shape =
   ## The paving with its cut sides, or the earth that clings to it. It lies at
   ## its hinge: x runs along the outer edge, and z away from the middle.
-  proc add(places, normals: var seq[Vec3]; triangles: var seq[uint32]; n, a, b, c: Vec3)
-      {.nimcall.} =
+  proc add(places, normals: var seq[Vec3]; triangles: var seq[uint32]; n, a, b, c: Vec3) =
     for p in [a, b, c]:
       add triangles, uint32(places.len)
       add places, p
       add normals, n
   let (hinge, way) = hingeOf(k)
   let out0 = -perpendicular(way)
-  proc on(p, hinge, way, out0: Point; h: float32): Vec3 {.nimcall.} =
+  proc on(p, hinge, way, out0: Point; h: float32): Vec3 =
     vec3(dot(p - hinge, way), h, dot(p - hinge, out0))
   let (a, b, o) = (slabCorner(k), slabCorner((k + 1) mod Slabs), Point())
   template at(p: Point; h: float32): Vec3 = on(p, hinge, way, out0, h)
@@ -54,7 +53,7 @@ proc slabShape(k: int; isUnder: bool): Shape =
 
 proc openPavingStones*(r: var Renderer): PavingStones {.raises.} =
   ## Once, while the game loads.
-  proc paving(light, shade: uint32): Look {.nimcall.} =
+  proc paving(light, shade: uint32): Look =
     Look(inks: @[Tones(light: Color(light), shade: Color(shade))], shader: "digbypit",
       plain: true)
   result = PavingStones(tops: default(array[Slabs, ShapeId]),

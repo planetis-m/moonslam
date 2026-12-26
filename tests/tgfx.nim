@@ -380,8 +380,7 @@ proc checkPaintingIn(r: var Renderer) {.raises.} =
     let look = r.openLook(Look(inks: @[Tones(light: Color(0x2040C0FF),
       shade: Color(0x2040C0FF))], lift: 1, plain: true, cheap: cheap,
       hasPen: false))
-    proc middle(r: var Renderer; shape: ShapeId; look: LookId; eye: Eye): int
-        {.nimcall, raises.} =
+    proc middle(r: var Renderer; shape: ShapeId; look: LookId; eye: Eye): int {.raises.} =
       r.begin()
       r.draw(Figure(shape: shape, look: look))
       let p = r.finishAndRead(eye, 0.016)

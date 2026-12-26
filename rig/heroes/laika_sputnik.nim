@@ -72,7 +72,7 @@ proc pose*(s: var Sputnik; look: SputnikLook; now: Seconds; bones: var openArray
   let dt = min(look.dt, 0.1)
   let size = look.size
   let stuck = look.hasStuck
-  proc nears(x: var float32; goal, pace, dt: float32) {.nimcall.} =
+  proc nears(x: var float32; goal, pace, dt: float32) =
     x += (goal - x) * (1 - exp(-pace * dt))
   if not s.known:
     s.known = true

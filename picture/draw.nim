@@ -450,7 +450,7 @@ func materialOf(model: Model): Material =
 
 proc standWalls(r: var Renderer) =
   ## What figures can stand behind for good, a little lower than it is.
-  proc add(r: var Renderer; a, b: Point; radius: float32; height: float64) {.nimcall.} =
+  proc add(r: var Renderer; a, b: Point; radius: float32; height: float64) =
     add r.walls, Blocker(a: a, b: b, radius: float64(radius), height: height)
   shrink r.walls, 0
   for i in 0..<TheArena.walls.len:

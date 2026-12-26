@@ -232,7 +232,7 @@ proc buildSeats(): seq[Seat] =
               side: (if d > 0.71: 0 elif d < 0.29: 1 else: 2), row: row, edge: i,
               dice: hash(n + 0.1), hold: holdFor(s, row, hash(n + 0.6)))
 
-  func nearest(seats: seq[Seat]; nz, x: float64; row: int): int {.nimcall.} =
+  func nearest(seats: seq[Seat]; nz, x: float64; row: int): int =
     ## Of equally near ones the last.
     result = -1
     for i in 0..<seats.len:
@@ -306,7 +306,7 @@ proc paperRows(seats: seq[Seat]): seq[Vec4] =
 
 proc buildOwls(): seq[Owl] =
   result = @[]
-  proc add(owls: var seq[Owl]; x, y, z, nx, nz: float64) {.nimcall.} =
+  proc add(owls: var seq[Owl]; x, y, z, nx, nz: float64) =
     let a = float64(owls.len)
     let yaw = arctan2(-nx, -nz) + (owlHash(a + 0.5) - 0.5) * 0.9
     var o = Owl(x: x, y: y, z: z, nx: nx, nz: nz, yaw0: yaw,

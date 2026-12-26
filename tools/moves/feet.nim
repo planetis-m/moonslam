@@ -362,9 +362,9 @@ proc swing(p: var Puppet; i: int; runs: bool; facing: float32) =
     there.y = clamp(knee, 0.03, max(0.03'f32, 0.85 * high))
     let much = foot.kicks * smooth(length(p.v) / 3.5)
     # what the plain curve would do by then
-    proc rest(f: Foot; t: float32): Vec3 {.nimcall.} =
+    proc rest(f: Foot; t: float32): Vec3 =
       f.at + (f.v + (f.acc * 0.5 + (f.path[0] + (f.path[1] + f.path[2] * t) * t) * t) * t) * t
-    proc speed(f: Foot; t: float32): Vec3 {.nimcall.} =
+    proc speed(f: Foot; t: float32): Vec3 =
       f.v + (f.acc + (f.path[0] * 3 + (f.path[1] * 4 + f.path[2] * (5 * t)) * t) * t) * t
     let pulled = p.v * KickPull + vec3(0, 1.2 * high * p.feet.rate, 0)
     solve foot, toKick, rest(foot, toKick) * (1 - much) + there * much,

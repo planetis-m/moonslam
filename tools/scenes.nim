@@ -65,8 +65,7 @@ func middleOf(s: Scene): Point =
   else: Point(x: -3, z: 4)
 
 proc openSet*(r: var Renderer; art = Art): Set {.raises.} =
-  proc doll(r: var Renderer; art: Path; name: string; m: Material): Doll
-      {.nimcall, raises.} =
+  proc doll(r: var Renderer; art: Path; name: string; m: Material): Doll {.raises.} =
     let s = readModel(art, name)
     result = Doll(shape: r.openShape(s), look: r.openLook(lookOf(m)),
       bones: newSeq[Mat4](s.bones.len))

@@ -236,8 +236,8 @@ proc playClip(p: Puppet; act: Move; t, hit, dur: float32; mirrored: bool; into: 
   sample c, at, p.model.body, into
   if mirrored:
     let m = into
-    proc mirror(q: Quat): Quat {.nimcall.} = Quat(x: q.x, y: -q.y, z: -q.z, w: q.w)
-    proc mirror(v: Vec3): Vec3 {.nimcall.} = vec3(-v.x, v.y, v.z)
+    proc mirror(q: Quat): Quat = Quat(x: q.x, y: -q.y, z: -q.z, w: q.w)
+    proc mirror(v: Vec3): Vec3 = vec3(-v.x, v.y, v.z)
     for i in 0..<p.model.body.turnsOf:
       # each limb takes the other side's turns
       let from1 = if i < 5: i elif isLeft((i - 5) div 6): i + 6 else: i - 6
@@ -409,7 +409,7 @@ proc reachLeg(p: var Puppet; first: Bone; ankle, pole: Vec3; foot, toe: Axes) =
   let kneeAt = hip + upper * (thigh * stretch)
   let end1 = hip + way * (r * stretch)
   let side = unit(cross(way, knee))
-  proc bone(way, side: Vec3): Axes {.nimcall.} = Axes(x: side, y: -way, z: cross(way, side))
+  proc bone(way, side: Vec3): Axes = Axes(x: side, y: -way, z: cross(way, side))
   let long = vec3(1, stretch, 1)
   j(first) = Joint(at: hip, axes: bone(upper, side), size: long)
   j(first + 1) = Joint(at: kneeAt, axes: bone(unit(end1 - kneeAt), side), size: long)

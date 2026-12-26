@@ -29,7 +29,7 @@ proc along(keys: array[5, Key]; at, speed: float32): Key =
   let (a, b) = (keys[i], keys[i + 1])
   let long = b.at - a.at
   let t = (at - a.at) / long
-  proc slope(keys: array[5, Key]; i: int; speed: float32): Key {.nimcall.} =
+  proc slope(keys: array[5, Key]; i: int; speed: float32): Key =
     if i == 0: Key(z: -speed, y: 1.5, heel: 2)
     elif i == 4: Key(z: -speed, y: -2.2, heel: 0)
     else:
