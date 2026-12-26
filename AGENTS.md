@@ -35,6 +35,9 @@ how to add some, `STYLE.md` how the interface looks.
   imports and exports. For the rest, kit's `docs/STYLE.md`.
 - Calls without parentheses put the verb first: `simulate p.game, p.picture, dt`,
   not `p.game.simulate p.picture, dt`. But `list.len`.
+- When the user gives a reason for a limit, a value, a special case or an order of
+  steps, write the reason in a comment at that line. Don't comment what the code
+  does, and don't make up a reason.
 - Speed: measure first. Small gains stay if the code stays plain.
 - No workarounds for Nimony. Write the natural code, mark it `# GAP: <what>,
   because <why>; <issue URL>`. Bugs go to `planetis-m/nimony-bugs-llms`, once
