@@ -1,0 +1,62 @@
+#pragma clang diagnostic ignored "-Wmissing-prototypes"
+
+#include <metal_stdlib>
+#include <simd/simd.h>
+
+using namespace metal;
+
+struct _58
+{
+    float4 _m0;
+    float4 _m1;
+    float4 _m2;
+    float4 _m3;
+    float4 _m4;
+    float4x4 _m5;
+    float4x4 _m6[3];
+    float4 _m7[3];
+    float4 _m8;
+    float4 _m9;
+    float4 _m10;
+    float4 _m11[14];
+    float4 _m12[14];
+    float4 _m13[4];
+    float4 _m14[4];
+    float4 _m15[10];
+    float4 _m16[10];
+    float4x4 _m17;
+    float4x4 _m18;
+    float4x4 _m19;
+    uint4 _m20[80];
+};
+
+struct _78
+{
+    float4 _m0;
+    float4 _m1;
+};
+
+struct main0_out
+{
+    float2 m_74 [[user(locn0)]];
+    float3 m_77 [[user(locn1)]];
+    float4 gl_Position [[position]];
+};
+
+static inline __attribute__((always_inline))
+float2 _9(thread uint& gl_VertexIndex)
+{
+    int _13 = int(gl_VertexIndex) & 3;
+    return float2(((_13 == 1) || (_13 == 2)) ? 1.0 : (-1.0), (_13 > 1) ? 1.0 : (-1.0));
+}
+
+vertex main0_out main0(constant _58& _60 [[buffer(0)]], constant _78& _80 [[buffer(1)]], uint gl_VertexIndex [[vertex_id]])
+{
+    main0_out out = {};
+    float3x3 _39 = transpose(float3x3(_60._m17[0].xyz, _60._m17[1].xyz, _60._m17[2].xyz));
+    out.m_74 = _9(gl_VertexIndex);
+    out.m_77 = _80._m0.xyz + (_39 * float3(out.m_74 * _80._m1.xy, _80._m1.x * 0.60000002384185791015625));
+    out.gl_Position = (_60._m18 * _60._m17) * float4(out.m_77, 1.0);
+    return out;
+}
+

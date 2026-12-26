@@ -1,0 +1,170 @@
+#pragma clang diagnostic ignored "-Wmissing-prototypes"
+
+#include <metal_stdlib>
+#include <simd/simd.h>
+
+using namespace metal;
+
+struct _184
+{
+    float4 _m0;
+};
+
+struct main0_out
+{
+    float4 m_515 [[color(0)]];
+};
+
+static inline __attribute__((always_inline))
+float4 _13(thread const int2& _12, texture2d<float> _49, sampler _49Smplr, thread int2& _55)
+{
+    float3 _45 = _49.read(uint2(clamp(_12, int2(0), _55)), 0).xyz;
+    return float4(_45, dot(_45, float3(0.5, 1.0, 0.25)));
+}
+
+static inline __attribute__((always_inline))
+void _23(thread const float& _17, thread const float& _18, thread const float& _19, thread const float& _20, thread const float& _21, thread const float& _22, thread float2& _34, thread float& _38)
+{
+    float2 _74 = float2(_20 - _18, _21 - _17);
+    float2 _82 = fast::max(float2(fast::max(abs(_20 - _19), abs(_19 - _18)), fast::max(abs(_21 - _19), abs(_19 - _17))), float2(9.9999997473787516355514526367188e-06));
+    float2 _105 = fast::clamp(abs(_74) / _82, float2(0.0), float2(1.0));
+    _34 += (_74 * _22);
+    _38 += (dot(_105, _105) * _22);
+}
+
+static inline __attribute__((always_inline))
+void _31(thread const float2& _29, thread const float4& _30, thread float3& _41, thread float& _43, thread float2& _127, thread float2& _142, thread float& _149, thread float& _158)
+{
+    float2 _125 = float2(dot(_29, _127), dot(_29, float2(-_127.y, _127.x))) * _142;
+    float _145 = fast::min(dot(_125, _125), _149);
+    float _152 = (0.4000000059604644775390625 * _145) - 1.0;
+    float _157 = (_158 * _145) - 1.0;
+    float _163 = ((((1.5625 * _152) * _152) - 0.5625) * _157) * _157;
+    _41 += (_30.xyz * _163);
+    _43 += _163;
+}
+
+fragment main0_out main0(constant _184& _186 [[buffer(0)]], texture2d<float> _49 [[texture(0)]], sampler _49Smplr [[sampler(0)]], float4 gl_FragCoord [[position]])
+{
+    main0_out out = {};
+    float2 _34 = float2(0.0);
+    float _38 = 0.0;
+    float3 _41 = float3(0.0);
+    float _43 = 0.0;
+    int2 _55 = int2(_186._m0.xy) - int2(1);
+    float2 _195 = ((gl_FragCoord.xy * _186._m0.xy) / _186._m0.zw) - float2(0.5);
+    float2 _210 = floor(_195);
+    int2 _213 = int2(_210);
+    _210 = _195 - _210;
+    int2 _224 = _213 + int2(0, -1);
+    float4 _219 = _13(_224, _49, _49Smplr, _55);
+    int2 _230 = _213 + int2(1, -1);
+    float4 _226 = _13(_230, _49, _49Smplr, _55);
+    int2 _236 = _213 + int2(-1, 0);
+    float4 _232 = _13(_236, _49, _49Smplr, _55);
+    int2 _239 = _213;
+    float4 _238 = _13(_239, _49, _49Smplr, _55);
+    int2 _246 = _213 + int2(1, 0);
+    float4 _242 = _13(_246, _49, _49Smplr, _55);
+    int2 _253 = _213 + int2(2, 0);
+    float4 _248 = _13(_253, _49, _49Smplr, _55);
+    int2 _259 = _213 + int2(-1, 1);
+    float4 _255 = _13(_259, _49, _49Smplr, _55);
+    int2 _265 = _213 + int2(0, 1);
+    float4 _261 = _13(_265, _49, _49Smplr, _55);
+    int2 _271 = _213 + int2(1);
+    float4 _267 = _13(_271, _49, _49Smplr, _55);
+    int2 _277 = _213 + int2(2, 1);
+    float4 _273 = _13(_277, _49, _49Smplr, _55);
+    int2 _283 = _213 + int2(0, 2);
+    float4 _279 = _13(_283, _49, _49Smplr, _55);
+    int2 _289 = _213 + int2(1, 2);
+    float4 _285 = _13(_289, _49, _49Smplr, _55);
+    float _298 = _219.w;
+    float _302 = _232.w;
+    float _305 = _238.w;
+    float _308 = _242.w;
+    float _311 = _261.w;
+    float _314 = (1.0 - _210.x) * (1.0 - _210.y);
+    _23(_298, _302, _305, _308, _311, _314, _34, _38);
+    float _322 = _226.w;
+    float _325 = _238.w;
+    float _328 = _242.w;
+    float _331 = _248.w;
+    float _334 = _267.w;
+    float _337 = _210.x * (1.0 - _210.y);
+    _23(_322, _325, _328, _331, _334, _337, _34, _38);
+    float _345 = _238.w;
+    float _348 = _255.w;
+    float _351 = _261.w;
+    float _354 = _267.w;
+    float _357 = _279.w;
+    float _360 = (1.0 - _210.x) * _210.y;
+    _23(_345, _348, _351, _354, _357, _360, _34, _38);
+    float _367 = _242.w;
+    float _370 = _261.w;
+    float _373 = _267.w;
+    float _376 = _273.w;
+    float _379 = _285.w;
+    float _382 = _210.x * _210.y;
+    _23(_367, _370, _373, _376, _379, _382, _34, _38);
+    float _384 = dot(_34, _34);
+    float2 _127;
+    float2 _142;
+    float _149;
+    float _158;
+    float2 _392;
+    if (_384 < 2.9999999242136254906654357910156e-05)
+    {
+        _392 = float2(1.0, 0.0);
+    }
+    else
+    {
+        _392 = _34 / float2(sqrt(_384));
+    }
+    _127 = _392;
+    _38 *= 0.5;
+    _38 *= _38;
+    _142 = float2(1.0 + (((1.0 / fast::max(abs(_127.x), abs(_127.y))) - 1.0) * _38), 1.0 - (0.5 * _38));
+    _158 = 0.5 - (0.2899999916553497314453125 * _38);
+    _149 = 1.0 / _158;
+    float2 _434 = float2(0.0, -1.0) - _210;
+    float4 _435 = _219;
+    _31(_434, _435, _41, _43, _127, _142, _149, _158);
+    float2 _441 = float2(1.0, -1.0) - _210;
+    float4 _442 = _226;
+    _31(_441, _442, _41, _43, _127, _142, _149, _158);
+    float2 _448 = float2(-1.0, 0.0) - _210;
+    float4 _449 = _232;
+    _31(_448, _449, _41, _43, _127, _142, _149, _158);
+    float2 _454 = -_210;
+    float4 _455 = _238;
+    _31(_454, _455, _41, _43, _127, _142, _149, _158);
+    float2 _460 = float2(1.0, 0.0) - _210;
+    float4 _461 = _242;
+    _31(_460, _461, _41, _43, _127, _142, _149, _158);
+    float2 _468 = float2(2.0, 0.0) - _210;
+    float4 _469 = _248;
+    _31(_468, _469, _41, _43, _127, _142, _149, _158);
+    float2 _475 = float2(-1.0, 1.0) - _210;
+    float4 _476 = _255;
+    _31(_475, _476, _41, _43, _127, _142, _149, _158);
+    float2 _482 = float2(0.0, 1.0) - _210;
+    float4 _483 = _261;
+    _31(_482, _483, _41, _43, _127, _142, _149, _158);
+    float2 _489 = float2(1.0) - _210;
+    float4 _490 = _267;
+    _31(_489, _490, _41, _43, _127, _142, _149, _158);
+    float2 _496 = float2(2.0, 1.0) - _210;
+    float4 _497 = _273;
+    _31(_496, _497, _41, _43, _127, _142, _149, _158);
+    float2 _503 = float2(0.0, 2.0) - _210;
+    float4 _504 = _279;
+    _31(_503, _504, _41, _43, _127, _142, _149, _158);
+    float2 _510 = float2(1.0, 2.0) - _210;
+    float4 _511 = _285;
+    _31(_510, _511, _41, _43, _127, _142, _149, _158);
+    out.m_515 = float4(fast::clamp(_41 / float3(_43), fast::min(fast::min(_238.xyz, _242.xyz), fast::min(_261.xyz, _267.xyz)), fast::max(fast::max(_238.xyz, _242.xyz), fast::max(_261.xyz, _267.xyz))), 1.0);
+    return out;
+}
+

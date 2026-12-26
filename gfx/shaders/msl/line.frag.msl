@@ -1,0 +1,148 @@
+#pragma clang diagnostic ignored "-Wmissing-prototypes"
+
+#include <metal_stdlib>
+#include <simd/simd.h>
+
+using namespace metal;
+
+struct _150
+{
+    float4 _m0;
+    float4 _m1;
+    float4 _m2;
+    float4 _m3;
+    float4 _m4;
+    float4x4 _m5;
+    float4x4 _m6[3];
+    float4 _m7[3];
+    float4 _m8;
+    float4 _m9;
+    float4 _m10;
+    float4 _m11[14];
+    float4 _m12[14];
+    float4 _m13[4];
+    float4 _m14[4];
+    float4 _m15[10];
+    float4 _m16[10];
+    float4x4 _m17;
+    float4x4 _m18;
+    float4x4 _m19;
+    uint4 _m20[80];
+};
+
+struct _216
+{
+    float4 _m0[3];
+    float4 _m1;
+    float4 _m2;
+    float4 _m3;
+    float4 _m4;
+    float4 _m5;
+    float4 _m6;
+    float4 _m7;
+    float4 _m8;
+    float4 _m9;
+    float4 _m10[3];
+    float4 _m11[3];
+};
+
+struct _218
+{
+    _216 _m0[1];
+};
+
+struct _292
+{
+    float4 _m0[1];
+};
+
+struct _296
+{
+    float4 _m0[1];
+};
+
+struct main0_out
+{
+    float4 m_276 [[color(0)]];
+};
+
+struct main0_in
+{
+    float2 m_230 [[user(locn0)]];
+    float3 m_277 [[user(locn1)]];
+    float3 m_259 [[user(locn2)]];
+    int m_223 [[user(locn3)]];
+};
+
+static inline __attribute__((always_inline))
+uint _11(thread uint2& _10)
+{
+    _10 *= uint2(1597334677u, 3812015801u);
+    uint _44 = (_10.x ^ _10.y) * 1597334677u;
+    return _44 ^ (_44 >> uint(15));
+}
+
+static inline __attribute__((always_inline))
+float _18(thread const float2& _17)
+{
+    uint2 _65 = uint2(int2(_17));
+    uint _66 = _11(_65);
+    return float(_66) * 2.3283064365386962890625e-10;
+}
+
+static inline __attribute__((always_inline))
+float _21(thread const float2& _20)
+{
+    float2 _72 = floor(_20);
+    float2 _75 = _20 - _72;
+    _75 = ((_75 * _75) * _75) * ((_75 * ((_75 * 6.0) - float2(15.0))) + float2(10.0));
+    float2 _96 = _72;
+    float2 _102 = _72 + float2(1.0, 0.0);
+    float2 _110 = _72 + float2(0.0, 1.0);
+    float2 _115 = _72 + float2(1.0);
+    return mix(mix(_18(_96), _18(_102), _75.x), mix(_18(_110), _18(_115), _75.x), _75.y);
+}
+
+static inline __attribute__((always_inline))
+float _27(thread const float3& _26, constant _150& _152)
+{
+    float _125 = (dot(_26, float3(0.3499999940395355224609375, 1.0, 0.25)) * 0.4199999868869781494140625) - (_152._m3.y * 0.37999999523162841796875);
+    float _160 = 1.0 - (abs(fract(_125) - 0.5) * 2.0);
+    float2 _187 = ((_26.xy * 3.099999904632568359375) + float2(_26.z * 2.2999999523162841796875)) + float2(floor(_125) * 7.0);
+    float _169 = _21(_187);
+    return fast::clamp(0.5 + ((_160 - 0.839999973773956298828125) / fast::max(fwidth(_160), 9.9999997473787516355514526367188e-05)), 0.0, 1.0) * fast::clamp(0.5 + ((_169 - 0.4799999892711639404296875) / fast::max(fwidth(_169), 9.9999997473787516355514526367188e-05)), 0.0, 1.0);
+}
+
+fragment main0_out main0(main0_in in [[stage_in]], constant _150& _152 [[buffer(0)]], const device _218& _220 [[buffer(1)]])
+{
+    main0_out out = {};
+    float _30 = 1000.0;
+    float _32 = 1.0;
+    float2 _35 = float2(0.0, 1.0);
+    float4 _212 = _220._m0[in.m_223]._m3;
+    float _228 = fast::clamp((in.m_230.y + 0.5) - abs(in.m_230.x), 0.0, 1.0) * fast::min(1.0, in.m_230.y * 2.2000000476837158203125);
+    bool _249 = _212.x > 0.0;
+    bool _255;
+    float _286;
+    float _287;
+    float _288;
+    bool _290;
+    int _300;
+    if (_249)
+    {
+        _255 = _212.y > 0.5;
+    }
+    else
+    {
+        _255 = _249;
+    }
+    if (_255)
+    {
+        float3 _260 = in.m_259;
+        _228 *= mix(1.0, _27(_260, _152), _212.x);
+    }
+    _228 *= (1.0 - (0.300000011920928955078125 * _212.z));
+    out.m_276 = float4(in.m_277, _228);
+    return out;
+}
+

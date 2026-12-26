@@ -1,0 +1,42 @@
+#include <metal_stdlib>
+#include <simd/simd.h>
+
+using namespace metal;
+
+struct _76
+{
+    float4 _m0;
+};
+
+struct main0_out
+{
+    float4 m_160 [[color(0)]];
+};
+
+fragment main0_out main0(constant _76& _78 [[buffer(0)]], texture2d<float> _20 [[texture(0)]], sampler _20Smplr [[sampler(0)]], float4 gl_FragCoord [[position]])
+{
+    main0_out out = {};
+    float _8 = 1.0;
+    float _10 = 0.0;
+    float _12 = 0.0;
+    float _13 = 1.0;
+    float2 _16 = float2(1.0) / float2(int2(_20.get_width(), _20.get_height()));
+    int2 _31 = (int2(gl_FragCoord.xy) * int2(8)) + int2(1);
+    for (int _45 = 0; _45 < 8; _45 += 2)
+    {
+        for (int _54 = 0; _54 < 8; _54 += 2)
+        {
+            float4 _63 = _20.gather(_20Smplr, (float2(_31 + int2(_54, _45)) * _16), int2(0), component::x);
+            float4 _74 = step(abs(_63 - float4(_78._m0.y)), float4(0.001000000047497451305389404296875));
+            float4 _90 = step(float4(0.001000000047497451305389404296875), _63);
+            float4 _94 = mix(float4(1.0), _63, _90);
+            _8 = fast::min(_8, fast::min(fast::min(_94.x, _94.y), fast::min(_94.z, _94.w)));
+            _13 = fast::min(_13, fast::min(fast::min(_90.x, _90.y), fast::min(_90.z, _90.w)));
+            _10 = fast::max(_10, fast::max(fast::max(_63.x, _63.y), fast::max(_63.z, _63.w)));
+            _12 = fast::max(_12, fast::max(fast::max(_74.x, _74.y), fast::max(_74.z, _74.w)));
+        }
+    }
+    out.m_160 = float4(_8, _10, _12, _13);
+    return out;
+}
+

@@ -1,0 +1,74 @@
+#include <metal_stdlib>
+#include <simd/simd.h>
+
+using namespace metal;
+
+struct _71
+{
+    float4 _m0;
+    float4 _m1;
+    float4 _m2;
+    float4 _m3;
+    float4 _m4;
+    float4x4 _m5;
+    float4x4 _m6[3];
+    float4 _m7[3];
+    float4 _m8;
+    float4 _m9;
+    float4 _m10;
+    float4 _m11[14];
+    float4 _m12[14];
+    float4 _m13[4];
+    float4 _m14[4];
+    float4 _m15[10];
+    float4 _m16[10];
+    float4x4 _m17;
+    float4x4 _m18;
+    float4x4 _m19;
+    uint4 _m20[80];
+};
+
+struct main0_out
+{
+    float4 gl_Position [[position]];
+};
+
+struct main0_in
+{
+    float4 m_31 [[attribute(0)]];
+    float4 m_44 [[attribute(1)]];
+};
+
+vertex main0_out main0(main0_in in [[stage_in]], constant _71& _73 [[buffer(0)]], uint gl_VertexIndex [[vertex_id]])
+{
+    main0_out out = {};
+    float _8 = 1000.0;
+    float _10 = 1.0;
+    float2 _14 = float2(0.0, 1.0);
+    float2 _26;
+    float _94;
+    float _95;
+    float _96;
+    bool _98;
+    if (int(gl_VertexIndex) == 0)
+    {
+        _26 = in.m_31.xy;
+    }
+    else
+    {
+        float2 _38;
+        if (int(gl_VertexIndex) == 1)
+        {
+            _38 = in.m_31.zw;
+        }
+        else
+        {
+            _38 = in.m_44.xy;
+        }
+        _26 = _38;
+    }
+    float2 _18 = _26;
+    out.gl_Position = (_73._m18 * _73._m17) * float4(_18.x, 0.0, _18.y, 1.0);
+    return out;
+}
+

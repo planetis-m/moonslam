@@ -1,0 +1,114 @@
+#pragma clang diagnostic ignored "-Wmissing-prototypes"
+
+#include <metal_stdlib>
+#include <simd/simd.h>
+
+using namespace metal;
+
+struct _77
+{
+    float4 _m0;
+};
+
+struct main0_out
+{
+    float2 m_89 [[user(locn0)]];
+    float2 m_117 [[user(locn1)]];
+    float4 m_139 [[user(locn2)]];
+    float4 m_98 [[user(locn3)]];
+    float4 m_96 [[user(locn4)]];
+    float2 m_93 [[user(locn5)]];
+    float4 m_101 [[user(locn6)]];
+    float4 m_104 [[user(locn7)]];
+    float4 gl_Position [[position]];
+};
+
+struct main0_in
+{
+    float4 m_50 [[attribute(0)]];
+    float4 m_102 [[attribute(1)]];
+    float4 m_140 [[attribute(2)]];
+    float4 m_142 [[attribute(3)]];
+    float4 m_99 [[attribute(4)]];
+    float4 m_39 [[attribute(5)]];
+    float4 m_105 [[attribute(6)]];
+};
+
+static inline __attribute__((always_inline))
+float2 _9(thread uint& gl_VertexIndex)
+{
+    int _13 = int(gl_VertexIndex) & 3;
+    return float2(((_13 == 1) || (_13 == 2)) ? 1.0 : (-1.0), (_13 > 1) ? 1.0 : (-1.0));
+}
+
+vertex main0_out main0(main0_in in [[stage_in]], constant _77& _79 [[buffer(0)]], uint gl_VertexIndex [[vertex_id]])
+{
+    main0_out out = {};
+    int _36 = int(in.m_39.w + 0.5);
+    float2 _49 = in.m_50.zw * 0.5;
+    bool _57 = _36 == 3;
+    bool _72;
+    if (!_57)
+    {
+        bool _63 = _36 == 0;
+        bool _71;
+        if (_63)
+        {
+            _71 = in.m_39.z != 0.0;
+        }
+        else
+        {
+            _71 = _63;
+        }
+        _72 = _71;
+    }
+    else
+    {
+        _72 = _57;
+    }
+    float _74;
+    if (_72)
+    {
+        _74 = 1.0 / _79._m0.z;
+    }
+    else
+    {
+        _74 = 0.0;
+    }
+    float2 _54 = _49 + float2(_74);
+    out.m_89 = _9(gl_VertexIndex) * _54;
+    out.m_93 = _49;
+    out.m_96 = in.m_39;
+    out.m_98 = in.m_99;
+    out.m_101 = in.m_102;
+    out.m_104 = in.m_105;
+    float2 _107 = ((out.m_89 / fast::max(_49, float2(9.9999997473787516355514526367188e-05))) * 0.5) + float2(0.5);
+    out.m_117 = mix(in.m_102.xy, in.m_102.zw, _107);
+    bool _131 = (_36 == 0) || (_36 == 4);
+    bool _138;
+    if (_131)
+    {
+        _138 = in.m_102.x > 0.5;
+    }
+    else
+    {
+        _138 = _131;
+    }
+    bool _125 = _138;
+    float _145;
+    if (_125)
+    {
+        _145 = _107.x;
+    }
+    else
+    {
+        _145 = _107.y;
+    }
+    out.m_139 = mix(in.m_140, in.m_142, float4(fast::clamp(_145, 0.0, 1.0)));
+    float _158 = cos(in.m_39.z);
+    float _162 = sin(in.m_39.z);
+    float2 _166 = (in.m_50.xy + _49) + float2((_158 * out.m_89.x) - (_162 * out.m_89.y), (_162 * out.m_89.x) + (_158 * out.m_89.y));
+    out.gl_Position = float4(((_166.x / _79._m0.x) * 2.0) - 1.0, 1.0 - ((_166.y / _79._m0.y) * 2.0), 0.0, 1.0);
+    return out;
+}
+

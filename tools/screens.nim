@@ -31,7 +31,7 @@ proc main() {.raises.} =
   discard parseInt(paramStr(2), width)
   discard parseInt(paramStr(3), height)
   if not SDL_Init(SDL_INIT_VIDEO): quit "no video"
-  var r = openRenderer(width, height, path("gfx/shaders/spv"))
+  var r = openRenderer(width, height, path("gfx/shaders"))
   var back = openHud(r)
   var picture = decodeImage(readFile(paramStr(4)))
   let behind = r.openPicture(picture.width, picture.height, picture.pixels)

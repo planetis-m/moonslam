@@ -1,0 +1,134 @@
+#pragma clang diagnostic ignored "-Wmissing-prototypes"
+
+#include <metal_stdlib>
+#include <simd/simd.h>
+
+using namespace metal;
+
+struct _37
+{
+    float4 _m0[3];
+    float4 _m1;
+    float4 _m2;
+    float4 _m3;
+    float4 _m4;
+    float4 _m5;
+    float4 _m6;
+    float4 _m7;
+    float4 _m8;
+    float4 _m9;
+    float4 _m10[3];
+    float4 _m11[3];
+};
+
+struct _39
+{
+    _37 _m0[1];
+};
+
+struct _144
+{
+    uint _m0[1];
+};
+
+struct _174
+{
+    float4x4 _m0;
+};
+
+struct _202
+{
+    float4 _m0;
+    float4 _m1;
+    float4 _m2;
+    float4 _m3;
+    float4 _m4;
+    float4x4 _m5;
+    float4x4 _m6[3];
+    float4 _m7[3];
+    float4 _m8;
+    float4 _m9;
+    float4 _m10;
+    float4 _m11[14];
+    float4 _m12[14];
+    float4 _m13[4];
+    float4 _m14[4];
+    float4 _m15[10];
+    float4 _m16[10];
+    float4x4 _m17;
+    float4x4 _m18;
+    float4x4 _m19;
+    uint4 _m20[80];
+};
+
+struct _214
+{
+    float4 _m0[1];
+};
+
+struct _218
+{
+    float4 _m0[1];
+};
+
+struct main0_out
+{
+    float4 gl_Position [[position]];
+};
+
+struct main0_in
+{
+    float3 m_96 [[attribute(0)]];
+    float4 m_99 [[attribute(1)]];
+    float4 m_102 [[attribute(2)]];
+    float4 m_158 [[attribute(3)]];
+};
+
+static inline __attribute__((always_inline))
+float4x4 _10(const device _39& _41, thread int& _45)
+{
+    float4 _31 = _41._m0[_45]._m0[0];
+    float4 _50 = _41._m0[_45]._m0[1];
+    float4 _55 = _41._m0[_45]._m0[2];
+    return float4x4(float4(_31.x, _50.x, _55.x, 0.0), float4(_31.y, _50.y, _55.y, 0.0), float4(_31.z, _50.z, _55.z, 0.0), float4(_31.w, _50.w, _55.w, 1.0));
+}
+
+static inline __attribute__((always_inline))
+void _18(thread float3& _15, thread float3& _16, thread float3& _17, const device _39& _41, thread int& _45, thread float3& _96, thread float4& _99, thread float4& _102, thread float3& _109)
+{
+    _15 = _96;
+    _16 = _99.xyz;
+    _17 = _102.xyz;
+    float4x4 _106 = _10(_41, _45);
+    _109 = _106[3].xyz;
+    _15 = (_106 * float4(_15, 1.0)).xyz;
+    _16 = float3x3(_106[0].xyz, _106[1].xyz, _106[2].xyz) * _16;
+    _17 = float3x3(_106[0].xyz, _106[1].xyz, _106[2].xyz) * _17;
+}
+
+vertex main0_out main0(main0_in in [[stage_in]], constant _174& _176 [[buffer(1)]], const device _39& _41 [[buffer(2)]], const device _144& _146 [[buffer(5)]], uint gl_InstanceIndex [[instance_id]])
+{
+    main0_out out = {};
+    float _21 = 1000.0;
+    float _23 = 1.0;
+    float2 _27 = float2(0.0, 1.0);
+    int _45 = int(_146._m0[int(gl_InstanceIndex)]);
+    float3 _154 = in.m_96;
+    float4 _157 = in.m_158;
+    float3 _163;
+    float3 _164;
+    float3 _165;
+    float3 _109;
+    _18(_163, _164, _165, _41, _45, in.m_96, in.m_99, in.m_102, _109);
+    float3 _160 = _163;
+    float3 _161 = _164;
+    float3 _162 = _165;
+    out.gl_Position = _176._m0 * float4(_160, 1.0);
+    float _207;
+    float _208;
+    float _209;
+    bool _212;
+    float4 _221;
+    return out;
+}
+

@@ -7,6 +7,27 @@ has opinions about that.
 
 *Two teams and one crab, who only came here to pull a rope.*
 
+## Install
+
+Linux on x86-64, with a Vulkan driver:
+
+```sh
+curl -fsSL https://github.com/planetis-m/moonslam/releases/latest/download/install.sh | sh
+```
+
+<!-- WINDOWS
+Windows, in PowerShell:
+
+```powershell
+irm https://github.com/planetis-m/moonslam/releases/latest/download/install.ps1 | iex
+```
+-->
+
+<!-- ARM, MACOS: the first command is also for Linux on ARM and Macs with Apple silicon -->
+
+Then `moonslam`. Or take the archive from the
+[releases](https://github.com/planetis-m/moonslam/releases), which has everything inside.
+
 ## How to play
 
 ![The comic: beat the crab, hit the moon, pick a card](docs/comic.jpg)
@@ -63,7 +84,7 @@ The settings have a second way to walk, with the mouse.
 ## Build and start
 
 Needs [`nimony`](https://github.com/nim-lang/nimony) on PATH, the SDL3, SDL3_ttf and
-SDL3_net development packages, and a Vulkan driver.
+SDL3_net development packages, and on Linux and Windows a Vulkan driver.
 
 ```sh
 git clone https://github.com/planetis-m/kit
@@ -72,8 +93,6 @@ cd moonslam
 nimony c -d:release -p:../kit/src -o:moonslam moonslam.nim
 ./moonslam
 ```
-
-Start it from this folder: it looks for its files there.
 
 ```sh
 ./moonslam --bots          # watch bots play; they don't mind

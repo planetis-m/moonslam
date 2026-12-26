@@ -52,7 +52,7 @@ proc main() {.raises.} =
     raiseMoon w, Cores[1] - point(13, 3), point(9, 2)
   if not SDL_Init(SDL_INIT_VIDEO): quit "no video"
   let art = path("art")
-  var r = openRenderer(Width, Height, path("gfx/shaders/spv"))
+  var r = openRenderer(Width, Height, path("gfx/shaders"))
   let painter = r.openPainter(art)
   var stage = openStage(r, art)
   var night: float32 = if scene == "day": 0 else: 1

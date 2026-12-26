@@ -127,7 +127,7 @@ proc main() {.raises.} =
   if isNight: raiseMoon w, moonAt, roll
   if not SDL_Init(SDL_INIT_VIDEO): quit "no video"
   let art = path("art")
-  var r = openRenderer(Width, Height, path("gfx/shaders/spv"))
+  var r = openRenderer(Width, Height, path("gfx/shaders"))
   let painter = r.openPainter(art)
   var figures = initFigures(art)
   while figures.openNext(r): discard

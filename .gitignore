@@ -1,6 +1,7 @@
 # Hidden files and folders, except this one
 .*
 !.gitignore
+!.github
 
 nimcache/
 

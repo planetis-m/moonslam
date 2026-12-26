@@ -1,0 +1,150 @@
+#pragma clang diagnostic ignored "-Wmissing-prototypes"
+
+#include <metal_stdlib>
+#include <simd/simd.h>
+
+using namespace metal;
+
+struct _37
+{
+    float4 _m0[3];
+    float4 _m1;
+    float4 _m2;
+    float4 _m3;
+    float4 _m4;
+    float4 _m5;
+    float4 _m6;
+    float4 _m7;
+    float4 _m8;
+    float4 _m9;
+    float4 _m10[3];
+    float4 _m11[3];
+};
+
+struct _39
+{
+    _37 _m0[1];
+};
+
+struct _144
+{
+    uint _m0[1];
+};
+
+struct _195
+{
+    float4 _m0[1];
+};
+
+struct _253
+{
+    float4 _m0;
+    float4 _m1;
+    float4 _m2;
+    float4 _m3;
+    float4 _m4;
+    float4x4 _m5;
+    float4x4 _m6[3];
+    float4 _m7[3];
+    float4 _m8;
+    float4 _m9;
+    float4 _m10;
+    float4 _m11[14];
+    float4 _m12[14];
+    float4 _m13[4];
+    float4 _m14[4];
+    float4 _m15[10];
+    float4 _m16[10];
+    float4x4 _m17;
+    float4x4 _m18;
+    float4x4 _m19;
+    uint4 _m20[80];
+};
+
+struct _280
+{
+    float4 _m0[1];
+};
+
+struct main0_out
+{
+    float3 m_230 [[user(locn0)]];
+    float3 m_232 [[user(locn1)]];
+    float3 m_234 [[user(locn2)]];
+    float3 m_161 [[user(locn3)]];
+    float3 m_163 [[user(locn4)]];
+    float3 m_193 [[user(locn5)]];
+    float3 m_209 [[user(locn6)]];
+    float4 m_166 [[user(locn7)]];
+    float4 m_169 [[user(locn8)]];
+    int m_155 [[user(locn9)]];
+    float4 m_158 [[user(locn13)]];
+    float4 gl_Position [[position]];
+};
+
+struct main0_in
+{
+    float3 m_96 [[attribute(0)]];
+    float4 m_99 [[attribute(1)]];
+    float4 m_102 [[attribute(2)]];
+    float4 m_167 [[attribute(3)]];
+    uint4 m_172 [[attribute(4)]];
+};
+
+static inline __attribute__((always_inline))
+float4x4 _10(const device _39& _41, thread int& _45)
+{
+    float4 _31 = _41._m0[_45]._m0[0];
+    float4 _50 = _41._m0[_45]._m0[1];
+    float4 _55 = _41._m0[_45]._m0[2];
+    return float4x4(float4(_31.x, _50.x, _55.x, 0.0), float4(_31.y, _50.y, _55.y, 0.0), float4(_31.z, _50.z, _55.z, 0.0), float4(_31.w, _50.w, _55.w, 1.0));
+}
+
+static inline __attribute__((always_inline))
+void _18(thread float3& _15, thread float3& _16, thread float3& _17, const device _39& _41, thread int& _45, thread float3& _96, thread float4& _99, thread float4& _102, thread float3& _109)
+{
+    _15 = _96;
+    _16 = _99.xyz;
+    _17 = _102.xyz;
+    float4x4 _106 = _10(_41, _45);
+    _109 = _106[3].xyz;
+    _15 = (_106 * float4(_15, 1.0)).xyz;
+    _16 = float3x3(_106[0].xyz, _106[1].xyz, _106[2].xyz) * _16;
+    _17 = float3x3(_106[0].xyz, _106[1].xyz, _106[2].xyz) * _17;
+}
+
+vertex main0_out main0(main0_in in [[stage_in]], constant _253& _255 [[buffer(0)]], const device _39& _41 [[buffer(1)]], const device _195& _197 [[buffer(3)]], const device _144& _146 [[buffer(4)]], uint gl_InstanceIndex [[instance_id]])
+{
+    main0_out out = {};
+    float _21 = 1000.0;
+    float _23 = 1.0;
+    float2 _27 = float2(0.0, 1.0);
+    int _45 = int(_146._m0[int(gl_InstanceIndex)]);
+    out.m_155 = _45;
+    out.m_158 = float4(0.0);
+    out.m_161 = in.m_96;
+    out.m_163 = in.m_99.xyz;
+    out.m_166 = in.m_167;
+    out.m_169 = float4(float4(in.m_172).x, float4(in.m_172).y, in.m_102.w, float4(in.m_172).w);
+    int _187 = int(in.m_172.x) * 2;
+    out.m_193 = _197._m0[int(((device float*)&_41._m0[_45]._m4)[2u]) + _187].xyz;
+    out.m_209 = _197._m0[int(((device float*)&_41._m0[_45]._m4)[2u]) + (_187 + 1)].xyz;
+    float3 _223;
+    float3 _224;
+    float3 _225;
+    float3 _109;
+    _18(_223, _224, _225, _41, _45, in.m_96, in.m_99, in.m_102, _109);
+    float3 _220 = _223;
+    float3 _221 = _224;
+    float3 _222 = _225;
+    out.m_230 = _220;
+    out.m_232 = _221;
+    out.m_234 = _222;
+    out.gl_Position = (_255._m18 * _255._m17) * float4(out.m_230, 1.0);
+    float _273;
+    float _274;
+    float _275;
+    bool _278;
+    return out;
+}
+

@@ -1,0 +1,118 @@
+#pragma clang diagnostic ignored "-Wmissing-prototypes"
+
+#include <metal_stdlib>
+#include <simd/simd.h>
+
+using namespace metal;
+
+struct _209
+{
+    float4 _m0;
+    float4 _m1;
+    float4 _m2;
+    float4 _m3;
+    float4 _m4;
+    float4x4 _m5;
+    float4x4 _m6[3];
+    float4 _m7[3];
+    float4 _m8;
+    float4 _m9;
+    float4 _m10;
+    float4 _m11[14];
+    float4 _m12[14];
+    float4 _m13[4];
+    float4 _m14[4];
+    float4 _m15[10];
+    float4 _m16[10];
+    float4x4 _m17;
+    float4x4 _m18;
+    float4x4 _m19;
+    uint4 _m20[80];
+};
+
+struct _253
+{
+    float4 _m0;
+    float4 _m1;
+};
+
+struct main0_out
+{
+    float4 m_246 [[color(0)]];
+};
+
+struct main0_in
+{
+    float2 m_242 [[user(locn0)]];
+    float3 m_191 [[user(locn1)]];
+};
+
+static inline __attribute__((always_inline))
+float _13(thread const float& _12)
+{
+    return fast::max(length(float2(dfdx(_12), dfdy(_12))), 9.9999999747524270787835121154785e-07);
+}
+
+static inline __attribute__((always_inline))
+float _10(thread const float& _9)
+{
+    return fast::clamp(_9, 0.0, 1.0);
+}
+
+static inline __attribute__((always_inline))
+float _20(thread const float& _16, thread const float& _17, thread float& _18, thread const float& _19)
+{
+    float _46 = _18;
+    _18 = _10(_46);
+    if (_18 <= 0.001000000047497451305389404296875)
+    {
+        return 0.0;
+    }
+    int _58 = as_type<int>((fast::max(_17, 9.9999999747524270787835121154785e-07) * _19) * 2.0);
+    int _66 = _58 & 2139095040;
+    float _70 = as_type<float>(2130706432 - _66);
+    float _75 = fast::max(_17 * _70, 9.9999997473787516355514526367188e-05);
+    float _81 = 2.0 - as_type<float>((_58 & 8388607) | 1065353216);
+    _81 *= (_81 * (3.0 - (2.0 * _81)));
+    float2 _98 = float2(1.0 - (0.5 * _81), 0.5 * _81) * _18;
+    float2 _108 = float2(0.5) - (_98 * 0.5);
+    float2 _113 = float2(_16 * _70) + float2(0.5, 1.0);
+    float2 _120 = _113 - float2(0.5 * _75);
+    float2 _126 = floor(_120);
+    _113 += float2(0.5 * _75);
+    float2 _134 = floor(_113);
+    return dot((fast::clamp((_113 - _134) - _108, float2(0.0), _98) - fast::clamp((_120 - _126) - _108, float2(0.0), _98)) + ((_134 - _126) * _98), float2(1.0 / _75));
+}
+
+fragment main0_out main0(main0_in in [[stage_in]], constant _209& _211 [[buffer(0)]], constant _253& _255 [[buffer(1)]], texture2d<float> _168 [[texture(0)]], sampler _168Smplr [[sampler(0)]], float4 gl_FragCoord [[position]])
+{
+    main0_out out = {};
+    float _23 = 1000.0;
+    float _25 = 1.0;
+    float2 _29 = float2(0.0, 1.0);
+    float _286;
+    float _287;
+    float _288;
+    bool _290;
+    if (_168.read(uint2(int2(gl_FragCoord.xy)), 0).x > 0.0)
+    {
+        discard_fragment();
+    }
+    float3 _189 = in.m_191 - _211._m0.xyz;
+    float2 _217 = _211._m0.xz + (_189.xz * ((1.60000002384185791015625 - _211._m0.y) / _189.y));
+    float _234 = dot(_217, float2(0.60000002384185791015625, -0.800000011920928955078125));
+    float _240 = length(in.m_242);
+    float _250 = _234;
+    float _269 = _234;
+    float _271 = _13(_250);
+    float _272 = (_255._m0.w * 0.9700000286102294921875) * smoothstep(1.0, 0.4799999892711639404296875, _240);
+    float _273 = _211._m3.x * 1.14999997615814208984375;
+    float _274 = _20(_269, _271, _272, _273);
+    out.m_246 = float4(0.085000000894069671630859375, 0.0350000001490116119384765625, 0.17000000178813934326171875, _274);
+    if (out.m_246.w < 0.0040000001899898052215576171875)
+    {
+        discard_fragment();
+    }
+    return out;
+}
+

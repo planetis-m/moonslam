@@ -1,0 +1,656 @@
+#pragma clang diagnostic ignored "-Wmissing-prototypes"
+#pragma clang diagnostic ignored "-Wmissing-braces"
+
+#include <metal_stdlib>
+#include <simd/simd.h>
+
+using namespace metal;
+
+template<typename T, uint Num>
+struct spvUnsafeArray
+{
+    T elements[Num ? Num : 1];
+    
+    thread T& operator [] (size_t pos) thread
+    {
+        return elements[pos];
+    }
+    constexpr const thread T& operator [] (size_t pos) const thread
+    {
+        return elements[pos];
+    }
+    
+    device T& operator [] (size_t pos) device
+    {
+        return elements[pos];
+    }
+    constexpr const device T& operator [] (size_t pos) const device
+    {
+        return elements[pos];
+    }
+    
+    constexpr const constant T& operator [] (size_t pos) const constant
+    {
+        return elements[pos];
+    }
+    
+    threadgroup T& operator [] (size_t pos) threadgroup
+    {
+        return elements[pos];
+    }
+    constexpr const threadgroup T& operator [] (size_t pos) const threadgroup
+    {
+        return elements[pos];
+    }
+};
+
+// Implementation of the GLSL findLSB() function
+template<typename T>
+inline T spvFindLSB(T x)
+{
+    return select(ctz(x), T(-1), x == T(0));
+}
+
+struct _84
+{
+    float3 _m0;
+    float3 _m1;
+    float3 _m2;
+    float3 _m3;
+    float _m4;
+    float3 _m5;
+    float3 _m6;
+    float _m7;
+    float _m8;
+    float _m9;
+    float _m10;
+    float _m11;
+    float _m12;
+    float _m13;
+    float _m14;
+};
+
+struct _308
+{
+    float4 _m0;
+    float4 _m1;
+    float4 _m2;
+    float4 _m3;
+    float4 _m4;
+    float4x4 _m5;
+    float4x4 _m6[3];
+    float4 _m7[3];
+    float4 _m8;
+    float4 _m9;
+    float4 _m10;
+    float4 _m11[14];
+    float4 _m12[14];
+    float4 _m13[4];
+    float4 _m14[4];
+    float4 _m15[10];
+    float4 _m16[10];
+    float4x4 _m17;
+    float4x4 _m18;
+    float4x4 _m19;
+    uint4 _m20[80];
+};
+
+constant spvUnsafeArray<float4, 7> _1104 = spvUnsafeArray<float4, 7>({ float4(0.4699999988079071044921875, 0.2199999988079071044921875, 0.2899999916553497314453125, 0.180000007152557373046875), float4(0.4699999988079071044921875, -0.2199999988079071044921875, 0.2899999916553497314453125, 0.180000007152557373046875), float4(0.119999997317790985107421875, 0.63999998569488525390625, 0.2700000107288360595703125, 0.17000000178813934326171875), float4(0.119999997317790985107421875, -0.63999998569488525390625, 0.2700000107288360595703125, 0.17000000178813934326171875), float4(-0.300000011920928955078125, 0.0, 0.36000001430511474609375, 0.4000000059604644775390625), float4(-0.5, 0.2899999916553497314453125, 0.23000000417232513427734375, 0.25), float4(-0.5, -0.2899999916553497314453125, 0.23000000417232513427734375, 0.25) });
+constant spvUnsafeArray<float, 7> _1123 = spvUnsafeArray<float, 7>({ 0.100000001490116119384765625, -0.100000001490116119384765625, 0.4199999868869781494140625, -0.4199999868869781494140625, 0.0, 0.0, 0.0 });
+
+struct main0_out
+{
+    float4 m_1700 [[color(0)]];
+};
+
+struct main0_in
+{
+    float3 m_1169 [[user(locn0)]];
+    float4 m_1152 [[user(locn1), flat]];
+    float4 m_1155 [[user(locn2), flat]];
+};
+
+static inline __attribute__((always_inline))
+float2 _17(thread const float2& _15, thread const float& _16)
+{
+    float _134 = cos(_16);
+    float _137 = sin(_16);
+    return float2((_134 * _15.x) + (_137 * _15.y), (_134 * _15.y) - (_137 * _15.x));
+}
+
+static inline __attribute__((always_inline))
+float _113(thread const float2& _112)
+{
+    float _1073 = 9.0;
+    for (int _1075 = 0; _1075 < 7; _1075++)
+    {
+        float2 _1083 = _1104[_1075].zw;
+        float2 _1125 = _112 - _1104[_1075].xy;
+        float _1126 = _1123[_1075];
+        float2 _1111 = _17(_1125, _1126) / _1083;
+        _1073 = fast::min(_1073, (length(_1111) - 1.0) * fast::min(_1083.x, _1083.y));
+    }
+    return _1073;
+}
+
+static inline __attribute__((always_inline))
+float _60(thread const float& _59)
+{
+    return fast::max(length(float2(dfdx(_59), dfdy(_59))), 9.9999999747524270787835121154785e-07);
+}
+
+static inline __attribute__((always_inline))
+uint _24(thread uint2& _23)
+{
+    _23 *= uint2(1597334677u, 3812015801u);
+    uint _169 = (_23.x ^ _23.y) * 1597334677u;
+    return _169 ^ (_169 >> uint(15));
+}
+
+static inline __attribute__((always_inline))
+float _28(thread const float2& _27)
+{
+    uint2 _188 = uint2(int2(_27));
+    uint _189 = _24(_188);
+    return float(_189) * 2.3283064365386962890625e-10;
+}
+
+static inline __attribute__((always_inline))
+float _34(thread const float& _33)
+{
+    float _272 = floor(_33);
+    float2 _278 = float2(_272, 71.0);
+    float2 _283 = float2(_272 + 1.0, 71.0);
+    return mix(_28(_278), _28(_283), _33 - _272);
+}
+
+static inline __attribute__((always_inline))
+void _40(thread const float3& _39, thread float& _291, constant _308& _310, thread float& _404, thread float& _406, thread bool& _442)
+{
+    float _317;
+    if (_310._m9.w < (-0.5))
+    {
+        _317 = _310._m9.z - length(_39.xz - _310._m9.xy);
+    }
+    else
+    {
+        _317 = dot(_39.xz, _310._m9.xy) - _310._m9.z;
+    }
+    _291 = _317;
+    if (_310._m9.w > 0.5)
+    {
+        float2 _349 = _39.xz + (_310._m1.xz * ((0.800000011920928955078125 * _39.y) / fast::max(0.4000000059604644775390625, -_310._m1.y)));
+        float _368 = dot(_349, float2(-_310._m9.y, _310._m9.x));
+        float _388 = _368 * 0.89999997615814208984375;
+        float _398 = (_368 * 4.30000019073486328125) + 7.0;
+        _291 = ((dot(_349, _310._m9.xy) - _310._m9.z) + ((_34(_388) - 0.5) * 0.89999997615814208984375)) + ((_34(_398) - 0.5) * 0.300000011920928955078125);
+        _404 = _368;
+    }
+    _406 = -1000.0;
+    int _409 = int(_310._m10.y);
+    for (int _414 = 0; _414 < _409; _414++)
+    {
+        _406 = fast::max(_406, _310._m13[_414].w - length(_39.xz - _310._m13[_414].xz));
+    }
+    _442 = fast::max(_291, _406) > 0.0;
+}
+
+static inline __attribute__((always_inline))
+uint _44(thread const float2& _43, constant _308& _310)
+{
+    int2 _448 = clamp(int2(floor(_43 * 0.25)) + int2(16, 10), int2(0), int2(31, 19));
+    uint _462 = uint((_448.y * 32) + _448.x);
+    return (_310._m20[_462 >> uint(3)][(_462 >> uint(1)) & 3u] >> ((_462 & 1u) * 16u)) & 65535u;
+}
+
+static inline __attribute__((always_inline))
+float3 _48(thread const float3& _47, thread float& _116, thread float& _118, thread float2& _121, constant _308& _310, thread bool& _442)
+{
+    if (!_442)
+    {
+        return _310._m8.xyz;
+    }
+    float3 _499 = float3(-0.300000011920928955078125, 1.0, -0.20000000298023223876953125);
+    float _503 = -9.0;
+    _116 = 1000.0;
+    float2 _506 = _47.xz;
+    uint _509 = _44(_506, _310);
+    for (uint _505 = _509; _505 != 0u; _505 &= (_505 - 1u))
+    {
+        int _517 = int(spvFindLSB(_505));
+        float4 _521 = _310._m11[_517];
+        if (_521.w < 0.00999999977648258209228515625)
+        {
+            continue;
+        }
+        float3 _533 = _521.xyz - _47;
+        float _538 = length(_533.xz);
+        float _542 = _538 - _521.w;
+        float _547 = 1.0 - (_538 / _521.w);
+        if (_542 < _116)
+        {
+            _116 = _542;
+            _118 = _310._m12[_517].x;
+            _121 = _533.xz;
+        }
+        if (_547 > _503)
+        {
+            _503 = _547;
+            _499 = _533;
+        }
+    }
+    return fast::normalize(_499);
+}
+
+static inline __attribute__((always_inline))
+_84 _99(thread const float3& _96, thread const float3& _97, thread const float3& _98, constant _308& _310)
+{
+    _84 _1002;
+    _1002._m0 = _96;
+    _1002._m1 = _97;
+    _1002._m2 = fast::normalize(_310._m0.xyz - _96);
+    _1002._m3 = _98;
+    _1002._m4 = (-dot(_310._m0.xyz - _96, _310._m1.xyz)) / _310._m2.z;
+    _1002._m6 = float3(0.0);
+    _1002._m5 = float3(0.0);
+    _1002._m7 = 0.0;
+    _1002._m8 = 9.9999997473787516355514526367188e-05;
+    _1002._m14 = 0.0;
+    _1002._m13 = 0.0;
+    _1002._m12 = 0.0;
+    _1002._m11 = 0.0;
+    _1002._m10 = 0.0;
+    _1002._m9 = 0.0;
+    return _1002;
+}
+
+static inline __attribute__((always_inline))
+_84 _110(thread const float3& _109, thread float& _116, thread float& _118, thread float2& _121, thread float& _291, constant _308& _310, thread float& _404, thread float& _406, thread bool& _442)
+{
+    float3 _1059 = _109;
+    _40(_1059, _291, _310, _404, _406, _442);
+    float3 _1063 = _109;
+    float3 _1065 = _48(_1063, _116, _118, _121, _310, _442);
+    float3 _1066 = _109;
+    float3 _1068 = float3(0.0, 1.0, 0.0);
+    float3 _1069 = _1065;
+    return _99(_1066, _1068, _1069, _310);
+}
+
+static inline __attribute__((always_inline))
+float _65(thread const float& _63, thread const float& _64)
+{
+    return fast::clamp(0.5 - (_63 / _64), 0.0, 1.0);
+}
+
+static inline __attribute__((always_inline))
+float _31(thread const float2& _30)
+{
+    float2 _195 = _30 + float2((_30.x + _30.y) * 0.366025388240814208984375);
+    float2 _206 = floor(_195);
+    float2 _209 = _195 - _206;
+    bool _215 = _209.x > _209.y;
+    float3 _223;
+    if (_215)
+    {
+        _223 = float3(1.0 - _209.x, _209.x - _209.y, _209.y);
+    }
+    else
+    {
+        _223 = float3(1.0 - _209.y, _209.y - _209.x, _209.x);
+    }
+    float3 _221 = _223;
+    float2 _251 = _206;
+    float2 _261 = _206 + select(float2(0.0, 1.0), float2(1.0, 0.0), bool2(_215));
+    float2 _266 = _206 + float2(1.0);
+    return dot(_221, float3(_28(_251), _28(_261), _28(_266)));
+}
+
+static inline __attribute__((always_inline))
+float _71(thread const float& _68, thread const float& _69, thread float& _70, constant _308& _310)
+{
+    _70 *= (_310._m2.w * 0.5);
+    return fast::clamp((_70 + 0.5) - (abs(_68) / _69), 0.0, 1.0) * fast::min(1.0, (_70 * 2.0) + 0.1500000059604644775390625);
+}
+
+static inline __attribute__((always_inline))
+float _75(thread const float& _73, thread const float& _74, constant _308& _310)
+{
+    float _666 = _73;
+    float _669 = _73;
+    float _671 = _60(_666);
+    float _672 = _74;
+    float _674 = _71(_669, _671, _672, _310);
+    return _674;
+}
+
+static inline __attribute__((always_inline))
+void _106(thread _84& _102, thread const float3& _103, thread const float3& _104, thread const float& _105)
+{
+    _102._m5 = mix(_102._m5, _103, float3(_105));
+    _102._m6 = mix(_102._m6, _104, float3(_105));
+}
+
+static inline __attribute__((always_inline))
+float _10(thread const float& _9)
+{
+    return fast::clamp(_9, 0.0, 1.0);
+}
+
+static inline __attribute__((always_inline))
+float3 _54(thread const float3& _53)
+{
+    return float3(0.189999997615814208984375, 0.1599999964237213134765625, 0.439999997615814208984375) + (_53 * float3(0.20999999344348907470703125, 0.189999997615814208984375, 0.2800000011920928955078125));
+}
+
+static inline __attribute__((always_inline))
+float3 _51(thread const float3& _50)
+{
+    return float3(0.07500000298023223876953125, 0.0579999983310699462890625, 0.2150000035762786865234375) + (_50 * float3(0.070000000298023223876953125, 0.06599999964237213134765625, 0.14000000059604644775390625));
+}
+
+static inline __attribute__((always_inline))
+float3 _57(thread const float3& _56)
+{
+    return (mix(float3(dot(_56, float3(0.300000011920928955078125, 0.5, 0.20000000298023223876953125))), _56, float3(0.62000000476837158203125)) * float3(0.86000001430511474609375, 0.839999973773956298828125, 0.920000016689300537109375)) + float3(0.12999999523162841796875, 0.119999997317790985107421875, 0.17000000178813934326171875);
+}
+
+static inline __attribute__((always_inline))
+float _82(thread const float& _78, thread const float& _79, thread float& _80, thread const float& _81)
+{
+    float _677 = _80;
+    _80 = _10(_677);
+    if (_80 <= 0.001000000047497451305389404296875)
+    {
+        return 0.0;
+    }
+    int _686 = as_type<int>((fast::max(_79, 9.9999999747524270787835121154785e-07) * _81) * 2.0);
+    int _693 = _686 & 2139095040;
+    float _697 = as_type<float>(2130706432 - _693);
+    float _702 = fast::max(_79 * _697, 9.9999997473787516355514526367188e-05);
+    float _708 = 2.0 - as_type<float>((_686 & 8388607) | 1065353216);
+    _708 *= (_708 * (3.0 - (2.0 * _708)));
+    float2 _724 = float2(1.0 - (0.5 * _708), 0.5 * _708) * _80;
+    float2 _733 = float2(0.5) - (_724 * 0.5);
+    float2 _738 = float2(_78 * _697) + float2(0.5, 1.0);
+    float2 _745 = _738 - float2(0.5 * _702);
+    float2 _751 = floor(_745);
+    _738 += float2(0.5 * _702);
+    float2 _759 = floor(_738);
+    return dot((fast::clamp((_738 - _759) - _733, float2(0.0), _724) - fast::clamp((_745 - _751) - _733, float2(0.0), _724)) + ((_759 - _751) * _724), float2(1.0 / _702));
+}
+
+static inline __attribute__((always_inline))
+float3 _89(thread const _84& _87, thread const float& _88, thread float& _116, constant _308& _310, thread bool& _442)
+{
+    float _790 = dot(_87._m1, _87._m3);
+    float3 _796 = ((_87._m6 * _87._m6) * 0.800000011920928955078125) + (_87._m6 * 0.07999999821186065673828125);
+    float _856;
+    float3 _882;
+    if (_442)
+    {
+        bool _818 = (_116 < 0.0) && (_790 > 0.0500000007450580596923828125);
+        bool _824;
+        if (_818)
+        {
+            _824 = _87._m12 < 0.5;
+        }
+        else
+        {
+            _824 = _818;
+        }
+        bool _812 = _824;
+        float3 _827;
+        if (_812)
+        {
+            float3 _831 = _87._m5;
+            _827 = _54(_831);
+        }
+        else
+        {
+            float3 _836 = _87._m5;
+            _827 = _51(_836);
+        }
+        float3 _825 = _827;
+        float3 _843;
+        if (_812)
+        {
+            float3 _846 = _87._m5;
+            _843 = _57(_846);
+        }
+        else
+        {
+            float3 _851 = _87._m5;
+            _843 = _54(_851);
+        }
+        float3 _841 = _843;
+        float _859;
+        if (_812)
+        {
+            _859 = 0.300000011920928955078125 + (0.5 * _790);
+        }
+        else
+        {
+            _859 = 0.25 * (1.0 - _87._m10);
+        }
+        float _870 = _87._m7;
+        float _873 = _87._m8;
+        float _876 = _859;
+        float _878 = _310._m3.x;
+        float _881 = _82(_870, _873, _876, _878);
+        _856 = _881;
+        float3 _888 = _87._m5;
+        _882 = mix(mix(_825, _841, float3(_856)), _51(_888) * 0.60000002384185791015625, float3(_87._m11));
+    }
+    else
+    {
+        float _903 = _790;
+        float _899 = fast::clamp(((_790 - 0.100000001490116119384765625) / fast::max(_60(_903), 0.0024999999441206455230712890625)) + 0.5, 0.0, 1.0) * (1.0 - _87._m12);
+        float _917;
+        if (_899 > 0.5)
+        {
+            _917 = _88;
+        }
+        else
+        {
+            _917 = 0.14000000059604644775390625 + _87._m10;
+        }
+        float _927 = _87._m7;
+        float _930 = _87._m8;
+        float _933 = fast::min(_917, 0.800000011920928955078125);
+        float _934 = _310._m3.x;
+        float _937 = _82(_927, _930, _933, _934);
+        _856 = _937;
+        _882 = mix(mix(_87._m6, _87._m5, float3(_899)), mix(_796, mix(_87._m5, _87._m6, float3(0.86000001430511474609375)), float3(_899)), float3(_856));
+        _882 = mix(_882, mix(_796 * 0.699999988079071044921875, _87._m6 * 0.5, float3(_899)), float3(_87._m11));
+    }
+    return mix(mix(_882, mix(_87._m6, float3(1.0, 0.98500001430511474609375, 0.939999997615814208984375), float3(0.699999988079071044921875)), float3(_87._m13)), _87._m5, float3(_87._m14));
+}
+
+static inline __attribute__((always_inline))
+float3 _93(thread const _84& _92, thread float& _116, constant _308& _310, thread bool& _442)
+{
+    _84 _996 = _92;
+    float _998 = 0.14000000059604644775390625 + _92._m10;
+    return _89(_996, _998, _116, _310, _442);
+}
+
+fragment main0_out main0(main0_in in [[stage_in]], constant _308& _310 [[buffer(0)]])
+{
+    main0_out out = {};
+    float _116 = 1000.0;
+    float _118 = 1.0;
+    float2 _121 = float2(0.0, 1.0);
+    float2 _124 = float2(1.0);
+    float4 _128 = float4(0.0);
+    float4 _1150 = in.m_1152;
+    float4 _1154 = in.m_1155;
+    float2 _1157 = _1150.zw;
+    float2 _1160 = float2(_1157.y, -_1157.x);
+    float2 _1167 = in.m_1169.xz - _1150.xy;
+    float2 _1175 = float2(dot(_1167, _1157), dot(_1167, _1160)) / float2(_1154.x);
+    float2 _1188 = _1175;
+    float _1187 = _113(_1188) * _1154.x;
+    float _1195 = _1187;
+    float _1194 = _60(_1195);
+    float3 _1199 = in.m_1169;
+    float _291;
+    float _404;
+    float _406;
+    bool _442;
+    _84 _1201 = _110(_1199, _116, _118, _121, _291, _310, _404, _406, _442);
+    _84 _1198 = _1201;
+    float _1720;
+    if (_1187 > (1.5 * _1194))
+    {
+        discard_fragment();
+    }
+    float3 _1210 = -_1198._m2;
+    float3 _1214 = _1198._m3;
+    float2 _1217 = float2(dot(_1210.xz, _1157), dot(_1210.xz, _1160)) / float2(_1154.x);
+    float2 _1231 = float2(1.0, 0.0);
+    float _1232 = 0.0;
+    for (int _1233 = 0; _1233 < 3; _1233++)
+    {
+        for (int _1241 = 0; _1241 < 7; _1241++)
+        {
+            float2 _1249 = _1104[_1241].zw;
+            float2 _1268 = (_1175 + (_1217 * _1232)) - _1104[_1241].xy;
+            float _1269 = _1123[_1241];
+            float2 _1255 = _17(_1268, _1269) / _1249;
+            float2 _1278 = _1217;
+            float _1280 = _1123[_1241];
+            float2 _1276 = _17(_1278, _1280) / _1249;
+            float _1287 = dot(_1276, _1276);
+            float _1291 = dot(_1255, _1276);
+            float _1295 = dot(_1255, _1255) - 1.0;
+            if ((_1295 > (-0.001000000047497451305389404296875)) || (_1287 < 9.9999999747524270787835121154785e-07))
+            {
+                continue;
+            }
+            float _1309 = ((-_1291) + sqrt(fast::max((_1291 * _1291) - (_1287 * _1295), 0.0))) / _1287;
+            _1232 += _1309;
+            float2 _1339 = (_1255 + (_1276 * _1309)) / _1249;
+            float _1340 = -_1123[_1241];
+            _1231 = fast::normalize(_17(_1339, _1340));
+        }
+    }
+    float _1347 = _1154.y;
+    float _1350 = (-_1210.y) * _1232;
+    float _1356 = _1350 - _1347;
+    bool _1360 = _1356 < 0.0;
+    if (!_1360)
+    {
+        _1232 = _1347 / (-_1210.y);
+        _1350 = _1347;
+    }
+    _1231 = (_1157 * _1231.x) + (_1160 * _1231.y);
+    _1198._m5 = select(float3(0.72549998760223388671875, 0.65880000591278076171875, 0.674499988555908203125), float3(0.851000010967254638671875, 0.7764999866485595703125, 0.721599996089935302734375), bool3(_1360));
+    _1198._m6 = select(float3(0.47060000896453857421875, 0.4000000059604644775390625, 0.62349998950958251953125), float3(0.3607999980449676513671875, 0.27450001239776611328125, 0.533299982547760009765625), bool3(_1360));
+    _1198._m0 = in.m_1169 + (_1210 * _1232);
+    float3 _1413;
+    if (_1360)
+    {
+        _1413 = float3(-_1231.x, 0.0, -_1231.y);
+    }
+    else
+    {
+        _1413 = float3(0.0, 1.0, 0.0);
+    }
+    _1198._m1 = _1413;
+    float2 _1426 = _1198._m0.xz - _1150.xy;
+    float2 _1433 = float2(dot(_1426, _1157), dot(_1426, _1160)) / float2(_1154.x);
+    float2 _1445 = _1433 + ((float2(dot(_1214.xz, _1157), dot(_1214.xz, _1160)) / float2(_1154.x)) * (_1350 / fast::max(_1214.y, 0.100000001490116119384765625)));
+    float2 _1468 = _1445;
+    float _1467 = _113(_1468) * _1154.x;
+    float _1476 = _1467;
+    float _1482 = -_1467;
+    float _1483 = fast::max(_60(_1476), _1198._m4);
+    _1198._m12 = _65(_1482, _1483);
+    if (_442 && (_116 > 0.0))
+    {
+        _1198._m12 = 1.0;
+    }
+    float _1493 = dot(float2(-_1231.y, _1231.x), _1198._m0.xz);
+    float2 _1506;
+    if (_1360)
+    {
+        _1506 = float2(_1493 * 1.60000002384185791015625, _1350 * 3.0) + (_1231 * 7.0);
+    }
+    else
+    {
+        _1506 = _1198._m0.xz * 1.10000002384185791015625;
+    }
+    float2 _1524 = _1506;
+    float _1504 = _31(_1524);
+    float2 _1528 = _1433;
+    float _1527 = _113(_1528) * _1154.x;
+    float _1535;
+    if (_1360)
+    {
+        _1535 = (_1350 * 1.5) + (_1504 * 0.4000000059604644775390625);
+    }
+    else
+    {
+        _1535 = dot(_1198._m0.xz, float2(0.800000011920928955078125, 0.60000002384185791015625));
+    }
+    _1198._m7 = _1535;
+    float _1551 = _1198._m7;
+    _1198._m8 = fast::max(_60(_1551), 9.9999997473787516355514526367188e-05);
+    _1198._m10 = _1360 ? 0.300000011920928955078125 : 0.20000000298023223876953125;
+    float _1560 = _1356;
+    float _1562 = 1.60000002384185791015625;
+    float _1566 = _1504 - 0.5;
+    float _1567 = 0.800000011920928955078125;
+    _1198._m11 = fast::max(_75(_1560, _1562, _310), 0.60000002384185791015625 * _75(_1566, _1567, _310));
+    float _1575 = _1187;
+    float _1577 = 3.2000000476837158203125;
+    _1198._m11 = fast::max(_1198._m11, _75(_1575, _1577, _310));
+    float _1581 = _1154.x * (1.0 - fast::min(_1154.z, 1.0));
+    float _1612 = (_1493 * 3.0) + (_1433.x * 9.0);
+    float _1589 = ((_1527 + ((0.300000011920928955078125 * _1154.x) * (1.0 - _1154.z))) + ((0.89999997615814208984375 * _1581) * abs(_1504 - 0.5))) + (0.0500000007450580596923828125 * _34(_1612));
+    bool _1617 = !_1360;
+    bool _1623;
+    if (_1617)
+    {
+        _1623 = _1154.z > 0.00999999977648258209228515625;
+    }
+    else
+    {
+        _1623 = _1617;
+    }
+    if (_1623)
+    {
+        float _1627 = _1589;
+        float _1630 = _1589;
+        float _1632 = _60(_1627);
+        float _1626 = _65(_1630, _1632);
+        _84 _1642 = _1198;
+        float3 _1644 = float3(0.902000010013580322265625, 0.933300018310546875, 0.345099985599517822265625);
+        float3 _1645 = float3(0.59609997272491455078125, 0.6431000232696533203125, 0.17249999940395355224609375);
+        float _1646 = _1626;
+        _106(_1642, _1644, _1645, _1646);
+        _1198 = _1642;
+        _1198._m14 = fast::max(_1198._m14, _1626);
+        _1198._m11 = mix(_1198._m11, 0.0, _1626);
+        float _1670 = 1.60000002384185791015625 - _1154.z;
+        float _1660 = (_1589 + 0.20000000298023223876953125) + ((0.2599999904632568359375 * _1154.x) * _10(_1670));
+        float _1674 = _1660;
+        float _1677 = _1660;
+        float _1679 = _60(_1674);
+        _1626 = _65(_1677, _1679);
+        _84 _1682 = _1198;
+        float3 _1684 = float3(1.0, 0.98500001430511474609375, 0.902000010013580322265625);
+        float3 _1685 = float3(0.902000010013580322265625, 0.933300018310546875, 0.345099985599517822265625);
+        float _1686 = _1626;
+        _106(_1682, _1684, _1685, _1686);
+        _1198 = _1682;
+    }
+    float _1695 = _1187 - (0.5 * _1194);
+    float _1696 = _1194;
+    float _1690 = _65(_1695, _1696);
+    _84 _1701 = _1198;
+    out.m_1700 = float4(_93(_1701, _116, _310, _442) * _1690, _1690);
+    return out;
+}
+

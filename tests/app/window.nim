@@ -96,7 +96,7 @@ proc options(): Options =
   Options(seed: some(5'u32), fineness: some(Fineness.Fast))
 
 proc open(o: Options): Program {.raises.} =
-  result = openProgram(o)
+  result = openProgram(o, path".")
   for kind in PointerKind: check result.pointer.cursors[kind] != nil
   check SDL_SetWindowSize(result.desk.window, 960, 600)
   turn result, FrameTime
@@ -353,14 +353,11 @@ proc playEvening(p: var Program) {.raises.} =
 
 proc playWithoutFiles() {.raises.} =
   ## A missing file is an error, not a crash.
-  let here = paths.getCurrentDir()
-  setCurrentDir path"nimcache"
   var isRaised = false
   try:
-    var p = openProgram(options())
+    var p = openProgram(options(), path"nimcache")
     close p
   except: isRaised = true
-  setCurrentDir here
   check isRaised
 
 proc damageProfile() {.raises.} =

@@ -1,0 +1,105 @@
+#pragma clang diagnostic ignored "-Wmissing-prototypes"
+
+#include <metal_stdlib>
+#include <simd/simd.h>
+
+using namespace metal;
+
+struct _71
+{
+    float4 _m0;
+    float4 _m1;
+    float4 _m2;
+    float4 _m3;
+    float4 _m4;
+    float4x4 _m5;
+    float4x4 _m6[3];
+    float4 _m7[3];
+    float4 _m8;
+    float4 _m9;
+    float4 _m10;
+    float4 _m11[14];
+    float4 _m12[14];
+    float4 _m13[4];
+    float4 _m14[4];
+    float4 _m15[10];
+    float4 _m16[10];
+    float4x4 _m17;
+    float4x4 _m18;
+    float4x4 _m19;
+    uint4 _m20[80];
+};
+
+struct main0_out
+{
+    float3 m_203 [[user(locn0)]];
+    float2 m_201 [[user(locn1)]];
+    float4 m_122 [[user(locn2)]];
+    float4 m_126 [[user(locn3)]];
+    float4 m_129 [[user(locn4)]];
+    float4 m_132 [[user(locn5)]];
+    float3 m_136 [[user(locn6)]];
+    float4 gl_Position [[position]];
+};
+
+struct main0_in
+{
+    float4 m_124 [[attribute(0)]];
+    float4 m_127 [[attribute(1)]];
+    float4 m_130 [[attribute(2)]];
+    float4 m_133 [[attribute(3)]];
+    float4 m_137 [[attribute(4)]];
+};
+
+static inline __attribute__((always_inline))
+float2 _9(thread uint& gl_VertexIndex)
+{
+    int _30 = int(gl_VertexIndex) & 3;
+    return float2(((_30 == 1) || (_30 == 2)) ? 1.0 : (-1.0), (_30 > 1) ? 1.0 : (-1.0));
+}
+
+static inline __attribute__((always_inline))
+float4 _17(thread const float3& _15, thread const float3& _16, constant _71& _73)
+{
+    float4x4 _54 = _73._m18 * _73._m17;
+    float4 _83 = _54 * float4(_15, 1.0);
+    float4 _91 = _54 * float4(_16, 1.0);
+    return float4(_83.xy, (_91.z / _91.w) * _83.w, _83.w);
+}
+
+vertex main0_out main0(main0_in in [[stage_in]], constant _71& _73 [[buffer(0)]], uint gl_VertexIndex [[vertex_id]])
+{
+    main0_out out = {};
+    float _20 = 1000.0;
+    float _22 = 1.0;
+    float2 _25 = float2(0.0, 1.0);
+    float2 _119 = _9(gl_VertexIndex);
+    out.m_122 = in.m_124;
+    out.m_126 = in.m_127;
+    out.m_129 = in.m_130;
+    out.m_132 = in.m_133;
+    out.m_136 = in.m_137.xyz;
+    float2 _148;
+    float2 _157;
+    float _227;
+    float _228;
+    float _229;
+    bool _231;
+    if (in.m_127.x < 0.5)
+    {
+        _148 = _119 * ((in.m_124.z * 1.10000002384185791015625) + 0.89999997615814208984375);
+        _157 = in.m_124.xy + _148;
+    }
+    else
+    {
+        _148 = float2(mix(in.m_130.z - 0.89999997615814208984375, in.m_130.w + 0.89999997615814208984375, (_119.x * 0.5) + 0.5), _119.y * (in.m_124.z + 1.0));
+        _157 = (in.m_124.xy + (in.m_130.xy * _148.x)) + (float2(-in.m_130.y, in.m_130.x) * _148.y);
+    }
+    out.m_201 = _148;
+    out.m_203 = float3(_157.x, 0.0, _157.y);
+    float3 _220 = out.m_203;
+    float3 _222 = float3(_157.x, 0.0500000007450580596923828125, _157.y);
+    out.gl_Position = _17(_220, _222, _73);
+    return out;
+}
+

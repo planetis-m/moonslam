@@ -1,0 +1,82 @@
+#pragma clang diagnostic ignored "-Wmissing-prototypes"
+
+#include <metal_stdlib>
+#include <simd/simd.h>
+
+using namespace metal;
+
+struct _71
+{
+    float4 _m0;
+    float4 _m1;
+    float4 _m2;
+    float4 _m3;
+    float4 _m4;
+    float4x4 _m5;
+    float4x4 _m6[3];
+    float4 _m7[3];
+    float4 _m8;
+    float4 _m9;
+    float4 _m10;
+    float4 _m11[14];
+    float4 _m12[14];
+    float4 _m13[4];
+    float4 _m14[4];
+    float4 _m15[10];
+    float4 _m16[10];
+    float4x4 _m17;
+    float4x4 _m18;
+    float4x4 _m19;
+    uint4 _m20[80];
+};
+
+struct main0_out
+{
+    float3 m_136 [[user(locn0)]];
+    float4 m_130 [[user(locn1)]];
+    float4 m_132 [[user(locn2)]];
+    float4 gl_Position [[position]];
+};
+
+struct main0_in
+{
+    float4 m_122 [[attribute(0)]];
+    float4 m_133 [[attribute(1)]];
+};
+
+static inline __attribute__((always_inline))
+float2 _9(thread uint& gl_VertexIndex)
+{
+    int _30 = int(gl_VertexIndex) & 3;
+    return float2(((_30 == 1) || (_30 == 2)) ? 1.0 : (-1.0), (_30 > 1) ? 1.0 : (-1.0));
+}
+
+static inline __attribute__((always_inline))
+float4 _17(thread const float3& _15, thread const float3& _16, constant _71& _73)
+{
+    float4x4 _54 = _73._m18 * _73._m17;
+    float4 _83 = _54 * float4(_15, 1.0);
+    float4 _91 = _54 * float4(_16, 1.0);
+    return float4(_83.xy, (_91.z / _91.w) * _83.w, _83.w);
+}
+
+vertex main0_out main0(main0_in in [[stage_in]], constant _71& _73 [[buffer(0)]], uint gl_VertexIndex [[vertex_id]])
+{
+    main0_out out = {};
+    float _20 = 1000.0;
+    float _22 = 1.0;
+    float2 _25 = float2(0.0, 1.0);
+    float2 _119 = (_9(gl_VertexIndex) * in.m_122.z) * 1.0499999523162841796875;
+    out.m_130 = in.m_122;
+    out.m_132 = in.m_133;
+    out.m_136 = float3(in.m_122.x + _119.x, 0.0, in.m_122.y + _119.y);
+    float3 _162 = out.m_136;
+    float3 _164 = float3(out.m_136.x, 0.02999999932944774627685546875, out.m_136.z);
+    out.gl_Position = _17(_162, _164, _73);
+    float _169;
+    float _170;
+    float _171;
+    bool _173;
+    return out;
+}
+

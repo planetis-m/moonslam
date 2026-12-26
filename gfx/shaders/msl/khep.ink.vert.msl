@@ -1,0 +1,156 @@
+#pragma clang diagnostic ignored "-Wmissing-prototypes"
+
+#include <metal_stdlib>
+#include <simd/simd.h>
+
+using namespace metal;
+
+// Implementation of the GLSL mod() function, which is slightly different than Metal fmod()
+template<typename Tx, typename Ty>
+inline Tx mod(Tx x, Ty y)
+{
+    return x - y * floor(x / y);
+}
+
+struct _86
+{
+    float4 _m0;
+    float4 _m1;
+    float4 _m2;
+    float4 _m3;
+    float4 _m4;
+    float4x4 _m5;
+    float4x4 _m6[3];
+    float4 _m7[3];
+    float4 _m8;
+    float4 _m9;
+    float4 _m10;
+    float4 _m11[14];
+    float4 _m12[14];
+    float4 _m13[4];
+    float4 _m14[4];
+    float4 _m15[10];
+    float4 _m16[10];
+    float4x4 _m17;
+    float4x4 _m18;
+    float4x4 _m19;
+    uint4 _m20[80];
+};
+
+struct main0_out
+{
+    float2 m_289 [[user(locn0)]];
+    float3 m_292 [[user(locn1)]];
+    float4 m_295 [[user(locn2)]];
+    float4 m_297 [[user(locn3)]];
+    float3 m_300 [[user(locn4)]];
+    float3 m_306 [[user(locn5)]];
+    int m_208 [[user(locn6)]];
+    float4 gl_Position [[position]];
+};
+
+struct main0_in
+{
+    float4 m_186 [[attribute(0)]];
+    float4 m_175 [[attribute(1)]];
+    float4 m_234 [[attribute(2)]];
+    float4 m_298 [[attribute(3)]];
+    float4 m_301 [[attribute(4)]];
+};
+
+static inline __attribute__((always_inline))
+float2 _9(thread uint& gl_VertexIndex)
+{
+    int _45 = int(gl_VertexIndex) & 3;
+    return float2(((_45 == 1) || (_45 == 2)) ? 1.0 : (-1.0), (_45 > 1) ? 1.0 : (-1.0));
+}
+
+static inline __attribute__((always_inline))
+float _21(thread const float3& _20, constant _86& _88)
+{
+    return fast::max(dot(_20 - _88._m0.xyz, _88._m1.xyz), 1.0) / _88._m2.z;
+}
+
+static inline __attribute__((always_inline))
+void _27(thread const float3& _24, thread float3& _25, thread float3& _26)
+{
+    _25 = fast::normalize(cross(float3(0.0, 1.0, 0.0), _24));
+    _26 = cross(_24, _25);
+}
+
+static inline __attribute__((always_inline))
+float3 _32(thread const float& _31)
+{
+    return floor(mod(float3(_31 / 65536.0, _31 / 256.0, _31), float3(256.0))) / float3(255.0);
+}
+
+static inline __attribute__((always_inline))
+float4 _17(thread const float3& _15, thread const float3& _16, constant _86& _88)
+{
+    float4x4 _69 = _88._m18 * _88._m17;
+    float4 _98 = _69 * float4(_15, 1.0);
+    float4 _106 = _69 * float4(_16, 1.0);
+    return float4(_98.xy, (_106.z / _106.w) * _98.w, _98.w);
+}
+
+vertex main0_out main0(main0_in in [[stage_in]], constant _86& _88 [[buffer(0)]], uint gl_VertexIndex [[vertex_id]])
+{
+    main0_out out = {};
+    float _35 = 1000.0;
+    float _37 = 1.0;
+    float2 _40 = float2(0.0, 1.0);
+    int _173 = int(in.m_175.w + 0.5);
+    float2 _183 = _9(gl_VertexIndex);
+    float3 _185 = in.m_186.xyz;
+    float3 _189 = in.m_175.xyz;
+    float3 _192 = float3(_189.z, 0.0, -_189.x);
+    float3 _200 = fast::normalize(_88._m0.xyz - _185);
+    out.m_208 = _173;
+    float3 _211 = _185;
+    float _210 = _21(_211, _88);
+    float _214 = (6.0 * _88._m2.w) * _210;
+    float2 _221 = _183 * (in.m_186.w + _214);
+    float _339;
+    float _340;
+    float _341;
+    bool _343;
+    if (_173 == 0)
+    {
+        _221 = float2(_183.x * ((abs(in.m_234.y) + (in.m_234.w * 0.949999988079071044921875)) + _214), mix(-_214, (in.m_234.x + (in.m_234.w * 1.2000000476837158203125)) + _214, (_183.y * 0.5) + 0.5));
+    }
+    else
+    {
+        if (_173 >= 3)
+        {
+            float3 _269 = _200;
+            float3 _271;
+            float3 _272;
+            _27(_269, _271, _272);
+            _192 = _271;
+            _189 = _272;
+        }
+    }
+    float3 _276 = (_185 + (_192 * _221.x)) + (_189 * _221.y);
+    out.m_289 = _221;
+    out.m_292 = _276;
+    out.m_295 = in.m_234;
+    out.m_297 = in.m_298;
+    float _302 = in.m_301.x;
+    out.m_300 = _32(_302);
+    float _307 = in.m_301.y;
+    out.m_306 = _32(_307);
+    float3 _317;
+    if (_173 < 3)
+    {
+        _317 = _276 + float3(0.0, 0.070000000298023223876953125, 0.0);
+    }
+    else
+    {
+        _317 = _276 + (_200 * in.m_301.w);
+    }
+    float3 _331 = _276;
+    float3 _333 = _317;
+    out.gl_Position = _17(_331, _333, _88);
+    return out;
+}
+

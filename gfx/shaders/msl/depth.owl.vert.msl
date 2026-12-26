@@ -1,0 +1,188 @@
+#pragma clang diagnostic ignored "-Wmissing-prototypes"
+
+#include <metal_stdlib>
+#include <simd/simd.h>
+
+using namespace metal;
+
+struct _37
+{
+    float4 _m0[3];
+    float4 _m1;
+    float4 _m2;
+    float4 _m3;
+    float4 _m4;
+    float4 _m5;
+    float4 _m6;
+    float4 _m7;
+    float4 _m8;
+    float4 _m9;
+    float4 _m10[3];
+    float4 _m11[3];
+};
+
+struct _39
+{
+    _37 _m0[1];
+};
+
+struct _116
+{
+    float4 _m0[1];
+};
+
+struct _500
+{
+    uint _m0[1];
+};
+
+struct _529
+{
+    float4x4 _m0;
+};
+
+struct _556
+{
+    float4 _m0;
+    float4 _m1;
+    float4 _m2;
+    float4 _m3;
+    float4 _m4;
+    float4x4 _m5;
+    float4x4 _m6[3];
+    float4 _m7[3];
+    float4 _m8;
+    float4 _m9;
+    float4 _m10;
+    float4 _m11[14];
+    float4 _m12[14];
+    float4 _m13[4];
+    float4 _m14[4];
+    float4 _m15[10];
+    float4 _m16[10];
+    float4x4 _m17;
+    float4x4 _m18;
+    float4x4 _m19;
+    uint4 _m20[80];
+};
+
+struct _565
+{
+    float4 _m0[1];
+};
+
+struct main0_out
+{
+    float2 m_173 [[user(locn11)]];
+    float4 gl_Position [[position]];
+};
+
+struct main0_in
+{
+    float3 m_96 [[attribute(0)]];
+    float4 m_99 [[attribute(1)]];
+    float4 m_102 [[attribute(2)]];
+    float4 m_221 [[attribute(3)]];
+    uint4 m_166 [[attribute(4)]];
+};
+
+static inline __attribute__((always_inline))
+float4x4 _10(const device _39& _41, thread int& _45)
+{
+    float4 _31 = _41._m0[_45]._m0[0];
+    float4 _50 = _41._m0[_45]._m0[1];
+    float4 _55 = _41._m0[_45]._m0[2];
+    return float4x4(float4(_31.x, _50.x, _55.x, 0.0), float4(_31.y, _50.y, _55.y, 0.0), float4(_31.z, _50.z, _55.z, 0.0), float4(_31.w, _50.w, _55.w, 1.0));
+}
+
+static inline __attribute__((always_inline))
+void _18(thread float3& _15, thread float3& _16, thread float3& _17, const device _39& _41, thread int& _45, thread float3& _96, thread float4& _99, thread float4& _102, thread float3& _109, const device _116& _118, thread uint4& _166, thread float2& _173, thread float4& _221)
+{
+    _15 = _96;
+    _16 = _99.xyz;
+    _17 = _102.xyz;
+    float4x4 _106 = _10(_41, _45);
+    _109 = _106[3].xyz;
+    float4 _114 = _118._m0[int(((device float*)&_41._m0[_45]._m4)[1u]) + 0];
+    _106[0].w = _114.x;
+    _106[1].w = _114.y;
+    _106[2].w = _114.z;
+    _106[3].w = _114.w;
+    float _140 = fast::min(_106[0].w / 0.4900000095367431640625, 1.0);
+    float _146 = _106[1].w;
+    float _149 = _106[2].w;
+    float _152 = ((fract(_106[3].w) - 0.5) * 6.283185482025146484375) * 1.019999980926513671875;
+    int _163 = int(float4(_166).x + 0.5);
+    _173 = float2(floor(_106[3].w), _140);
+    float _179 = 1.0 - _140;
+    float _182 = cos(_179 * 0.980000019073486328125);
+    float _187 = sin(_179 * 0.980000019073486328125);
+    float3x3 _193 = float3x3(float3(1.0, 0.0, 0.0), float3(0.0, _182, -_187), float3(0.0, _187, _182));
+    float3 _203 = float3(0.0, 0.2700000107288360595703125, -0.039999999105930328369140625);
+    if (_163 == 4)
+    {
+        float _212 = (float4(_166).y > 5.5) ? 1.0 : (-1.0);
+        float _220 = _221.z;
+        float _225 = _221.w;
+        float _228 = _220 * 0.7200000286102294921875;
+        float _232 = fast::min(_228, 0.300000011920928955078125);
+        float _236 = fast::max(_228 - 0.300000011920928955078125, 0.0);
+        float _240 = (_149 - _146) * 0.5;
+        float3 _245 = float3(_212 * ((0.119999997317790985107421875 + (_232 * cos(_146))) + (_236 * cos(_149))), ((0.4000000059604644775390625 + (_232 * sin(_146))) + (_236 * sin(_149))) - (((_225 * 0.100000001490116119384765625) * sin(_146)) * _220), _15.z);
+        float3 _282 = float3(_212 * ((0.194999992847442626953125 + (0.0350000001490116119384765625 * sin(3.1415927410125732421875 * fast::min(_225 * 1.2999999523162841796875, 1.0)))) - ((0.0900000035762786865234375 * _220) * _220)), (0.4000000059604644775390625 - (0.23000000417232513427734375 * _225)) - (0.0500000007450580596923828125 * _220), 0.1599999964237213134765625 - (0.5 * _220));
+        _15 = mix(_282, _245, float3(smoothstep(0.0, 1.0, _140)));
+        float _321 = mix(_146, _149, smoothstep(0.20000000298023223876953125, 0.60000002384185791015625, _228));
+        _16 = fast::normalize(mix(float3(_212, 0.3499999940395355224609375, 0.0), float3((-_212) * sin(_321), cos(_321), 0.0), float3(_140)));
+    }
+    if (_163 == 3)
+    {
+        _15.x *= (0.550000011920928955078125 + (0.449999988079071044921875 * _140));
+    }
+    if ((_163 == 1) || (_163 == 2))
+    {
+        float _364 = cos(_152);
+        float _367 = sin(_152);
+        float3 _370 = float3(0.0, 0.36000001430511474609375, 0.2700000107288360595703125);
+        float3 _373 = _15 - _370;
+        _373 = float3((_364 * _373.x) + (_367 * _373.z), _373.y, ((-_367) * _373.x) + (_364 * _373.z));
+        _15 = ((_373 + (_193 * (_370 - _203))) + _203) + (float3(0.0, -0.02999999932944774627685546875, 0.0500000007450580596923828125) * _179);
+        _16 = float3((_364 * _16.x) + (_367 * _16.z), _16.y, ((-_367) * _16.x) + (_364 * _16.z));
+        _17 = float3((_364 * _17.x) + (_367 * _17.z), _17.y, ((-_367) * _17.x) + (_364 * _17.z));
+    }
+    else
+    {
+        _15 = (_193 * (_15 - _203)) + _203;
+        _16 = _193 * _16;
+        _17 = _193 * _17;
+    }
+    _15 = (_106 * float4(_15, 1.0)).xyz;
+    _16 = float3x3(_106[0].xyz, _106[1].xyz, _106[2].xyz) * _16;
+    _17 = float3x3(_106[0].xyz, _106[1].xyz, _106[2].xyz) * _17;
+}
+
+vertex main0_out main0(main0_in in [[stage_in]], constant _529& _531 [[buffer(1)]], const device _39& _41 [[buffer(2)]], const device _116& _118 [[buffer(3)]], const device _500& _502 [[buffer(5)]], uint gl_InstanceIndex [[instance_id]])
+{
+    main0_out out = {};
+    float _21 = 1000.0;
+    float _23 = 1.0;
+    float2 _27 = float2(0.0, 1.0);
+    int _45 = int(_502._m0[int(gl_InstanceIndex)]);
+    float3 _510 = in.m_96;
+    float4 _513 = in.m_221;
+    float3 _518;
+    float3 _519;
+    float3 _520;
+    float3 _109;
+    _18(_518, _519, _520, _41, _45, in.m_96, in.m_99, in.m_102, _109, _118, in.m_166, out.m_173, in.m_221);
+    float3 _515 = _518;
+    float3 _516 = _519;
+    float3 _517 = _520;
+    out.gl_Position = _531._m0 * float4(_515, 1.0);
+    float _559;
+    float _560;
+    float _561;
+    bool _563;
+    float4 _568;
+    return out;
+}
+

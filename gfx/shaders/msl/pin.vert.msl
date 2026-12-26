@@ -1,0 +1,124 @@
+#pragma clang diagnostic ignored "-Wmissing-prototypes"
+
+#include <metal_stdlib>
+#include <simd/simd.h>
+
+using namespace metal;
+
+struct _111
+{
+    float4 _m0;
+    float4 _m1;
+    float4 _m2;
+    float4 _m3;
+    float4 _m4;
+    float4x4 _m5;
+    float4x4 _m6[3];
+    float4 _m7[3];
+    float4 _m8;
+    float4 _m9;
+    float4 _m10;
+    float4 _m11[14];
+    float4 _m12[14];
+    float4 _m13[4];
+    float4 _m14[4];
+    float4 _m15[10];
+    float4 _m16[10];
+    float4x4 _m17;
+    float4x4 _m18;
+    float4x4 _m19;
+    uint4 _m20[80];
+};
+
+struct main0_out
+{
+    float2 m_254 [[user(locn0)]];
+    float4 m_257 [[user(locn1)]];
+    float4 m_259 [[user(locn2)]];
+    float4 m_262 [[user(locn3)]];
+    float m_266 [[user(locn4)]];
+    float4 gl_Position [[position]];
+};
+
+struct main0_in
+{
+    float4 m_195 [[attribute(0)]];
+    float4 m_199 [[attribute(1)]];
+    float4 m_260 [[attribute(2)]];
+    float4 m_263 [[attribute(3)]];
+    float4 m_233 [[attribute(4)]];
+};
+
+static inline __attribute__((always_inline))
+float2 _16(thread uint& gl_VertexIndex)
+{
+    int _71 = int(gl_VertexIndex) & 3;
+    return float2(((_71 == 1) || (_71 == 2)) ? 1.0 : (-1.0), (_71 > 1) ? 1.0 : (-1.0));
+}
+
+static inline __attribute__((always_inline))
+float _28(thread const float3& _27, constant _111& _113)
+{
+    return fast::max(dot(_27 - _113._m0.xyz, _113._m1.xyz), 1.0) / _113._m2.z;
+}
+
+static inline __attribute__((always_inline))
+float2 _13(thread const float2& _11, thread const float& _12)
+{
+    float _39 = cos(_12);
+    float _42 = sin(_12);
+    return float2((_39 * _11.x) + (_42 * _11.y), (_39 * _11.y) - (_42 * _11.x));
+}
+
+static inline __attribute__((always_inline))
+float4 _24(thread const float3& _22, thread const float3& _23, constant _111& _113)
+{
+    float4x4 _95 = _113._m18 * _113._m17;
+    float4 _123 = _95 * float4(_22, 1.0);
+    float4 _131 = _95 * float4(_23, 1.0);
+    return float4(_123.xy, (_131.z / _131.w) * _123.w, _123.w);
+}
+
+vertex main0_out main0(main0_in in [[stage_in]], constant _111& _113 [[buffer(0)]], uint gl_VertexIndex [[vertex_id]])
+{
+    main0_out out = {};
+    float _31 = 1000.0;
+    float _33 = 1.0;
+    float2 _36 = float2(0.0, 1.0);
+    float2 _175 = _16(gl_VertexIndex);
+    float3 _177 = float3(_113._m17[0].x, _113._m17[1].x, _113._m17[2].x);
+    float3 _185 = float3(_113._m17[0].y, _113._m17[1].y, _113._m17[2].y);
+    float3 _193 = in.m_195.xyz;
+    int _198 = int(in.m_199.x + 0.5);
+    float3 _207 = _193;
+    float _206 = _28(_207, _113);
+    float _210 = fast::max(in.m_195.w, (in.m_199.w * _113._m2.w) * _206);
+    float _221 = 1.12000000476837158203125 + (((3.0 * _113._m2.w) * _206) / _210);
+    _193 += (((_177 * in.m_233.x) + (_185 * in.m_233.y)) * (_210 / in.m_195.w));
+    float2 _249 = _175 * _221;
+    out.m_254 = _249;
+    out.m_257 = in.m_199;
+    out.m_259 = in.m_260;
+    out.m_262 = in.m_263;
+    out.m_266 = _206 / _210;
+    float2 _282 = float2(_249.x * in.m_260.w, _249.y);
+    float _283 = -in.m_199.y;
+    float2 _270 = _13(_282, _283) * _210;
+    float _343;
+    float _344;
+    float _345;
+    bool _347;
+    if (_198 == 11)
+    {
+        _185 = float3(0.0, 1.0, 0.0);
+        out.m_254 = _175 * float2((6.0 * _113._m2.w) * _206, _210 + (2.0 * _206));
+        _270 = out.m_254;
+        out.m_266 = _206;
+    }
+    float3 _309 = (_193 + (_177 * _270.x)) + (_185 * _270.y);
+    float3 _336 = _309;
+    float3 _338 = _309 + (fast::normalize(_113._m0.xyz - _309) * in.m_263.w);
+    out.gl_Position = _24(_336, _338, _113);
+    return out;
+}
+

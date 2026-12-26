@@ -2,6 +2,7 @@
 ## system moves them, so they never lag behind the hand. `tools/bake_pointers`
 ## draws them.
 
+import std/paths
 import kit/sdl
 
 const
@@ -21,17 +22,17 @@ const
 func fileOf*(kind: PointerKind; scale: int): string =
   "art/pointers/" & $kind & $scale & ".png"
 
-proc load(kind: PointerKind; scale: int): nil ptr SDL_Surface =
-  var file = fileOf(kind, scale)
+proc load(folder: Path; kind: PointerKind; scale: int): nil ptr SDL_Surface =
+  var file = $(folder / path(fileOf(kind, scale)))
   result = SDL_LoadPNG(file.toCString)
 
-proc openPointer*(): Pointer =
+proc openPointer*(folder: Path): Pointer =
   ## Shows the arrow. Without its picture the system's own one stays.
   result = Pointer(kind: Arrow)
   for kind in PointerKind:
-    let picture = load(kind, 1)
+    let picture = load(folder, kind, 1)
     for scale in 2..Sharpest:
-      let larger = load(kind, scale)
+      let larger = load(folder, kind, scale)
       discard SDL_AddSurfaceAlternateImage(picture, larger)
       SDL_DestroySurface larger
     result.cursors[kind] = SDL_CreateColorCursor(picture, Spots[kind], Spots[kind])

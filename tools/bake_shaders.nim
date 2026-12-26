@@ -1,6 +1,7 @@
-## Compiles all shaders of the game to SPIR-V, into `gfx/shaders/spv`, and removes
-## what no source makes any more. Needs `glslang` on PATH; most systems have a
-## package of that name. Run it from the repository's root after a change to a
+## Compiles all shaders of the game to SPIR-V, into `gfx/shaders/spv`, turns that into
+## Metal's language for macOS, into `gfx/shaders/msl`, and removes what no source makes
+## any more. Needs `glslang` and `spirv-cross` on PATH; most systems have packages of
+## those names. Run it from the repository's root after a change to a
 ## shader or to `gfx/families`.
 ##
 ## What there is to compile:
@@ -11,13 +12,14 @@
 ## part in once, however often it is asked for. The tool adds the version, and
 ## VERT or FRAG.
 
-import std/[cpuinfo, dirs, files, os, osproc, parseutils, paths, streams, strutils, syncio]
+import std/[cpuinfo, dirs, files, json, os, osproc, parseutils, paths, streams, strutils, syncio]
 import ../gfx/families
 
 const
   Sources = path"gfx/shaders"
   Effects = path"picture/shaders"
   Target = path"gfx/shaders/spv"
+  MetalTarget = path"gfx/shaders/msl"
   WordChars = {'a'..'z', 'A'..'Z', '0'..'9', '_'}
   GlslTypes = ["void", "float", "int", "bool", "vec2", "vec3", "vec4", "ivec2", "ivec3",
     "ivec4", "uvec2", "uvec3", "uvec4", "mat2", "mat3", "mat4"]
@@ -324,14 +326,60 @@ proc compile(jobs: seq[Job]): int {.raises.} =
         inc result
       close p
 
+# -----------------------------------------------------------------------------
+# Metal
+
+proc run(args: openArray[string]): string {.raises.} =
+  let p = startProcess("spirv-cross", args = args, options = {poUsePath, poStdErrToStdOut})
+  let (said, _) = readLines(p)
+  result = said.join("\n")
+  if waitForExit(p) != 0: quit "spirv-cross " & args.join(" ") & ":\n" & result
+  close p
+
+proc bindingsOf(tree: var JsonTree; kind: string): seq[(int, int)] =
+  ## The set and binding of each resource of a kind.
+  result = @[]
+  for name, list in tree.root.pairs:
+    if name == kind:
+      for resource in list.items:
+        var at = (0, 0)
+        for key, value in resource.pairs:
+          if key == "set": at[0] = int(getInt(value))
+          elif key == "binding": at[1] = int(getInt(value))
+        add result, at
+
+proc translate(job: Job) {.raises.} =
+  ## Metal has no sets, but one row of buffers and one of textures. SDL wants the
+  ## uniforms first among the buffers, then the storage buffers, which SPIR-V counts
+  ## on from the textures.
+  let file = $(Target / path(job.name & ".spv"))
+  var tree = parseJson(run([file, "--reflect"]))
+  let uniforms = bindingsOf(tree, "ubos")
+  let textures = bindingsOf(tree, "textures")
+  var args = @[file, "--msl", "--msl-version", "20100", "--output",
+    $(MetalTarget / path(job.name & ".msl"))]
+  proc place(args: var seq[string]; at: (int, int); buffer, texture: int) =
+    add args, "--msl-resource-binding"
+    for n in [at[0], at[1], buffer, texture, texture]: add args, $n
+  for at in uniforms: place args, at, at[1], 0
+  for at in textures: place args, at, 0, at[1]
+  for at in bindingsOf(tree, "ssbos"):
+    place args, at, uniforms.len + at[1] - textures.len, 0
+  discard run(args)
+
 proc main() {.raises.} =
-  if findExe("glslang").len == 0:
-    quit "bake_shaders needs glslang on PATH; most systems have a package of that name"
+  for tool in ["glslang", "spirv-cross"]:
+    if findExe(tool).len == 0:
+      quit "bake_shaders needs " & tool & " on PATH; most systems have a package of that name"
   let jobs = planAll()
   let failed = compile(jobs)
   for _, file in walkDir(Target):
     if not jobs.has($file.splitFile.name): removeFile file
   if failed > 0: quit $failed & " of " & $jobs.len & " shaders failed"
+  createDir MetalTarget
+  for job in jobs: translate job
+  for _, file in walkDir(MetalTarget):
+    if not jobs.has($file.splitFile.name): removeFile file
 
 try: main()
 except ErrorCode as e: quit "bake_shaders: " & $e

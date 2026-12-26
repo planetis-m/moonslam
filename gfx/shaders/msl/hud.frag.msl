@@ -1,0 +1,201 @@
+#pragma clang diagnostic ignored "-Wmissing-prototypes"
+
+#include <metal_stdlib>
+#include <simd/simd.h>
+
+using namespace metal;
+
+// Implementation of the GLSL mod() function, which is slightly different than Metal fmod()
+template<typename Tx, typename Ty>
+inline Tx mod(Tx x, Ty y)
+{
+    return x - y * floor(x / y);
+}
+
+struct _74
+{
+    float4 _m0[1];
+};
+
+struct _374
+{
+    float4 _m0;
+};
+
+struct main0_out
+{
+    float4 m_245 [[color(0)]];
+};
+
+struct main0_in
+{
+    float2 m_298 [[user(locn0)]];
+    float2 m_205 [[user(locn1)]];
+    float4 m_238 [[user(locn2)]];
+    float4 m_476 [[user(locn3), flat]];
+    float4 m_192 [[user(locn4), flat]];
+    float2 m_401 [[user(locn5), flat]];
+    float4 m_263 [[user(locn6), flat]];
+    float4 m_209 [[user(locn7), flat]];
+};
+
+static inline __attribute__((always_inline))
+float _10(thread const float& _9)
+{
+    float _25;
+    if (_9 < 0.0)
+    {
+        _25 = _9;
+    }
+    else
+    {
+        float _33;
+        if (_9 < 1.0)
+        {
+            _33 = _9 - ((0.5 * _9) * _9);
+        }
+        else
+        {
+            _33 = 0.5;
+        }
+        _25 = _33;
+    }
+    return _25;
+}
+
+static inline __attribute__((always_inline))
+float _20(thread const int& _17, thread const int& _18, thread const bool& _19, thread float4& gl_FragCoord, const device _74& _76)
+{
+    float2 _50 = gl_FragCoord.xy - float2(0.5);
+    float _58 = 0.0;
+    float _147;
+    for (int _59 = _17; _59 < (_17 + _18); _59++)
+    {
+        float4 _72 = _76._m0[_59] - _50.xyxy;
+        float _85 = fast::clamp(_72.y, 0.0, 1.0);
+        float _91 = fast::clamp(_72.w, 0.0, 1.0);
+        if (_85 == _91)
+        {
+            continue;
+        }
+        float _102 = (_72.z - _72.x) / (_72.w - _72.y);
+        float _116 = _72.x + (_102 * (_85 - _72.y));
+        float _126 = _72.x + (_102 * (_91 - _72.y));
+        float _136 = _126 - _116;
+        if (abs(_136) < 0.00999999977648258209228515625)
+        {
+            _147 = fast::clamp(1.0 - (0.5 * (_116 + _126)), 0.0, 1.0);
+        }
+        else
+        {
+            float _157 = _126;
+            float _160 = _116;
+            _147 = (_10(_157) - _10(_160)) / _136;
+        }
+        _58 += ((_91 - _85) * _147);
+    }
+    _58 = abs(_58);
+    float _176;
+    if (_19)
+    {
+        _176 = 1.0 - abs(1.0 - mod(_58, 2.0));
+    }
+    else
+    {
+        _176 = fast::min(_58, 1.0);
+    }
+    return _176;
+}
+
+fragment main0_out main0(main0_in in [[stage_in]], constant _374& _376 [[buffer(0)]], const device _74& _76 [[buffer(1)]], texture2d<float> _202 [[texture(0)]], sampler _202Smplr [[sampler(0)]], float4 gl_FragCoord [[position]])
+{
+    main0_out out = {};
+    int _191 = int(in.m_192.w + 0.5);
+    float4 _198 = _202.sample(_202Smplr, in.m_205);
+    float _213;
+    if (in.m_209.y > 0.5)
+    {
+        int _225 = int(in.m_209.x);
+        int _226 = int(in.m_209.y);
+        bool _227 = in.m_209.z > 0.5;
+        _213 = _20(_225, _226, _227, gl_FragCoord, _76);
+    }
+    else
+    {
+        _213 = 1.0;
+    }
+    float _208 = _213;
+    if (_191 == 1)
+    {
+        float _235 = (_198.w * in.m_238.w) * _208;
+        out.m_245 = float4(in.m_238.xyz * _235, _235);
+        return out;
+    }
+    if (_191 == 4)
+    {
+        int _273 = int(in.m_263.y);
+        int _274 = int(in.m_263.z);
+        bool _275 = in.m_263.w > 0.5;
+        float _262 = (_20(_273, _274, _275, gl_FragCoord, _76) * in.m_238.w) * _208;
+        out.m_245 = float4(in.m_238.xyz * _262, _262);
+        return out;
+    }
+    if (_191 == 3)
+    {
+        float _297 = length(in.m_298);
+        float _301 = _297 - in.m_192.x;
+        float _306 = in.m_263.x;
+        if (in.m_192.y < in.m_192.x)
+        {
+            _301 = fast::max(_301, (in.m_192.x - in.m_192.y) - _297);
+        }
+        if (_306 < 3.141499996185302734375)
+        {
+            float2 _330 = float2(abs(in.m_298.x), -in.m_298.y);
+            float2 _338 = float2(sin(_306), cos(_306));
+            float _344 = (_330.x * _338.y) - (_330.y * _338.x);
+            bool _359 = _306 > 1.57079994678497314453125;
+            bool _367;
+            if (!_359)
+            {
+                _367 = dot(_330, _338) > 0.0;
+            }
+            else
+            {
+                _367 = _359;
+            }
+            _301 = fast::max(_301, _367 ? _344 : _297);
+        }
+        float _372 = (fast::clamp(0.5 - (_301 * _376._m0.z), 0.0, 1.0) * in.m_238.w) * _208;
+        out.m_245 = float4(in.m_238.xyz * _372, _372);
+        return out;
+    }
+    float _398 = fast::min(in.m_192.x, fast::min(in.m_401.x, in.m_401.y));
+    float2 _408 = (abs(in.m_298) - in.m_401) + float2(_398);
+    float _416 = ((length(fast::max(_408, float2(0.0))) + fast::min(fast::max(_408.x, _408.y), 0.0)) - _398) * _376._m0.z;
+    float _433 = fast::clamp(0.5 - _416, 0.0, 1.0);
+    float4 _441;
+    if (_191 == 2)
+    {
+        _441 = _198 * in.m_238;
+    }
+    else
+    {
+        _441 = in.m_238;
+    }
+    float4 _437 = _441;
+    float _451 = _437.w;
+    float4 _452 = _437;
+    float3 _454 = _452.xyz * _451;
+    _437.x = _454.x;
+    _437.y = _454.y;
+    _437.z = _454.z;
+    if (in.m_192.y > 0.0)
+    {
+        float _466 = fast::clamp((0.5 + _416) + (in.m_192.y * _376._m0.z), 0.0, 1.0) * in.m_476.w;
+        _437 = float4(in.m_476.xyz * _466, _466) + (_437 * (1.0 - _466));
+    }
+    out.m_245 = (_437 * _433) * _208;
+    return out;
+}
+

@@ -7,6 +7,7 @@ from ../core/kinds import ItemKind
 import ../core/points
 from ../game/arena import TheArena
 import ../gfx
+from ../gfx/device import ShaderFormat
 import ../gfx/floorturns
 from ../gfx/crowd import Watched
 from ../picture/stage import Stage, Scoreboard, openStage, rest, update, draw
@@ -398,7 +399,7 @@ proc checkPaintingIn(r: var Renderer) {.raises.} =
 proc checkPreparing(threads: bool) {.raises.} =
   ## Pipelines are opened on worker threads, or one a call without them, and
   ## looks that draw alike share theirs.
-  var r = openRenderer(64, 64, path("gfx/shaders/spv"))
+  var r = openRenderer(64, 64, path("gfx/shaders"))
   if not threads: r.pipelines.threads = 0
   let before = r.toPrepare
   let look = r.openLook(lookOf(Pebble))
@@ -409,8 +410,9 @@ proc checkPreparing(threads: bool) {.raises.} =
   let same = r.openLook(lookOf(Pebble))
   r.prepare(same, skinned = false)
   check r.toPrepare == all, "asked for twice"
-  check r.prepareNext()
-  if not threads: check r.toPrepare == all - 1
+  let isMore = r.prepareNext()
+  # The threads may have opened them all by now.
+  if not threads: check isMore and r.toPrepare == all - 1
   while r.prepareNext(): SDL_Delay(1)
   check r.toPrepare == 0 and not r.prepareNext()
   check r.pipelines.late == 0
@@ -675,10 +677,10 @@ proc main() {.raises.} =
   if not SDL_Init(SDL_INIT_VIDEO):
     echo "skip: no video driver"
     return
-  if not SDL_GPUSupportsShaderFormats(SDL_GPU_SHADERFORMAT_SPIRV, nil):
-    echo "skip: no GPU that takes SPIR-V"
+  if not SDL_GPUSupportsShaderFormats(ShaderFormat, nil):
+    echo "skip: no GPU that takes the shaders"
     return
-  var r = openRenderer(Width, Height, path("gfx/shaders/spv"))
+  var r = openRenderer(Width, Height, path("gfx/shaders"))
   checkPictures(r)
   checkEffects(r)
   checkHud(r)

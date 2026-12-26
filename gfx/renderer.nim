@@ -563,7 +563,7 @@ proc setUp(r: var Renderer) {.raises.} =
   for fit in Fit: askFitPipe r, fit
 
 proc openRenderer(folder: Path): Renderer {.raises.} =
-  let device = SDL_CreateGPUDevice(SDL_GPU_SHADERFORMAT_SPIRV, false, nil)
+  let device = SDL_CreateGPUDevice(ShaderFormat, false, nil)
   if device == nil: raise Failure
   result = Renderer(device: device, ownsDevice: true, folder: folder,
     paintOf: initTable[(int, uint32), int](),
@@ -573,7 +573,7 @@ proc openRenderer(folder: Path): Renderer {.raises.} =
 proc openRenderer*(window: nil ptr SDL_Window; shaders: Path): Renderer
     {.raises.} =
   ## Draws to a window that has no `SDL_Renderer`. `shaders` is the folder of
-  ## compiled shaders, `gfx/shaders/spv`.
+  ## shaders, `gfx/shaders`.
   result = openRenderer(shaders)
   if not SDL_ClaimWindowForGPUDevice(result.device, window): raise Failure
   result.window = window

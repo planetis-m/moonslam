@@ -44,7 +44,7 @@ proc main() {.raises.} =
   if parseInt(paramStr(2), width) == 0: quit "logo FOLDER WIDTH"
   let height = int(float32(width) * Tall)
   if not SDL_Init(SDL_INIT_VIDEO): quit "no video"
-  var r = openRenderer(width, height, path("gfx/shaders/spv"))
+  var r = openRenderer(width, height, path("gfx/shaders"))
   var c = openCanvas(path("art"), path("ui/drawings.txt"))
   var p = openPainter(r, c, path("art"))
   var dark = r.shoot(p, c, Night, width, height, false)

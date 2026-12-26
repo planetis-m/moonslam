@@ -1,0 +1,159 @@
+#pragma clang diagnostic ignored "-Wmissing-prototypes"
+
+#include <metal_stdlib>
+#include <simd/simd.h>
+
+using namespace metal;
+
+struct _71
+{
+    float4 _m0;
+    float4 _m1;
+    float4 _m2;
+    float4 _m3;
+    float4 _m4;
+    float4x4 _m5;
+    float4x4 _m6[3];
+    float4 _m7[3];
+    float4 _m8;
+    float4 _m9;
+    float4 _m10;
+    float4 _m11[14];
+    float4 _m12[14];
+    float4 _m13[4];
+    float4 _m14[4];
+    float4 _m15[10];
+    float4 _m16[10];
+    float4x4 _m17;
+    float4x4 _m18;
+    float4x4 _m19;
+    uint4 _m20[80];
+};
+
+struct main0_out
+{
+    float3 m_489 [[user(locn0)]];
+    float3 m_491 [[user(locn1)]];
+    float3 m_493 [[user(locn2)]];
+    float4 m_496 [[user(locn3)]];
+    float2 m_511 [[user(locn4)]];
+    float4 gl_Position [[position]];
+};
+
+struct main0_in
+{
+    float4 m_147 [[attribute(0)]];
+    float4 m_150 [[attribute(1)]];
+    float4 m_153 [[attribute(2)]];
+    float4 m_156 [[attribute(3)]];
+    float4 m_123 [[attribute(4)]];
+};
+
+static inline __attribute__((always_inline))
+float2 _9(thread uint& gl_VertexIndex)
+{
+    int _30 = int(gl_VertexIndex) & 3;
+    return float2(((_30 == 1) || (_30 == 2)) ? 1.0 : (-1.0), (_30 > 1) ? 1.0 : (-1.0));
+}
+
+static inline __attribute__((always_inline))
+float4 _17(thread const float3& _15, thread const float3& _16, constant _71& _73)
+{
+    float4x4 _54 = _73._m18 * _73._m17;
+    float4 _83 = _54 * float4(_15, 1.0);
+    float4 _91 = _54 * float4(_16, 1.0);
+    return float4(_83.xy, (_91.z / _91.w) * _83.w, _83.w);
+}
+
+vertex main0_out main0(main0_in in [[stage_in]], constant _71& _73 [[buffer(0)]], uint gl_VertexIndex [[vertex_id]])
+{
+    main0_out out = {};
+    float _20 = 1000.0;
+    float _22 = 1.0;
+    float2 _25 = float2(0.0, 1.0);
+    float2 _119 = _9(gl_VertexIndex);
+    int _121 = int(in.m_123.w) & 3;
+    bool _130 = in.m_123.w > 3.5;
+    float _135 = (in.m_123.z + step(0.0, _119.y)) / 63.0;
+    float _145 = 0.0;
+    float4 _146 = in.m_147;
+    float4 _149 = in.m_150;
+    float4 _152 = in.m_153;
+    float4 _155 = in.m_156;
+    float3 _177;
+    float3 _193;
+    float _203;
+    float _208;
+    float3 _211;
+    float _214;
+    float _544;
+    float _545;
+    float _546;
+    bool _548;
+    if (_121 == 3)
+    {
+        float3 _162 = fast::normalize(cross(_149.xyz, float3(0.0, 0.0, 1.0)));
+        float3 _168 = cross(_162, _149.xyz);
+        float _173 = _135 * 6.283185482025146484375;
+        _177 = _146.xyz + (((_162 * cos(_173)) + (_168 * sin(_173))) * _149.w);
+        _193 = (_168 * cos(_173)) - (_162 * sin(_173));
+        _203 = _173 * _149.w;
+        _208 = _146.w;
+        _211 = _149.xyz;
+        _214 = 0.0;
+    }
+    else
+    {
+        float _216 = smoothstep(45.0, 75.0, _73._m0.y);
+        float _224 = fast::max(_216, smoothstep(-0.7799999713897705078125, -0.660000026226043701171875, _73._m1.y));
+        if (_130)
+        {
+            _145 = _135;
+            _135 = mix(mix(in.m_123.x, _149.w, _135), 1.0, _224);
+        }
+        else
+        {
+            _135 = powr(_135, 1.25) * mix(in.m_123.x, 1.0, _224);
+        }
+        _208 = _146.w * mix(1.0, 1.5, _216);
+        _214 = mix(1.75, 0.699999988079071044921875, _216) / (fast::max(_146.w, 0.001000000047497451305389404296875) * 6.283185482025146484375);
+        float3 _270 = _152.xyz - _146.xyz;
+        float3 _276 = _149.xyz - _152.xyz;
+        _177 = mix(mix(_146.xyz, _152.xyz, float3(_135)), mix(_152.xyz, _149.xyz, float3(_135)), float3(_135));
+        _193 = mix(_270, _276, float3(_135));
+        _203 = (((length(_270) + (4.0 * length(mix(_270, _276, float3(_135 * 0.5))))) + length(_193)) * _135) / 3.0;
+        float _324 = smoothstep(_155.x - 1.2999999523162841796875, _155.x - 0.699999988079071044921875, _203) * (1.0 - (0.60000002384185791015625 * smoothstep(_155.x - 0.5, _155.x, _203)));
+        _208 *= mix(1.0 - (0.449999988079071044921875 * _145), 1.0 + (0.89999997615814208984375 * _324), _224);
+        _211 = select(float3(1.0, 0.0, 0.0), float3(0.0, 0.0, 1.0), bool3(_121 == 2));
+        float3 _363 = fast::normalize(cross(_193, _211));
+        float _368 = 1.0 / (1.0 + ((_203 * _203) * 0.02999999932944774627685546875));
+        _177 += (((_211 * _155.w) * (sin((_203 * 1.0499999523162841796875) + 0.89999997615814208984375) - 0.78299999237060546875)) * _368);
+        _193 = fast::normalize(_193) + ((((_211 * _155.w) * cos((_203 * 1.0499999523162841796875) + 0.89999997615814208984375)) * 1.0499999523162841796875) * _368);
+        _177 += (_363 * (((_152.w * sin((_73._m3.y * 47.0) + (_203 * 1.2999999523162841796875))) * fast::min(_203 * 0.4000000059604644775390625, 1.0)) + (_155.z * exp(-powr((_203 - _155.y) * 0.5, 2.0)))));
+    }
+    _193 = fast::normalize(_193);
+    float3 _442 = fast::normalize(_73._m0.xyz - _177);
+    float3 _450 = fast::normalize(cross(_193, _442));
+    float3 _455 = cross(_450, _193);
+    float _459 = (-dot(_73._m0.xyz - _177, _73._m1.xyz)) / _73._m2.z;
+    float _476;
+    if (_208 > 0.0)
+    {
+        _476 = _208 + ((3.0 * _459) * _73._m2.w);
+    }
+    else
+    {
+        _476 = 0.0;
+    }
+    float _473 = _476;
+    out.m_489 = _177;
+    out.m_491 = _193;
+    out.m_493 = _211;
+    out.m_496 = float4((_119.x * _473) / fast::max(_208, 9.9999997473787516355514526367188e-05), _203, _145, float(_121));
+    out.m_511 = float2(_208, _214);
+    float3 _539 = _177 + ((_450 * _119.x) * _473);
+    float3 _540 = (_177 + ((_450 * _119.x) * _473)) + (_455 * _208);
+    out.gl_Position = _17(_539, _540, _73);
+    return out;
+}
+

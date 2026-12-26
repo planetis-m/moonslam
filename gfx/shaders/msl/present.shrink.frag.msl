@@ -1,0 +1,53 @@
+#pragma clang diagnostic ignored "-Wmissing-prototypes"
+
+#include <metal_stdlib>
+#include <simd/simd.h>
+
+using namespace metal;
+
+struct _75
+{
+    float4 _m0;
+};
+
+struct main0_out
+{
+    float4 m_131 [[color(0)]];
+};
+
+static inline __attribute__((always_inline))
+void _15(thread const float& _11, thread const float& _12, thread float2& _13, thread float2& _14)
+{
+    float _17 = _11 - (_12 * 0.5);
+    float _23 = _11 + (_12 * 0.5);
+    float _28 = floor(_17 + 0.001000000047497451305389404296875);
+    float _33 = fast::min(_23, _28 + 1.0) - _17;
+    float _41 = fast::clamp((_23 - _28) - 1.0, 0.0, 1.0);
+    _13 = float2((_28 + 0.5) + (_41 / (_33 + _41)), _28 + 2.5);
+    _14 = float2(_33 + _41, fast::clamp((_23 - _28) - 2.0, 0.0, 1.0)) / float2(_12);
+}
+
+fragment main0_out main0(constant _75& _77 [[buffer(0)]], texture2d<float> _135 [[texture(0)]], sampler _135Smplr [[sampler(0)]], float4 gl_FragCoord [[position]])
+{
+    main0_out out = {};
+    float2 _73 = _77._m0.xy / _77._m0.zw;
+    float2 _88 = gl_FragCoord.xy * _73;
+    float2 _95 = float2(1.0) / _77._m0.xy;
+    float _103 = _88.x;
+    float _108 = _73.x;
+    float2 _111;
+    float2 _112;
+    _15(_103, _108, _111, _112);
+    float2 _101 = _111;
+    float2 _102 = _112;
+    float _118 = _88.y;
+    float _122 = _73.y;
+    float2 _125;
+    float2 _126;
+    _15(_118, _122, _125, _126);
+    float2 _116 = _125;
+    float2 _117 = _126;
+    out.m_131 = float4((((_135.sample(_135Smplr, (float2(_101.x, _116.x) * _95)).xyz * _102.x) + (_135.sample(_135Smplr, (float2(_101.y, _116.x) * _95)).xyz * _102.y)) * _117.x) + (((_135.sample(_135Smplr, (float2(_101.x, _116.y) * _95)).xyz * _102.x) + (_135.sample(_135Smplr, (float2(_101.y, _116.y) * _95)).xyz * _102.y)) * _117.y), 1.0);
+    return out;
+}
+

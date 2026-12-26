@@ -4,6 +4,7 @@
 import std/[paths, syncio]
 import kit/sdl
 import ../gfx
+from ../gfx/device import ShaderFormat
 import picture/[fights, looks, poses, secrets]
 
 proc main() {.raises.} =
@@ -11,10 +12,10 @@ proc main() {.raises.} =
   testLooks()
   testFightsShown()
   if not SDL_Init(SDL_INIT_VIDEO) or
-      not SDL_GPUSupportsShaderFormats(SDL_GPU_SHADERFORMAT_SPIRV, nil):
+      not SDL_GPUSupportsShaderFormats(ShaderFormat, nil):
     echo "skip: no graphics card for the bodies"
     return
-  var r = openRenderer(320, 200, path"gfx/shaders/spv")
+  var r = openRenderer(320, 200, path"gfx/shaders")
   testPoses r
   r.close()
   echo "ok"

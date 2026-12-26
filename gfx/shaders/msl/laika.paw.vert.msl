@@ -1,0 +1,90 @@
+#pragma clang diagnostic ignored "-Wmissing-prototypes"
+
+#include <metal_stdlib>
+#include <simd/simd.h>
+
+using namespace metal;
+
+struct _78
+{
+    float4 _m0;
+    float4 _m1;
+    float4 _m2;
+    float4 _m3;
+    float4 _m4;
+    float4x4 _m5;
+    float4x4 _m6[3];
+    float4 _m7[3];
+    float4 _m8;
+    float4 _m9;
+    float4 _m10;
+    float4 _m11[14];
+    float4 _m12[14];
+    float4 _m13[4];
+    float4 _m14[4];
+    float4 _m15[10];
+    float4 _m16[10];
+    float4x4 _m17;
+    float4x4 _m18;
+    float4x4 _m19;
+    uint4 _m20[80];
+};
+
+struct main0_out
+{
+    float3 m_174 [[user(locn0)]];
+    float4 m_168 [[user(locn1)]];
+    float4 m_171 [[user(locn2)]];
+    float4 gl_Position [[position]];
+};
+
+struct main0_in
+{
+    float4 m_169 [[attribute(0)]];
+    float4 m_160 [[attribute(1)]];
+};
+
+static inline __attribute__((always_inline))
+float2 _9(thread uint& gl_VertexIndex)
+{
+    int _37 = int(gl_VertexIndex) & 3;
+    return float2(((_37 == 1) || (_37 == 2)) ? 1.0 : (-1.0), (_37 > 1) ? 1.0 : (-1.0));
+}
+
+static inline __attribute__((always_inline))
+float3 _24(thread const float4& _22, thread const float2& _23)
+{
+    return float3((_22.x + (_22.z * _23.y)) + (_22.w * _23.x), 0.0, (_22.y + (_22.w * _23.y)) - (_22.z * _23.x));
+}
+
+static inline __attribute__((always_inline))
+float4 _17(thread const float3& _15, thread const float3& _16, constant _78& _80)
+{
+    float4x4 _61 = _80._m18 * _80._m17;
+    float4 _89 = _61 * float4(_15, 1.0);
+    float4 _97 = _61 * float4(_16, 1.0);
+    return float4(_89.xy, (_97.z / _97.w) * _89.w, _89.w);
+}
+
+vertex main0_out main0(main0_in in [[stage_in]], constant _78& _80 [[buffer(0)]], uint gl_VertexIndex [[vertex_id]])
+{
+    main0_out out = {};
+    float _27 = 1000.0;
+    float _29 = 1.0;
+    float2 _32 = float2(0.0, 1.0);
+    float2 _157 = (_9(gl_VertexIndex) * in.m_160.x) * 1.019999980926513671875;
+    out.m_168 = in.m_169;
+    out.m_171 = in.m_160;
+    float4 _175 = in.m_169;
+    float2 _177 = _157.yx;
+    out.m_174 = _24(_175, _177);
+    float3 _193 = out.m_174;
+    float3 _195 = float3(out.m_174.x, 0.02999999932944774627685546875, out.m_174.z);
+    out.gl_Position = _17(_193, _195, _80);
+    float _200;
+    float _201;
+    float _202;
+    bool _204;
+    return out;
+}
+

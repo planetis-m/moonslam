@@ -130,6 +130,7 @@ Those that take pictures want `SDL_VIDEO_DRIVER=offscreen` before that.
 | look at a move | `turnaround`, `check_moves` |
 | see what a change did to the picture | `pictures`, before and after, then `pictures compare` |
 | keep a build that later changes can't break | `sh tools/pack.sh` |
+| release | push a tag such as `v1.0.0`; `.github/workflows/release.yml` does the rest |
 
 ## Tests
 
@@ -147,7 +148,7 @@ What one says is in `nimcache/tests/<name>.log`.
 | `sound` | the mixer, and what a player hears of a match |
 | `app` | the whole program |
 
-`app`, `gfx` and part of `picture` need Vulkan.
+`app`, `gfx` and part of `picture` need Vulkan, or Metal on macOS.
 
 ## The renderer
 
@@ -160,7 +161,8 @@ in the floor are real: a stencil opens it and the pit is drawn below.
 
 Shaders are GLSL in `gfx/shaders`, a file for each look in `looks/`, and the effects'
 in `picture/shaders`. What several share is in `gfx/shaders/parts`. After a change run
-`tools/bake_shaders`, which needs `glslang` and builds all of them into `gfx/shaders/spv`.
+`tools/bake_shaders`, which needs `glslang` and `spirv-cross` and builds all of them into
+`gfx/shaders/spv`, for Vulkan, and `gfx/shaders/msl`, for Metal on macOS.
 
 ## Leave these as they are
 

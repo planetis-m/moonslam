@@ -38,7 +38,7 @@ type
     buildings: Buildings
 
 const
-  Shaders* = path"gfx/shaders/spv"
+  Shaders* = path"gfx/shaders"
   Art* = path"art"
   MainScenes* = [NearDay, NearNight, FarDay, FarNight]
   Width* = 1920

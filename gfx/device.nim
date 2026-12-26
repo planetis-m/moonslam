@@ -72,21 +72,30 @@ type
     samples*: SDL_GPUSampleCount = SDL_GPU_SAMPLECOUNT_1
 
 const
+  IsMetal = defined(macosx)  ## Vulkan everywhere else
   StiffSize: uint32 = 44   ## bytes of a shape's vertex
   SkinningSize: uint32 = 8
   NoFormat* = SDL_GPU_TEXTUREFORMAT_INVALID
 
+when IsMetal:
+  const ShaderFormat* = SDL_GPU_SHADERFORMAT_MSL
+else:
+  const ShaderFormat* = SDL_GPU_SHADERFORMAT_SPIRV
+
 proc openShader*(device: GpuDevice; folder: Path; use: ShaderUse;
     stage: SDL_GPUShaderStage): nil ptr SDL_GPUShader {.raises.} =
-  let file = $(folder / path(use.file & ".spv"))
+  let file = $(folder / path(if IsMetal: "msl/" & use.file & ".msl"
+    else: "spv/" & use.file & ".spv"))
   var code = ""
   try:
     code = readFile(file)
   except ErrorCode as e:
     fail(e, "read " & file & ": " & $e)
   var info = SDL_GPUShaderCreateInfo(code_size: csize_t(code.len),
-    code: cast[nil ptr uint8](readRawData(code)), entrypoint: "main".cstring,
-    format: SDL_GPU_SHADERFORMAT_SPIRV, stage: stage,
+    code: cast[nil ptr uint8](readRawData(code)),
+    # Metal has no function called main; spirv-cross names it main0.
+    entrypoint: if IsMetal: "main0".cstring else: "main".cstring,
+    format: ShaderFormat, stage: stage,
     num_samplers: uint32(use.samplers),
     num_storage_buffers: uint32(use.buffers),
     num_uniform_buffers: uint32(use.uniforms))

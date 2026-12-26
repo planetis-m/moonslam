@@ -50,7 +50,7 @@ proc main() {.raises.} =
   let high = if paramCount() == 6: numberOf(paramStr(5)) else: whole / 2
   let tall = if paramCount() == 6: numberOf(paramStr(6)) else: whole * 1.4
   if not SDL_Init(SDL_INIT_VIDEO): raise Failure
-  var r = openRenderer(Cell, Cell, path"gfx/shaders/spv")
+  var r = openRenderer(Cell, Cell, path"gfx/shaders")
   apply r, Middling, 1.5, 1
   let p = newPicture(path"art")
   restart p, Nobody, NoTeam, 1, 5

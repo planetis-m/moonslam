@@ -2,7 +2,7 @@
 ## A test can turn it too.
 
 import std/[monotimes, opt, paths, syncio, times]
-import kit/sdl
+import kit/[files, sdl]
 import ../core/[pools, screens]
 import ../gfx/renderer
 import ../ui/[scene, screen]
@@ -16,6 +16,7 @@ const
 type
   Program* = object
     options: Options
+    art: Path
     desk*: Desk
     pointer*: Pointer
     r*: Renderer
@@ -29,15 +30,17 @@ type
 
 func isLoading*(p: Program): bool = p.game.flow.screen == Loading
 
-proc openProgram*(options: Options): Program {.raises.} =
+proc openProgram*(options: Options; folder: Path): Program {.raises.} =
+  ## `folder` has the game's files: `art`, `gfx` and `ui`.
   if not SDL_Init(SDL_INIT_VIDEO or SDL_INIT_AUDIO) and not SDL_Init(SDL_INIT_VIDEO):
     raise Failure
-  result = Program(options: options, picture: newPicture(path"art"),
+  let art = folder / path"art"
+  result = Program(options: options, art: art, picture: newPicture(art),
     times: openTiming(options.timing), desk: openDesk("Moonslam", 1280, 720))
-  result.pointer = openPointer()
-  result.r = openRenderer(result.desk.window, path"gfx/shaders/spv")
+  result.pointer = openPointer(folder)
+  result.r = openRenderer(result.desk.window, folder / path"gfx/shaders")
   if options.timing: vsync result.r, false
-  result.ui = openInterface(result.r, path"art", path"ui/drawings.txt")
+  result.ui = openInterface(result.r, art, folder / path"ui/drawings.txt")
   var file = none[Path]()
   if not options.bots:
     # Nobody plays then, so nothing is kept.
@@ -63,9 +66,9 @@ proc draw(p: var Program) {.raises.} =
   shows p.times
 
 proc openNext(p: var Program) {.raises.} =
-  openNext p.picture, p.r, path"art"
+  openNext p.picture, p.r, p.art
   if p.picture.isOpen:
-    p.ear = openEar(path"art")
+    p.ear = openEar(p.art)
     start p.game, p.picture, p.ear, p.desk
     loads p.times, p.r.pipelines.late
 
@@ -120,7 +123,7 @@ proc close*(p: var Program) =
   SDL_Quit()
 
 proc run(options: Options) {.raises.} =
-  var p = openProgram(options)
+  var p = openProgram(options, installFolder())
   var waited: float32 = 0
   var last = getMonoTime()
   while not p.desk.isClosed:

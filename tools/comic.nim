@@ -351,7 +351,7 @@ func materialOf(model: Model): Material =
 
 proc openStudio(s: Scene): Studio {.raises.} =
   let art = path("art")
-  var r = openRenderer(s.width, s.height, path("gfx/shaders/spv"))
+  var r = openRenderer(s.width, s.height, path("gfx/shaders"))
   r.pixelsPerPoint = s.pen
   let painter = r.openPainter(art)
   let stage = openStage(r, art)

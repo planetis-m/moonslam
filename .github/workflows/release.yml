@@ -1,0 +1,287 @@
+name: release
+
+# Builds Moonslam with Nimony's native backend (`nimony n`) on one runner per system.
+# A `v*` tag also publishes the archives, SHA256SUMS and the install scripts. Pushes to
+# master build without publishing; they also save the caches, which a tag can only
+# take from the default branch.
+#
+# There is no native backend for Intel Macs or Windows on ARM.
+#
+# Commented out for now; to turn one on, uncomment what is marked with its name here, in
+# README.md and in install.sh:
+# WINDOWS  GAP: `nimony n` can't link C files or libraries there;
+#          https://github.com/planetis-m/nimony-bugs-llms/issues/1480
+# MACOS    GAP: `nimony n` can't link C files there, because of thread-local variables;
+#          https://github.com/planetis-m/nimony-bugs-llms/issues/1481
+# ARM      gcc doesn't take `target("neon")` in kit's MojoAL; clang wasn't tried
+
+on:
+  push:
+    branches: [master, release-v1]
+    tags: ['v*']
+  workflow_dispatch:
+
+env:
+  # Commits on the default branches of nim-lang/nimony and planetis-m/kit.
+  NIMONY_COMMIT: 2570af7a498d29ca305f0bf2edcc3c9f1b7cc148
+  KIT_COMMIT: 6ea146842f6a18af9d2fe1f41662c01206b3bec9
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The oldest Ubuntu there is, for the oldest glibc.
+          - { runner: ubuntu-22.04,     os: linux,   arch: amd64, ext: tar.gz }
+          # ARM
+          # - { runner: ubuntu-22.04-arm, os: linux,   arch: arm64, ext: tar.gz }
+          # MACOS
+          # - { runner: macos-latest,     os: macos,   arch: arm64, ext: tar.gz }
+          # WINDOWS
+          # - { runner: windows-latest,   os: windows, arch: amd64, ext: zip }
+    runs-on: ${{ matrix.runner }}
+    env:
+      MACOSX_DEPLOYMENT_TARGET: '11.0'
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # Before any checkout, or Windows changes the bytes of text files.
+      - run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@v7
+        with:
+          path: moonslam
+
+      - name: Get kit and nimony
+        run: |
+          get() {
+            git init -q "$1"
+            git -C "$1" fetch -q --depth 1 "$2" "$3"
+            git -C "$1" checkout -q FETCH_HEAD
+          }
+          get kit https://github.com/planetis-m/kit "$KIT_COMMIT"
+          get nimony https://github.com/nim-lang/nimony "$NIMONY_COMMIT"
+
+      - name: Restore the toolchain
+        id: toolchain
+        uses: actions/cache@v6
+        with:
+          path: nimony/bin
+          key: nimony-${{ matrix.runner }}-${{ env.NIMONY_COMMIT }}
+
+      - name: Restore SDL
+        id: sdl
+        uses: actions/cache@v6
+        with:
+          path: sdl
+          key: sdl-${{ matrix.runner }}-${{ hashFiles('moonslam/tools/build_sdl.sh') }}
+
+      - name: Install MinGW
+        if: runner.os == 'Windows'
+        run: |
+          curl -fsSL -o mingw.7z "https://github.com/brechtsanders/winlibs_mingw/releases/download/16.2.0posix-23.1.3-14.0.0-msvcrt-r3/winlibs-x86_64-posix-seh-gcc-16.2.0-llvm-23.1.3-mingw-w64msvcrt-14.0.0-r3.7z"
+          7z x -y mingw.7z -o"$RUNNER_TEMP" > /dev/null
+          echo "$RUNNER_TEMP/mingw64/bin" >> "$GITHUB_PATH"
+
+      - name: Install packages
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q clang ninja-build patchelf xvfb mesa-vulkan-drivers \
+            libasound2-dev libpulse-dev libpipewire-0.3-dev libjack-dev \
+            libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev \
+            libxss-dev libxtst-dev libxkbcommon-dev libwayland-dev libdecor-0-dev \
+            libdrm-dev libgbm-dev libgl1-mesa-dev libegl1-mesa-dev libgles2-mesa-dev \
+            libdbus-1-dev libudev-dev
+
+      - name: Install Ninja
+        if: runner.os == 'macOS'
+        run: command -v ninja || brew install ninja
+
+      - name: Build SDL
+        if: steps.sdl.outputs.cache-hit != 'true'
+        env:
+          # Not MSVC, which CMake would rather have.
+          CC: ${{ runner.os == 'Windows' && 'gcc' || '' }}
+          CXX: ${{ runner.os == 'Windows' && 'g++' || '' }}
+        run: |
+          [ -n "$CC" ] || unset CC CXX
+          sh moonslam/tools/build_sdl.sh sdl
+
+      - name: Install Nim
+        if: steps.toolchain.outputs.cache-hit != 'true'
+        uses: jiro4989/setup-nim-action@v2
+        with:
+          nim-version: 2.4.x
+          repo-token: ${{ github.token }}
+
+      - name: Build the toolchain
+        if: steps.toolchain.outputs.cache-hit != 'true'
+        working-directory: nimony
+        run: nim c -r src/hastur/hastur --release build all
+
+      - name: Build Moonslam
+        working-directory: moonslam
+        run: |
+          exe=moonslam
+          sdl=$(cd ../sdl && pwd)
+          case "$RUNNER_OS" in
+            # Nimony runs parts of the program to work out constants, and they want SDL.
+            Linux) export LD_LIBRARY_PATH="$sdl/lib"; set -- -d:useLibc ;;
+            macOS) set -- ;;
+            Windows) export PATH="$sdl/bin:$PATH"; exe=moonslam.exe sdl=$(cygpath -m "$sdl"); set -- ;;
+          esac
+          # For gcc and clang, whoever calls them.
+          export CPATH="$sdl/include" LIBRARY_PATH="$sdl/lib"
+          ../nimony/bin/nimony n -d:release --nimcache:nimcache/release -p:../kit/src \
+            "$@" -o:"$exe" moonslam.nim
+
+      - name: Pack
+        working-directory: moonslam
+        run: |
+          mkdir dist
+          sdl=../sdl
+          case "$RUNNER_OS" in
+            Windows)
+              sh tools/pack.sh moonslam.exe dist/moonslam whole
+              cp "$sdl"/bin/SDL3*.dll dist/moonslam
+              # What gcc's programs and libraries want beside them, if they want it.
+              for dll in libgcc_s_seh-1 libstdc++-6 libwinpthread-1; do
+                if objdump -p dist/moonslam/*.exe dist/moonslam/*.dll | grep -q "$dll"; then
+                  cp "$RUNNER_TEMP/mingw64/bin/$dll.dll" dist/moonslam
+                fi
+              done
+              ;;
+            Linux)
+              sh tools/pack.sh moonslam dist/moonslam whole
+              mkdir dist/moonslam/lib
+              for name in SDL3 SDL3_ttf SDL3_net; do
+                cp -L "$sdl/lib/lib$name.so.0" dist/moonslam/lib
+              done
+              patchelf --set-rpath '$ORIGIN/lib' dist/moonslam/moonslam
+              patchelf --set-rpath '$ORIGIN' dist/moonslam/lib/* ;;
+            macOS)
+              sh tools/pack.sh moonslam dist/moonslam whole
+              mkdir dist/moonslam/lib
+              for name in SDL3 SDL3_ttf SDL3_net; do
+                cp -L "$sdl/lib/lib$name.0.dylib" dist/moonslam/lib
+              done
+              here=$(cd "$sdl/lib" && pwd)
+              for file in dist/moonslam/lib/* dist/moonslam/moonslam; do
+                for name in SDL3 SDL3_ttf SDL3_net; do
+                  install_name_tool -change "$here/lib$name.0.dylib" \
+                    "@executable_path/lib/lib$name.0.dylib" "$file"
+                done
+                case $file in
+                  *.dylib) install_name_tool -id "@executable_path/lib/$(basename "$file")" "$file" ;;
+                esac
+                codesign -f -s - "$file"
+              done ;;
+          esac
+          mkdir dist/moonslam/licences
+          cp "$sdl"/licences/* dist/moonslam/licences
+          cp ../kit/vendor/LICENSES.md dist/moonslam/licences/kit.md
+          # Away from here, or it might find this SDL, or these files, and not its own.
+          mv "$sdl" ../sdl-away
+          (cd / && "$OLDPWD"/dist/moonslam/moonslam --help)
+
+      - name: Play
+        # Windows runners have no graphics card, nor Vulkan to pretend with.
+        if: runner.os != 'Windows'
+        env:
+          SDL_AUDIO_DRIVER: dummy
+        run: |
+          cd /
+          game="$GITHUB_WORKSPACE/moonslam/dist/moonslam/moonslam"
+          if [ "$RUNNER_OS" = Linux ]; then set -- xvfb-run -a "$game"; else set -- "$game"; fi
+          "$@" --bots --seed=1 --seconds=10 --quality=fast --timing
+
+      - name: Draw with Metal
+        # The renderer's test looks at the pixels.
+        if: runner.os == 'macOS'
+        working-directory: moonslam
+        run: |
+          sdl=$GITHUB_WORKSPACE/sdl
+          mv "$GITHUB_WORKSPACE/sdl-away" "$sdl"
+          export CPATH="$sdl/include" LIBRARY_PATH="$sdl/lib"
+          ../nimony/bin/nimony c -d:release --nimcache:nimcache/tests -p:../kit/src \
+            -o:nimcache/tgfx tests/tgfx.nim
+          ./nimcache/tgfx | tee gfx.log
+          [ "$(tail -n 1 gfx.log)" = ok ]
+
+      - name: Compress
+        id: package
+        working-directory: moonslam/dist
+        run: |
+          name="moonslam-${{ matrix.os }}-${{ matrix.arch }}.${{ matrix.ext }}"
+          if [ "${{ matrix.ext }}" = zip ]; then 7z a -tzip "$name" moonslam > /dev/null
+          else COPYFILE_DISABLE=1 tar -czf "$name" moonslam; fi
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.package.outputs.name }}
+          path: moonslam/dist/${{ steps.package.outputs.name }}
+          if-no-files-found: error
+          compression-level: 0
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp install.sh dist/
+          # WINDOWS
+          # cp install.ps1 dist/
+          cd dist
+          sha256sum moonslam-* > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+            --title "Moonslam ${GITHUB_REF_NAME#v}" --generate-notes \
+            moonslam-* SHA256SUMS install.*
+
+  install-test:
+    # Runs the published scripts as the README says.
+    needs: release
+    strategy:
+      fail-fast: false
+      matrix:
+        runner:
+          - ubuntu-latest
+          # ARM
+          # - ubuntu-22.04-arm
+          # MACOS
+          # - macos-latest
+          # WINDOWS
+          # - windows-latest
+    runs-on: ${{ matrix.runner }}
+    env:
+      MOONSLAM_VERSION: ${{ github.ref_name }}
+    steps:
+      - name: Install with install.sh
+        if: runner.os != 'Windows'
+        run: |
+          curl -fsSL "https://github.com/${{ github.repository }}/releases/download/$MOONSLAM_VERSION/install.sh" | sh
+          "$HOME/.local/bin/moonslam" --help
+
+      - name: Install with install.ps1
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          irm "https://github.com/${{ github.repository }}/releases/download/$env:MOONSLAM_VERSION/install.ps1" | iex
+          & "$env:LOCALAPPDATA\Programs\moonslam\moonslam.exe" --help
+          if ($LASTEXITCODE -ne 0) { exit 1 }

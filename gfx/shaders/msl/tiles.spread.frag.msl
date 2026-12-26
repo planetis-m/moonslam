@@ -1,0 +1,42 @@
+#include <metal_stdlib>
+#include <simd/simd.h>
+
+using namespace metal;
+
+struct _39
+{
+    float4 _m0;
+};
+
+struct main0_out
+{
+    float4 m_108 [[color(0)]];
+};
+
+fragment main0_out main0(constant _39& _41 [[buffer(0)]], texture2d<float> _29 [[texture(0)]], sampler _29Smplr [[sampler(0)]], float4 gl_FragCoord [[position]])
+{
+    main0_out out = {};
+    float _8 = 1.0;
+    float _10 = 0.0;
+    float _12 = 0.0;
+    float _13 = 1.0;
+    int2 _17 = int2(gl_FragCoord.xy);
+    int2 _25 = int2(_29.get_width(), _29.get_height()) - int2(1);
+    int _38 = int(_41._m0.x);
+    int _50 = -_38;
+    for (int _48 = _50; _48 <= _38; _48++)
+    {
+        int _62 = -_38;
+        for (int _60 = _62; _60 <= _38; _60++)
+        {
+            float4 _72 = _29.read(uint2(clamp(_17 + int2(_60, _48), int2(0), _25)), 0);
+            _8 = fast::min(_8, _72.x);
+            _10 = fast::max(_10, _72.y);
+            _12 = fast::max(_12, _72.z);
+            _13 = fast::min(_13, _72.w);
+        }
+    }
+    out.m_108 = float4(_8, _10, _12, _13);
+    return out;
+}
+

@@ -1,0 +1,35 @@
+#pragma clang diagnostic ignored "-Wmissing-prototypes"
+
+#include <metal_stdlib>
+#include <simd/simd.h>
+
+using namespace metal;
+
+struct main0_out
+{
+    int2 m_45 [[user(locn0)]];
+    float4 gl_Position [[position]];
+};
+
+struct main0_in
+{
+    float4 m_59 [[attribute(0)]];
+    float4 m_48 [[attribute(1)]];
+};
+
+static inline __attribute__((always_inline))
+float2 _9(thread uint& gl_VertexIndex)
+{
+    int _13 = int(gl_VertexIndex) & 3;
+    return float2(((_13 == 1) || (_13 == 2)) ? 1.0 : (-1.0), (_13 > 1) ? 1.0 : (-1.0));
+}
+
+vertex main0_out main0(main0_in in [[stage_in]], uint gl_VertexIndex [[vertex_id]])
+{
+    main0_out out = {};
+    float2 _37 = (_9(gl_VertexIndex) * 0.5) + float2(0.5);
+    out.m_45 = int2(in.m_48.xy);
+    out.gl_Position = float4(mix(in.m_59.xy, in.m_59.zw, _37), 0.0, 1.0);
+    return out;
+}
+

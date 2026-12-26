@@ -1,0 +1,108 @@
+#pragma clang diagnostic ignored "-Wmissing-prototypes"
+
+#include <metal_stdlib>
+#include <simd/simd.h>
+
+using namespace metal;
+
+struct _33
+{
+    float4 _m0[3];
+    float4 _m1;
+    float4 _m2;
+    float4 _m3;
+    float4 _m4;
+    float4 _m5;
+    float4 _m6;
+    float4 _m7;
+    float4 _m8;
+    float4 _m9;
+    float4 _m10[3];
+    float4 _m11[3];
+};
+
+struct _35
+{
+    _33 _m0[1];
+};
+
+struct _78
+{
+    float4 _m0;
+    float4 _m1;
+    float4 _m2;
+    float4 _m3;
+    float4 _m4;
+    float4x4 _m5;
+    float4x4 _m6[3];
+    float4 _m7[3];
+    float4 _m8;
+    float4 _m9;
+    float4 _m10;
+    float4 _m11[14];
+    float4 _m12[14];
+    float4 _m13[4];
+    float4 _m14[4];
+    float4 _m15[10];
+    float4 _m16[10];
+    float4x4 _m17;
+    float4x4 _m18;
+    float4x4 _m19;
+    uint4 _m20[80];
+};
+
+struct _134
+{
+    float4 _m0[1];
+};
+
+struct _138
+{
+    float4 _m0[1];
+};
+
+struct main0_out
+{
+    float4 m_93 [[color(0)]];
+};
+
+struct main0_in
+{
+    float3 m_60 [[user(locn0)]];
+    int m_41 [[user(locn1)]];
+};
+
+static inline __attribute__((always_inline))
+float _10(thread const float& _9)
+{
+    return fast::clamp(_9, 0.0, 1.0);
+}
+
+fragment main0_out main0(main0_in in [[stage_in]], constant _78& _80 [[buffer(0)]], const device _35& _37 [[buffer(1)]], float4 gl_FragCoord [[position]])
+{
+    main0_out out = {};
+    float _13 = 1000.0;
+    float _15 = 1.0;
+    float2 _19 = float2(0.0, 1.0);
+    float _26 = ((device float*)&_37._m0[in.m_41]._m2)[3u];
+    bool _49 = ((device float*)&_37._m0[in.m_41]._m11[1])[3u] > 0.5;
+    float _57 = dot(fast::normalize(in.m_60), fast::normalize(float3(_80._m8.x, 0.89999997615814208984375, _80._m8.z)));
+    bool _105;
+    float _128;
+    float _129;
+    float _130;
+    bool _132;
+    int _142;
+    if (_49)
+    {
+        _105 = gl_FragCoord.z <= 0.0199999995529651641845703125;
+    }
+    else
+    {
+        _105 = _49;
+    }
+    float _112 = (_57 * 0.5) + 0.5;
+    out.m_93 = float4(_26 + (_105 ? 128.0 : 0.0), _10(_112) * 255.0, float(in.m_41 & 255), float(in.m_41 >> 8)) / float4(255.0);
+    return out;
+}
+

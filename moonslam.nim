@@ -12,7 +12,7 @@
 #   Escape        - pause
 #   F11           - fullscreen
 #
-# Needs a Vulkan driver, and the models and sounds in `art`.
+# Needs a Vulkan driver, or Metal on macOS, and the models and sounds in `art`.
 
 import app/main
 
