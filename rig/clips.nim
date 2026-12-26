@@ -96,6 +96,7 @@ proc sample*(c: Clip; time: float32; b: Body; into: var Motion) =
 type Header = object
   length, hit, repeats, speed, phase, cycle: float32
   lands, turns: bool
+  none: array[2, uint8]   ## fills the gap, so that the same clips make the same file
   frames, quats, legs: int32
 
 proc put[T](f: var File; x: seq[T]) =
