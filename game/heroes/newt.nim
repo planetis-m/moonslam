@@ -33,15 +33,15 @@ const
   FloatFastest: float32 = 24  ## down
   FloatRise: float32 = 0.34   ## a tick
   FloatSink: float32 = 0.2
-  GhostFrom: float32 = 1.25
+  GhostFrom: float32 = 1.25   ## the height from which others pass below
   Muzzle: float32 = 1.1       ## height of a shot
-  SinkShare: float32 = 0.8607 ## of a shot's height left a tick later
+  SinkShare: float32 = 0.8607 ## of a shot's height left a tick later: exp(-9 / 60)
 
   # R
   LiftFor = ticks(2)
   LiftLeast = ticks(0.5)      ## whoever comes later stays down
   LiftHigh: float32 = 3.4
-  LiftSpeed: float32 = 8
+  LiftSpeed: float32 = 8      ## height for each second of rising, up to `LiftHigh`
   LiftRiseLeast = ticks(0.15)
   LiftDownFor = ticks(0.33)
   LiftDrift: float32 = 0.35   ## seconds of the way they walked

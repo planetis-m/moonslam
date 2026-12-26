@@ -8,21 +8,21 @@ const
   CastActs: array[Slot, Act] = [Attack, CastQ, CastSpace, CastR]
   AgainActs: array[Slot, Act] = [Attack, AgainQ, AgainSpace, AgainR]
   AgainAfter = ticks(0.15)    ## a key can't act again sooner
-  AgainActFor = ticks(0.4)
-  CastActLeast = ticks(0.35)
-  SoonReady = ticks(0.35)     ## then a press waits in the queue
-  QueuedFor = ticks(0.4)
-  HeldFor = ticks(1.2)
+  AgainActFor = ticks(0.4)    ## the move for it
+  CastActLeast = ticks(0.35)  ## the move for a cast
+  SoonReady = ticks(0.35)     ## before a key is ready; then a press waits in the queue
+  QueuedFor = ticks(0.4)      ## a press waits there at most
+  HeldFor = ticks(1.2)        ## a press waits for a stun or a flight to end, at most
   SwingAfter = ticks(0.12)    ## of a strike, once it has struck
   FeetFar: float32 = 9        ## where SPACE aims that follows the feet
-  FallFrom: float32 = 70
+  FallFrom: float32 = 70      ## height
   SkyEvery: int32 = 15        ## ticks between looks for a place to land
   LandNear: float32 = 6.5     ## to the moon
-  LandApart: float32 = 3
-  LandThrow: float32 = 1.6
+  LandApart: float32 = 3      ## from friends
+  LandThrow: float32 = 1.6    ## meters that a landing throws enemies
   LandActFor = ticks(0.5)
-  BackfirePart: float32 = 0.6
-  BackfireLeast: float32 = 5
+  BackfirePart: float32 = 0.6 ## strength of the copy that flies backward
+  BackfireLeast: float32 = 5  ## how near its aim can be
 
 # Joining
 

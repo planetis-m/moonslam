@@ -16,17 +16,17 @@ const
   KickLargest: float32 = 10   ## at the moon, however often it has bounced
 
   # Around him. Shares are of the way that is left, each tick.
-  RadiusShare: float32 = 0.1393
-  SpinShare: float32 = 0.2081
-  GapShare: float32 = 0.1813
-  LiftShare: float32 = 0.2592
-  ShotLiftShare: float32 = 0.1535
+  RadiusShare: float32 = 0.1393 ## 1 - exp(-9 / 60)
+  SpinShare: float32 = 0.2081 ## 1 - exp(-14 / 60)
+  GapShare: float32 = 0.1813  ## 1 - exp(-12 / 60)
+  LiftShare: float32 = 0.2592 ## 1 - exp(-18 / 60)
+  ShotLiftShare: float32 = 0.1535 ## 1 - exp(-10 / 60)
   SpinMost: float32 = 13
   RollMost: float32 = 18 * TickTime ## a tick
   JumpsFrom: float32 = 3      ## further than this it doesn't roll but is there
   Directions = 36             ## to look for room in
   TurnStep: float32 = Pi / 18
-  TurnCos: float32 = 0.98480775
+  TurnCos: float32 = 0.98480775 ## of `TurnStep`, like the next
   TurnSin: float32 = 0.17364818
   OnCover: float32 = 0.6      ## how high it rolls over low cover
 
@@ -36,8 +36,8 @@ const
   FreshFar: float32 = BankSpeed * 0.3 ## whom it has hit that near it doesn't hit again
   HomeBounces: int32 = 9
   TurnRange: float32 = 3      ## what is left of its way when it turns
-  Brake: float32 = 300 * TickTime
-  Speeding: float32 = 260 * TickTime
+  Brake: float32 = 300 * TickTime ## speed lost a tick before it turns
+  Speeding: float32 = 260 * TickTime ## speed gained a tick on its way home
   HomeFastest: float32 = 50
   HomeFast: float32 = 20      ## when it turns at once
   FlatSlow: float32 = 0.3

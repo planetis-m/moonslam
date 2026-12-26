@@ -1,6 +1,6 @@
 ## All that the interface knows, and all that it can ask for. `app/shown` fills
 ## one `Scene` each frame; the interface draws it and fills one `Answer`, which
-## `app/flow` carries out before the next frame.
+## `obey` in `app/play` carries out before the next frame.
 ##
 ## Plain data: no `World`, nothing to call back. Places are given in the window's
 ## points, 0,0 at its top left; `lens` puts any other place of the field there.

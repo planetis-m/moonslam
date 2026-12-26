@@ -25,12 +25,14 @@ you win and gentler when you lose, and will not mention it.
 |---|---|
 | W A S D | walk |
 | Mouse, left button | aim, attack |
-| Q | first ability; hold it to see where it goes |
+| Q, right button | first ability; hold it to see where it goes |
 | Space | leap, or whatever your hero does instead |
-| E | the big one |
+| E, R | the big one |
 | 1 2 3 | take a card |
+| Tab | who has done what |
+| Escape | pause |
 
-The rest is in the settings.
+The settings have a second way to walk, with the mouse.
 
 ![Halley under the moon at night](docs/night.jpg)
 
@@ -77,6 +79,7 @@ Start it from this folder: it looks for its files there.
 ./moonslam --bots          # watch bots play; they don't mind
 ./moonslam --hero=thump    # be somebody else
 ./moonslam --quality=fast  # for a graphics card that would rather not
+./moonslam --help          # the rest
 ```
 
 ![The moon hits the red base, and four heroes leave the ground](docs/slam.jpg)
@@ -86,8 +89,9 @@ Start it from this folder: it looks for its files there.
 ## How it's made
 
 In Nimony on SDL3's GPU interface, without an engine. The comic is posed by the game's
-own models; no stunt doubles. To go on with it, start at `ARCHITECTURE.md`; the
-programs in `tools/` and `tests/` explain themselves at their top.
+own models; no stunt doubles. To go on with it, start at
+[`ARCHITECTURE.md`](ARCHITECTURE.md), which also has the tools and tests;
+[`STYLE.md`](STYLE.md) is for the interface.
 
 ## Credits and licences
 

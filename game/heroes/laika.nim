@@ -29,7 +29,7 @@ const
   OverMoon: float32 = MoonRadius * 2 + 1.2 - FlyHeight
   OverLighthouse: float32 = 5
   OverCore: float32 = 6.5
-  TowPower: float32 = 11
+  TowPower: float32 = 11      ## the kick that a passing satellite gives the moon
   TowNear: float32 = MoonRadius + 1.6
   JetFar: float32 = 8
   JetFor = ticks(0.42)
@@ -39,7 +39,7 @@ const
   ScorchEvery = ticks(0.25)
   CrashRadius: float32 = 5
   CrashAfter = ticks(1.4)
-  CrashEvery = ticks(0.15)
+  CrashEvery = ticks(0.15)    ## from one satellite to the next
   CrashOthers: float32 = 0.6  ## of the first one's damage
   DiveArc: float32 = 10
   FallFar: float32 = 16       ## from where one falls when she has none

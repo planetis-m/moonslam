@@ -115,10 +115,10 @@ game and never about files. The slam opens the title.
 
 ## Adding a screen
 
-1. Add a value to `Stage`, or to `Page` for what lies over a stage, in
-   `ui/scene.nim`.
+1. Add a value to `Screen` in `core/screens.nim`, or to `Page` in `ui/scene.nim`
+   for what lies over a screen.
 2. What it shows goes into `Scene`, which `app/shown` fills. What the player can
-   ask for there is an `AskKind`, which `app/flow` carries out.
+   ask for there is an `AskKind`, which `obey` in `app/play` carries out.
 3. Write its `draw` proc in `ui/menu` or `ui/hud`, from the parts in
    `ui/widgets.nim`, `ui/brush.nim` and `ui/canvas.nim`. A new button needs a
    `Wid`.

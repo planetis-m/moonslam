@@ -36,25 +36,25 @@ const
   Never*: int32 = -36000      ## a moment long before the match
 
   # The day
-  FirstSkyFor* = ticks(8)
-  SoonFor* = ticks(0.3)
-  GroundFor* = ticks(28)
+  FirstSkyFor* = ticks(8)     ## in the sky before the first landing and at dawn, at most
+  SoonFor* = ticks(0.3)       ## until they fall, once all cards are taken
+  GroundFor* = ticks(28)      ## from the landing until the moon is announced, at most
   DawnAfter* = ticks(1.1)     ## the slam
   CalmAfter* = ticks(3)       ## without a hit a hero starts to heal
   CalmHeal*: float32 = 0.12   ## of all health, a second
 
   # Sight
-  SightLit*: float32 = 22
-  SightDark*: float32 = 11
-  SightEyes*: float32 = 18
-  SightClose*: float32 = 4.5
-  SightEclipse*: float32 = 8
-  SightShot*: float32 = 7
-  MoonLight*: float32 = 11
+  SightLit*: float32 = 22     ## how far off somebody in the light is seen
+  SightDark*: float32 = 11    ## somebody in the dark
+  SightEyes*: float32 = 18    ## only the eyes of a hero in the dark
+  SightClose*: float32 = 4.5  ## somebody invisible, or in grass where the viewer isn't
+  SightEclipse*: float32 = 8  ## in place of `SightDark` in an enemy's eclipse
+  SightShot*: float32 = 7     ## an enemy so near to a bank shot of ours is seen
+  MoonLight*: float32 = 11    ## how far it lights the night, like the next two
   LighthouseLight*: float32 = 14
   CoreLight*: float32 = 16
   RevealFor* = ticks(1)       ## after an attack
-  LookEvery*: int32 = 4
+  LookEvery*: int32 = 4       ## ticks between two looks at who sees whom
 
   # Landing from the sky
   LandingFor* = ticks(1.2)
@@ -72,50 +72,51 @@ const
   # The hop
   HopFor* = ticks(0.5)
   HopAgainAfter* = ticks(1)
-  HopHeight*: float32 = 1.3
-  HopEarly* = ticks(0.5)
+  HopEarly* = ticks(0.5)      ## a wave that arrives within this time can be hopped
   ClearFor* = ticks(0.5)
 
   # Bank shots
   BankSpeed*: float32 = 26
   BankRange*: float32 = 100
   BankBounces*: int32 = 4
-  BankPerBounce*: float32 = 0.2
-  BankMost*: float32 = 0.6
-  BankPad*: float32 = 0.35
+  BankPerBounce*: float32 = 0.2 ## share of damage that a bounce adds
+  BankMost*: float32 = 0.6    ## that all bounces add
+  BankPad*: float32 = 0.35    ## how thick a shot is where it meets walls
 
   # Slower while attacking
-  SwingShare*: float32 = 0.6
-  SwingWalk*: float32 = 0.7
-  CastWalk: float32 = 0.4
+  SwingShare*: float32 = 0.6  ## the part of the time between two attacks that is slower
+  SwingWalk*: float32 = 0.7   ## share of speed then
+  CastWalk: float32 = 0.4     ## the same in a windup, if the ability has no `walk`
 
   # The crab and its rope
-  HaulSpeed*: float32 = 0.8
-  HaulReach*: float32 = 8
-  HaulThere*: float32 = 0.5
+  HaulSpeed*: float32 = 0.8   ## meters a second
+  HaulReach*: float32 = 8     ## how far past the middle it hauls
+  HaulThere*: float32 = 0.5   ## seconds from there until the moon is announced
   CrabHp*: float32 = 3400
   CrabRadius*: float32 = 1.9
-  CrabCalmAfter* = ticks(4)
-  CrabHeal*: float32 = 0.1
-  CrabCross*: float32 = 5
+  CrabCalmAfter* = ticks(4)   ## without a hit it starts to heal
+  CrabHeal*: float32 = 0.1    ## of all health, a second
+  CrabCross*: float32 = 5     ## seconds that it faces whoever hurt it
   CrabHurtBy*: array[MaxHeroes, float32] = [3.2, 2.1, 1.5, 1.05, 0.85, 0.75]
     ## what counts of a hit when 1, 2, ... heroes are at it
-  CrabTogether* = ticks(2)
-  CrabFreshFor* = ticks(4)
-  CrabKeeps*: float32 = 0.25
+    ## Together that is 3.2, 4.2, 4.5, 4.2, 4.25, 4.5: from two on, more heroes hardly
+    ## beat it faster.
+  CrabTogether* = ticks(2)    ## heroes whose hits are no further apart are at it together
+  CrabFreshFor* = ticks(4)    ## after it has changed sides
+  CrabKeeps*: float32 = 0.25  ## share of health that it keeps for that long
 
   # Crowding
-  CrowdNear*: float32 = 0.94
-  CrowdSoft*: float32 = 3.5
-  CrowdMost*: float32 = 1.3
-  CrowdHard*: float32 = 16
-  CrowdRock*: float32 = 9
+  CrowdNear*: float32 = 0.94  ## share of both radii at which heroes push
+  CrowdSoft*: float32 = 3.5   ## speed for each meter of overlap
+  CrowdMost*: float32 = 1.3   ## speed at most
+  CrowdHard*: float32 = 16    ## `CrowdSoft` of the crab
+  CrowdRock*: float32 = 9     ## `CrowdMost` of the crab
 
   # Vents and holes
   VentRadius*: float32 = 1.4
   VentFor* = ticks(1.25)
   VentPeak*: float32 = 7
-  VentAgainAfter* = ticks(1.2)
+  VentAgainAfter* = ticks(1.2) ## after the landing
   HoleRadius*: float32 = 1.5
   HoleFor* = ticks(0.45)
   HoleDepth*: float32 = 7
@@ -127,46 +128,47 @@ const
 
   # The moon
   MoonHeight*: float32 = 80   ## while it is up
-  MoonWarnFor* = ticks(8)
+  MoonWarnFor* = ticks(8)     ## announced, but still up
   MoonDropFor* = ticks(1.4)
   MoonSlamFor* = ticks(2.2)
-  MoonBackFor* = ticks(2.4)
-  MoonPatience* = ticks(45)
+  MoonBackFor* = ticks(2.4)   ## on its way up again
+  MoonPatience* = ticks(45)   ## of play, until it is fed up and marches to a core
   DayFor*: int32 = LandingFor + GroundFor + MoonWarnFor
-  MoonMarch*: float32 = 15
-  MoonNudge*: float32 = 1.2
-  MoonTap*: float32 = 0.5
-  KickAbility*: float32 = 6.5
+  MoonMarch*: float32 = 15    ## its speed then
+  MoonNudge*: float32 = 1.2   ## a kick by one comet of Halley's shower
+  MoonTap*: float32 = 0.5     ## a basic attack's, for each second between two of them
+  KickAbility*: float32 = 6.5 ## speed that a kick adds to a moon at rest
   KickUltimate*: float32 = 12
-  MoonWeight*: float32 = 16
-  MoonHelp*: float32 = 0.35
-  MoonSave*: float32 = 18
-  MoonWalk*: float32 = 3.4
-  MoonLooseFor* = ticks(3)
-  MoonFlipGap*: float32 = 44
-  MoonNapFor* = ticks(4)
-  MoonFollow*: float32 = 0.35
-  MoonAtop*: float32 = 1.1
-  MoonTop*: float32 = 22
-  MoonGlide*: float32 = 0.95
-  MoonDrag*: float32 = 0.5
-  MoonBounce*: float32 = 0.82
-  MoonLead*: float32 = 5
+  MoonWeight*: float32 = 16   ## at this speed a kick the same way adds nothing
+  MoonHelp*: float32 = 0.35   ## how far a blow is turned toward the enemy's core
+  MoonSave*: float32 = 18     ## meters from a core within which turning it back is a save
+  MoonWalk*: float32 = 3.4    ## the fastest that Khep rolls it by walking
+  MoonLooseFor* = ticks(3)    ## after a kick an enemy Khep can't roll it
+  MoonFlipGap*: float32 = 44  ## Mira drops it no closer to the enemy's core
+  MoonNapFor* = ticks(4)      ## after a flip, without a slope
+  MoonFollow*: float32 = 0.35 ## how far a shot's blow is turned along its way
+  MoonAtop*: float32 = 1.1    ## a blow from so near its middle sends it straight on
+  MoonTop*: float32 = 22      ## the fastest a kick can make it
+  MoonGlide*: float32 = 0.95  ## seconds in which it slows to 37 %; `GlideTick` in
+                              ## `moon` is worked out from this by hand
+  MoonDrag*: float32 = 0.5    ## speed it loses a second besides
+  MoonBounce*: float32 = 0.82 ## share of speed left after a wall
+  MoonLead*: float32 = 5      ## speed it gains a second toward the middle strip
   MoonDangerous*: float32 = 4 ## the speed from which it hurts
-  MoonHurt*: float32 = 40
+  MoonHurt*: float32 = 40     ## damage, to which each meter a second adds:
   MoonHurtPerSpeed*: float32 = 6
   MoonAirFor* = ticks(0.6)
   MoonDropRadius*: float32 = 4.5
   MoonDropDamage*: float32 = 60
-  MoonPart*: float32 = 0.3
-  MoonLeast*: float32 = 1.5
+  MoonPart*: float32 = 0.3    ## share of a team's work that makes a helper in a slam
+  MoonLeast*: float32 = 1.5   ## and the least, in meters
 
-  # The slope that grows under a rolling moon
-  SlopeStart*: float32 = 1.2
-  SlopeFar*: float32 = 0.1
-  SlopeGrow*: float32 = 0.04
+  # The slope that grows under a rolling moon, as the speed it settles at
+  SlopeStart*: float32 = 1.2  ## when the moon has landed
+  SlopeFar*: float32 = 0.1    ## more for each meter from the middle
+  SlopeGrow*: float32 = 0.04  ## more for each second
   SlopeMost*: float32 = 6
-  SlopeStill*: float32 = 0.4
+  SlopeStill*: float32 = 0.4  ## so near the middle there is none
 
 type
   HeroId* = range[0..MaxHeroes - 1] ## the `UnitId` of a hero

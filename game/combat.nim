@@ -9,10 +9,10 @@ const
   HoldLeast = ticks(0.05)     ## shorter ones don't happen
   CastBackFor = ticks(3)      ## until an interrupted cast is ready again, at most
   HelpFor = ticks(8)          ## before a knock-out
-  StreakFor = ticks(9)
+  StreakFor = ticks(9)        ## from one knock-out to the next
   FelledFor = ticks(6)        ## in the sky
-  LeadShownEvery = ticks(1)
-  ParachuteHealth: float32 = 0.35
+  LeadShownEvery = ticks(1)   ## that lead boots have held, at most
+  ParachuteHealth: float32 = 0.35 ## share of health it leaves
   DotShare: float32 = 0.2     ## of the lifesteal, for lasting and secondary damage
 
 # Buffs

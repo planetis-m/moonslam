@@ -21,7 +21,7 @@ doesn't mind, the next reader does.
   from; `heroes/` has the abilities, `items` the items, `rules` every `case` from a
   kind to its proc, `step` the tick.
 - **bots**: `look`, `mood`, `jobs`, `walk` and `hands` turn a `World` into the same
-  `Input` that a player gives. `brains/` knows each hero's tricks.
+  `Input` that a player gives; `think` calls them. `brains/` knows each hero's tricks.
 - **match**: seats, cards, score, the first match's lessons.
 - **gfx**: the renderer. **rig**: bodies, from the name of a move to bones.
 - **picture**: `seen` copies what the player may know, `draw` says who draws what,
@@ -30,7 +30,7 @@ doesn't mind, the next reader does.
 - **sound**: `mixer`, `voices`, `music`, `output`.
 - **ui**: `screen` draws a `Scene` and fills an `Answer`; `hud/`, `menu/`, `widgets`.
 - **app**: `main` is the loop, `flow` the screens, `play` the match on them.
-- **tools**: they make art or measure. Each says at its top how to run it.
+- **tools**: they make art or measure, see below.
 
 ## The World
 
@@ -55,8 +55,8 @@ want to show.
 
 `match.decide` asks the bots, `match.stepMatch` runs `game/step`:
 
-1. buffs and walls that are over end; the moon and the day move on
-2. every hero's numbers, then who sees whom
+1. walls that are over end; the moon and the day move on
+2. buffs that are over end, every unit's numbers, and each fourth tick who sees whom
 3. heroes: keys, casts, attacks, feet
 4. crab, crowding, props
 5. shots and tracks, then waves and zones
@@ -67,38 +67,87 @@ causes. Then `picture/seen` takes its copy.
 
 ## A frame
 
-1. the window's events; a key stays pressed until a tick has seen it
+1. the window's events; a key stays pressed until a tick has seen it. Then `obey`
+   does what the interface asked for in the last frame
 2. as many ticks as are due, seldom more than one
 3. camera, poses, effects, drawn between the last two ticks
-4. interface and sound
+4. the interface
 5. the renderer sends it all off
+6. sound
 
 ## Adding something
 
 Begin with the name in its enum and let the compiler find the rest: each `case`
-without the new kind is an error.
+without the new kind is an error, and so is a table that is one short. What it can't
+find is named below.
 
 - **A hero**: `HeroKind` in `core/kinds`; numbers in `defs`, words in `texts`, state
   in `state` if it needs any; then a file in each of `game/heroes`, `bots/brains`,
   `picture/heroes`, `rig/heroes` and `tools/moves/heroes`, and a model in `art/`;
-  run `tools/reduce`, then `tools/bake_models` for its picture on cardboard.
+  run `tools/reduce`, then `tools/bake_models` for its picture on cardboard. Two
+  things the compiler doesn't ask for: its name in `--hero=` of `app/options`, and its
+  mark and three icons in `ui/drawings`. Both go by their order, which is `HeroKind`'s.
 - **An ability**: a proc in `game/heroes/<hero>`, called from `rules.uses`. What it
   throws or lays down is a `ShotKind`, `WaveKind` or `ZoneKind`. A shot carries its
   slow, stun and throw itself and needs a branch only for more.
-- **An item**: `ItemKind`, a row in `Items`, then `if Straw in w.heroes[h].held` in
-  the proc of its moment, in `passives` or `items`.
+- **An item**: `ItemKind`, a row in `Items`, then `if Straw in w.heroes[h].has` in
+  the proc of its moment, in `passives` or `items`. Its words are in `texts`, its icon
+  in `ui/drawings`, in the order of `ItemKind`, and its card in `tools/cards.txt`.
 - **An effect**: in `picture/heroes/<hero>`. Start it and forget it, or draw it anew
   each frame from `Seen`. `picture/effects` lists the ways.
 - **A sound**: `SoundName`, a recipe in `tools/bake/recipes`, its loudness in
   `sound/specs`, its moment in `picture/cues`; run `tools/bake_sounds`.
+  That needs the recordings in `art/sounds`, which aren't in the repository. Without
+  them, `tools/replace_sound` puts a WAV file of yours in the place of a sound that is
+  there.
 - **A move**: `Move` in `rig/moves`, a script in `tools/moves/heroes/<hero>`; run
   `tools/bake_moves`, then `tools/check_moves`, which knows a T-pose when it sees one.
   `tools/turnaround` shows it from all sides.
-- **A shape**: a model in `art/models`, which `tools/reduce` makes coarser, or code in `tools/models` that
-  `tools/bake_models` turns into one in `art/baked`. The game builds only what
-  follows the arena's numbers or is a mere grid for a shader.
+- **A shape**: a model in `art/models`, which `tools/reduce` makes coarser, or code in
+  `tools/models` that `tools/bake_models` turns into one in `art/baked`. The game
+  builds only what follows the arena's numbers or is a mere grid for a shader.
 - **A screen**: `Screen` in `core/screens`, its picture in `ui/screen`, the way there
-  through `flow.enter`. A page over a screen is a `Page` in `ui/scene`.
+  through `flow.enter`. A page over a screen is a `Page` in `ui/scene`. `STYLE.md` has
+  the steps.
+
+## Tools
+
+Each says at its top what it takes. Build and run one from the repository's root:
+
+```sh
+nimony c -r -d:release --nimcache:nimcache/yardstick -p:../kit/src \
+  tools/yardstick.nim 4000
+```
+
+Those that take pictures want `SDL_VIDEO_DRIVER=offscreen` before that.
+
+| To | Use |
+|---|---|
+| make art | `reduce`, `bake_models`, `bake_moves`, `bake_shaders`, `bake_sounds`, `bake_pointers`, `comic`, `logo` |
+| judge balance | `yardstick`: thousands of matches between bots |
+| judge speed | `bench`; for the whole game `./moonslam --timing` |
+| look at a fight, a night, the interface | `looks`, `nights`, `screens` |
+| look at a move | `turnaround`, `check_moves` |
+| see what a change did to the picture | `pictures`, before and after, then `pictures compare` |
+| keep a build that later changes can't break | `sh tools/pack.sh` |
+
+## Tests
+
+`sh tests/run.sh` builds and runs all of them, `sh tests/run.sh rules picture` those two.
+What one says is in `nimcache/tests/<name>.log`.
+
+| Test | Checks |
+|---|---|
+| `rules` | the rules, items and heroes, against numbers worked out by hand |
+| `match` | hero select to result, the bots, whole matches between them |
+| `rig` | every hero's clips, the moon, the crab |
+| `picture` | what a match looks like, and that no secret shows |
+| `gfx` | the renderer, drawn offscreen and read back |
+| `ui` | what the screens answer, that text and cards fit |
+| `sound` | the mixer, and what a player hears of a match |
+| `app` | the whole program |
+
+`app`, `gfx` and part of `picture` need Vulkan.
 
 ## The renderer
 

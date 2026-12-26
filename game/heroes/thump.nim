@@ -5,7 +5,7 @@ import ../[arena, combat, defs, moon, motion, spawn, state]
 
 const
   EncoreAfter = ticks(1.2)
-  EncorePart: float32 = 0.4
+  EncorePart: float32 = 0.4   ## strength of the encore
   RingEvery: int32 = 3        ## attacks
   RingFar: float32 = 4.5
   RingSpeed: float32 = 14
