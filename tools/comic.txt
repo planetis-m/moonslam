@@ -51,6 +51,8 @@ scene moon 960 960
 pen 2
 hide stage buildings effects
 eye 0 0.4 14  0 2.8 0  25 -10
+# Any longer and it falls asleep.
+after 0.5
 moon Play 5 0 0 0 0 0
 
 # By night: Halley's fist drives the moon into their core.
