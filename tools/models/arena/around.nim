@@ -21,8 +21,6 @@ type
     x, y, wide, tall, high: float64
     isPair: bool
 
-template look(paint: Paint; part = 0): Ink = ink(ord(paint), part)
-
 const
   Rocks = 6
   Angler = 1                   ## the rock where somebody fishes
@@ -69,7 +67,6 @@ const
   ArchesTop = 12.0
   PillarFeet: array[6, float64] = [0.0, 5.6, 3.1, 6.4, -0.2, 4.9]
 
-# -----------------------------------------------------------------------------
 # Islands and what is on them
 
 func edge(o: Island; turn: float64): float64 =
@@ -204,7 +201,6 @@ proc hut(m: var Mesh; at: V; turn, wide, deep, high: float64) =
         side m, Dark, [a, b, d, c]
   m.look = old
 
-# -----------------------------------------------------------------------------
 # Water that falls
 
 proc widening(t: float64; k: Kept): float64 =
@@ -254,7 +250,6 @@ proc foam(m: var Mesh; at: V; wide: float64; seed: int) =
     let z = 0.7 + chance.roll() * 0.9
     m.lump at + [aside * wide, y, z], [r * 0.36, r * 0.32, r * 0.36], 9, 6, ord(Foam)
 
-# -----------------------------------------------------------------------------
 # The great face
 
 func relief(x, y: float64): float64 =
@@ -332,7 +327,6 @@ proc faceIsland(m: var Mesh) =
   m.lamp -5.6, 0.1, 6.6
   m.lamp 2.9, 0.1, 8.2
 
-# -----------------------------------------------------------------------------
 # The dome with the telescope
 
 proc brokenDome(m: var Mesh; r, y: float64) =
@@ -399,7 +393,6 @@ proc domeIsland(m: var Mesh) =
   m.lamp 6.2, 0.95, 3.4
   m.lamp -2.2, 0.95, 6.3
 
-# -----------------------------------------------------------------------------
 # The aqueduct
 
 func arches(): Loop =
@@ -457,7 +450,6 @@ proc aqueduct(m: var Mesh) =
     m.look.piece = 97
     m.pipe trail(chainAbove, @[x]), level(0.05), 4, 2, ord(Dark)
 
-# -----------------------------------------------------------------------------
 # The lighthouse and the small rocks
 
 proc lighthouse(m: var Mesh) =
@@ -496,7 +488,6 @@ proc rock(m: var Mesh; i: int) =
     m.pipe trail(fishingLine), level(0.018), 4, 2, ord(Foam)
     m.lump [0.45, -6.4, 3.3], [0.22, 0.26, 0.22], 7, 5, ord(Brass)
 
-# -----------------------------------------------------------------------------
 # The ferry. Along it from -1 to 1.
 
 func railY(t: float64): float64 = 0.95 + 3.1 * pow(abs(t), 2.7)
@@ -613,8 +604,6 @@ proc oar(m: var Mesh) =
         m.add Corner(p: p, n: n * way, h: far, climb: [1.0, 0.0, 0.0], u: float64(i), v: far)
       if way > 0: quad m, a, a + 1, a + 2, a + 3
       else: quad m, a, a + 3, a + 2, a + 1
-
-# -----------------------------------------------------------------------------
 
 proc around*(): Shape =
   ## Each thing floats on a bone of its own.

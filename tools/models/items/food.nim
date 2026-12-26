@@ -15,10 +15,6 @@ type
   LunchStrap = object
     side: float64              ## 1 on the left, -1 on the right
 
-template look(paint: LunchPaint; pattern: Pattern): Ink = ink(ord(paint), pattern)
-template look(paint: SoupPaint; part: int): Ink = ink(ord(paint), part)
-template look(paint: StrawPaint; part: int): Ink = ink(ord(paint), part)
-
 const
   TrayLook = look(LunchPaint.Steel, Plain)
   BunLook = look(LunchPaint.Bun, Pattern.Bun)
@@ -66,7 +62,6 @@ const
   StrawMouth: V = [-0.56, 0.93, 0.38]
   FoldEnd: V = [-0.22, 0.885, 0.32]
 
-# -----------------------------------------------------------------------------
 # The big lunch
 
 proc spot(s: LunchStrap; u, v: float64): V =
@@ -148,7 +143,6 @@ proc bigLunch*(): Shape =
   for i in 0..Layers: places.add TrayAt
   result = m.shape(partBones(places))
 
-# -----------------------------------------------------------------------------
 # The soup
 
 proc spoonWidth(t: float64; k: Kept): float64 = 0.03 + 0.02 * t
@@ -197,7 +191,6 @@ proc soupPot*(): Shape =
       tube m, path, curve(steamWidth), 5, 8, ends = OpenEnds
   result = m.shape(partBones([on * [-0.12, 0.14, 0.04], on * [0.12, PotHigh, -0.1]]))
 
-# -----------------------------------------------------------------------------
 # The straw
 
 proc folds(t: float64; k: Kept): float64 =

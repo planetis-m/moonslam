@@ -25,7 +25,7 @@ proc vents(m: var Mesh; half: Half) =
     let p = TheArena.vents[i].p
     if half.isIn(float64(p.x)):
       let on = frame([float64(p.x), 0.0, float64(p.z)])
-      m.look = look(Brass, FirstVent + i)
+      m.look = look(Paint.Brass, FirstVent + i)
       lathe m, @[[VentR + 0.165, 0.0], [VentR + 0.16, 0.075], [VentR + 0.115, 0.115],
         [VentR + 0.05, 0.115], [VentR + 0.005, 0.085], [VentR + 0.005, 0.0]], 96, round = 0.02,
         fine = 0.5, on = on

@@ -77,9 +77,6 @@ const
   Silks = Flow(half: 0.09, wave: 0.055, turn: 0.56)
   Sashes = Flow(half: 0.066, wave: 0.03, turn: 0.7)
 
-func share(i, n: int): float64 = float64(i) / float64(n)
-
-# -----------------------------------------------------------------------------
 # Glass in facets
 
 proc putFacet(m: var Mesh; chance: var Dice; a, b, c: V; bone: int; gap: float64) =
@@ -141,7 +138,6 @@ proc facets[S: Surface](m: var Mesh; s: S; bone, around, rows: int; gap: float64
   for i in since.corners..<m.corners.len:
     m.corners[i].p = m.corners[i].p - m.corners[i].n * 0.01
 
-# -----------------------------------------------------------------------------
 # The fan
 
 func bladeFrame(blade: int): Frame =
@@ -173,7 +169,6 @@ proc fan(c: var Clay) =
   c.part RingLook
   c.fit Chest: tube m, @[[0.0, 1.46, -0.05], [0.0, 1.48, -0.16]], 0.024, 20
 
-# -----------------------------------------------------------------------------
 # The head
 
 func capAxis(): V = unit([0.0, 0.8, -0.6])
@@ -256,7 +251,6 @@ proc head(c: var Clay) =
   c.fit Neck:
     band m, ovalTrack(0.049), 0.009, 0.012, 48, 10, on = frame([0.0, 1.566, -0.013], [6.0, 0, 0])
 
-# -----------------------------------------------------------------------------
 # The dress
 
 proc spot(b: Bodice; u, v: float64): V =
@@ -343,7 +337,6 @@ proc skirt(c: var Clay) =
   facets briefs, Briefs(), c.at(Hips), 12, 5, 0.0028, 9
   c.exact briefs
 
-# -----------------------------------------------------------------------------
 # Arms and legs
 
 proc thighWidth(t: float64; k: Kept): float64 =
@@ -432,7 +425,6 @@ proc arm(c: var Clay; upper: Bone) =
       ball m, [0.028 * Stout, Wrist + 0.034, -0.018], 0.022, 18
     c.hand upper + 2
 
-# -----------------------------------------------------------------------------
 # Ribbons
 
 proc along(line: seq[V]; share: float64): V =

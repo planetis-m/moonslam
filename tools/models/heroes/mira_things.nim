@@ -25,8 +25,6 @@ type
     glow*: float64             ## a number for the whole gem, added to its sides' own
     bead*: int = -1            ## a small one is this part, and its sides aren't framed
 
-template look*(paint: MiraPaint; part: int): Ink = ink(ord(paint), part)
-
 const
   GlassLook* = look(Sky, 1)
   CrestLook* = look(Sky, 2)

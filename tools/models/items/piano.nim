@@ -6,8 +6,6 @@ type
   Paint {.pure.} = enum
     Lacquer, Ivory, Brass, Cord, Wood
 
-template look(paint: Paint; part: int): Ink = ink(ord(paint), part)
-
 const
   CaseLook = look(Lacquer, 1)
   LidLook = look(Lacquer, 2)

@@ -29,8 +29,6 @@ type
 
   Pennant = object
 
-template look(paint: Paint; part: int): Ink = ink(ord(paint), part)
-
 const
   HeartLook = look(Hot, 1)
   RayLook = look(Hot, 2)
@@ -92,11 +90,6 @@ const
   Ahead: V = [0.0, 0.0, 1.0]
   Ribs = [0.1, 0.115, 0.098, 0.07]  ## half of what each of the fish's measures
 
-proc tapering(t: float64; k: Kept): float64 = mix(k.numbers[0], k.numbers[1], pow(t, k.numbers[2]))
-
-proc taper(first, last, late: float64): Curve = curve(tapering, @[first, last, late])
-
-# -----------------------------------------------------------------------------
 # The heart, the clods and the rays
 
 func clods(): seq[Clod] =
@@ -195,7 +188,6 @@ proc ray(m: var Mesh) =
   lock m, bezier(beside(0, 0.9), beside(0.15, 1.1), beside(-0.16, 1.24), beside(0.05, 1.42)), 0.115,
     Ahead, hairLike(), 0.35, nu = 7, nv = 16
 
-# -----------------------------------------------------------------------------
 # Small things
 
 proc mushroom(m: var Mesh) =
@@ -262,7 +254,6 @@ proc duck(m: var Mesh) =
   c.egg Hips, [0.0, 0.188, 0.165], [0.05, 0.02, 0.052], rot = [-8.0, 0, 0]
   m.append c.built
 
-# -----------------------------------------------------------------------------
 # Middling things
 
 proc spot(s: Pleats; u, v: float64): V =
@@ -339,7 +330,6 @@ proc crystals(m: var Mesh) =
     for i in 0..<sides.len: grain.add [0.2, 1.0, 0.0]
     stone m, sides, 0.008, grain = grain, on = frame([x, -0.06, z], [ahead, 0.0, aside])
 
-# -----------------------------------------------------------------------------
 # Big things
 
 proc mask(m: var Mesh) =
@@ -438,7 +428,6 @@ proc column(m: var Mesh) =
     stone m, boulder([0.225, 0.042, 0.225], 8, 5, 0.05), 0.012,
       on = frame([0.0, 0.585, 0.0], [0.0, 18, 0])
 
-# -----------------------------------------------------------------------------
 # All of it
 
 proc make(m: var Mesh; thing: Thing) =

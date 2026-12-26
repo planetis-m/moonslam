@@ -5,29 +5,29 @@ import std/tables
 import meshes, outlines, solids, vectors
 
 type
-  Track* = concept
+  Track = concept
     ## A closed line on the floor, once round from 0 to 1: a spot, and the
     ## direction outwards.
     proc at(t: Self; turn: float64): (Spot, Spot)
 
-  OvalTrack* = object
+  OvalTrack = object
     a, b: float64
 
-  BoxTrack* = object
+  BoxTrack = object
     wide, deep, round: float64
 
   Surface* = concept
     ## Places for `u` and `v` from 0 to 1.
     proc spot(s: Self; u, v: float64): V
 
-  Skinned* = concept
+  Skinned = concept
     ## Something solid: how far a place is from its skin, below 0 inside.
     proc at(s: Self; p: V): float64
 
-  EndKind* {.pure.} = enum
+  EndKind {.pure.} = enum
     Round, Flat, Open
 
-  Ends* = object
+  Ends = object
     ## How a tube ends.
     kind*: EndKind
     bevel*: float64            ## of a flat one
@@ -44,7 +44,7 @@ type
     away*: float64
 
 const
-  RoundEnds* = Ends(kind: Round)
+  RoundEnds = Ends(kind: Round)
   OpenEnds* = Ends(kind: Open)
   NoInk* = Ink(ink: -1, piece: -1)
 
@@ -94,9 +94,8 @@ proc at*(t: BoxTrack; turn: float64): (Spot, Spot) =
 func shaded(y, floor: float64): float64 = mix(0.35, 1, smooth(0, 0.3, y - floor))
   ## Darker near the floor it stands on.
 
-func share(i, n: int): float64 = float64(i) / float64(n)
+func share*(i, n: int): float64 = float64(i) / float64(n)
 
-# -----------------------------------------------------------------------------
 # Round things
 
 proc ball*(m: var Mesh; at, size: V; n = 40; axis = Up; on = Here) =
@@ -117,7 +116,7 @@ proc ball*(m: var Mesh; at, size: V; n = 40; axis = Up; on = Here) =
 proc ball*(m: var Mesh; at: V; r: float64; n = 40; axis = Up; on = Here) =
   ball m, at, [r, r, r], n, axis, on
 
-proc turnedRim(m: var Mesh; rim: Rim; most, least: float64; n: int; up: bool; floor: float64) =
+proc turnedRim(m: var Mesh; rim: Rim; least: float64; n: int; up: bool; floor: float64) =
   let first = m.corners.len
   for point in rim:
     for i in 0..n:
@@ -143,7 +142,7 @@ proc lathe*(m: var Mesh; profile: seq[Spot]; n = 48; round = -1.0; fine = 1.0; u
   var least = Inf
   for p in profile:
     if p[0] > most * 0.25: least = min(least, p[0])
-  m.placed on: m.turnedRim rim, most, least, n, up, floor
+  m.placed on: m.turnedRim rim, least, n, up, floor
 
 proc band*[T: Track](m: var Mesh; track: T; a, b: float64; nu: int; nv = 12; e = 1.0;
     start = 0.0; stop = 1.0; on = Here) =
@@ -174,7 +173,6 @@ proc band*[T: Track](m: var Mesh; track: T; a, b: float64; nu: int; nv = 12; e =
           climb: [p[1], 0.0, -p[0]], u: far, v: y)
     m.join first, nv + 1, down, flip = true
 
-# -----------------------------------------------------------------------------
 # Tubes
 
 func ovalRim*(a: float64; b = -1.0; n = 16): Rim =
@@ -438,7 +436,6 @@ proc chain*(m: var Mesh; path: seq[V]; long, wide, r: float64; n = 10) =
           v: float64(k) / 24)
     m.join first, n + 1, 25, flip = true
 
-# -----------------------------------------------------------------------------
 # Locks of hair, leaves and feathers
 
 proc hairWidth(e: float64; k: Kept): float64 =
@@ -535,7 +532,6 @@ func spread*(n: int; lowest = -1.0): seq[V] =
     let turn = float64(i) * 2.399963
     result.add [cos(turn) * r, y, sin(turn) * r]
 
-# -----------------------------------------------------------------------------
 # Cloth
 
 type
@@ -648,7 +644,6 @@ proc ribbon*(m: var Mesh; path: seq[V]; wide: Curve; side: Trail; thick: float64
   cloth m, Strip(line: spline(path, 60), wide: wide, side: side, bow: bow), nu, nv, thick, along,
     closed, square, corners, back, rim, inside
 
-# -----------------------------------------------------------------------------
 # On the skin of something solid
 
 proc lifted*[S: Skinned](s: S; at, way: V; start = 0.4): float64 =
@@ -684,7 +679,6 @@ proc buckle*(m: var Mesh; on: Frame; wide, deep: float64; r = -1.0; n = 40) =
   band m, boxTrack(wide * 0.92, thick * 0.32, thick * 0.3), thick * 0.55, thick * 1.1, 14, 8,
     on = on
 
-# -----------------------------------------------------------------------------
 # Plates
 
 type
@@ -905,7 +899,6 @@ proc bolt*(m: var Mesh; at, up: V; r: float64; hex = false; n = 20) =
     plate m, oval(r * 0.72, 6), r * 0.36, bevel = r * 0.09, round = r * 0.09,
       on = on * turnX(-PI / 2) * frame([0.0, 0.0, r * 0.4])
 
-# -----------------------------------------------------------------------------
 # Stones
 
 type

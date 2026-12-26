@@ -105,9 +105,6 @@ const
     Crater(x: 4.0, y: -5.2, r: 0.36), Crater(x: -6.2, y: 1.0, r: 0.72),
     Crater(x: 6.4, y: 2.4, r: 0.44), Crater(x: 0.5, y: 8.1, r: 0.52)]
 
-template look(paint: Paint; part: int): Ink = ink(ord(paint), part)
-
-# -----------------------------------------------------------------------------
 # Places on the ball
 
 func onBall(x, y: float64; away = 0.0): V =
@@ -155,7 +152,6 @@ func restPlaces(): array[BoneCount, V] =
     for bone in [UpBone, LowBone]: result[bone + i * 2] = onBall(MouthSide[0] * side, MouthSide[1])
   for bone in [UpBone + 1, LowBone + 1, TongueBone]: result[bone] = onBall(0, MouthMiddle[1])
 
-# -----------------------------------------------------------------------------
 # Along a row of points
 
 func shares(count: int; along: float64): seq[float64] =
@@ -202,7 +198,6 @@ func roundEnds(t, head, tail: float64): float64 =
   let left = 1 - min(1, min(t / head, (1 - t) / tail))
   result = sqrt(max(0, 1 - left * left))
 
-# -----------------------------------------------------------------------------
 # The ball
 
 func craters(): seq[V] =
@@ -260,7 +255,6 @@ proc ring(m: var Mesh) =
   band m, ovalTrack(Radius + RingHigh * 0.35), RingHigh, RingHalf, 200, 16, 0.42,
     on = Frame(x: cross(up, ahead), y: up, z: ahead, at: [0.0, 0.0, 0.0])
 
-# -----------------------------------------------------------------------------
 # What the face is made of
 
 proc swelling(m: var Mesh; on: Frame; half: V; bone, across: int; climb: V = [0.25, 0.86, 0.45];
@@ -351,7 +345,6 @@ proc lid(m: var Mesh; on: Frame; bone: int; isBag: bool) =
   m.join since.corners, across, EdgeRows + rows, flip = isBag
   m.relax since
 
-# -----------------------------------------------------------------------------
 # The face
 
 proc nosePath(t: float64; k: Kept): V = [0.05 * sin(t * 3), mix(1.1, -0.24, t), -0.04]
@@ -462,7 +455,6 @@ proc tongue(m: var Mesh) =
   m.relax since
   m.regrip since, grip(TongueBone)
 
-# -----------------------------------------------------------------------------
 # What comes and goes
 
 proc stars(m: var Mesh) =

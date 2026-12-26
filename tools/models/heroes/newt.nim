@@ -39,8 +39,6 @@ type
   Pocket = object
     coat: Solid
 
-template look(paint: Paint; part: int): Ink = ink(ord(paint), part)
-
 const
   FaceLook = look(Skin, 1)
   NeckLook = look(Skin, 2)
@@ -145,7 +143,6 @@ const
   AppleOutline: array[11, Spot] = [[0.002, -0.8], [0.13, -0.88], [0.34, -0.94], [0.64, -0.7],
     [0.9, -0.2], [1.0, 0.26], [0.95, 0.62], [0.74, 0.9], [0.46, 0.95], [0.2, 0.78], [0.002, 0.5]]
 
-# -----------------------------------------------------------------------------
 # Lines, and what lies on a skin
 
 proc lineOf(points: openArray[V]): seq[V] =
@@ -160,8 +157,6 @@ func on(line: seq[V]; share: float64): V =
 
 func wayOf(line: seq[V]; share, step: float64): V =
   unit(line.on(share + step) - line.on(share - step))
-
-func mirrored(p: V; s: float64): V = [p[0] * s, p[1], p[2]]
 
 proc onto(s: Solid; p: V; away = 0.0): (V, V) =
   ## The place on the skin near `p`, lifted by `away`, and the normal there.
@@ -187,7 +182,6 @@ template heldBy(m: var Mesh; bone: int; body: untyped) =
   body
   m.regrip since, grip(bone)
 
-# -----------------------------------------------------------------------------
 # The head
 
 proc head(c: var Clay) =
@@ -261,7 +255,6 @@ proc pencil(c: var Clay) =
     lathe m, @[[0.029, 0.0], [0.004, 0.085], [0.001, 0.09]], 16, round = 0.001,
       on = standing(PencilTip, unit(PencilTip - PencilEnd))
 
-# -----------------------------------------------------------------------------
 # The coat
 
 func openingAt(y: float64): float64 =
@@ -386,7 +379,6 @@ proc pocket(c: var Clay; coat: Solid; cloth: int) =
       lathe m, @[[0.025, -0.006], [0.026, 0.005], [0.021, 0.01], [0.014, 0.007], [0.001, 0.007]],
         24, round = 0.002, on = standing(at, n)
 
-# -----------------------------------------------------------------------------
 # Arms, legs and the tail
 
 proc sleeveFolds(p: V; k: Kept): float64 =
@@ -464,7 +456,6 @@ proc tail(c: var Clay) =
     corner.grip = grip([c.at(Tail0 + (joint - 1)), c.at(Tail0 + joint)], [1 - next, next])
   c.exact m
 
-# -----------------------------------------------------------------------------
 # The pack
 
 proc packFolds(p: V; k: Kept): float64 = 0.005 * sin(p[1] * 34 + p[0] * 9)
@@ -537,7 +528,6 @@ proc luggage(c: var Clay) =
       [0.024, -0.172], [0.018, -0.155], [0.001, -0.15]], 28, fine = 0.8, on = frame(at)
   c.exact m
 
-# -----------------------------------------------------------------------------
 # The tree
 
 proc barkFolds(p: V; k: Kept): float64 =
@@ -653,7 +643,6 @@ proc apples(c: var Clay) =
       tube m, @[twig, (twig + p) * 0.5 + [0.0, 0.05, 0.0], p + [0.0, 0.004, 0.0]], 0.012, 8, 8
   c.exact m
 
-# -----------------------------------------------------------------------------
 # What floats around
 
 proc floating(c: var Clay) =

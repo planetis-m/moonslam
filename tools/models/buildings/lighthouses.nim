@@ -80,7 +80,6 @@ const
     [0.3, 0.8, 0.27], [2.3, 0.72, 0.22], [4.2, 0.78, 0.25], [1.25, 0.46, 0.25], [3.15, 0.4, 0.27],
     [5.15, 0.46, 0.21], [0.2, 0.36, 0.2], [2.25, 0.33, 0.16], [4.2, 0.36, 0.2], [5.9, 0.24, 0.13]]
 
-# -----------------------------------------------------------------------------
 # What both kinds have
 
 func placeOf(b: TowerBone): V =
@@ -162,7 +161,6 @@ proc tower(m: Mesh): Shape =
   for b in TowerBone: bones.add bone($b, placeOf(b))
   result = m.shape(bones)
 
-# -----------------------------------------------------------------------------
 # The north
 
 proc octagon(m: var Mesh; d: DrumShape; round = 0.05) =
@@ -277,7 +275,6 @@ proc northLighthouse*(): Shape =
   m.remains Slate, 0.86, 0.4, 0.15
   result = m.tower
 
-# -----------------------------------------------------------------------------
 # The south
 
 proc toadstool(m: var Mesh; at, way: V; size: float64) =

@@ -18,10 +18,6 @@ type
     ## A corner across one of the bit's two blades.
     turn, deep, worn: float64
 
-template look*(paint: Paint; part: int): Ink = ink(ord(paint), part)
-
-template look(ground: Ground; part: int): Ink = ink(ord(ground), part)
-
 const
   CollarLook* = look(Brass, 54)
   BoltLook* = look(Iron, 55)
@@ -62,7 +58,6 @@ const
   WormLine: array[5, V] = [[0.0, -0.14, 0.0], [0.01, 0.0, -0.01], [0.03, 0.1, 0.03],
     [-0.02, 0.19, -0.015], [0.0, 0.28, 0.02]]
 
-# -----------------------------------------------------------------------------
 # The bit
 
 func onBore(blade: int; groove: Groove; along: float64): V =
@@ -127,7 +122,6 @@ proc digbyBit*(): Shape =
   ahead.append m, turnX(-PI / 2).moved([0.0, 0.0, -0.85])
   result = ahead.shape
 
-# -----------------------------------------------------------------------------
 # The mound
 
 proc heap(m: var Mesh) =

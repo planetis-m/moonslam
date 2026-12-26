@@ -58,7 +58,6 @@ func facing(s: Site; x, z, up: float64): V =
 func away(p: RimPoint; far: float64): Spot =
   [p.p[0] + p.n[0] * far, p.p[1] + p.n[1] * far]
 
-# -----------------------------------------------------------------------------
 # Capstones and courses
 
 proc capstone(m: var Mesh; on: Site; rim: Rim; high: float64; number: int; lean: Spot) =
@@ -147,7 +146,6 @@ proc course(m: var Mesh; on: Site; rim: Rim; profile: seq[Spot]; kind = CourseKi
         if i > 0: triangle m, start, start + k, start + k + 1
         else: triangle m, start, start + k + 1, start + k
 
-# -----------------------------------------------------------------------------
 # Outlines
 
 func pill(half, r: float64; n: int): Rim =
@@ -242,7 +240,6 @@ func capOutline(start, stop, half: float64; leanStart, leanStop: float64; isFirs
     l.add [a1, 1.0]
   result = chipped(l)
 
-# -----------------------------------------------------------------------------
 # Walls
 
 proc wall(m: var Mesh; number: int) =
@@ -262,7 +259,7 @@ proc wall(m: var Mesh; number: int) =
   let rim = pill(half, float64(w.r), 24)
   m.look = look((if isWarm: SideWarm else: SideCool), number)
   course m, on, rim, Base, shaded = true, off = float64(number) * 7
-  m.look = look(Brass, number)
+  m.look = look(Paint.Brass, number)
   course m, on, rim, BrassBand, soft = true
   let round = rim[rim.len - 1].s + 2 * half
   let studs = nearest(round / 2.6)
@@ -318,7 +315,7 @@ proc edge(m: var Mesh; number: int; half: Half) =
         RimPoint(p: [-own, 1.0], n: [0.0, 1.0], s: s + own * 2)]
       m.look = look((if isWarm: SideWarm else: SideCool), piece)
       course m, on, rim, Base, CourseKind.Open, shaded = true, off = float64(number) * 7
-      m.look = look(Brass, piece)
+      m.look = look(Paint.Brass, piece)
       course m, on, rim, BrassBand, CourseKind.Open, soft = true
       m.look = look(Bronze, piece)
       course m, on, @[RimPoint(p: [StudHalf, 1.0], n: [0.0, 1.0], s: 0),

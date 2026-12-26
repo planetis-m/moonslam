@@ -30,10 +30,8 @@ type
     high: float64
     bones: array[2, Bone]
 
-template look(paint: Paint; part: int): Ink = ink(ord(paint), part)
-
 const
-  SkinLook = look(Hide, 1)
+  SkinLook = look(Paint.Hide, 1)
   TieLook = look(Team, 2)
   RimLook = look(Stone, 3)
   ShellLook = look(Stone, 4)
@@ -51,7 +49,7 @@ const
   LegLook = look(Stone, 16)
   ToesLook = look(Stone, 17)
   NestLook = look(Leather, 18)
-  BirdLook = look(Bird, 19)
+  BirdLook = look(Paint.Bird, 19)
   LeafLook = look(Green, 20)
   PetalLook = look(Felt, 21)
   FlowerLook = look(Brass, 21)
@@ -106,7 +104,6 @@ func onDrum(turn, away, high: float64): V =
 
 func alongDrum(turn: float64): V = [cos(radians(turn)), 0.0, -sin(radians(turn))]
 
-# -----------------------------------------------------------------------------
 # The drum
 
 func skinHeight(away: float64): float64 =
@@ -200,7 +197,6 @@ proc drum(c: var Clay) =
       if i > 0: m.ropeBetween Claws[i], Staples[i - 1]
       if i < Claws.len - 1: m.ropeBetween Claws[i], Staples[i]
 
-# -----------------------------------------------------------------------------
 # What hangs from it
 
 func chainOf(first: Bone): (V, V, float64) =
@@ -247,7 +243,6 @@ proc tassels(c: var Clay) =
     ball m, middle, 0.085, 40
     band m, ovalTrack(0.084), 0.01, 0.012, 40, 8, on = frame(middle)
 
-# -----------------------------------------------------------------------------
 # Arms and legs
 
 func roundStone(seed: int; half, wide, chip: float64; taper = 0.0): seq[Side] =
@@ -333,7 +328,6 @@ proc leg(c: var Clay; thigh: Bone; s: float64) =
   c.fit foot:
     band m, ovalTrack(0.288), 0.044, 0.042, 48, 12, on = frame([x, 0.262, 0.015], [4.0, 0, 0])
 
-# -----------------------------------------------------------------------------
 # The bird and the sprout
 
 proc plumage(m: var Mesh; at: V) =
@@ -401,7 +395,6 @@ proc sprout(c: var Clay) =
   c.part FlowerLook
   c.fit Sprout1: ball m, flower * [0.0, 0.0, 0.022], [0.044, 0.034, 0.044], 24
 
-# -----------------------------------------------------------------------------
 # What bends with what
 
 proc layered(c: Clay; layers: openArray[Layer]; high: float64; isEven: bool): Grip =

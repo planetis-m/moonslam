@@ -16,7 +16,7 @@ type
 
   Rim* = seq[RimPoint]
 
-  Nested* = object
+  Nested = object
     ## An outline that runs the right way round for what it is.
     loop*: Loop
     isHole*: bool
@@ -26,7 +26,6 @@ type
     ## Below 0 inside.
     proc at(d: Self; x, y: float64): float64
 
-# -----------------------------------------------------------------------------
 # Loops
 
 func area*(l: Loop): float64 =
@@ -189,7 +188,6 @@ func joined*(a, b, soft: float64): float64 =
   let k = max(soft - abs(a - b), 0) / soft
   result = min(a, b) - k * k * soft * 0.25
 
-# -----------------------------------------------------------------------------
 # Rounding
 
 func rounded*(l: Loop; radii: openArray[float64]; open = false; step = 0.45): Rim =
@@ -276,7 +274,6 @@ func curved*(line: seq[Spot]; detail = 9.0): Rim =
         far += size(p[0] - last[0], p[1] - last[1])
       result.add RimPoint(p: p, n: [y / whole, -x / whole], s: far)
 
-# -----------------------------------------------------------------------------
 # Tracing
 
 func simpler*(l: Loop; off: float64): Loop =

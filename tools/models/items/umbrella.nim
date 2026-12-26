@@ -18,8 +18,6 @@ type
     rib: int
     torn: float64
 
-template look(paint: Paint; pattern: Pattern): Ink = ink(ord(paint), pattern)
-
 const
   SteelLook = look(Steel, Plain)
   BrassLook = look(Brass, Plain)
@@ -64,7 +62,6 @@ proc cane(m: var Mesh; top, bottom, hook: float64; thick = 1.0) =
   proc handle(t: float64; k: Kept): float64 = (0.054 + 0.014 * smooth(0.75, 1, t)) * k.numbers[0]
   tube m, path, curve(handle, @[thick]), 16, 30
 
-# -----------------------------------------------------------------------------
 # Open
 
 proc onCanopy(rib, away: float64): V =
@@ -128,7 +125,6 @@ proc openUmbrella*(): Shape =
   m.cane -0.03, -Stick, Hook
   result = m.shape(openBones())
 
-# -----------------------------------------------------------------------------
 # On the belt
 
 func furledWide(t: float64): float64 =

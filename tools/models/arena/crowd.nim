@@ -18,7 +18,6 @@ const
     ## knows them by it. First the body, then the head, two ears and two arms.
   Sides = [-1.0, 1.0]
 
-# -----------------------------------------------------------------------------
 # The calf
 
 proc chest(p: V; turn, up: float64; k: Kept): V =
@@ -89,7 +88,6 @@ proc guest*(): Shape = calf(isFine = true)
 
 proc spectator*(): Shape = calf(isFine = false)
 
-# -----------------------------------------------------------------------------
 # The owl
 
 proc belly(p: V; turn, up: float64; k: Kept): V =

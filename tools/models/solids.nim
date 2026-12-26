@@ -13,7 +13,7 @@ type
     isSet*: bool
 
   Melt* {.pure.} = enum
-    Joins, Cuts, Keeps         ## `Keeps` leaves only what is inside both
+    Joins, Cuts
 
   PieceKind* {.pure.} = enum
     Ball, Egg, Limb, Block, Ring, Can, Own
@@ -36,7 +36,6 @@ type
     pieces*: seq[Piece]
     relief*: Field             ## what is added near the skin, if it is set
 
-# -----------------------------------------------------------------------------
 # Fields
 
 proc field*(formula: proc (p: V; k: Kept): float64; numbers: seq[float64] = @[];
@@ -115,7 +114,6 @@ proc slope*(f: Field; p: V; d: float64): V =
       elif abs(e - middle) < abs(middle - t): e - middle
       else: middle - t) / d
 
-# -----------------------------------------------------------------------------
 # Pieces
 
 func eggAt(p, half: V): float64 =
@@ -224,7 +222,6 @@ proc place*(e: var Piece; frame, inner: Frame) =
   e.low = low
   e.high = high
 
-# -----------------------------------------------------------------------------
 # Solids
 
 func melted*(d, e, k: float64; melt: Melt): float64 =
@@ -233,9 +230,8 @@ func melted*(d, e, k: float64; melt: Melt): float64 =
     let s = max(k - abs(d - e), 0) / k
     result = min(d, e) - s * s * k * 0.25
   else:
-    let f = if melt == Cuts: -e else: e
-    let s = max(k - abs(d - f), 0) / k
-    result = max(d, f) + s * s * k * 0.25
+    let s = max(k - abs(d + e), 0) / k
+    result = max(d, -e) + s * s * k * 0.25
 
 proc at*(s: Solid; p: V): float64 =
   result = 1e3

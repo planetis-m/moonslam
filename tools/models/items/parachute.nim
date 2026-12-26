@@ -27,8 +27,6 @@ type
     ## The cloth between two lines of the canopy.
     number: int
 
-template look(paint: Paint; pattern: Pattern): Ink = ink(ord(paint), pattern)
-
 const
   PackLook = look(Canvas, Pack)
   HollowLook = look(Dark, Plain)
@@ -67,7 +65,6 @@ const
   CanopyTop = 0.09             ## where the cloth starts, in radians from the middle
   RiserAside = 0.2
 
-# -----------------------------------------------------------------------------
 # The handle
 
 proc handle(m: var Mesh) =
@@ -84,7 +81,6 @@ proc parachuteHandle*(): Shape =
   m.handle
   result = m.shape
 
-# -----------------------------------------------------------------------------
 # The pack
 
 func onPack(turn, wide: float64): Spot =
@@ -190,7 +186,6 @@ proc parachutePack*(): Shape =
     m.placed frame([PackWide * 0.9, -0.02, 0.44], [0.0, 0, 12]): m.handle
   result = m.shape(partBones(places))
 
-# -----------------------------------------------------------------------------
 # The canopy
 
 proc onCanopy(line, v: float64; grown = 1.0): V =

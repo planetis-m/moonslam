@@ -21,10 +21,6 @@ type
   Sheet = object
     ## The notice's paper, with a corner that curls.
 
-template look(paint: SenderPaint; pattern: Pattern): Ink = ink(ord(paint), pattern)
-template look(paint: NoticePaint; part: int): Ink = ink(ord(paint), part)
-template look(paint: BootPaint; part: int): Ink = ink(ord(paint), part)
-
 const
   EnvelopeLook = look(SenderPaint.Paper, Lid)
   EnvelopeStrapLook = look(SenderPaint.Leather, Plain)
@@ -76,7 +72,6 @@ const
     [-0.27, -0.34]]
   Eyelets = [-0.34, -0.62, -0.9, -1.16]  ## how high
 
-# -----------------------------------------------------------------------------
 # Return to sender
 
 proc spot(s: EnvelopeStrap; u, v: float64): V =
@@ -136,7 +131,6 @@ proc senderMark*(): Shape =
     m.stamp stroke(wave, curve(wavyWidth))
   result = m.shape
 
-# -----------------------------------------------------------------------------
 # The eviction notice
 
 proc spot(s: Sheet; u, v: float64): V =

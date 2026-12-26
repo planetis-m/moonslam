@@ -20,8 +20,6 @@ type
     ## The last leaf of a wing. Something took a bite of it.
     half: float64
 
-template look(paint: Paint; part: int): Ink = ink(ord(paint), part)
-
 const
   HullLook = look(Chrome, 1)
   CollarLook = look(Team, 2)
@@ -75,7 +73,6 @@ template held(m: var Mesh; bone: int; own: Ink; body: untyped) =
 
 func onCircle(degrees: float64): V = [sin(radians(degrees)), 0.0, cos(radians(degrees))]
 
-# -----------------------------------------------------------------------------
 # Outlines
 
 proc at(b: DogBone; x, y: float64): float64 =
@@ -103,7 +100,6 @@ func tapeOutline(long, wide: float64): seq[Loop] =
       l.add [s * (long / 2 - torn), s * mix(-wide, wide, float64(i) / 8)]
   result = @[l]
 
-# -----------------------------------------------------------------------------
 # The ball
 
 proc hull(m: var Mesh) =
@@ -160,7 +156,6 @@ proc lamp(m: var Mesh) =
     lathe m, @[[0.001, LampY - 0.575], [0.14, LampY - 0.565], [0.255, LampY - 0.53],
       [0.325, LampY - 0.475]], 48
 
-# -----------------------------------------------------------------------------
 # The wings
 
 proc wing(m: var Mesh; bone: int; s: float64) =
@@ -199,7 +194,6 @@ proc wings(m: var Mesh) =
     tube m, @[[-Radius - 0.05, 0.0, 0.0], [-Radius - 0.092, 0.0, 0.0]], 0.053, 20,
       ends = flatEnds(0.004)
 
-# -----------------------------------------------------------------------------
 # The aerials
 
 func aerials(): seq[Aerial] =
@@ -259,7 +253,6 @@ proc aerials(m: var Mesh) =
       tube m, @[all[3].at(share - 0.024) + lift, all[3].at(share + 0.024) + lift], 0.078, 20,
         ends = flatEnds(0.004)
 
-# -----------------------------------------------------------------------------
 # Sparks and flames
 
 proc arcWidth(t: float64; k: Kept): float64 =

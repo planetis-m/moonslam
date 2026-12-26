@@ -35,7 +35,6 @@ const
   Here* = Frame(x: [1.0, 0.0, 0.0], y: [0.0, 1.0, 0.0], z: [0.0, 0.0, 1.0],
     at: [0.0, 0.0, 0.0])
 
-# -----------------------------------------------------------------------------
 # Numbers
 
 func mix*(a, b, t: float64): float64 = a + (b - a) * t
@@ -74,7 +73,6 @@ func size*(parts: openArray[float64]): float64 =
 func size*(x, y: float64): float64 = size([x, y])
 func size*(x, y, z: float64): float64 = size([x, y, z])
 
-# -----------------------------------------------------------------------------
 # Vectors
 
 func `+`*(a, b: V): V = [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
@@ -94,11 +92,12 @@ func unit*(a: V): V =
 func mix*(a, b: V; t: float64): V =
   [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)]
 
+func mirrored*(p: V; side: float64): V = [p[0] * side, p[1], p[2]]
+
 func square*(a, n: V): V =
   ## The part of `a` that is square to `n`, a unit vector.
   a - n * dot(a, n)
 
-# -----------------------------------------------------------------------------
 # Frames
 
 func turned*(f: Frame; v: V): V =
@@ -169,7 +168,6 @@ func looking*(at, ahead: V; up: V = Up): Frame =
   let x = unit(cross((if abs(dot(unit(up), z)) > 0.98: [0.0, 0.0, -1.0] else: up), z))
   result = Frame(x: x, y: cross(z, x), z: z, at: at)
 
-# -----------------------------------------------------------------------------
 # Curves and trails
 
 proc curve*(formula: proc (t: float64; k: Kept): float64; numbers: seq[float64] = @[];
@@ -188,6 +186,11 @@ proc steady(t: float64; k: Kept): float64 = k.numbers[0]
 
 proc level*(x: float64): Curve = curve(steady, @[x])
   ## The same all along.
+
+proc tapering(t: float64; k: Kept): float64 =
+  mix(k.numbers[0], k.numbers[1], pow(t, k.numbers[2]))
+
+proc taper*(first, last: float64; late = 1.0): Curve = curve(tapering, @[first, last, late])
 
 proc trail*(formula: proc (t: float64; k: Kept): V; numbers: seq[float64] = @[];
     points: seq[V] = @[]): Trail =
@@ -238,7 +241,6 @@ proc spline*(points: seq[V]; steps: int; closed = false): seq[V] =
 
 proc spline*(points: seq[V]): seq[V] = spline(points, (points.len - 1) * 8)
 
-# -----------------------------------------------------------------------------
 # Noise
 
 func hash(x, y, z: int): float64 =

@@ -32,7 +32,6 @@ const
 
 template look(paint: StandInk; part: int): Ink = ink(ord(paint), part)
 
-# -----------------------------------------------------------------------------
 # Sections
 
 proc put(s: var Section; away, y: float64; n: Spot; ink: StandInk; piece: int; open = 1.0;
@@ -158,7 +157,6 @@ proc draw(m: var Mesh; side: int; section: Section; extent: Extent) =
         edge: k.edge, open: k.open)
   m.join first, across, section.knots.len, flip = true
 
-# -----------------------------------------------------------------------------
 # What stands on them
 
 func inwards(s: StandSide; along, away, y: float64): Frame =

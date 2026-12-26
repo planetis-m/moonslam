@@ -26,9 +26,11 @@ type
     u, v: float64
 
 const
-  AllHems* = {Start, Stop, Left, Right}
+  AllHems = {Start, Stop, Left, Right}
 
 template ink*(paint: int; pattern: Pattern): Ink = ink(paint, ord(pattern))
+
+template look*[P: enum](paint: P; pattern: Pattern): Ink = ink(ord(paint), pattern)
 
 proc partBones*(places: openArray[V]): seq[ShapeBone] =
   ## The item itself and its moving parts, which sit on it.

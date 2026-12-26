@@ -1,7 +1,7 @@
 ## What Newt drops, throws and tears out of the ground: the great apple, the small
 ## ones, the little planet and a slab of the arena's floor.
 
-import ".."/[clay, forms, outlines]
+import ".."/[clay, forms]
 
 type
   Paint {.pure.} = enum
@@ -16,8 +16,6 @@ type
     stalkWide, leafWide: float64
     fine: float64              ## fewer corners for stalk and leaves below 1
     leaves: array[2, array[4, V]]
-
-template look(paint: Paint; part: int): Ink = ink(ord(paint), part)
 
 const
   StalkLook = look(Bark, 3)
@@ -48,7 +46,6 @@ const
 
   SlabTop = 0.16               ## above the slab's middle
 
-# -----------------------------------------------------------------------------
 # Apples
 
 func onApple(outline: seq[V]; turn, share: float64): V =
@@ -109,7 +106,6 @@ proc newtApple*(): Shape = apple(Great)
 
 proc newtFall*(): Shape = apple(Small)
 
-# -----------------------------------------------------------------------------
 # The planet and the slab
 
 proc newtPellet*(): Shape =

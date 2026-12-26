@@ -49,8 +49,6 @@ type
     seed: int
     wide, high, x, z, turn, lean: float64
 
-template look(paint: Paint; part: int): Ink = ink(ord(paint), part)
-
 const
   RockLook = look(Stone, 1)
   ChipLook = look(Stone, 2)
@@ -114,7 +112,6 @@ const
     Flower(x: -0.08, z: 0.26, high: 0.15, size: 0.17, paint: Yellow, count: 8),
     Flower(x: 0.02, z: -0.14, high: 0.12, size: 0.16, paint: Violet, count: 6)]
 
-# -----------------------------------------------------------------------------
 # Lines through places
 
 func between(before, a, b, after, t: float64; isFirst, isLast: bool): float64 =
@@ -152,7 +149,6 @@ func wideAt(wide: Loop; along: float64): float64 =
   let t = float64(i - 1) + within((along - a) / (b - a))
   result = onLine(wide, t / float64(wide.len - 1))[1]
 
-# -----------------------------------------------------------------------------
 # The rock
 
 func rockSides(): seq[Side] =
@@ -192,7 +188,6 @@ func rootOf(f: Flower; rock: seq[Side]): V = [f.x, topAt(rock, f.x, f.z) - 0.03,
 
 func knotAt(rock: seq[Side]): V = onBand(rock, PI, 0.1, 0.07)
 
-# -----------------------------------------------------------------------------
 # Skins
 
 proc skin[H: Hide](m: var Mesh; h: H; look: Ink; across, down: int; start = PI; flip = false;
@@ -280,7 +275,6 @@ proc spot(h: Heap; turn, along: float64): V =
   result = [sin(turn) * away, p[1] * (1 + 0.35 * sin(turn * 5 + 2) * sin(turn * 2)),
     cos(turn) * away - 0.05]
 
-# -----------------------------------------------------------------------------
 # The crab
 
 proc rock(m: var Mesh; sides: seq[Side]) =

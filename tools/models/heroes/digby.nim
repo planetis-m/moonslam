@@ -145,19 +145,11 @@ const
     [[0.05, -0.03, 0.25], [0.21, -0.04, 0.25], [0.338, 0.07, 0.235], [0.365, 0.25, 0.23],
       [0.38, 0.37, 0.275]]]
 
-func mirrored(p: V; s: float64): V = [p[0] * s, p[1], p[2]]
-
 func squared(x: float64): float64 = x * x
-
-proc tapering(t: float64; k: Kept): float64 =
-  mix(k.numbers[0], k.numbers[1], pow(t, k.numbers[2]))
-
-proc taper(a, b: float64; power = 1.0): Curve = curve(tapering, @[a, b, power])
 
 proc tuftWidth(t: float64; k: Kept): float64 =
   if t < 0.28: mix(0.75, 1, smooth(0, 0.28, t)) else: pow(max(0, 1 - (t - 0.28) / 0.72), 0.9)
 
-# -----------------------------------------------------------------------------
 # The head
 
 proc snoutHatch(p: V; k: Kept): float64 =
@@ -254,7 +246,6 @@ proc faceTufts(c: var Clay) =
           hang = (if t.high < 1.3: hang(@[head, chest], @[(0.1, 1.5)]) else: hang(@[head]))
   c.exact m
 
-# -----------------------------------------------------------------------------
 # The helmet
 
 func onHelmet(turn, share, y: float64): V =
@@ -353,7 +344,6 @@ proc helmet(c: var Clay) =
       plate m, box(0.088, 0.122), 0.0055, 0.004, 0.02,
         on = looking(onHelmet(turn, 0.478, 0.15), ahead, [0.2, 1.0, 0.1])
 
-# -----------------------------------------------------------------------------
 # The body
 
 proc bellyHatch(p: V; k: Kept): float64 = arctan2(p[0], p[2]) * 0.5
@@ -433,7 +423,6 @@ proc boot(c: var Clay; shin: Bone; s: float64) =
       band m, ovalTrack(0.226), 0.026, 0.031, 45, 10, 0.8,
         on = frame([x, 0.306, 0.008], [-3.0, 0, 3])
 
-# -----------------------------------------------------------------------------
 # The arms, each in the frame of its own shoulder
 
 proc armHatch(p: V; k: Kept): float64 = arctan2(p[2], p[0]) * 0.16
@@ -593,7 +582,6 @@ proc starterCord(c: var Clay) =
     let half: V = [-sin(radians(CordWay)) * 0.085, -cos(radians(CordWay)) * 0.085, 0.0]
     tube m, @[tip - half, tip + half], curve(handleWidth), 12, 10
 
-# -----------------------------------------------------------------------------
 # What hangs from the belt
 
 proc luggage(c: var Clay) =

@@ -9,8 +9,6 @@ type
   Petal = object
     middle, way, aside, up: V
 
-template look(paint: Paint; pattern: Pattern): Ink = ink(ord(paint), pattern)
-
 const
   SkinLook = look(Green, Vest)
   SpineLook = look(Spine, Plain)

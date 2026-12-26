@@ -38,6 +38,8 @@ type
 
 template ink*(paint, part: int): Ink = Ink(ink: paint, piece: part)
 
+template look*[P: enum](paint: P; part = 0): Ink = ink(ord(paint), part)
+
 func grip*(bone: int): Grip = Grip(bones: [bone, 0, 0, 0], weights: [1.0, 0, 0, 0])
 
 func grip*(bones: openArray[int]; weights: openArray[float64]): Grip =
@@ -101,7 +103,7 @@ func bare(a: V): V =
   let long = sqrt(dot(a, a))
   a * (1 / (if long > 0: long else: 1.0))
 
-proc move*(m: var Mesh; since: Mark; to: Frame) =
+proc move(m: var Mesh; since: Mark; to: Frame) =
   ## What was added since then goes where the frame takes it.
   let n = facing(to)
   for i in since.corners..<m.corners.len:

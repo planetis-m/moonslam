@@ -24,11 +24,6 @@ type
   Hand = object
     ## A palm with its fingers, seen from above.
 
-template look(paint: MoonPaint; part: int): Ink = ink(ord(paint), part)
-template look(paint: SkatePaint; part: int): Ink = ink(ord(paint), part)
-template look(paint: GlovePaint; part: int): Ink = ink(ord(paint), part)
-template look(paint: LeadPaint; pattern: Pattern): Ink = ink(ord(paint), pattern)
-
 const
   BootLook = look(Quilt, 1)
   LegLook = look(Quilt, 2)
@@ -76,7 +71,6 @@ const
   CapUp = 12
   LeadRound = 44
 
-# -----------------------------------------------------------------------------
 # Moon boots
 
 proc moonboots*(): Shape =
@@ -111,7 +105,6 @@ proc moonPrint*(): Shape =
       on = looking([0.0, 0, 0], Up, [0.0, 0, -1])
   result = m.shape
 
-# -----------------------------------------------------------------------------
 # Jet skates
 
 proc jetSkates*(): Shape =
@@ -150,7 +143,6 @@ proc skateFlame*(): Shape =
     on = standing([0.0, 0, 0], [0.0, 0, -1])
   result = m.shape
 
-# -----------------------------------------------------------------------------
 # Lead boots
 
 proc at(f: Footprint; turn, grown: float64): Spot =
@@ -231,7 +223,6 @@ proc leadBoots*(): Shape =
   let hinge = outwards * [0.0, 0.0, CapAt[2]]
   result = m.shape(partBones([hinge + [0.0, CapAt[1], 0], hinge + [0.0, SoleTop, 0]]))
 
-# -----------------------------------------------------------------------------
 # The glove
 
 proc glove*(): Shape =

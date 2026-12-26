@@ -22,8 +22,6 @@ type
   BoardOutline = object
     grown: float64
 
-template look(paint: Paint; part: int): Ink = ink(ord(paint), part)
-
 const
   FaceLook = look(Skin, 1)
   CrownLook = look(Hair, 2)
@@ -112,7 +110,6 @@ const
     HairLock(path: [[-0.05, 2.14, -0.02], [-0.12, 2.46, 0.1], [0.08, 2.58, 0.06],
       [0.17, 2.53, -0.12]], wide: 0.04, thick: 0.8, wind: 0.5)]
 
-# -----------------------------------------------------------------------------
 # The head
 
 func onSkull(round, up: float64; off = 0.0): V =
@@ -198,7 +195,6 @@ proc hair(c: var Clay) =
       l.path[0] - [0.0, 1.66, -0.06], thick = l.thick, nu = 20, nv = 34, hang = hang
   c.exact m
 
-# -----------------------------------------------------------------------------
 # The body
 
 proc scarfHatch(p: V; k: Kept): float64 = arctan2(p[0], p[2]) * 0.34
@@ -309,7 +305,6 @@ proc strapAndPouch(c: var Clay; jacket: Solid; cloth: int) =
   c.part BrassLook
   c.fit Hips: ball m, [-0.355, 0.64, 0.055], 0.022, 20
 
-# -----------------------------------------------------------------------------
 # The board
 
 proc at(o: BoardOutline; x, y: float64): float64 =

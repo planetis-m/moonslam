@@ -59,8 +59,6 @@ type
   BowTail = object
     side: float64
 
-template look*(paint: Paint; part: int): Ink = ink(ord(paint), part)
-
 const
   HeadLook = look(Skin, 1)
   LegLook = look(Skin, 2)
@@ -189,7 +187,6 @@ const
   Tufts = [(0.52, 0.16, 5), (-0.02, 0.6, 4), (-0.62, 0.32, 5), (0.0, -0.18, 4), (0.58, -0.44, 5),
     (-0.28, -0.72, 5), (-0.66, -0.4, 4), (0.38, 0.5, 4)]
 
-# -----------------------------------------------------------------------------
 # What the garden shares with the things that grow from it
 
 proc stalkedWidth(t: float64; k: Kept): float64 =
@@ -202,10 +199,6 @@ proc stalkedWidth(t: float64; k: Kept): float64 =
 
 proc stalkedLeaf*(): Curve = curve(stalkedWidth)
   ## As wide as a leaf of the oak: first its stalk, then its lobes.
-
-proc taper(t: float64; k: Kept): float64 = mix(k.numbers[0], k.numbers[1], t)
-
-proc taper*(start, stop: float64): Curve = curve(taper, @[start, stop])
 
 func lying(line: openArray[Spot]): seq[V] =
   result = @[]
@@ -227,7 +220,6 @@ proc acorn*(m: var Mesh; on: Frame; size: float64) =
   lathe m, scaled([[0.82, 0.2], [0.98, 0.22], [1.06, 0.34], [1.0, 0.6], [0.74, 0.86], [0.36, 1.0],
     [0.14, 1.04], [0.12, 1.2], [0.15, 1.3], [0.001, 1.32]], size), 40, on = on
 
-# -----------------------------------------------------------------------------
 # Places on the shell and on the head
 
 proc domeOf(): Dome =
@@ -313,7 +305,6 @@ proc standingOnShell(x, z, up: float64; degrees = 0.0; upright = 0.6): Frame =
   let way = normal(Ground.Dome, x, z) * (1 - upright) + [0.0, upright, 0.0]
   result = standing(onShell(x, z, up), unit(way)) * turnBy(0, radians(degrees), 0)
 
-# -----------------------------------------------------------------------------
 # Pads: scutes, moss and stones that follow what they lie on
 
 proc even(x, z: float64): float64 = 0.0
@@ -403,7 +394,6 @@ func domed(t: float64): float64 = 1 - (1 - t) * (1 - t)
 
 proc mossRise(t: float64; k: Kept): float64 = k.numbers[0] * domed(t)
 
-# -----------------------------------------------------------------------------
 # The body under the shell
 
 let NeckLine = alongLimb(@[[0.0, 0.6, 0.4], [0.0, 0.63, 0.9], [0.0, 0.88, 1.12], [0.0, 1.7, 1.14]],
@@ -462,7 +452,6 @@ proc nails(m: var Mesh; toe: int; x, z: float64) =
       ball m, [0.0, 0.0, 0.0], [0.07, 0.062, 0.1], 21,
         on = frame([x + sin(turn) * 0.2, 0.068, z + 0.08 + cos(turn) * 0.19], [24.0, degrees, 0])
 
-# -----------------------------------------------------------------------------
 # On the head
 
 proc curling(t: float64; k: Kept): V =
@@ -520,7 +509,6 @@ proc mossOnHead(m: var Mesh) =
   let normal = normal(Ground.Crown, -0.11, -0.1)
   daisy m, over(Ground.Crown, -0.11, -0.1, 0.075), unit(normal + [0.0, 0.2, -0.45]), 0.12
 
-# -----------------------------------------------------------------------------
 # The shell
 
 func arc(start, stop, away: float64): Loop =
@@ -631,7 +619,6 @@ proc shell(m: var Mesh) =
   m.belly
   m.staples
 
-# -----------------------------------------------------------------------------
 # The garden
 
 let PondAt = onShell(-0.29, 0.1, 0.16)
@@ -747,7 +734,6 @@ proc mushrooms(m: var Mesh) =
   mushroom m, Mushroom(x: -0.2, z: -0.6, wide: 0.13, high: 0.1, turn: 80, upright: 0.4,
     spots: @[[180.0, 0.3, 0.26], [320.0, 0.6, 0.2], [90.0, 0.6, 0.2]])
 
-# -----------------------------------------------------------------------------
 # The tree
 
 let
@@ -854,7 +840,6 @@ proc tree(m: var Mesh; c: Clay) =
   m.heldBy c.at(Acorn):
     acorn m, frame(ForkAt + [0.0, 0.07, 0.0], [62.0, 24, 0]) * frame([0.0, 0.02, 0.0]), 0.15
 
-# -----------------------------------------------------------------------------
 # Who and what lives in the garden
 
 let NestAt = onShell(-0.42, 0.42, 0.14)
@@ -952,7 +937,6 @@ proc grass(m: var Mesh) =
         root + [a * 0.5, high * 0.95, b * 0.5], root + [a, high, b]), 0.018, [a, 0.01, b],
         spikeLike(), thick = 0.35, nu = 6, nv = 8, pen = 0.3
 
-# -----------------------------------------------------------------------------
 # What it is decorated with
 
 func sag(t: float64): float64 = StringAway + 0.2 * t * (1 - t)
@@ -1023,8 +1007,6 @@ proc bow(m: var Mesh; c: Clay) =
       let v = m.corners[i].v
       let (a, b) = (smooth(0.1, 0.4, v), smooth(0.5, 0.8, v))
       m.corners[i].grip = grip([tail, c.at(Bow0), c.at(Bow1)], [1 - a, a * (1 - b), a * b])
-
-# -----------------------------------------------------------------------------
 
 proc mossBody*(): Shape =
   var c = initClay(MossShape, Fine, 0.07, 0.07, @[{ThighL..ToeR2}, {Neck, Head}])

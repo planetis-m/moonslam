@@ -10,7 +10,6 @@ const
   ShellR = 0.245
   ShellTurns = 2.6
 
-# -----------------------------------------------------------------------------
 # The gong
 
 proc gong*(): Shape =
@@ -29,7 +28,6 @@ proc gong*(): Shape =
   lathe m, @[[0.34, 1.255], [0.33, 1.33], [0.24, 1.42], [0.12, 1.46], [0.001, 1.47]], 48
   result = shape(m)
 
-# -----------------------------------------------------------------------------
 # The slug and its shell
 
 func coilAway(t: float64): float64 = ShellR * pow(0.4, t * ShellTurns)
@@ -71,7 +69,6 @@ proc slug*(): Shape =
       curve(narrowing, @[0.02, 0.012]), 6, 4
   result = shape(m)
 
-# -----------------------------------------------------------------------------
 # The petal
 
 func slat(inner, outer, gap: float64; steps: int): Loop =

@@ -2,7 +2,7 @@
 ## bones of what stands around it.
 
 import ../../../gfx/stands
-import ".."/[meshes, outlines, vectors]
+import ".."/[outlines, vectors]
 
 export stands
 
@@ -55,7 +55,6 @@ const
   BellWide* = 2.1              ## the frame a bell hangs in
   BellHigh* = 4.7
   BellOut* = GalleryTo + 0.6
-  BellY* = GalleryTop + 3.35
 
   StoneCount* = 12             ## in one ring
   WorkBones* = 41
@@ -80,8 +79,6 @@ const
   HoopR*: array[3, float64] = [69.5, 74.2, 78.2]     ## the great rings around it all
   HoopHalf*: array[3, float64] = [1.35, 0.95, 1.6]
   HoopHigh*: array[3, float64] = [0.8, 0.9, 0.72]
-
-template look*(paint: Paint; part = 0): Ink = ink(ord(paint), part)
 
 func rowY*(row: float64): float64 = FirstRow + row * RowHigh
 

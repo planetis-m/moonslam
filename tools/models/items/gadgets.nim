@@ -19,12 +19,6 @@ type
   BoxPaint {.pure.} = enum
     Cardboard, Dark, Leg
 
-template look(paint: BackfirePaint; part: int): Ink = ink(ord(paint), part)
-template look(paint: TapPaint; part: int): Ink = ink(ord(paint), part)
-template look(paint: TrailPaint; part: int): Ink = ink(ord(paint), part)
-template look(paint: BallPaint; part: int): Ink = ink(ord(paint), part)
-template look(paint: BoxPaint; part: int): Ink = ink(ord(paint), part)
-
 const
   DrumLook = look(Drum, 1)
   DrumStrapLook = look(Strap, 2)
@@ -42,7 +36,7 @@ const
 
   StickLook = look(TrailPaint.Wood, 1)
   TarLook = look(Tar, 2)
-  GripLook = look(Grip, 3)
+  GripLook = look(TrailPaint.Grip, 3)
   FlameLook = look(Fire, 4)
   SparkLook = look(Fire, 5)
 
@@ -72,7 +66,6 @@ const
   BoxBottom = -0.3
   BoxHalf = 0.25
 
-# -----------------------------------------------------------------------------
 # Backfire
 
 proc exhaust(m: var Mesh; side: int; s: float64) =
@@ -104,7 +97,6 @@ proc backfire*(): Shape =
   m.moving 2: m.exhaust 1, -1
   result = m.shape(partBones([[0.13, 0.02, 0.1], [-0.13, 0.02, 0.1]]))
 
-# -----------------------------------------------------------------------------
 # Double tap
 
 proc doubleTap*(): Shape =
@@ -128,7 +120,6 @@ proc doubleTap*(): Shape =
     ball m, [0.215, 0.665, 0.125], [0.1, 0.155, 0.1], 26, [0.3, 1, 0.1]
   result = m.shape(partBones([[0.0, 0.1, 0]]))
 
-# -----------------------------------------------------------------------------
 # Hot trail
 
 proc flame(m: var Mesh; at, up: V; wide, high: float64) =
@@ -151,7 +142,6 @@ proc hotTrail*(): Shape =
     m.flame TrailEnd + [0.07, 0.02, 0.0], [0.58, 0.81, 0], 0.12, 0.5
   result = m.shape(partBones([TrailEnd]))
 
-# -----------------------------------------------------------------------------
 # Superball
 
 proc superball*(): Shape =
@@ -179,7 +169,6 @@ proc bouncingBall*(): Shape =
   ball m, [0.0, 0, 0], 1, 60, [0.3, 1, 0.2]
   result = m.shape
 
-# -----------------------------------------------------------------------------
 # Cardboard armour
 
 proc flap(m: var Mesh; part: int; long, wide: float64; on: Frame) =

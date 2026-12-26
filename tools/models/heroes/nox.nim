@@ -38,11 +38,9 @@ type
     ## A bite out of the crescent's edge.
     at, half, deep: float64
 
-template look(paint: Paint; part: int): Ink = ink(ord(paint), part)
-
 const
   SkullLook = look(Night, 1)
-  FaceLook = look(Bone, 2)
+  FaceLook = look(Paint.Bone, 2)
   BeakLook = look(Moon, 3)
   CloakLook = look(Night, 4)
   LiningLook = look(Dark, 5)
@@ -51,7 +49,7 @@ const
   ChainLook = look(Moon, 9)
   PendantLook = look(Moon, 10)
   RingLook = look(Moon, 11)
-  ClawLook = look(Bone, 12)
+  ClawLook = look(Paint.Bone, 12)
   EarLook = look(Night, 20)
   WingLook = look(Night, 40)
   MantleLook = look(Night, 60)
@@ -113,7 +111,6 @@ const
   Notches = [Notch(at: 0.58, half: 0.05, deep: 0.044), Notch(at: -0.98, half: 0.034, deep: 0.028),
     Notch(at: -1.1, half: 0.024, deep: 0.016)]
 
-# -----------------------------------------------------------------------------
 # The cloak's shape and its bones
 
 func through(line: array[8, Spot]; x: float64): float64 =
@@ -183,7 +180,6 @@ proc plumeWidth(t: float64; k: Kept): float64 =
 
 proc plume(): Curve = curve(plumeWidth)
 
-# -----------------------------------------------------------------------------
 # The head
 
 func faceWay(v: V): V =
@@ -318,7 +314,6 @@ proc head(c: var Clay) =
   c.ear EarR0, -1
   c.earring
 
-# -----------------------------------------------------------------------------
 # The cloak
 
 type
@@ -387,7 +382,6 @@ proc cloak(c: var Clay) =
   c.trails
   for row in Rows: c.feathers row
 
-# -----------------------------------------------------------------------------
 # The arms
 
 func onFinger(f: Finger; x, y, z: float64): V =
@@ -462,7 +456,6 @@ proc noxBody*(): Shape =
   c.necklace
   result = c.shape
 
-# -----------------------------------------------------------------------------
 # The crescent
 
 func innerEdge(turn: float64): float64 =

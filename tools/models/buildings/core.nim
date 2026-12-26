@@ -108,7 +108,6 @@ func placeOf(b: CoreBone): V =
     let turn = turnOf((nth div 2 + FirstOff) mod Sides)
     result = if nth mod 2 == 0: around(turn, 1.8, 2.5) else: around(turn, RoofUp, RoofOut)
 
-# -----------------------------------------------------------------------------
 # What stays when the core has flown off
 
 proc foot(m: var Mesh) =
@@ -147,7 +146,6 @@ proc ruin(m: var Mesh; start, way: float64; seed: int) =
     [-0.05, 0.38], [-0.4, 0.72]], [0.1, 0.03, 0.1, 0.03, 0.03, 0.03, 0.03])], 0.08, 0.03, steps = 1,
     rim = RibLook, on = looking(around(turn, 1.05, 1.95), around(turn, 1.5, 1.1))
 
-# -----------------------------------------------------------------------------
 # The hall
 
 proc wallStrip(m: var Mesh; side: int; profile: seq[Spot]) =
@@ -198,7 +196,6 @@ proc underside(m: var Mesh) =
     brick m, float64(i * 45 + 28), 0.5 - float64(i mod 3) * 0.07, 2.36 - float64(i mod 2) * 0.2,
       [0.34, 0.2, 0.2], i + 60, float64((i mod 5) * 9 - 18), 1
 
-# -----------------------------------------------------------------------------
 # The roof
 
 proc roof(m: var Mesh; side: int) =
@@ -229,7 +226,6 @@ proc shutter(m: var Mesh; side: int) =
   m.look = RibLook
   tube m, @[[-0.5, low, off], [0.5, low, off]], 0.085, 8, ends = flatEnds(0.02), on = on
 
-# -----------------------------------------------------------------------------
 # The lamp
 
 proc mast(m: var Mesh) =

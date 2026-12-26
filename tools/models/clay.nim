@@ -107,7 +107,7 @@ func hang*(c: Clay; bone, next: Bone): Frame =
   let z = unit([0.0, 0.0, 1.0] - y * y[2])
   result = Frame(x: cross(y, z) * (if at[0] < -1e-6: -1.0 else: 1.0), y: y, z: z, at: at)
 
-proc enter*(c: var Clay; f: Frame) =
+proc enter(c: var Clay; f: Frame) =
   c.frame = if c.isFramed: c.frame * f else: f
   c.inner = inverse(c.frame)
   c.isFramed = true
@@ -119,7 +119,7 @@ template framed*(c: var Clay; f: Frame; body: untyped) =
   body
   c.leave before
 
-proc leave*(c: var Clay; before: Clay) =
+proc leave(c: var Clay; before: Clay) =
   c.frame = before.frame
   c.inner = before.inner
   c.isFramed = before.isFramed
@@ -203,7 +203,6 @@ template fit*(c: var Clay; bone: Bone; on: int; body: untyped) =
     body
     c.exact bone, m, on
 
-# -----------------------------------------------------------------------------
 # Meshes as distances
 
 func cellOf(s: Shell; p: V): int =
@@ -304,7 +303,6 @@ proc at(s: Shell; p: V): float64 =
         (s.kind[cell] == Skin and high < 0 and (aside < s.side or high * high > 0.5 * least))
       result = (if isIn: -1.0 else: 1.0) * size(high, max(0, aside - s.side))
 
-# -----------------------------------------------------------------------------
 # Building
 
 type

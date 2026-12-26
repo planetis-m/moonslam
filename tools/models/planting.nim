@@ -4,10 +4,9 @@ import std/math
 import kit/geometry
 import ../../core/[points, stadium]
 import ../../gfx/[placing, plan, plants]
+from vectors import V, Tau, Up, `+`, `*`, cross, mix
 
 type
-  V = array[3, float64]
-
   LeafKind {.pure.} = enum
     Blade, Unused, Ivy, Bush, Strap, Petal, Star
 
@@ -21,16 +20,8 @@ type
     dice: Dice
 
 const
-  Tau = 2 * PI
   IvyTop = 2.43
-  Up: V = [0.0, 1.0, 0.0]
 
-func mix(a, b, t: float64): float64 = a + (b - a) * t
-func `+`(a, b: V): V = [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
-func `*`(a: V; k: float64): V = [a[0] * k, a[1] * k, a[2] * k]
-func cross(a, b: V): V =
-  [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2],
-    a[0] * b[1] - a[1] * b[0]]
 func unit(a: V): V =
   let l = sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2])
   a * (1 / (if l == 0: 1.0 else: l))

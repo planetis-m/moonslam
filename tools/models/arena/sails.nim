@@ -20,8 +20,6 @@ const
   LongSign = 500.0
     ## How much too high the long banners are; `looks/sails.glsl` knows them by it.
 
-template look(paint: SailPart; part: int): Ink = ink(ord(paint), part)
-
 func onRoof(s: StandSide; along: float64): V =
   let p = s.place(along, Middle)
   result = [p[0], StringY, p[1]]
@@ -141,7 +139,7 @@ proc longBanner(m: var Mesh; tower: Spot; piece: int) =
   let r = TowerR + 0.1
   let long = 4.7
   let middle = arctan2(-tower[0], -tower[1] * 1.4)
-  m.look = look(Long, piece)
+  m.look = look(SailPart.Long, piece)
   let first = m.corners.len
   for k in 0..10:
     let v = float64(k) / 10

@@ -21,8 +21,6 @@ type
 
   Sash = object
 
-template look(paint: Paint; part: int): Ink = ink(ord(paint), part)
-
 const
   TrunkLook = look(Bronze, 1)
   BackLook = look(Dark, 2)
@@ -88,10 +86,6 @@ const
 
   MarbleAt: V = [0.445, 0.585, 0.16]
 
-proc tapering(t: float64; k: Kept): float64 = mix(k.numbers[0], k.numbers[1], pow(t, k.numbers[2]))
-
-proc taper(first, last, late: float64): Curve = curve(tapering, @[first, last, late])
-
 proc holdAlong(m: var Mesh; c: Clay; first: Bone; count: int; along: Field) =
   ## Bones that follow one another share the mesh: at 0 the first holds it, at 1 the next.
   for corner in mitems(m.corners):
@@ -100,7 +94,6 @@ proc holdAlong(m: var Mesh; c: Clay; first: Bone; count: int; along: Field) =
     let next = far - float64(i)
     corner.grip = grip([c.at(first + i), c.at(first + i + 1)], [1 - next, next])
 
-# -----------------------------------------------------------------------------
 # The back
 
 func outline(share: float64): float64 =
@@ -198,7 +191,6 @@ proc wings(c: var Clay) =
   cloth wing, Wing(), 11, 26, 0.012, along = true, inside = 1
   c.bothSides WingL, wing
 
-# -----------------------------------------------------------------------------
 # The trunk
 
 func onSaddle(u, v: float64): V =
@@ -263,7 +255,6 @@ proc beltAndSash(c: var Clay; skin: Solid; trunk: int) =
   sash.holdAlong c, Sash0, 2, field(downSash)
   c.exact sash
 
-# -----------------------------------------------------------------------------
 # Arms and legs
 
 proc fingers(c: var Clay; hand: Bone; palm: V; size: float64; thick: array[6, float64];
@@ -384,7 +375,6 @@ proc leg(c: var Clay; thigh: Bone; s: float64) =
   hooks.holdAlong c, foot, 2, field(towardsToe, @[hip[2]])
   c.exact hooks
 
-# -----------------------------------------------------------------------------
 # The head
 
 proc neck(c: var Clay) =
@@ -501,7 +491,6 @@ proc beard(c: var Clay) =
   beard.holdAlong c, Beard0, 2, field(downBeard)
   c.exact beard
 
-# -----------------------------------------------------------------------------
 # What hangs from the belt
 
 proc charm(c: var Clay) =

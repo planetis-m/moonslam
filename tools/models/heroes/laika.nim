@@ -17,8 +17,6 @@ type
     round, wide, y, long: float64
     ahead: float64             ## how much further out than the others
 
-template look(paint: Paint; part: int): Ink = ink(ord(paint), part)
-
 const
   FaceLook = look(Fur, 1)
   NoseLook = look(Rubber, 2)
@@ -106,7 +104,6 @@ func list(points: openArray[V]): seq[V] =
   result = @[]
   for p in points: result.add p
 
-# -----------------------------------------------------------------------------
 # Lines at an even pace
 
 proc evenly(points: seq[V]): Kept =
@@ -147,7 +144,6 @@ proc coil(line: Kept; start, stop, r: float64; turns, steps: int): seq[V] =
     result.add along(at, line) +
       (side * (cos(turn) * away) + cross(way, side) * (sin(turn) * away))
 
-# -----------------------------------------------------------------------------
 # The head
 
 proc at(b: Biscuit; x, y: float64): float64 =
@@ -376,7 +372,6 @@ proc head(c: var Clay) =
     c.plasters
     c.collar
 
-# -----------------------------------------------------------------------------
 # The body
 
 proc trunk(c: var Clay) =
@@ -501,7 +496,6 @@ proc arm(c: var Clay; upper: Bone; holds: bool) =
       c.glove hand, holds
       if holds: c.rayGun
 
-# -----------------------------------------------------------------------------
 # On the back
 
 proc tank(c: var Clay; s: float64) =

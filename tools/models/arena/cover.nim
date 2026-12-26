@@ -67,7 +67,6 @@ proc hill(m: var Mesh; height: Height; down, across: int) =
   m.relax since
   m.closeSeam since.corners, across + 1, down + 1
 
-# -----------------------------------------------------------------------------
 # The face and the snail
 
 proc faceHeight(x, z0: float64): float64 =
@@ -100,7 +99,6 @@ proc stoneSnail(m: var Mesh) =
       0.16 + 0.05 * (1 - t) + 0.16 * t)
   tube m, path, curve(snailWidth), steps = steps, round = true
 
-# -----------------------------------------------------------------------------
 # The millstone, the basin and the slabs
 
 proc millstone(m: var Mesh) =
@@ -162,7 +160,6 @@ proc slabs(m: var Mesh; seed: int) =
     m.closeSeam since.corners, across + 1, SlabRim.len
     y += high * 0.99
 
-# -----------------------------------------------------------------------------
 # What grows
 
 func stumpAway(turn, away, y: float64): float64 =
@@ -243,8 +240,6 @@ proc mushroom(m: var Mesh; isWarm: bool) =
   for i in first..<m.corners.len:
     m.corners[i].u = m.corners[i].p[0]
     m.corners[i].v = -m.corners[i].p[2]
-
-# -----------------------------------------------------------------------------
 
 proc cover*(m: var Mesh; half: Half) =
   for i in 0..<TheArena.cover.len:

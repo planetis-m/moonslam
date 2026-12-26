@@ -22,7 +22,6 @@ const
 
 template look(paint: Paint; part: int): Ink = ink(ord(paint), part)
 
-# -----------------------------------------------------------------------------
 # Domes
 
 proc shell(m: var Mesh; side: float64) =
@@ -120,7 +119,6 @@ proc dome(m: var Mesh) =
   m.look = look(Brass, 11)
   ball m, [0.0, DomeR * DomeTall + 0.08, -0.5], 0.26, 10
 
-# -----------------------------------------------------------------------------
 # Hoops
 
 func onHoop(i: int; share, y: float64): V =
@@ -148,7 +146,6 @@ proc hoop(m: var Mesh; i: int) =
       lathe m, @[[0.01, -1.15], [1.5, -1.15], [2.1, -0.9], [2.1, 0.9], [1.5, 1.15], [0.01, 1.15]],
         26, 0.06, on = frame(onHoop(i, share, 0))
 
-# -----------------------------------------------------------------------------
 # Bells, gears and stones
 
 proc bell(m: var Mesh) =
@@ -189,8 +186,6 @@ proc stone(m: var Mesh; i: int) =
   for p in backwards(arc(start, stop, GateIn)): outline.add p
   m.look = look(Stone, 40 + i)
   board m, @[outline], GateHalf + float64(i mod 2) * 0.05, 0.07, Here, back = true
-
-# -----------------------------------------------------------------------------
 
 template held(m: var Mesh; by: int; body: untyped) =
   let since = mark(m)

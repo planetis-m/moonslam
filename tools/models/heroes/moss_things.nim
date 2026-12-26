@@ -70,7 +70,6 @@ const
 proc aside(m: var Mesh; since: Mark; far: float64) =
   for i in since.corners..<m.corners.len: m.corners[i].p[0] = m.corners[i].p[0] + far
 
-# -----------------------------------------------------------------------------
 # What it throws
 
 proc mossAcorn*(): Shape =
@@ -105,7 +104,6 @@ proc mossBird*(): Shape =
         thick = 0.12, nu = 8, nv = 16
   result = m.shape
 
-# -----------------------------------------------------------------------------
 # Brambles
 
 proc vineWidth(t: float64; k: Kept): float64 = 0.085 * (0.55 + 0.45 * sin(PI * t))
@@ -140,7 +138,6 @@ proc mossBramble*(): Shape =
         [sin(turn), cos(turn), 0.0], leafLike(), thick = 0.14, nu = 8, nv = 12, fold = 0.3
   result = m.shape
 
-# -----------------------------------------------------------------------------
 # The flower: each layer lies one higher, so that the shader can open them
 
 proc sepalWidth(t: float64; k: Kept): float64 =
@@ -172,7 +169,6 @@ proc mossFlower*(): Shape =
   lathe m, @[[0.13, -0.42], [0.1, -0.2], [0.24, -0.03]], 28, up = true, on = on
   result = m.shape
 
-# -----------------------------------------------------------------------------
 # The hedge: each thing on it stands apart, for the shader to put in its place
 
 func at(s: Sprout; along: float64; up = 0.0; aside = 0.0): V =
@@ -329,7 +325,6 @@ proc mossHedge*(): Shape =
     apart: m.shroom Shrooms[i], 0.26 - 0.05 * float64(i)
   result = m.shape
 
-# -----------------------------------------------------------------------------
 # The oak: its trunk, then each crown apart round its own middle
 
 proc crown(m: var Mesh; c: Crown; lot: float64) =
@@ -369,7 +364,6 @@ proc mossOak*(): Shape =
     m.aside since, float64(i + 1) * Apart
   result = m.shape
 
-# -----------------------------------------------------------------------------
 # The ball that it rolls up into
 
 proc thornWidth(t: float64; k: Kept): float64 = k.numbers[0] * pow(1 - t, 0.95) + 0.002
