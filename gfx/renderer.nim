@@ -1256,8 +1256,7 @@ proc bindBuffers(r: Renderer; pass: RenderPass) =
     r.rowStream.buffer, r.paintStream.buffer, r.visibleStream.buffer]
   SDL_BindGPUVertexStorageBuffers(pass, 0, addr vertex[0], 4)
 
-proc lap(r: var Renderer; commands: var GpuCommands; stretch: Stretch)
-    {.raises.} =
+proc lap(r: var Renderer; commands: var GpuCommands; stretch: Stretch) {.raises.} =
   ## Ends a stretch. SDL has no clock on the card: when timing, wait for it.
   if not r.timed: return
   var fence = SDL_SubmitGPUCommandBufferAndAcquireFence(commands)
@@ -1568,8 +1567,7 @@ proc openTarget(r: Renderer; w, h: int): Target {.raises.} =
     depth: openCanvas(r.device, w, h, r.depthFormat,
       SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET, Samples))
 
-proc drawCorner(r: var Renderer; commands: GpuCommands; corner: Corner)
-    {.raises.} =
+proc drawCorner(r: var Renderer; commands: GpuCommands; corner: Corner) {.raises.} =
   ## The scene again, into a part of the picture.
   let k = r.pixelsPerPoint * r.sharpness
   let (x, y) = (int(floor(corner.box.x * k + 0.5)),
@@ -1773,8 +1771,7 @@ proc render(r: var Renderer; commands: var GpuCommands; eye: Eye; dt: float64;
   r.drawFrame(commands, texture, width, height)
   r.lap(commands, Final)
 
-proc finish*(r: var Renderer; eye: Eye; dt: float64; corner = Corner())
-    {.raises.} =
+proc finish*(r: var Renderer; eye: Eye; dt: float64; corner = Corner()) {.raises.} =
   ## Draws everything added since `begin` and shows it in the window. `corner`
   ## is a second view over it, under the HUD.
   var commands = openCommands(r.device)
