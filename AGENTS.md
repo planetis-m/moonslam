@@ -17,10 +17,10 @@ how to add some, `STYLE.md` how the interface looks.
   thousands.
 - Moves are scripts in `tools/moves`; run `tools/bake_moves` after a change.
 - Models that come from code are in `tools/models`; run `tools/bake_models` after
-  a change there, to the arena, or to a hero's body or its pose `Front`. After a change in
-  `art/models` run `tools/reduce` first.
-  Never edit what a tool has made: clips, `art/baked`, cards, comic, `.spv`,
-  sounds.
+  a change there, to the arena, or to a hero's body or its pose `Front`. Only a model
+  from elsewhere needs `tools/reduce`.
+  Never edit what a tool has made: clips, `art/models`, `art/cuts`, `art/baked`,
+  cards, comic, `.spv`, sounds.
 
 ## Code
 
