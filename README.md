@@ -97,5 +97,5 @@ own models; no stunt doubles. To go on with it, start at
 
 Moonslam is made by Antonis Geralis. The idea, names and models come from
 [Matthew Berman](https://www.youtube.com/@matthew_berman)'s browser game MOONSLAM.
-Music, sounds and font are credited in [`art/CREDITS.md`](art/CREDITS.md), and free
-sounds will replace these later. The code is MIT (`LICENSE`).
+Music, sounds and font are credited in [`art/CREDITS.md`](art/CREDITS.md).
+The code is MIT (`LICENSE`).
