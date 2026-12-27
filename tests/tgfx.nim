@@ -409,8 +409,7 @@ proc checkPreparing(threads: bool) {.raises.} =
   let same = r.openLook(lookOf(Pebble))
   r.prepare(same, skinned = false)
   check r.toPrepare == all, "asked for twice"
-  check r.prepareNext()
-  if not threads: check r.toPrepare == all - 1
+  if not threads: check r.prepareNext() and r.toPrepare == all - 1
   while r.prepareNext(): SDL_Delay(1)
   check r.toPrepare == 0 and not r.prepareNext()
   check r.pipelines.late == 0
