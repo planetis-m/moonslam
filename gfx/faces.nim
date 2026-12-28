@@ -67,9 +67,8 @@ proc advance*(faces: Faces; face: Face; letter: Rune): float32 =
 
 proc shapedWidth(font: Font; text: string): int =
   var w, h = cint(0)
-  var text = text
-  discard TTF_GetStringSize(handle(font), toCString(text), csize_t(0), addr w,
-    addr h)
+  discard TTF_GetStringSize(handle(font), cast[cstring](readRawData(text)),
+    csize_t(text.len), addr w, addr h)
   result = int(w)
 
 proc kern*(faces: Faces; face: Face; a, b: Rune): float32 =
