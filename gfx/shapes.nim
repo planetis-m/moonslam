@@ -394,8 +394,8 @@ proc attribute(src: Source; prim: PrimitiveJson; name: string;
       result.width != width:
     fail(FormatMismatch, "glTF: unexpected type or count of " & name)
 
-proc copyInto[T: HasDefault](e: Elements; i: int): T =
-  load[T](e.bytes, e.offset + i * e.stride)
+proc copyInto[T: HasDefault](dst: var T; e: Elements; i: int) =
+  dst = load[T](e.bytes, e.offset + i * e.stride)
 
 proc positionsOf(src: Source; prim: PrimitiveJson): Elements {.raises.} =
   result = src.elements(prim.attributes.getOrDefault("POSITION", -1))
@@ -428,8 +428,9 @@ proc skinningOf(src: Source; prim: PrimitiveJson; count, bones: int): seq[Skinni
   let weights = src.attribute(prim, "WEIGHTS_0", count, Uint8, 4)
   result = newSeqOfCap[Skinning](count)
   for i in 0..<count:
-    let skin = Skinning(joints: copyInto[array[4, uint8]](joints, i),
-      weights: copyInto[array[4, uint8]](weights, i))
+    var skin = Skinning()
+    copyInto skin.joints, joints, i
+    copyInto skin.weights, weights, i
     for k in 0..<4:
       if skin.weights[k] > 0 and int(skin.joints[k]) >= bones:
         fail(FormatMismatch, &("glTF: no bone ", int(skin.joints[k])))
@@ -484,12 +485,12 @@ proc parseShape*(bytes: string): Shape {.raises.} =
     result = Shape(triangles: triangles, hull: triangles)
     result.vertices = newSeqOfCap[Vertex](count)
     for i in 0..<count:
-      add result.vertices, Vertex(position: places[i],
-        normal: copyInto[array[4, int16]](normal, i),
-        climb: copyInto[array[4, int8]](climb, i),
-        ink: vec4(ink.number(i, 0), ink.number(i, 1), ink.number(i, 2),
-          ink.number(i, 3)),
-        part: copyInto[array[4, uint8]](part, i))
+      var vertex = Vertex(position: places[i])
+      copyInto vertex.normal, normal, i
+      copyInto vertex.climb, climb, i
+      copyInto vertex.ink, ink, i
+      copyInto vertex.part, part, i
+      add result.vertices, vertex
 
   if src.doc.skins.len > 0:
     for joint in src.doc.skins[0].joints:
