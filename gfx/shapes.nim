@@ -208,11 +208,7 @@ type
 
 proc elements(src: Source; index: int): Elements {.raises.} =
   let accessor = src.doc.accessors.at(index, "accessor")
-  var viewIndex = -1
-  case accessor.bufferView
-  of Some(i): viewIndex = i
-  of None: discard
-  let view = src.doc.bufferViews.at(viewIndex, "bufferView")
+  let view = src.doc.bufferViews.at(accessor.bufferView.get(-1), "bufferView")
   let whole = src.buffers.at(view.buffer, "buffer").len
   let width = ElementWidth[accessor.`type`]
   let size = width * ComponentSize[accessor.componentType]

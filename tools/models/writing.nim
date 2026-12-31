@@ -1,27 +1,17 @@
 ## Writes shapes as GLB files, the way `gfx/shapes` reads them and other programs
 ## can open them.
 
+import std/jsonfmt
 import kit/geometry
 import ../../gfx/shapes
 import modelling
 
 type
-  Block = object
-    ## What an accessor refers to.
-    first, size: int
-
   Glb = object
-    binary: string
-    blocks: seq[Block]
-    accessors: string
-    count: int               ## of accessors
+    blocks: seq[string]      ## the bytes that accessors refer to
+    accessors: seq[Json]
 
-func joined(items: openArray[float32]): string =
-  result = "["
-  for i in 0..<items.len:
-    if i > 0: result.add ","
-    result.add $float64(items[i])
-  result.add "]"
+func list(v: Vec3): Json = %[v.x, v.y, v.z]
 
 func bytesOf[T](items: seq[T]): string =
   result = newString(items.len * sizeof(T))
@@ -30,31 +20,24 @@ func bytesOf[T](items: seq[T]): string =
     copyMem(p, addr items[0], items.len * sizeof(T))
     endStore(result)
 
-proc accessor[T](g: var Glb; items: seq[T]; component: int; kind: string; more = ""): int =
+proc accessor[T](g: var Glb; items: seq[T]; component: int; kind: string;
+    more: seq[(string, Json)] = @[]): int =
   ## Its number. What is in the file already isn't written again.
   let bytes = bytesOf(items)
-  var at = -1
-  for i in 0..<g.blocks.len:
-    if g.blocks[i].size == bytes.len and
-        g.binary.substr(g.blocks[i].first, g.blocks[i].first + bytes.len - 1) == bytes: at = i
+  var at = g.blocks.find(bytes)
   if at < 0:
     at = g.blocks.len
-    add g.blocks, Block(first: g.binary.len, size: bytes.len)
-    g.binary.add bytes
-    while g.binary.len mod 4 != 0: g.binary.add '\0'
-  result = g.count
-  inc g.count
-  if result > 0: g.accessors.add ","
-  g.accessors.add "{\"bufferView\":" & $at & ",\"componentType\":" & $component &
-    ",\"count\":" & $items.len & ",\"type\":\"" & kind & "\"" & more & "}"
+    add g.blocks, bytes
+  result = g.accessors.len
+  add g.accessors, %(@{"bufferView": %at, "componentType": %component, "count": %items.len,
+    "type": %kind} & more)
 
 proc positions(g: var Glb; places: seq[Vec3]): int =
   var (low, high) = (places[0], places[0])
   for p in places:
     low = vec3(min(low.x, p.x), min(low.y, p.y), min(low.z, p.z))
     high = vec3(max(high.x, p.x), max(high.y, p.y), max(high.z, p.z))
-  result = g.accessor(places, 5126, "VEC3", ",\"min\":" &
-    joined([low.x, low.y, low.z]) & ",\"max\":" & joined([high.x, high.y, high.z]))
+  result = g.accessor(places, 5126, "VEC3", @{"min": list(low), "max": list(high)})
 
 proc triangles(g: var Glb; list: seq[uint32]; vertices: int): int =
   if vertices > 65535: result = g.accessor(list, 5125, "SCALAR")
@@ -63,8 +46,7 @@ proc triangles(g: var Glb; list: seq[uint32]; vertices: int): int =
     for i in list: add small, uint16(i)
     result = g.accessor(small, 5123, "SCALAR")
 
-proc primitive(g: var Glb; s: Shape; isPen: bool): string =
-  let count = s.vertices.len
+proc primitive(g: var Glb; s: Shape; isPen: bool): Json =
   var places, faces: seq[Vec3] = @[]
   var normals: seq[array[4, int16]] = @[]
   var climbs: seq[array[4, int8]] = @[]
@@ -81,73 +63,74 @@ proc primitive(g: var Glb; s: Shape; isPen: bool): string =
   for skin in s.skinning:
     add joints, skin.joints
     add weights, skin.weights
-  result = "{\"attributes\":{\"POSITION\":" & $g.positions(places)
+  let normalized = @{"normalized": %true}
+  var attributes = @{"POSITION": g.positions(places)}
   if not isPen:
-    result.add ",\"NORMAL\":" & $g.accessor(faces, 5126, "VEC3")
-    result.add ",\"_AG\":" & $g.accessor(climbs, 5120, "VEC4", ",\"normalized\":true")
-    result.add ",\"_AX\":" & $g.accessor(inks, 5126, "VEC4")
-  result.add ",\"_AN\":" & $g.accessor(normals, 5122, "VEC4", ",\"normalized\":true")
-  result.add ",\"_AM\":" & $g.accessor(parts, 5121, "VEC4")
+    add attributes, ("NORMAL", g.accessor(faces, 5126, "VEC3"))
+    add attributes, ("_AG", g.accessor(climbs, 5120, "VEC4", normalized))
+    add attributes, ("_AX", g.accessor(inks, 5126, "VEC4"))
+  add attributes, ("_AN", g.accessor(normals, 5122, "VEC4", normalized))
+  add attributes, ("_AM", g.accessor(parts, 5121, "VEC4"))
   if joints.len > 0:
-    result.add ",\"JOINTS_0\":" & $g.accessor(joints, 5121, "VEC4")
-    result.add ",\"WEIGHTS_0\":" & $g.accessor(weights, 5121, "VEC4",
-      ",\"normalized\":true")
-  result.add "},\"indices\":" & $g.triangles(s.triangles, count) & "}"
+    add attributes, ("JOINTS_0", g.accessor(joints, 5121, "VEC4"))
+    add attributes, ("WEIGHTS_0", g.accessor(weights, 5121, "VEC4", normalized))
+  result = %{"attributes": %attributes, "indices": %g.triangles(s.triangles, s.vertices.len)}
 
 func number(x: uint32): string =
   result = ""
-  for k in 0..3: result.add char((x shr (k * 8)) and 0xFF)
+  for k in 0..3: add result, char((x shr (k * 8)) and 0xFF)
 
-proc file(g: Glb; mesh, nodes, rest: string): string =
-  var views = ""
-  for i in 0..<g.blocks.len:
-    if i > 0: views.add ","
-    views.add "{\"buffer\":0,\"byteOffset\":" & $g.blocks[i].first & ",\"byteLength\":" &
-      $g.blocks[i].size & "}"
-  var json = "{\"asset\":{\"version\":\"2.0\"},\"scene\":0," & nodes & ",\"meshes\":[" & mesh &
-    "]" & rest & ",\"buffers\":[{\"byteLength\":" & $g.binary.len & "}],\"bufferViews\":[" &
-    views & "],\"accessors\":[" & g.accessors & "]}"
-  while json.len mod 4 != 0: json.add ' '
-  result = "glTF" & number(2) & number(uint32(28 + json.len + g.binary.len)) &
-    number(uint32(json.len)) & "JSON" & json & number(uint32(g.binary.len)) & "BIN\0" & g.binary
+proc file(g: Glb; mesh: Json; nodes: seq[Json]): string =
+  ## The mesh is the first node, its bones follow. Each stands for itself, so that
+  ## its matrix is all of its pose.
+  var roots, joints: seq[int] = @[]
+  for i in 0..<nodes.len:
+    add roots, i
+    if i > 0: add joints, i
+  var binary = ""
+  var views: seq[Json] = @[]
+  for bytes in g.blocks:
+    add views, %{"buffer": 0, "byteOffset": binary.len, "byteLength": bytes.len}
+    add binary, bytes
+    while binary.len mod 4 != 0: add binary, '\0'
+  var document = @{"asset": %{"version": "2.0"}, "scene": %0, "scenes": %[%{"nodes": roots}],
+    "nodes": %nodes, "meshes": %[mesh], "buffers": %[%{"byteLength": binary.len}],
+    "bufferViews": %views, "accessors": %g.accessors}
+  if joints.len > 0: add document, ("skins", %[%{"joints": joints}])
+  var json = $(%document)
+  while json.len mod 4 != 0: add json, ' '
+  result = "glTF" & number(2) & number(uint32(28 + json.len + binary.len)) &
+    number(uint32(json.len)) & "JSON" & json & number(uint32(binary.len)) & "BIN\0" & binary
 
 proc glb*(s: Plain): string =
   var g = Glb()
-  let mesh = "{\"primitives\":[{\"attributes\":{\"POSITION\":" & $g.positions(s.places) &
-    ",\"NORMAL\":" & $g.accessor(s.normals, 5126, "VEC3") & "},\"indices\":" &
-    $g.triangles(s.triangles, s.places.len) & "}]}"
-  result = g.file(mesh, "\"scenes\":[{\"nodes\":[0]}],\"nodes\":[{\"mesh\":0}]", "")
+  let attributes = %{"POSITION": g.positions(s.places),
+    "NORMAL": g.accessor(s.normals, 5126, "VEC3")}
+  let primitive = %{"attributes": attributes,
+    "indices": %g.triangles(s.triangles, s.places.len)}
+  result = g.file(%{"primitives": [primitive]}, @[%{"mesh": 0}])
 
 proc glb*(s: Shape; pen = Shape()): string =
   ## With a `pen`, that is what the pen follows instead of the shape; see
   ## `readPen` in `gfx/shapes`.
   var g = Glb()
-  var mesh = "{\"primitives\":[" & g.primitive(s, isPen = false)
-  if pen.vertices.len > 0: mesh.add "," & g.primitive(pen, isPen = true)
-  mesh.add "]"
+  var primitives = @[g.primitive(s, isPen = false)]
+  if pen.vertices.len > 0: add primitives, g.primitive(pen, isPen = true)
+  var mesh = @{"primitives": %primitives}
   if s.numbers.len > 0:
     var numbers: seq[float32] = @[]
     for v in s.numbers:
       for x in [v.x, v.y, v.z, v.w]: add numbers, x
-    mesh.add ",\"extras\":{\"numbers\":" & joined(numbers) & "}"
-  mesh.add "}"
-  # The mesh is the first node, its bones follow. Each stands for itself, so that
-  # its matrix is all of its pose.
-  var (all, nodes, joints) = ("0", "{\"mesh\":0", "")
-  if s.bones.len > 0: nodes.add ",\"skin\":0"
-  nodes.add "}"
-  for i in 0..<s.bones.len:
-    let b = s.bones[i]
-    all.add "," & $(i + 1)
-    if i > 0: joints.add ","
-    joints.add $(i + 1)
-    nodes.add ",{\"name\":\"" & b.name & "\""
+    add mesh, ("extras", %{"numbers": numbers})
+  var first = @{"mesh": 0}
+  if s.bones.len > 0: add first, ("skin", 0)
+  var nodes = @[%first]
+  for i, b in s.bones:
+    var node = @{"name": %b.name, "extras": %{"parent": %b.parent, "at": list(b.at)}}
     if i < s.pose.len:
-      var m: seq[float32] = @[]
-      for k in 0..<16: add m, s.pose[i].m[k div 4][k mod 4]
-      nodes.add ",\"matrix\":" & joined(m)
-    nodes.add ",\"extras\":{\"parent\":" & $b.parent & ",\"at\":" &
-      joined([b.at.x, b.at.y, b.at.z]) & "}}"
-  let skins = if joints.len > 0: ",\"skins\":[{\"joints\":[" & joints & "]}]" else: ""
-  result = g.file(mesh, "\"scenes\":[{\"nodes\":[" & all & "]}],\"nodes\":[" & nodes & "]",
-    skins)
+      var matrix: seq[float32] = @[]
+      for column in s.pose[i].m:
+        for x in column: add matrix, x
+      add node, ("matrix", %matrix)
+    add nodes, %node
+  result = g.file(%mesh, nodes)
