@@ -102,7 +102,7 @@ type Header = object
 proc put[T](f: var File; x: seq[T]) =
   if x.len > 0: discard f.writeBuffer(addr x[0], x.len * sizeof(T))
 
-proc get[T: HasDefault](f: var File; x: var seq[T]; n: int) =
+proc get[T: HasDefault](f: var File; x: var seq[T]; n: int) {.raises.} =
   x = newSeq[T](n)
   if n > 0: discard f.readBuffer(addr x[0], n * sizeof(T))
 

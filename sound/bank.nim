@@ -70,7 +70,7 @@ proc put[T](f: File; values: ptr T; count: int): bool =
   let size = count * sizeof(T)
   result = f.writeBuffer(cast[pointer](values), size) == size
 
-proc get[T](f: File; values: ptr T; count: int): bool =
+proc get[T](f: File; values: ptr T; count: int): bool {.raises.} =
   let size = count * sizeof(T)
   result = f.readBuffer(cast[pointer](values), size) == size
 
