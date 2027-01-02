@@ -4,8 +4,9 @@
 ## matrices of one of its seats. The looks are in `gfx/worn.nim`.
 
 import std/math
+import kit/springs
 import ../core/[kinds, pools]
-import actor, character, figure, maths, performer, rigging, springs
+import actor, character, figure, maths, performer, rigging
 
 const
   MostParts = 12               ## of one item
@@ -67,8 +68,8 @@ type
     parts: List[MostParts, ItemPart]
     t: Seconds
     dt, ready, left, charge, speed: float32
-    full, pace, size: Ease
-    glides: array[Glide, Ease]
+    full, pace, size: Spring
+    glides: array[Glide, Spring]
     poses: array[MostParts + 1, PartPose]
     shown: Vec4
     world: array[MostParts, Place]

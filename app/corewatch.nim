@@ -2,7 +2,7 @@
 ## is elsewhere. It keeps away from fights.
 
 import std/math
-import kit/types
+import kit/[springs, types]
 import ../core/points
 import ../game/[arena, defs, state]
 import ../gfx/camera
@@ -58,13 +58,13 @@ proc update*(i: var CoreWatch; fx: Effects; aspect: float32) =
       i.core = Cores[moon.side]
       i.isOpen = true
       let to = lerp(i.core, ball, 0.35)
-      jump i.x, float64(to.x)
-      jump i.z, float64(to.z)
+      i.x = startAt(to.x)
+      i.z = startAt(to.z)
   if (was and not i.isShown) or i.left <= 0: i.isOpen = false
   if i.isOpen:
     let to = lerp(i.core, ball, 0.35)
-    let x = float32(i.x.follow(float64(to.x), 11, float64(fx.dt)))
-    let z = float32(i.z.follow(float64(to.z), 11, float64(fx.dt)))
+    let x = i.x.follow(to.x, 11, fx.dt)
+    let z = i.z.follow(to.z, 11, fx.dt)
     let side: float32 = if fx.seen.team == 1: -1 else: 1
     i.eye = lookingAt(vec3(x, High * sin(Tilt), z + High * cos(Tilt) * side), vec3(x, 1, z), 30,
       aspect)

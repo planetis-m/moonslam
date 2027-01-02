@@ -2,8 +2,8 @@
 ## when it falls. The model is `heroes_laika.sputnik`.
 
 import std/math
-import kit/geometry
-import ../[maths, springs]
+import kit/[geometry, springs]
+import ../maths
 
 const
   # which bone is which
@@ -40,14 +40,14 @@ type
   Aerial = object
     root, way: Vec3
     long: float32
-    up, side: Swing
+    up, side: Spring
 
   Sputnik* = object
     seed: float32
     known: bool
     yaw, rate, rise, falls, hot, star, lit: float32
     last, down: Vec3
-    roll, wings, flap: Swing
+    roll, wings, flap: Spring
     aerials: array[4, Aerial]
     satellite*, eye*: array[4, float32]  ## `uSat` and `uEye1`
 
@@ -58,9 +58,9 @@ proc initSputnik*(seed: int): Sputnik =
   for i in 0..<4:
     let side: float32 = if (i and 1) == 0: 1 else: -1
     result.aerials[i] = if i < 2: Aerial(root: unit(vec3(0.42 * side, 0.42, -0.8)),
-        way: unit(vec3(0.23 * side, 0.17, -0.96)), long: 1.72, up: swingAt(0), side: swingAt(0))
+        way: unit(vec3(0.23 * side, 0.17, -0.96)), long: 1.72)
       else: Aerial(root: unit(vec3(0.78 * side, -0.22, -0.58)),
-        way: unit(vec3(0.6 * side, -0.03, -0.8)), long: 1.62, up: swingAt(0), side: swingAt(0))
+        way: unit(vec3(0.6 * side, -0.03, -0.8)), long: 1.62)
 
 proc about(p: Place; at: Vec3; x, y, z: float32): Place =
   ## Turned round one of its own points, about y, then x, then z.
@@ -90,9 +90,9 @@ proc pose*(s: var Sputnik; look: SputnikLook; now: Seconds; bones: var openArray
   nears s.lit, look.lamp, 6, dt
   let falls = smooth(s.falls)
   let shakes = 0.045 * s.hot + (if stuck: 0.13 * exp(-7 * look.stuck) else: 0'f32)
-  let roll = s.roll.follow(clamp(-s.rate * 0.105, -0.6, 0.6), 11, 0.55, dt)
-  let open = s.wings.follow(look.open, 15, 0.42, dt)
-  let flap = s.flap.follow(clamp(-s.rise * 0.022, -0.35, 0.35), 13, 0.3, dt)
+  let roll = s.roll.follow(clamp(-s.rate * 0.105, -0.6, 0.6), 11, dt, 0.55)
+  let open = s.wings.follow(look.open, 15, dt, 0.42)
+  let flap = s.flap.follow(clamp(-s.rise * 0.022, -0.35, 0.35), 13, dt, 0.3)
   var turn = rotation(Up, s.yaw) * rotation(Right, look.pitch + 0.02 * wave(now, 2.3, s.seed)) *
     rotation(Ahead, roll)
   if look.falling: s.down = look.fall
@@ -123,9 +123,9 @@ proc pose*(s: var Sputnik; look: SputnikLook; now: Seconds; bones: var openArray
     template aerial: untyped = s.aerials[i]
     let way = aerial.way
     let side = aerial.side.follow(clamp(-s.rate * 0.085, -0.5, 0.5) +
-      way.x * (0.75 * shut - 0.4 * falls) + 0.028 * wave(now, 4.1 + n * 0.7, n * 2), pace, 0.16, dt)
+      way.x * (0.75 * shut - 0.4 * falls) + 0.028 * wave(now, 4.1 + n * 0.7, n * 2), pace, dt, 0.16)
     let up = aerial.up.follow(clamp(s.rise * 0.018, -0.3, 0.3) +
-      0.022 * wave(now, 3.3 + n * 0.6, n), pace, 0.16, dt)
+      0.022 * wave(now, 3.3 + n * 0.6, n), pace, dt, 0.16)
     let whirs = falls * 0.05 * wave(now, 71 + 9 * n)
     var place = body
     for k in 0..<3:

@@ -3,10 +3,10 @@
 ## glow are in `moonfx`.
 
 import std/[colors, math]
-import kit/geometry
+import kit/[geometry, springs]
 import ../core/ticks
 import ../game/[arena, state]
-import ../rig/[maths, moon, moon_mind, springs]
+import ../rig/[maths, moon, moon_mind]
 import brushes, buildings, figures
 
 type
@@ -34,8 +34,8 @@ type
     band: Band
     next: MoonMood            ## what it feels at `thenAt`, unless that is -1
     overFor: float32          ## seconds since the match ended
-    legs, hangX, hangZ, leanX, leanZ: Swing
-    heading, tilt, free, veil, seen, full, disc: Ease
+    legs, hangX, hangZ, leanX, leanZ: Spring
+    heading, tilt, free, veil, seen, full, disc: Spring
 
 const
   Unowned = Color(0xD9DCF2FF'u32)
@@ -54,7 +54,7 @@ proc initMoonBody*(): MoonBody =
   ## For each match.
   result = MoonBody(moon: initMoon(1), mind: initMind(1), into: Upright.x, heading: startAt(0),
     tilt: startAt(0), free: startAt(0), veil: startAt(0), seen: startAt(1), full: startAt(0),
-    disc: startAt(1), legs: swingAt(0), isFresh: true, turns: true, thenAt: -1, popAt: -99,
+    disc: startAt(1), legs: startAt(0), isFresh: true, turns: true, thenAt: -1, popAt: -99,
     blowAt: -99, band: Band(was: Unowned, now: Unowned))
 
 proc hear*(m: var MoonBody; s: Snapshot; e: Event) =
@@ -286,14 +286,14 @@ proc place(m: var MoonBody; fx: Effects; age, dropped, sinks: float32): Vec3 =
     result.x += (ball.p.x - result.x) * n
     result.z += (ball.p.z + sways * n - result.z) * n
     result.y += (RingHeight - MoonRadius + bobs * n - result.y) * hauledUp(age / BackTime)
-    m.hangX = swingAt(ball.p.x)
-    m.hangZ = swingAt(ball.p.z)
+    m.hangX = startAt(ball.p.x)
+    m.hangZ = startAt(ball.p.z)
   of Up:
     if m.isFresh:
-      m.hangX = swingAt(ball.p.x)
-      m.hangZ = swingAt(ball.p.z)
-    result = vec3(m.hangX.follow(ball.p.x, 2.6, 0.45, fx.dt), RingHeight - MoonRadius + bobs,
-      m.hangZ.follow(ball.p.z, 2.6, 0.45, fx.dt) + sways)
+      m.hangX = startAt(ball.p.x)
+      m.hangZ = startAt(ball.p.z)
+    result = vec3(m.hangX.follow(ball.p.x, 2.6, fx.dt, 0.45), RingHeight - MoonRadius + bobs,
+      m.hangZ.follow(ball.p.z, 2.6, fx.dt, 0.45) + sways)
     m.start = result
   of Drop:
     if m.isFresh and m.start.y == 0: m.start = ball.p.at(RingHeight - MoonRadius)
@@ -363,8 +363,8 @@ proc update*(m: var MoonBody; list: var Posed; fx: var Effects; bones: var openA
     feel m.mind, Queasy, 0.9, 2
   m.wasAir = isInAir
   # fed up, it walks on legs
-  let legs = max(0'f32, m.legs.follow(one(runs), (if runs: 17'f32 else: 30),
-    (if runs: 0.45'f32 else: 1), dt))
+  let legs = max(0'f32, m.legs.follow(one(runs), (if runs: 17'f32 else: 30), dt,
+    (if runs: 0.45'f32 else: 1)))
   if runs:
     m.stride += speed / 5.4 * Tau * dt + (if speed < 2: 9 * dt * (1 - speed / 2) else: 0'f32)
     if speed > 1:
@@ -439,8 +439,8 @@ proc update*(m: var MoonBody; list: var Posed; fx: var Effects; bones: var openA
   var turn = m.roll.q
   if abs(m.tilt.x) > 1e-4: turn = rotation(toEye, m.tilt.x) * turn
   if phase == Up:
-    let x = m.leanX.follow(-0.055 * m.hangX.v, 5, 0.4, dt)
-    let z = m.leanZ.follow(0.055 * m.hangZ.v, 5, 0.4, dt)
+    let x = m.leanX.follow(-0.055 * m.hangX.v, 5, dt, 0.4)
+    let z = m.leanZ.follow(0.055 * m.hangZ.v, 5, dt, 0.4)
     turn = rotation(Upright.z, x) * (rotation(Upright.x, z) * turn)
   if phase == Drop: hold m.moon.dent, Upright.y, -0.1, 0
   if phase == Up or m.mind.mood == Asleep:

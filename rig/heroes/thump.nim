@@ -1,15 +1,16 @@
 ## Thump: a drum with arms. The skin gives where a hand lands and rings on.
 
 import std/math
+import kit/springs
 import ../../core/kinds
-import ../[actor, figure, maths, model, moves, performer, pose, rigging, springs]
+import ../[actor, figure, maths, model, moves, performer, pose, rigging]
 import thump_figure
 
 export ThumpShape, ThumpTemper
 
 type
   ThumpParts* = object
-    skin: Swing
+    skin: Spring
     hitAt: Seconds
     loud: float32
     near: array[2, bool]         ## the hands that are at the skin
@@ -18,8 +19,8 @@ type
     birdAt, flopAt: Seconds
     jump: float32
     lift, goes: float32
-    rest: Ease                   ## what is left of the flop's last leap
-    press, hums, closeness: Ease
+    rest: Spring                 ## what is left of the flop's last leap
+    press, hums, closeness: Spring
 
 const
   SkinKick: float32 = 6.5
@@ -104,7 +105,7 @@ proc skin(p: var Performer; d: var ThumpParts) =
     d.step[i] = since
   if e.hp < d.hp - 1: beaten d, p.t, 0.4
   d.hp = e.hp
-  follow d.skin, 0, SkinPace, SkinDamp, e.dt
+  follow d.skin, 0, SkinPace, e.dt, SkinDamp
   let press = d.press.eased(min(0.2'f32, deep), e.dt, 0.03)
   move p.rig, Hide, vec3(0, max(-0.24'f32, min(d.skin.x, 0.1) - press) * e.size, 0)
   let since = p.since(d.hitAt)

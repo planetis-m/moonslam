@@ -8,10 +8,10 @@
 ## ```
 
 import std/[colors, math, paths]
-import kit/geometry
+import kit/[geometry, springs]
 import ../core/[points, pools]
 import ../game/[arena, defs, state]
-import ../rig/[maths, springs]
+import ../rig/maths
 import ../gfx/[camera, crowd, floorturns, greenery, looks, placing, plan, plants, renderer, shapes, stands]
 import brushes
 
@@ -36,8 +36,8 @@ type
 
   Display = object
     ## The scoreboard's moving numbers.
-    health: array[2, Ease]
-    full, arc, counts, wakes, whose: Ease
+    health: array[2, Spring]
+    full, arc, counts, wakes, whose: Spring
     isOn: bool
     says, off: float32
     shown: array[3, Vec4]
@@ -46,7 +46,7 @@ type
     ## The rings swing shut before the moon falls and open slowly.
     x, since, start: float32
     isShut: bool
-    open: Ease
+    open: Spring
 
   Wound = object
     ## A place where the floor is broken, for `stay` seconds.
@@ -55,7 +55,7 @@ type
     isHot, isOpen: bool
 
   Snail = object
-    shy: Ease
+    shy: Spring
     way, matches: int
     side: float32 = 1
     since: float32
@@ -75,7 +75,7 @@ type
     eye: Eye
     sight: Frustum
     standsShow: bool
-    domes: array[8, Ease]
+    domes: array[8, Spring]
     latch: Latch
     display: Display
     snail: Snail
@@ -545,7 +545,7 @@ func ticking(t: float32): float32 =
   let whole = ceil(t)
   result = whole - smoother((whole - t - 0.7) / 0.3)
 
-func shown(e: var Ease; goal, pace, dt: float32): float32 =
+func shown(e: var Spring; goal, pace, dt: float32): float32 =
   follow e, goal, pace, dt
   result = e.x
 
@@ -739,8 +739,8 @@ proc drawStands(s: Stage; r: var Renderer; bend, lamps: Vec4) {.raises.} =
   draw r, Figure(shape: s.stands.shape, look: s.stands.look, shadow: false), s.stands.bones,
     [bend, lamps, s.display.shown[0], s.display.shown[1], s.display.shown[2]]
   draw r, Figure(shape: s.sails.shape, look: s.sails.look, shadow: false), s.sails.bones,
-    [bend, beat, vec(max(0'f32, float32(s.crowd.shake[0].x)),
-      max(0'f32, float32(s.crowd.shake[1].x)), 0, 0), lamps, beat]
+    [bend, beat, vec(max(0'f32, s.crowd.shake[0].x),
+      max(0'f32, s.crowd.shake[1].x), 0, 0), lamps, beat]
 
 proc drawSnail(s: Stage; r: var Renderer; stones: openArray[Vec4]) {.raises.} =
   let p = s.snail.at

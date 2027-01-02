@@ -2,8 +2,9 @@
 ## and hauls the moon.
 
 import std/math
+import kit/springs
 import ../../core/kinds
-import ../[actor, figure, limbs, maths, model, moves, performer, pose, rigging, springs]
+import ../[actor, figure, limbs, maths, model, moves, performer, pose, rigging]
 import khep_figure, khep_star
 
 export KhepShape, KhepTemper, khep_star
@@ -16,7 +17,7 @@ type
     top, still: float32
     moonAt, left: Seconds
     source: Vec3               ## where its ball comes from
-    over, sizeOf, atX, atZ: Ease
+    over, sizeOf, atX, atZ: Spring
     push, ride, haul, kickAt, spins: float32
     was: Move
     hp, hum, face: float32
@@ -24,10 +25,10 @@ type
     grown: Star                ## the ball while held, and where it was let go
     away: Vec3
     held: float32
-    sized, along, goes, rides, hands, heads, press, leans, looks, glance: Ease
-    hums, fans, cases, glass, disc, moons, hold, rub, hot, all: Ease
-    kick, padX, padZ: Ease
-    right, left1, rightLets, leftLets: Ease
+    sized, along, goes, rides, hands, heads, press, leans, looks, glance: Spring
+    hums, fans, cases, glass, disc, moons, hold, rub, hot, all: Spring
+    kick, padX, padZ: Spring
+    right, left1, rightLets, leftLets: Spring
 
   Hands = object
     ## Which of them hold the ball; `says` whether the move decides it.
@@ -219,7 +220,7 @@ proc haulMoon(p: var Performer; d: var KhepParts; much: float32) =
       side * (0.16 * hand * size) + vec3(0, e.at.y + (0.05 + 0.2 * lift) * size, 0)
     grip p, d.limbs, i, palm, fingers, Upright.y, much, 1
 
-proc holding(e, lets: var Ease; goal, dt, time: float32): float32 =
+proc holding(e, lets: var Spring; goal, dt, time: float32): float32 =
   e.eased(lets.eased(goal, dt, time * 0.62), dt, time * 0.62)
 
 proc holdsBall(p: var Performer; d: var KhepParts; act: Move; size, goes, pushed: float32) =

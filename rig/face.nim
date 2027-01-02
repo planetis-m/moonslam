@@ -2,8 +2,9 @@
 ## that come and go, where the eyes look, and blinking.
 
 import std/math
+import kit/springs
 import ../core/chance
-import figure, maths, springs
+import figure, maths
 
 type
   Mood* {.pure.} = enum
@@ -16,7 +17,7 @@ type
   FaceLook* = array[FacePart, float32]
 
   Feeling = object
-    shows: Ease
+    shows: Spring
     much: float32
     until: Seconds
 
@@ -24,7 +25,7 @@ type
     shown*: FaceLook
     awake*: bool               ## never blinks, for a portrait
     chance*: Chance
-    parts: array[FacePart, Ease]
+    parts: array[FacePart, Spring]
     feelings: array[Mood, Feeling]
     t, blinkAt: Seconds
     twice: bool

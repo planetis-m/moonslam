@@ -12,10 +12,9 @@
 ## as the player's team looks at the stadium.
 
 import std/math
-import kit/geometry
+import kit/[geometry, springs]
 import ../core/[points, pools]
 import ../game/[arena, defs, state]
-import ../rig/springs
 import ../gfx/renderer
 import brushes, stage
 
@@ -61,7 +60,7 @@ type
     ## The lamp at the top: where it looks, and how. All but the springs and
     ## times are eased.
     now: Manner
-    yaw, swayX, swayZ, press: Swing
+    yaw, swayX, swayZ, press: Spring
     want, gaze, wince: float32
     looksAt, blinkAt, happyAt, flinchAt: float32 = -9
 
@@ -75,8 +74,8 @@ type
     numbers: array[11, Vec4]
     brokeAt: array[3, float32] = [Far, Far, Far] ## when each window went
     parts: array[CoreBone, Loose]
-    petals: array[Petals, Swing]
-    lean, mast: Swing
+    petals: array[Petals, Spring]
+    lean, mast: Spring
     isShut: bool
     shutAt, scaredAt, flungAt, rattleAt: float32 = -9
     wheel, rings, pace, flash, crumbs: float32
@@ -265,7 +264,7 @@ proc think(f: var Face; fx: var Effects; p: Point; team: int8; broken: float32; 
   let to = Manners[mood]
   let dt = fx.dt
   let off = angleDelta(f.yaw.x, f.want)
-  follow f.yaw, f.yaw.x + off, to.pace, if mood == Afraid: 0.75'f32 else: 1'f32, dt
+  follow f.yaw, f.yaw.x + off, to.pace, dt, if mood == Afraid: 0.75'f32 else: 1'f32
   f.gaze = toward(f.gaze, clamp(off, -0.75, 0.75), 24, dt)
   if fx.now > f.blinkAt + 0.24: f.blinkAt = fx.now + 1.4 + 4 * fx.roll
   f.wince = toward(f.wince, if fx.now - f.flinchAt < 0.12: 0.8'f32 else: 0'f32, 20, dt)
@@ -411,9 +410,8 @@ proc breakUp(c: var Core; fx: var Effects; team: int8) =
   if not c.isKnown or left > c.windows:
     # The first look at it, or a new match.
     c = Core(p: Cores[team], seed: float32(team) * 5 + 3, isKnown: true, windows: int(CoreWindows),
-      pace: 1, face: Face(now: Manners[Mood.Calm], yaw: Swing(x: arctan2(fx.facing *
+      pace: 1, face: Face(now: Manners[Mood.Calm], yaw: startAt(arctan2(fx.facing *
         (if team == 0: 1'f32 else: -1'f32), 0.8))))
-    for i in 0..<Petals: c.petals[i].x = Open
   while c.windows > left:
     let nth = int(CoreWindows) - c.windows
     dec c.windows
@@ -445,9 +443,9 @@ proc moveShutters(c: var Core; fx: var Effects; team: int8; brokenFor: float32) 
     var goal = if isShut == late: Open else: 0'f32
     if isShut and not isScared and now - c.scaredAt > 0.55 and off < 0.32: goal = 0.75
     if brokenFor >= 0: goal = 1.9 + 0.7 * sin(now * 17 + float32(i) * 2.4)
-    follow c.petals[i], goal, if brokenFor >= 0: 24'f32 elif goal == 0: 17'f32 else: 11'f32,
-      if goal == 0: 0.62'f32 else: 0.42'f32, fx.dt
-    if c.petals[i].x < -0.04: c.petals[i] = Swing(x: -0.04, v: abs(c.petals[i].v) * 0.3)
+    follow c.petals[i], goal, if brokenFor >= 0: 24'f32 elif goal == 0: 17'f32 else: 11'f32, fx.dt,
+      if goal == 0: 0.62'f32 else: 0.42'f32
+    if c.petals[i].x < -0.04: c.petals[i] = startAt(-0.04, abs(c.petals[i].v) * 0.3)
 
 # A core flies off
 
@@ -521,11 +519,11 @@ proc pose(c: var Core; fx: var Effects; team: int8) =
   let scare: float32 = if c.isShut: 1 else: 0
   let swayX = c.face.swayX.x * way
   let swayZ = c.face.swayZ.x * way
-  follow c.face.swayX, 0, 17, 0.12, dt
-  follow c.face.swayZ, 0, 17, 0.12, dt
-  follow c.face.press, if brokenFor < 0: -0.05 * scare else: 0'f32, 19, 0.26, dt
-  follow c.mast, 0, 23, 0.1, dt
-  follow c.lean, if c.brokeAt[1] < Far: Leaning else: 0'f32, 4.2, 0.3, dt
+  follow c.face.swayX, 0, 17, dt, 0.12
+  follow c.face.swayZ, 0, 17, dt, 0.12
+  follow c.face.press, if brokenFor < 0: -0.05 * scare else: 0'f32, 19, dt, 0.26
+  follow c.mast, 0, 23, dt, 0.1
+  follow c.lean, if c.brokeAt[1] < Far: Leaning else: 0'f32, 4.2, dt, 0.3
   c.pace = toward(c.pace, 1 + 2 * scare + (if flies: 5'f32 else: 0'f32), 3, dt)
   c.wheel += dt * 0.32 * c.pace
   c.rings += dt * 0.55 * c.pace
@@ -629,9 +627,9 @@ proc pose(t: var Tower; fx: var Effects; team: int8) =
   let now = fx.now
   let way = fx.facing
   think t.face, fx, t.p, team, 0, false
-  follow t.face.swayX, 0, 15, 0.12, fx.dt
-  follow t.face.swayZ, 0, 15, 0.12, fx.dt
-  follow t.face.press, 0, 21, 0.3, fx.dt
+  follow t.face.swayX, 0, 15, fx.dt, 0.12
+  follow t.face.swayZ, 0, 15, fx.dt, 0.12
+  follow t.face.press, 0, 21, fx.dt, 0.3
   let swayX = t.face.swayX.x * way
   let swayZ = t.face.swayZ.x * way
   let press = t.face.press.x

@@ -111,7 +111,7 @@ proc main() {.raises.} =
       sky.focus = focus
       sky.moonShines = fx.night > 0.5
       let moon = w.units[MoonPlace]
-      sky.moon = MoonAt(p: moon.p, h: float64(moon.h))
+      sky.moon = MoonAt(p: moon.p, h: moon.h)
       light r.lighting, sky
       var pixels = r.finishAndRead(fx.eye, float64(Tick))
       saveSolid paramStr(1) & "/" & scene & "-" & $t & ".png", pixels, Width, Height

@@ -2,8 +2,9 @@
 ## moon, and up on the other side. Digby digs; others get dragged along.
 
 import std/math
+import kit/springs
 import ../core/kinds
-import actor, maths, pose, rigging, springs
+import actor, maths, pose, rigging
 
 type
   Dive* = object
@@ -19,7 +20,7 @@ type
     used*: bool                 ## has been in one; its height is ours from then on
     on: bool
     d: Dive
-    keeps, stay: Ease
+    keeps, stay: Spring
     known, whole: bool          ## `yaw0` and `full` are set
     full, yaw, yaw0, along: float32
     waits: bool

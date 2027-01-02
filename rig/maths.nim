@@ -1,10 +1,10 @@
 ## Scalar shaping, angles, turns and places.
 
 import std/math
-import kit/geometry
+import kit/[geometry, springs]
 import ../core/points
 
-export geometry, Pi, fraction, mix, smooth, smoother
+export geometry, Pi
 
 type
   Seconds* = float64
@@ -44,30 +44,7 @@ func nearFraction*(x: float32): float32 {.inline.} =
   ## The distance to the nearest whole number, with its sign.
   x - nearest(x)
 
-func wrap*(x, length: float32): float32 {.inline.} =
-  ## `x` on a clock that starts anew every `length`.
-  x - length * floor(x / length)
-
-func wrapAngle*(a: float32): float32 {.inline.} =
-  ## The same angle between -pi and pi.
-  a - Tau * nearest(a / Tau)
-
 func length*(x, y: float32): float32 {.inline.} = sqrt(x * x + y * y)
-
-func softCap*(x, cap: float32): float32 {.inline.} =
-  ## `x` where it is small, never past `cap` either way.
-  let share = x / cap
-  let square = share * share
-  result = x / sqrt(sqrt(1 + square * square))
-
-func softMax*(x, floor, blend: float32): float32 {.inline.} =
-  ## The larger of the two, rounded where they are close: 0.7 `blend` more
-  ## where they meet, nothing 4 `blend` away.
-  let width = blend * 4.16
-  let near = max(0'f32, 1 - abs(x - floor) / width)
-  result = max(x, floor) + near * near * near * width * (1'f32 / 6)
-
-func softMin*(x, ceiling, blend: float32): float32 {.inline.} = -softMax(-x, -ceiling, blend)
 
 func riseOf*(x, blend: float32): tuple[x, slope, bend: float32] {.inline.} =
   ## `softMax(x, 0, blend)`, its slope and how that changes.
@@ -76,6 +53,14 @@ func riseOf*(x, blend: float32): tuple[x, slope, bend: float32] {.inline.} =
   let slope = near * near / 2
   result = (x: max(x, 0'f32) + near * slope * width / 3, slope: (if x > 0: 1 - slope else: slope),
     bend: near / width)
+
+func eased*(s: var Spring; goal, dt: float32; time: float32 = 0.2): float32 =
+  ## Goes on, getting there in about `time` seconds.
+  s.follow(goal, 5.5 / time, dt)
+
+func eased*(s: var Spring; on: bool; dt: float32; time: float32 = 0.2): float32 =
+  ## The same, to 1 or to 0.
+  s.eased(one(on), dt, time)
 
 func sideOf*(limb: int): float32 {.inline.} =
   ## Limbs come in pairs, the left one first.

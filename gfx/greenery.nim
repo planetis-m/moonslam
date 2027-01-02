@@ -4,7 +4,7 @@
 ## GPU; `tools/models/planting` says where they grow.
 
 import std/math
-import kit/geometry
+import kit/[geometry, springs]
 import ../core/[points, pools, stadium]
 import camera, looks, placing, plants, renderer, shapes
 
@@ -194,13 +194,13 @@ proc walk(g: var Greenery; w: Walker; dt: float64) =
         if g.now - g.trails[i].seen > TrailLife: t = i
       if t >= 0:
         g.trails[t].id = w.id
-        g.trails[t].weight.jump(0)
+        g.trails[t].weight = startAt(0)
         g.trails[t].steps.len = 0
     if t >= 0:
       g.trails[t].seen = g.now
       g.trails[t].reach = w.reach
-      let weight = g.trails[t].weight.follow(
-        max(0.0, 1 - max(0.0, w.height) / 1.2), 16, dt)
+      let weight = float64(g.trails[t].weight.follow(
+        float32(max(0.0, 1 - max(0.0, w.height) / 1.2)), 16, float32(dt)))
       let step = Step(x: atX, z: atZ, at: g.now, weight: weight,
         wayX: wayX / (speed + 2), wayZ: wayZ / (speed + 2))
       if fresh:
@@ -256,13 +256,13 @@ proc update*(g: var Greenery; r: var Renderer; now, dt, night: float64;
     if w.startles and n < g.shy.len:
       let (x, z) = (float64(w.p.x), float64(w.p.z))
       let near = hypot(x - g.shy[n].x, z - g.shy[n].z) < 2
-      let speed: float64 = if near: 9 else: 14
-      let k = g.shy[n].k.follow(float64(ord(near)), speed, dt)
+      let pace: float32 = if near: 9 else: 14
+      let k = g.shy[n].k.follow(float32(ord(near)), pace, float32(dt))
       if near or k < 0.02:
         g.shy[n].x = x
         g.shy[n].z = z
       flying[ShyAt + n] = vec4(float32(g.shy[n].x), float32(g.shy[n].z),
-        float32(max(0.0, k)), 0)
+        max(0'f32, k), 0)
       inc n
   flying[AirAt] = vec4(float32(now mod 200), 0, 0, 0)
   flying[NightAt] = vec4(float32(night), 0, 0, 0)

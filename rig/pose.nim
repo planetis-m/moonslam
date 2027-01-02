@@ -3,7 +3,8 @@
 ## gives when it is hit, speeds up or lands.
 
 import std/math
-import chains, clips, figure, maths, model, moves, rigging, snapshot, springs
+import kit/springs
+import chains, clips, figure, maths, model, moves, rigging, snapshot
 
 export snapshot
 
@@ -59,15 +60,15 @@ type
     n: int
     mirrored: bool
     idle: float32
-    pace: Ease                 ## how fast it runs, a little late
+    pace: Spring               ## how fast it runs, a little late
     backwards: bool
     last, before: Motion       ## the last two frames' poses
     lastDt: float32
     fade: Fade
     # the body's own motion
-    hips, chest: Swing
-    give, giveZ, push, pushZ: Swing  ## how the trunk bends
-    lag: array[3, Swing]       ## how far the hips are behind: x, y, z
+    hips, chest: Spring
+    give, giveZ, push, pushZ: Spring  ## how the trunk bends
+    lag: array[3, Spring]      ## how far the hips are behind: x, y, z
     climb: float32
     flip, flipRate, flipWay, drop, lies: float32
     waiting: Vec3              ## a blow not yet felt
@@ -479,7 +480,7 @@ proc sway(p: var Puppet; e: Snapshot; dt: float32) =
 # The body's own motion
 
 proc turnsRound(p: var Puppet; e: Snapshot; dt: float32) =
-  follow p.chest, p.chest.x + wrapAngle(e.aim - p.chest.x), 24, 0.74, dt
+  follow p.chest, p.chest.x + wrapAngle(e.aim - p.chest.x), 24, dt, 0.74
   var turn: float32 = 0
   if length(e.v) > 0.45 and not p.airborne:
     turn = wrapAngle(yawOf(e.v) - e.aim)
@@ -488,7 +489,7 @@ proc turnsRound(p: var Puppet; e: Snapshot; dt: float32) =
     if p.backwards: turn = wrapAngle(turn + Pi)
     turn *= 0.8
   else: p.backwards = false
-  follow p.hips, p.hips.x + wrapAngle(e.aim + turn - p.hips.x), 21, 0.8, dt
+  follow p.hips, p.hips.x + wrapAngle(e.aim + turn - p.hips.x), 21, dt, 0.8
 
 proc gives(p: var Puppet; e: Snapshot; climb, dt: float32) =
   ## Takes blows, starts, stops and landings.
@@ -506,13 +507,13 @@ proc gives(p: var Puppet; e: Snapshot; climb, dt: float32) =
   p.waiting = Zero
   let jolt = climb - p.climb
   if abs(jolt) > 2: p.lag[1].v -= clamp(jolt, -9, 30) * 1.1
-  follow p.give, 0, 16, 0.66, dt
-  follow p.giveZ, 0, 16, 0.66, dt
-  follow p.push, 0, 19, 0.6, dt
-  follow p.pushZ, 0, 19, 0.6, dt
-  follow p.lag[0], 0, 18, 0.66, dt
-  follow p.lag[1], 0, 17, 0.5, dt
-  follow p.lag[2], 0, 18, 0.66, dt
+  follow p.give, 0, 16, dt, 0.66
+  follow p.giveZ, 0, 16, dt, 0.66
+  follow p.push, 0, 19, dt, 0.6
+  follow p.pushZ, 0, 19, dt, 0.6
+  follow p.lag[0], 0, 18, dt, 0.66
+  follow p.lag[1], 0, 17, dt, 0.5
+  follow p.lag[2], 0, 18, dt, 0.66
 
 proc turnsOver(p: var Puppet; e: Snapshot; climb, dt: float32) =
   ## Goes head over heels, so as to come down flat.
@@ -598,8 +599,8 @@ proc update*(p: var Puppet; e: Snapshot) =
   ## Takes the next snapshot and poses the bones for it.
   let dt = if p.born: float32(e.time - p.time) else: 0'f32
   if not p.born:
-    p.hips = swingAt(e.yaw)
-    p.chest = swingAt(e.aim)
+    p.hips = startAt(e.yaw)
+    p.chest = startAt(e.aim)
     p.pace = startAt(length(e.v))
     p.now = e
     p.idle = p.idleStart

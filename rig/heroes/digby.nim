@@ -1,8 +1,9 @@
 ## Digby: a drill for a hand, an engine, a lamp and a canary. Goes under.
 
 import std/math
+import kit/springs
 import ../../core/kinds
-import ../[actor, bones, maths, model, moves, performer, pose, rigging, springs, tunnel]
+import ../[actor, bones, maths, model, moves, performer, pose, rigging, tunnel]
 import digby_figure
 
 export DigbyShape, DigbyTemper
@@ -15,8 +16,8 @@ type
     bitGone: float32           ## how long the drill's bit has been away
     was: Move
     ahead: Vec3
-    chest, yaw, pitch, head, under: Ease
-    walks, heat, held, quick, revs, goes, lamp, busy, fear: Ease
+    chest, yaw, pitch, head, under: Spring
+    walks, heat, held, quick, revs, goes, lamp, busy, fear: Spring
     rest: float32
     slipped: Seconds
 

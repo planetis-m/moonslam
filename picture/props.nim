@@ -3,9 +3,9 @@
 ## a `Props` and says where Khep holds his ball.
 
 import std/[colors, math]
-import kit/geometry
+import kit/[geometry, springs]
 import ../game/state
-import ../rig/[maths, springs]
+import ../rig/maths
 import ../rig/heroes/[khep_ball, laika_sputnik]
 import boards, brushes, figures
 
@@ -51,7 +51,7 @@ type
     isSeen, falls, isTorn: bool
     hero: HeroKind
     stand: Stand
-    yaw, knock, walks: Swing
+    yaw, knock, walks: Spring
     hp, step, age: float32
 
   Props* = object
@@ -329,12 +329,12 @@ proc stands(b: var BoardSeen; fx: Effects; prop: UnitSeen; goal: float32) =
   let dt = min(0.1'f32, fx.dt)
   b.isSeen = true
   b.age += dt
-  follow b.yaw, b.yaw.x + angleDelta(b.yaw.x, goal), 9, 1, dt
+  follow b.yaw, b.yaw.x + angleDelta(b.yaw.x, goal), 9, dt
   if prop.hp < b.hp - 1: b.knock.v += 9
   b.hp = prop.hp
   let v = prop.v.length
-  let rocks = b.walks.follow(min(1'f32, v / 3), 8, 1, dt)
-  follow b.knock, 0, 14, 1, dt
+  let rocks = b.walks.follow(min(1'f32, v / 3), 8, dt)
+  follow b.knock, 0, 14, dt
   let comes = 1 - (0.5 + 0.5 * min(1'f32, b.age / 0.18))
   b.step += v * dt * float32(PI) / 0.95
   let roll = 0.1 * rocks * sin(b.step) + 0.12 * b.knock.x
@@ -397,7 +397,7 @@ proc updateBoards(p: var Props; list: var Posed; fx: Effects) =
       if i < 0:
         i = p.boards.len
         add p.boards, BoardSeen(handle: prop.handle, team: prop.team, hp: prop.hp,
-          hero: fx.seen.units[prop.owner].hero, yaw: swingAt(goal))
+          hero: fx.seen.units[prop.owner].hero, yaw: startAt(goal))
       if i < p.boards.len: stands p.boards.items[i], fx, prop, goal
   for i in countdown(p.boards.len - 1, 0):
     var gone: float32 = if p.boards.items[i].isSeen: 0 else: 1

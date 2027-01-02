@@ -1,8 +1,9 @@
 ## Halley: a board on the back that goes under the feet, and a long scarf.
 
 import std/math
+import kit/springs
 import ../../core/kinds
-import ../[actor, figure, limbs, maths, model, moves, performer, rigging, sockets, springs]
+import ../[actor, figure, limbs, maths, model, moves, performer, rigging, sockets]
 import halley_figure
 
 export HalleyShape, HalleyTemper
@@ -28,10 +29,10 @@ const
 
 type
   HalleyParts* = object
-    holds, rides: Ease
+    holds, rides: Spring
     limbs: Limbs
     held: float32                ## for so long the board stands beside it
-    punches: Ease
+    punches: Spring
     flown: float32               ## for so long she has been flying
     rope*, wide*: array[ScarfBones, Vec3]  ## the scarf's middle line and which way it is wide
 

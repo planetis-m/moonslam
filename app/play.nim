@@ -306,7 +306,7 @@ proc showMatch(g: var Game; p: Picture; r: var Renderer; dt: float32; finest: Qu
   p.follow.camera.reduceMotion = g.settings.isCalm
   p.follow.shakes = not g.settings.isCalm
   p.follow.camera.eye.aspect = g.scene.width / g.scene.height
-  if g.flow.isPlaying: wheel p.follow.camera, float64(g.input.wheel)
+  if g.flow.isPlaying: wheel p.follow.camera, g.input.wheel
   if g.flow.isPaused and p.isShown: hold p, g.scene.width / g.scene.height
   else: moveOn g, p, r, dt, finest
   let k = toZoom(g.scene.width, g.scene.height)

@@ -2,10 +2,11 @@
 ## the moon, the crab, Khep's ball and Laika's satellite. Needs no files.
 
 import std/[dirs, math, paths, syncio]
+import kit/springs
 import checks
 import ../core/chance
 import ../rig/[bones, chains, character, clips, crab, maths, moon, moon_mind,
-  moon_moods, pose, rigging, snapshot, springs]
+  moon_moods, pose, rigging, snapshot]
 import ../rig/heroes/[khep_ball, laika_sputnik]
 import ../tools/moves/bake
 
@@ -292,8 +293,8 @@ proc mirrors(model: Model) =
 
 proc springsSettle() =
   for damp in [0.2'f32, 0.6, 1]:
-    var s = Swing(x: 3, v: -20)
-    for i in 0..<1200: follow s, 1, 10, damp, Step
+    var s = startAt(3, -20)
+    for i in 0..<1200: follow s, 1, 10, Step, damp
     check abs(s.x - 1) < 1e-5
     check abs(s.v) < 1e-5
 

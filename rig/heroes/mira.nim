@@ -2,8 +2,9 @@
 ## mirror image that does everything on the other side of the moon.
 
 import std/math
+import kit/springs
 import ../../core/kinds
-import ../[actor, bones, maths, model, moves, performer, pose, rigging, springs]
+import ../[actor, bones, maths, model, moves, performer, pose, rigging]
 import mira_figure
 
 export MiraShape, MiraTemper
@@ -15,8 +16,8 @@ type
     runs, seen: bool
     at*: Vec3                  ## where she was drawn last
     shows, over, spin, step, held, hp, hard: float32
-    running, dizzy, root, overs, open, up, holds, there, hers: Ease
-    opens, lifts: array[7, Ease]
+    running, dizzy, root, overs, open, up, holds, there, hers: Spring
+    opens, lifts: array[7, Spring]
 
   Blades = object
     ## How they stand during a move: open, up, and each one's lift.

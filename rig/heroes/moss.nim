@@ -4,8 +4,9 @@
 {.feature: "staticContracts".}
 
 import std/math
+import kit/springs
 import ../../core/kinds
-import ../[actor, bones, face, figure, maths, model, moves, performer, pose, rigging, springs]
+import ../[actor, bones, face, figure, maths, model, moves, performer, pose, rigging]
 import moss_figure
 
 export MossShape, MossTemper
@@ -21,26 +22,26 @@ type
   Tree = object
     ## Its own swing: a set course for each move, and springs that take up what
     ## is left when the move changes.
-    left: array[3, Ease]
+    left: array[3, Spring]
     shown, speed: Sway
     act, doing: Move           ## the course it is on, and the move
     start, last, thrown: Seconds
     hit: float32
     loaded: bool
-    acorn, birdWay, ducks, birdUp, droops, bud, beds: Ease
-    windX, windZ, tiltX, tiltZ: Ease
+    acorn, birdWay, ducks, birdUp, droops, bud, beds: Spring
+    windX, windZ, tiltX, tiltZ: Spring
 
   MossParts* = object
     id: int
     tree: Tree
-    pull, stretch, speed, brake, turns: Ease
+    pull, stretch, speed, brake, turns: Spring
     spun, hid: bool            ## `hid`: went in because it was thrown, not to spin
     spinAt, inAt, hurtAt, kindAt: Seconds
     phase, hp, rest: float32
     kind: Spinning
     angle, rate, goal: float32
-    front, hind, headSoon, head, shellSoon, shell, walks, admires, hears, sleeps: Ease
-    wobbles: Ease
+    front, hind, headSoon, head, shellSoon, shell, walks, admires, hears, sleeps: Spring
+    wobbles: Spring
     seedShown*: bool           ## it holds a seed: the shape `heroes_moss.seed`
     seedAt*, seedTurn*: Vec3
     seedSize*: float32
@@ -331,7 +332,7 @@ proc mossParts*(p: var Performer; d: var MossParts) =
     d.hid = not spinning
   let out1 = p.since(d.inAt)
   let soon: float32 = if act == Hop: 0.22 else: 0.13
-  func inside(x: var Ease; out1, after, soon, slow, dt: float32; twice: var Ease): float32 =
+  func inside(x: var Spring; out1, after, soon, slow, dt: float32; twice: var Spring): float32 =
     let time = 0.55 * (if out1 <= after: soon else: slow)
     x.eased(twice.eased(out1 <= after, dt, time), dt, time)
   let front = d.front.eased(out1 <= 0, dt, (if out1 <= 0: soon else: 0.2'f32))

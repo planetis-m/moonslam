@@ -2,7 +2,7 @@
 ## tray sellers, paper thrown at goals and the owls on the wall.
 
 import std/math
-import kit/geometry
+import kit/[geometry, springs]
 import ../core/points
 import camera, looks, placing, renderer, shapes, stands
 
@@ -313,7 +313,7 @@ proc buildOwls(): seq[Owl] =
       size: 1.12 + 0.3 * owlHash(a + 0.2), wait: -1, flap: a,
       last: V3(x: x, y: y, z: z))
     for k in 0..4: o.dice[k] = owlHash(a * 5 + float64(k) + 900)
-    o.yaw.jump(yaw)
+    o.yaw = startAt(float32(yaw))
     add owls, o
   for n in 0..<StandSides.len:
     let s = StandSides[n]
@@ -351,6 +351,7 @@ proc scare*(c: var Crowd; p: Point; r: float64; wild: float64 = 0) =
 
 proc fly(c: var Crowd; w: Watched) =
   let dt = w.dt
+  let step = float32(dt)
   c.owlTime += dt
   let now = c.owlTime
   let side: float64 = if w.team == 1: -1 else: 1
@@ -378,9 +379,9 @@ proc fly(c: var Crowd; w: Watched) =
       elif o.left > 0: o.left -= dt
       else: o.wild = 0
       let up = o.left > 0 and o.wait <= 0
-      open = o.air.follow(float64(ord(up)),
-        if up: 2.1 else: 1.35 + 0.3 * o.dice[1], dt)
-      let wild = o.high.follow(o.wild, 0.8, dt)
+      let pace = if up: 2.1 else: 1.35 + 0.3 * o.dice[1]
+      open = float64(o.air.follow(float32(ord(up)), float32(pace), step))
+      let wild = float64(o.high.follow(float32(o.wild), 0.8, step))
       let wide = 2.4 + 1.6 * o.dice[2] + 6 * wild
       let turn = now * ((1.9 + 0.5 * o.dice[3]) / (1 + wild * 0.9)) *
         (if o.dice[0] > 0.5: 1.0 else: -1.0) + o.dice[1] * Tau
@@ -402,8 +403,8 @@ proc fly(c: var Crowd; w: Watched) =
     let speed = hypot(way.x, way.z)
     let v = if free: 1.0 else: ramp(0.004, 0.05, open)
     let course = if v > 0.3 and speed > 0.3: arctan2(way.x, way.z) else: o.yaw0
-    let turning: float64 = if free: 9 else: 7
-    let yaw = o.yaw.follow(toward(o.yaw.x, course), turning, dt)
+    let turning: float32 = if free: 9 else: 7
+    let yaw = float64(o.yaw.follow(float32(toward(float64(o.yaw.x), course)), turning, step))
     let beat =
       if free: 0.12 + 0.88 * ramp(0.55, 0.95, sin(now * 0.55 + n * 2.4))
       else: max(0.25 + 0.75 * ramp(0.85, 0.4, open), ramp(0.5, 2.5, way.y))
@@ -412,11 +413,11 @@ proc fly(c: var Crowd; w: Watched) =
     let tip = -0.06 + (0.12 + 0.95 * beat) * sin(o.flap - 0.85)
     var goal = 0.0
     if v <= 0.5:
-      goal = clamp(toward(0, arctan2(c.way[0].x - p.x, c.way[2].x - p.z) - o.yaw0) +
+      goal = clamp(toward(0, arctan2(c.gaze[0].x - p.x, c.gaze[0].z - p.z) - o.yaw0) +
         0.5 * sin(now * 0.4 + n * 3) * ramp(0.6, 0.9, sin(now * 0.23 + n * 1.9)),
         -2.3, 2.3)
-    let look = o.look.follow(goal, 4 + 3 * o.dice[2], dt)
-    let roll = clamp(-o.yaw.v * 0.3, -0.9, 0.9) * v
+    let look = float64(o.look.follow(float32(goal), float32(4 + 3 * o.dice[2]), step))
+    let roll = clamp(float64(o.yaw.v) * -0.3, -0.9, 0.9) * v
     let pitch = -arctan2(way.y, max(speed, 1.5)) * 0.55 * v
     let bob = if v > 0: 0.05 * beat * sin(o.flap + 2.6) * v else: 0.0
     let size = o.size * (if free: 1.5 else: 1.0)
@@ -441,8 +442,8 @@ proc cue*(c: var Crowd; ours, theirs: Mood; strength, late, life: float64;
       c.cues[i] = Cue(ours: ours, theirs: theirs, late: late,
         strength: strength, x: x, z: z, slow: slow, life: life)
       c.quiet = 0
-      if ours == Cheer: c.shake[0].v += 2.8 * strength
-      if theirs == Cheer: c.shake[1].v += 2.8 * strength
+      if ours == Cheer: c.shake[0].v += 2.8 * float32(strength)
+      if theirs == Cheer: c.shake[1].v += 2.8 * float32(strength)
       return
 
 proc luck(c: var Crowd; ours: bool; strength, late, life: float64;
@@ -523,17 +524,17 @@ proc rest*(c: var Crowd; night: float64) =
   c.glance = Glance()
   c.party = 0
   c.shut = false
-  c.hush.jump(0)
-  c.wave.jump(0)
-  c.up.jump(0)
+  c.hush = startAt(0)
+  c.wave = startAt(0)
+  c.up = startAt(0)
   c.duck = Vec4()
   c.lit = float64(ord(night > 0.5))
   c.lamps = c.lit
   c.dark = false
   c.flare = 0
   for i in 0..<c.owls.len:
-    c.owls[i].air.jump(0)
-    c.owls[i].high.jump(0)
+    c.owls[i].air = startAt(0)
+    c.owls[i].high = startAt(0)
     c.owls[i].wait = -1
     c.owls[i].left = 0
     c.owls[i].wild = 0
@@ -548,6 +549,7 @@ func offer(b: var Best; worth, x, z, y: float64) =
 
 proc follow(c: var Crowd; w: Watched) =
   let dt = w.dt
+  let step = float32(dt)
   for i in 0..<c.cues.len:
     if c.cues[i].strength > 0: c.cues[i].late -= dt
   c.glance.left -= dt
@@ -581,27 +583,28 @@ proc follow(c: var Crowd; w: Watched) =
   if w.ending:
     b.at = V3(x: float64(w.endAt.x), y: float64(w.endAt.y),
       z: float64(w.endAt.z))
-  c.gaze[0] = V3(x: c.way[0].follow(b.at.x, 6.5, dt),
-    y: c.way[1].follow(b.at.y, 6.5, dt), z: c.way[2].follow(b.at.z, 6.5, dt))
+  c.gaze[0] = V3(x: float64(c.way[0].follow(float32(b.at.x), 6.5, step)),
+    y: float64(c.way[1].follow(float32(b.at.y), 6.5, step)),
+    z: float64(c.way[2].follow(float32(b.at.z), 6.5, step)))
   let lag = 1 - exp(-dt / 0.13)
   for i in 1..3:
     let (a, t) = (c.gaze[i], c.gaze[i - 1])
     c.gaze[i] = V3(x: a.x + (t.x - a.x) * lag, y: a.y + (t.y - a.y) * lag,
       z: a.z + (t.z - a.z) * lag)
   if w.moon == Warned: hush = max(hush, ramp(3.4, 2, w.moonLeft))
-  let hushing: float64 = if hush > c.hush.x: 11 else: 5
-  discard c.hush.follow(hush, hushing, dt)
+  let hushing: float32 = if hush > float64(c.hush.x): 11 else: 5
+  follow c.hush, float32(hush), hushing, step
   if hush > 0.5: c.quiet = 0
   if c.quiet > 13 and c.runs <= 0 and not w.ending:
     c.runs = 17
     c.quiet = 0
   c.runs = if c.quiet < 0.05 and c.runs < 16.9: 0.0 else: c.runs - dt
   c.waveAt = (c.waveAt + dt / 8.5) mod 1.0
-  discard c.wave.follow(float64(ord(c.runs > 1.2)), 2.6, dt)
+  follow c.wave, float32(ord(c.runs > 1.2)), 2.6, step
   let tense = w.lastStand and not w.ending and
     w.moon in {Warned, Falling, Playing}
-  let rising: float64 = if tense: 1.6 else: 4
-  discard c.up.follow(float64(ord(tense)), rising, dt)
+  let rising: float32 = if tense: 1.6 else: 4
+  follow c.up, float32(ord(tense)), rising, step
   if w.ending:
     let far = abs(float64(w.endSoon.x))
     c.duck = vec4(w.endSoon.x, w.endSoon.z, 0,
@@ -623,7 +626,7 @@ proc follow(c: var Crowd; w: Watched) =
     else: -dt / 2.5), 0.0, 1.0)
   c.flare *= exp(-dt / 0.45)
   c.lamps = c.lit * (1 + 0.7 * c.flare)
-  for i in 0..1: discard c.shake[i].follow(0, 1.4, dt)
+  for i in 0..1: follow c.shake[i], 0, 1.4, step
   c.shut = not w.ending and (w.moon in {Warned, Falling} or
     (w.moon == Playing and w.moonAge < 1.2 and not w.moonFed))
   for i in 0..<c.tosses.len:
@@ -723,7 +726,7 @@ proc openCrowd*(r: var Renderer; guest: array[2, Shape]; spectator: array[3, Sha
 
 func count*(c: Crowd): int = c.rows.len
 func beats*(c: Crowd): float64 = c.beat  ## seconds, for what waves
-func watching*(c: Crowd): Point = point(float32(c.way[0].x), float32(c.way[2].x))
+func watching*(c: Crowd): Point = point(c.way[0].x, c.way[2].x)
   ## Where all heads turn.
 
 proc update*(c: var Crowd; r: var Renderer; w: Watched; bow: float64) =
@@ -754,8 +757,8 @@ proc update*(c: var Crowd; r: var Renderer; w: Watched; bow: float64) =
       float32(q.strength), float32(ord(q.theirs)))
     shared[CuePlaceAt + i] = vec4(float32(q.x), float32(q.z), float32(q.slow),
       float32(q.life))
-  shared[WaveAt] = vec4(float32(c.waveAt), float32(c.wave.x),
-    float32(max(0.0, c.hush.x)), float32(c.up.x))
+  shared[WaveAt] = vec4(float32(c.waveAt), c.wave.x,
+    max(0'f32, c.hush.x), c.up.x)
   shared[DuckAt] = c.duck
   shared[LampsAt] = vec4(float32(c.lamps), 0, 0, 0)
   r.share(c.look, shared)

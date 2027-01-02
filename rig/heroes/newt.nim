@@ -2,8 +2,9 @@
 ## has three things going round them.
 
 import std/math
+import kit/springs
 import ../../core/kinds
-import ../[actor, face, figure, limbs, maths, moves, performer, pose, rigging, springs]
+import ../[actor, face, figure, limbs, maths, moves, performer, pose, rigging]
 import newt_figure
 
 export NewtShape, NewtTemper
@@ -19,12 +20,12 @@ type
     up, busy: Seconds            ## when it last was on the ceiling, or did something
     born: bool
     orbit: float32
-    ring: array[3, Ease]         ## the middle of what goes round
-    peek: Ease                   ## the head's height, a little late
+    ring: array[3, Spring]       ## the middle of what goes round
+    peek: Spring                 ## the head's height, a little late
     fruit, under: Vec3
-    light, over, sits, kick, hangs, grabs, ripe, loose, dizzy, out1, high, goes: Ease
-    tea, sips, serves, float1, world, level: Ease
-    reaches, near, nods, slid: Ease   ## the free hand at the glasses
+    light, over, sits, kick, hangs, grabs, ripe, loose, dizzy, out1, high, goes: Spring
+    tea, sips, serves, float1, world, level: Spring
+    reaches, near, nods, slid: Spring  ## the free hand at the glasses
     limbs: Limbs
     pellet*: Pellet
 

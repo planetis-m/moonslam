@@ -4,8 +4,9 @@
 ## once, when they happen.
 
 import std/math
+import kit/springs
 import ../core/[chance, kinds]
-import actor, face, figure, maths, model, moves, pose, rigging, springs, tunnel
+import actor, face, figure, maths, model, moves, pose, rigging, tunnel
 
 type
   Choice = object
@@ -27,7 +28,7 @@ type
     isShown*: bool              ## in its last frame there was something to draw
     t*: Seconds
     big*: float32               ## how many times its figure's size it stands
-    size: Ease
+    size: Spring
     digs*: bool                 ## its own code sees to its tunnels
     # the move
     doing*: Move                ## it was last told to do

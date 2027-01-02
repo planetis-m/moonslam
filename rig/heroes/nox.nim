@@ -2,8 +2,9 @@
 ## ground, and who sinks into it.
 
 import std/math
+import kit/springs
 import ../../core/kinds
-import ../[actor, face, figure, maths, moves, performer, pose, rigging, springs]
+import ../[actor, face, figure, maths, moves, performer, pose, rigging]
 import nox_figure
 
 export NoxShape, NoxTemper
@@ -28,7 +29,7 @@ type
   NoxParts* = object
     ahead, walked, idle, glance: float32
     trails: array[8, Trail]
-    runs, held, turns, tilts, slowX, quickX, slowZ, quickZ, sunk, wake, swell, pupil, fire: Ease
+    runs, held, turns, tilts, slowX, quickX, slowZ, quickZ, sunk, wake, swell, pupil, fire: Spring
 
 const
   TrailFirst = [TrailA0, TrailB0, TrailC0, TrailD0, TrailE0, TrailF0, TrailG0, TrailH0]

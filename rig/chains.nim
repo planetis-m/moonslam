@@ -5,8 +5,9 @@
 ## that the root can be drawn between two ticks without the chain lagging.
 
 import std/math
+import kit/springs
 import ../core/pools
-import figure, maths, rigging, springs
+import figure, maths, rigging
 
 const
   MostLumps = 5                 # Digby's
@@ -58,7 +59,7 @@ type
     pace, damp: float32
     was: array[2, Vec3]        ## where it hung at the last two ticks
     known: int                 ## how many of those there are
-    sways: array[5, Swing]     ## aside, up and out; tilted about both
+    sways: array[5, Spring]    ## aside, up and out; tilted about both
 
   Ball = object
     on: Bone
@@ -338,12 +339,12 @@ proc swing(l: var Lump; f: Joints) =
     l.way * LumpTilt * (away + 0.35 * acc.y), l.way * LumpTilt * aside]
   for i in 0..<5:
     let pace = l.pace * (if i < 3: 1'f32 else: 1.15)
-    follow l.sways[i], forces[i] / (pace * pace), pace, l.damp, ChainStep
+    follow l.sways[i], forces[i] / (pace * pace), pace, ChainStep, l.damp
 
 proc place*(l: var Loose; f: var Joints) =
   ## Puts everything at rest on the pose in `f`.
   for i in 0..<l.lumps.len:
-    l.lumps.items[i].sways = default(array[5, Swing])
+    l.lumps.items[i].sways = default(array[5, Spring])
     l.lumps.items[i].known = 0
     wobble l.lumps.items[i], 0, f
   for i in 0..<l.chains.len:

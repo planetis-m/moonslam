@@ -1,9 +1,9 @@
 ## The crab, its rope to the moon, and the ring round the moon that the rope is
 ## fast to. `poses` keeps a `Haul` and updates it after the moon.
 
-import kit/geometry
+import kit/[geometry, springs]
 import ../game/state
-import ../rig/[crab, maths, springs]
+import ../rig/[crab, maths]
 import brushes, figures, moonbody
 
 type
@@ -12,7 +12,7 @@ type
     isKnown, isDug: bool
     # the rope
     isHeld, isTaut, wasRope: bool
-    slack, x, z: Swing                ## how loose it is, and how far it swings aside
+    slack, x, z: Spring               ## how loose it is, and how far it swings aside
     off, on, jerk: float32 = 9 ## seconds since it went, came and tightened
     last: Vec3                ## where the crab last held it
 
@@ -70,8 +70,8 @@ proc pull(h: var Haul; fx: var Effects; tie: Vec3) =
   let pace: float32 = if isTaut: 5.2 else: 2.3
   let damp: float32 = if isTaut: 0.16 else: 0.09
   let slack = max(-0.05'f32,
-    h.slack.follow(1 - min(1'f32, pull), (if isTaut: 24'f32 else: 3.2), 0.5, dt))
-  let swings = vec3(h.x.follow(0, pace, damp, dt), 0, h.z.follow(0, pace, damp, dt))
+    h.slack.follow(1 - min(1'f32, pull), (if isTaut: 24'f32 else: 3.2), dt, 0.5))
+  let swings = vec3(h.x.follow(0, pace, dt, damp), 0, h.z.follow(0, pace, dt, damp))
   # it flies off to the moon when the crab lets go, and out from the crab when it is thrown
   let gone: float32 = if h.isHeld: 0 else: smoother(h.off / Leaves)
   let come: float32 = if h.isHeld: smoother(h.on / Comes) else: 1
@@ -112,12 +112,12 @@ proc updateRope(h: var Haul; fx: var Effects; moon: MoonBody) =
     h.wasRope = true
     h.isHeld = held
     h.isTaut = h.body.rope.pull > 0.5
-    h.slack = swingAt(1 - min(1'f32, h.body.rope.pull))
+    h.slack = startAt(1 - min(1'f32, h.body.rope.pull))
   if held != h.isHeld:
     h.isHeld = held
     if held:
       h.on = 0
-      h.slack = swingAt(0.5)
+      h.slack = startAt(0.5)
     else: h.off = 0
   h.off += fx.dt
   h.on += fx.dt

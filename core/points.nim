@@ -2,6 +2,8 @@
 ## and circles there. Heights are separate numbers.
 
 import std/math
+import kit/geometry
+export fraction, mix, smooth, smoother
 
 type
   Point* {.plugin: "std/deps/avoidtemps".} = object
@@ -116,17 +118,3 @@ func rayCircle*(p, dir, center: Point; r: float32): float32 =
 # Numbers
 
 func unit*(x: float32): float32 {.inline.} = clamp(x, 0, 1)
-
-func mix*(a, b, share: float32): float32 {.inline.} = a + (b - a) * share
-
-func fraction*(x: float32): float32 {.inline.} = x - floor(x)
-
-func smooth*(t: float32): float32 =
-  ## From 0 to 1, slow at both ends.
-  let c = clamp(t, 0, 1)
-  result = c * c * (3 - 2 * c)
-
-func smoother*(t: float32): float32 {.inline.} =
-  ## The same, with no acceleration at the ends either.
-  let c = clamp(t, 0, 1)
-  result = c * c * c * (c * (6 * c - 15) + 10)

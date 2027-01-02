@@ -12,7 +12,7 @@
 ## ```
 
 import std/math
-import kit/types
+import kit/[springs, types]
 import ../core/points
 import ../game/[arena, defs, state]
 import ../gfx/[camera, lighting]
@@ -59,7 +59,7 @@ proc newFollow*(team: int8; aspect: float32; isSpectator = false): Follow =
   result.camera.team = int(team)
   let core = if team == 1: Cores[1] else: Cores[0]
   cut result, if isSpectator: Point() else: core
-  snapFar result.camera, if isSpectator: 0.3 else: 1.0
+  snapFar result.camera, if isSpectator: 0.3'f32 else: 1
 
 # Day and night
 
@@ -67,9 +67,8 @@ proc darken(f: var Follow; fx: var Effects; dt: float32) =
   ## Night comes with the moon's warning, before it falls.
   let isNight = if fx.seen.moon.phase == Up: fx.seen.moon.warned
     else: fx.seen.moon.phase != Back
-  let goal = if isNight: 1.0 else: 0.0
-  fx.night = unit(float32(f.dark.follow(goal, float64(if isNight: Quick else: Slow),
-    float64(dt))))
+  let goal = if isNight: 1'f32 else: 0
+  fx.night = unit(f.dark.follow(goal, if isNight: Quick else: Slow, dt))
   f.eclipse += ((if fx.seen.isEclipsed: 1'f32 else: 0'f32) - f.eclipse) * (1 - exp(-dt * 5))
 
 proc lightSky*(f: var Follow; fx: Effects) =
@@ -81,8 +80,8 @@ proc lightSky*(f: var Follow; fx: Effects) =
   f.sky.night = float64(fx.night)
   f.sky.eclipse = float64(f.eclipse)
   f.sky.focus = fx.focus
-  f.sky.far = f.camera.far
-  f.sky.moon = MoonAt(p: moon.p, h: float64(moon.h))
+  f.sky.far = float64(f.camera.far)
+  f.sky.moon = MoonAt(p: moon.p, h: moon.h)
   f.sky.moonShines = fx.seen.moon.phase in {Play, Slam} and
     not fx.seen.isEclipsed
   shrink f.sky.lamps, 0
@@ -125,8 +124,8 @@ func fellOf(fx: Effects): int8 =
 proc aimAt(f: var Follow; fx: Effects; dt: float32; p: Point; h: float32; hasCursor: bool;
     showsMoon: bool) =
   let moon = fx.seen.units[MoonPlace]
-  update f.camera, float64(dt), p, float64(h), f.aim, hasCursor,
-    MoonAt(p: moon.p, h: if fx.seen.moon.phase == Play: float64(moon.h) else: 0),
+  update f.camera, dt, p, h, f.aim, hasCursor,
+    MoonAt(p: moon.p, h: if fx.seen.moon.phase == Play: moon.h else: 0),
     showsMoon and moon.isSeen and fx.seen.moon.phase in {MoonPhase.Drop, Play}
 
 proc followHero(f: var Follow; fx: Effects; dt: float32; u: UnitId; cursor: Cursor) =
@@ -142,7 +141,7 @@ proc followHero(f: var Follow; fx: Effects; dt: float32; u: UnitId; cursor: Curs
   else:
     f.camera.wantFar = if isUp: 1 else: 0
     # Through a tunnel it goes along, and up for a view of the whole way.
-    f.camera.trip = float64(hero.trip)
+    f.camera.trip = hero.trip
     aimAt f, fx, dt, if isUp: f.camera.on else: hero.p,
       if hero.where == Ground: hero.h else: 0'f32, cursor.on and not isUp, not isUp
 
@@ -166,7 +165,7 @@ proc watch(f: var Follow; fx: Effects; dt: float32) =
   if not f.hasTour: f.tour = goal
   f.hasTour = true
   f.tour = lerp(f.tour, goal, 1 - exp(-dt * 0.5))
-  f.camera.wantFar = float64(f.wide)
+  f.camera.wantFar = f.wide
   aimAt f, fx, dt, f.tour, 0, false, false
 
 proc blended(a, b: Eye; t: float32): Eye =
@@ -195,7 +194,7 @@ proc watchEnd(f: var Follow; fx: var Effects; dt: float32; loser: int8) =
 
 proc follow*(f: var Follow; fx: var Effects; dt: float32; cursor = Cursor()) =
   ## Once a frame, after `between` and before `begin`, which forgets the shakes.
-  if fx.shook > 0: shake f.camera, float64(fx.shook) * (if f.shakes: 1.0 else: 0.2)
+  if fx.shook > 0: shake f.camera, fx.shook * (if f.shakes: 1'f32 else: 0.2)
   f.camera.trip = -1
   darken f, fx, dt
   seeSlam f, fx, dt

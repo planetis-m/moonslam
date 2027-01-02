@@ -218,7 +218,7 @@ proc light*(l: var Lighting; sky: Sky) =
   l.sweep(sky, side)
   let shines: float64 = if sky.moonShines: 1 else: 0
   l.moonlight += (shines - l.moonlight) * (1 - exp(-sky.dt * 14))
-  l.put(0, sky.moon.p, sky.moon.h + MoonHeight,
+  l.put(0, sky.moon.p, float64(sky.moon.h) + MoonHeight,
     if l.moonlight > 0.02: MoonRadius * min(1.0, l.moonlight * 1.02) else: 0, 0)
 
   # Buildings by how near they are: the first two cast shadows.

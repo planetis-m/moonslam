@@ -101,7 +101,7 @@ proc moonNumbers(face: MoonRig): seq[Vec4] =
 
 proc start*(s: Set; scene: Scene) =
   s.camera = openCamera(16 / 9)
-  s.camera.snapFar(if scene.isFar: 1.0 else: 0.0)
+  s.camera.snapFar(if scene.isFar: 1'f32 else: 0)
   s.camera.cut(middleOf(scene))
   rest s.stage, float32(nightOf(scene))
   s.face = initMoon(1)
@@ -126,7 +126,7 @@ proc put*(s: Set; r: var Renderer; scene: Scene; frame: int) {.raises.} =
   let middle = middleOf(scene)
   let night = nightOf(scene)
   let now = 40 + float64(frame) * Step
-  s.camera.update(Step, middle, 0, point(0, 0), false,
+  s.camera.update(float32(Step), middle, 0, point(0, 0), false,
     MoonAt(p: MoonSpot, h: 0), true)
   var people: seq[Someone] = @[]
   var walkers: seq[Walker] = @[]
@@ -162,7 +162,7 @@ proc put*(s: Set; r: var Renderer; scene: Scene; frame: int) {.raises.} =
 
   r.begin()
   r.lighting.light(Sky(now: now, dt: Step, night: night, focus: s.camera.focus,
-    far: s.camera.far, moon: MoonAt(p: MoonSpot, h: 2.8), moonShines: true,
+    far: float64(s.camera.far), moon: MoonAt(p: MoonSpot, h: 2.8), moonShines: true,
     lamps: lamps))
   if scene == Opening: discard s.stage.paintIn(r, 1.4)
   s.stage.draw(r)

@@ -4,8 +4,9 @@
 ## It works in the model's own size; what comes in and goes out is in metres.
 
 import std/math
+import kit/springs
 import ../core/chance
-import maths, springs
+import maths
 
 type
   CrabHero* = object
@@ -41,17 +42,17 @@ type
     along, time: float32       ## how much of the step is done; how long it takes
     last: Seconds              ## when it last came down
     air: bool
-    out1: Swing
+    out1: Spring
 
   ClawPose = object
     at: Vec3                   ## from where the claw is at rest, as a left one
     pitch, turn, open: float32
 
   Claw = object
-    x, y, z, pitch, turn, open: Swing
+    x, y, z, pitch, turn, open: Spring
 
   Two = object
-    x, z: Swing
+    x, z: Spring
 
   CrabRig* = object
     chance: Chance
@@ -67,14 +68,14 @@ type
     worst: float32             ## its lowest health since it was whole
     over, flash: float32
     team, by: int
-    up, out1, sunk, vx, vz, yaw, pitch, roll, press, rockX, rockZ, twist: Swing
-    gazeX, gazeY, lid, brow, pupil, dizzy, hang, wince, run, flip, spin, work, pull, grip: Swing
-    tired, glad, weak, loose, bow: Swing
+    up, out1, sunk, vx, vz, yaw, pitch, roll, press, rockX, rockZ, twist: Spring
+    gazeX, gazeY, lid, brow, pupil, dizzy, hang, wince, run, flip, spin, work, pull, grip: Spring
+    tired, glad, weak, loose, bow: Spring
     sway, lies: Two            ## of the rope's end in the claws; where it lies
     legs: array[6, Leg]
     hands: array[2, Claw]
     stalks: array[2, Two]
-    stalksOut: array[2, Swing]
+    stalksOut: array[2, Spring]
     bloom: array[7, Two]
     tails: array[2, array[4, Two]]
     place: array[45, Place]
@@ -198,15 +199,8 @@ proc initCrab*(id: int; v: CrabView): CrabRig =
   result.us = 1
   result.team = Neutral
   result.blinkAt = v.now + 2
-  result.out1.x = 1
-  result.lid.x = 1
-  result.pupil.x = 1
-  result.bow.x = 1
-  result.yaw.x = yawOf(v.face)
-  for i in 0..<6:
-    result.legs[i].time = 0.2
-    result.legs[i].out1.x = 1
-  for i in 0..<2: result.hands[i].open.x = 0.2
+  result.yaw = startAt(yawOf(v.face))
+  for i in 0..<6: result.legs[i].time = 0.2
   result.rope.way = vec3(0, 0, 1)
 
 proc struck*(c: var CrabRig; v: CrabView; way: Vec3; hard: float32; quiet: bool) =
@@ -241,8 +235,8 @@ proc topple(c: var CrabRig) =
   c.turned = if again: OnBack else: 0
   c.spin.x = wrapAngle(c.spin.x)
   c.snapped = false
-  c.bow = swingAt(0)
-  c.loose = swingAt(1)
+  c.bow = startAt(0)
+  c.loose = startAt(1)
   c.beat = 0
   c.rope.swing += 1
   c.press.v += 3
@@ -274,7 +268,7 @@ proc walks(c: var CrabRig; v: CrabView; w: Whole; wide: float32) =
     var leg = c.legs[i]
     let side = legSide(i)
     let row = i mod 3
-    let out1 = leg.out1.follow(one(w.out1 > 0.5), 15 + 2.5 * float32((i * 2) mod 5), 0.7, dt)
+    let out1 = leg.out1.follow(one(w.out1 > 0.5), 15 + 2.5 * float32((i * 2) mod 5), dt, 0.7)
     let goal = w.at + stance * (footAt(i) * wide)
     if c.first or out1 < 0.05 or loose or length(flat(leg.at - goal)) > 4:
       leg.at += (goal - leg.at) * (if c.first or not loose: 1'f32 else: 1 - exp(-28 * dt))
@@ -408,12 +402,12 @@ proc claws(c: var CrabRig; v: CrabView; w: Whole) =
     let n = float32(i)
     let rest = handAt(i)
     let pose = c.clawPose(v, w, i)
-    let x = c.hands[i].x.follow(pose.at.x, 14, 0.6, dt)
-    let y = c.hands[i].y.follow(pose.at.y, 14, 0.5, dt)
-    let z = c.hands[i].z.follow(pose.at.z, 14, 0.6, dt)
-    let pitch = c.hands[i].pitch.follow(pose.pitch, 14, 0.5, dt)
-    let turn = c.hands[i].turn.follow(pose.turn, 13, 0.6, dt)
-    let open = c.hands[i].open.follow(pose.open, 18, 0.5, dt)
+    let x = c.hands[i].x.follow(pose.at.x, 14, dt, 0.6)
+    let y = c.hands[i].y.follow(pose.at.y, 14, dt, 0.5)
+    let z = c.hands[i].z.follow(pose.at.z, 14, dt, 0.6)
+    let pitch = c.hands[i].pitch.follow(pose.pitch, 14, dt, 0.5)
+    let turn = c.hands[i].turn.follow(pose.turn, 13, dt, 0.6)
+    let open = c.hands[i].open.follow(pose.open, 18, dt, 0.5)
     let shows = within(w.out1 * 1.6 - 0.15 * n)
     let out1 = smoother(shows)
     let at = rest + vec3(side * (x * awake - 0.02 * yawn),
@@ -457,25 +451,25 @@ proc eyes(c: var CrabRig; v: CrabView; heroes: openArray[CrabHero]; w: Whole) =
   let turn = if proud: wrapAngle((if v.myTeam == 1: Pi else: 0'f32) - c.yaw.x)
     elif sees: wrapAngle(yawOf(to) - c.yaw.x)
     else: 0'f32
-  follow c.gazeX, (if sulks: -0.5 * c.side else: clamp(turn, -1.3, 1.3)), 17, 0.8, dt
+  follow c.gazeX, (if sulks: -0.5 * c.side else: clamp(turn, -1.3, 1.3)), 17, dt, 0.8
   follow c.gazeY, (if sulks: -0.3'f32 elif sees and near < 6: -0.1 elif hauls: 0.02 + 0.2 * tired
-    else: 0.12), 15, 1, dt
+    else: 0.12), 15, dt
   if now > c.blinkAt + 0.22: c.blinkAt = now + 1.2 + 4 * c.chance.roll
   let shut = max(bump(float32(now - c.blinkAt) / 0.22),
-    within(c.wince.follow((if hurt < 0.16: 0.85'f32 else: 0), 45, 1, dt)))
+    within(c.wince.follow((if hurt < 0.16: 0.85'f32 else: 0), 45, dt)))
   let trims = rests and c.care < 1.9
   if trims:
     c.gazeX.v -= 6 * dt
-    follow c.gazeY, 0.55, 15, 1, dt
+    follow c.gazeY, 0.55, 15, dt
   follow c.lid, (if c.glad.x > 0.35: 0.72'f32 elif trims: 0.3 elif sulks: 0.42
     elif w.yawn > 0.16: 0.95 elif rests: (if sees: 0.24'f32 else: 0.6 + 0.14 * wave(now, 0.7, c.id))
     elif proud: 0.42 elif hauls: 0.18 + 0.3 * w.heave + 0.15 * tired else: 0.16),
-    (if rests: 5'f32 else: 15), 0.8, dt
+    (if rests: 5'f32 else: 15), dt, 0.8
   follow c.brow, mix((if sulks: -0.9'f32 elif dazed: -0.4 elif proud: 0.1
     elif hauls: 0.55 - 1.1 * tired elif c.stands: 0.85 elif sees: 0.25 else: 0), -0.95, weak),
-    13, 0.8, dt
-  follow c.pupil, (if w.yawn > 0.2: 0.62'f32 elif weak > 0.4: 1.2 else: 0.95), 16, 0.6, dt
-  follow c.dizzy, one(dazed), 14, 1, dt
+    13, dt, 0.8
+  follow c.pupil, (if w.yawn > 0.2: 0.62'f32 elif weak > 0.4: 1.2 else: 0.95), 16, dt, 0.6
+  follow c.dizzy, one(dazed), 14, dt
   let aside = sin(c.gazeX.x)
   c.gaze = vec4(aside * 1.1, c.gazeY.x, c.pupil.x, c.dizzy.x)
   c.face = vec4(mix(c.lid.x, 1, shut), c.brow.x, c.flash, weak)
@@ -484,17 +478,17 @@ proc eyes(c: var CrabRig; v: CrabView; heroes: openArray[CrabHero]; w: Whole) =
     let side = sideOf(i)
     let n = float32(i)
     let out1 = c.stalksOut[i].follow((if w.out1 <= 0.6: 0'f32 elif rests: 0.86 else: 1),
-      (if rests: 12'f32 else: 17), (if rests: 0.8'f32 else: 0.4), dt)
+      (if rests: 12'f32 else: 17), dt, (if rests: 0.8'f32 else: 0.4))
     let shows = within(out1) * w.out1
     if shows < 0.01:
       c.place[StalkBone + i] = Nothing
       c.place[EyeBone + i] = Nothing
     else:
       let pitch = c.stalks[i].x.follow(0.95 * w.sulk - 0.4 * w.yawn + 0.1 * one(rests) +
-        0.16 * weak - 0.16 * w.heave + 0.02 * wave(now, 2.3, n), 16, 0.24, dt)
+        0.16 * weak - 0.16 * w.heave + 0.02 * wave(now, 2.3, n), 16, dt, 0.24)
       let roll = c.stalks[i].z.follow(-0.13 * w.sulk + 0.05 * wave(now, 1.9, n * 2) +
         (if dazed: 0.45 * wave(now, 7, n) else: 0'f32) - 0.1 * aside * side + 0.1 * weak +
-        0.2 * side * c.over * within(c.grip.x), 15, 0.26, dt)
+        0.2 * side * c.over * within(c.grip.x), 15, dt, 0.26)
       let size = mix(0.55, 1, shows) * within(shows * 6)
       let stalk = body * joint(stalkAt(i), pitch, 0, side * (roll - 0.02),
         vec3(size, size * mix(0.5, 1.02, out1), size))
@@ -514,10 +508,10 @@ proc loosens(c: var CrabRig; v: CrabView; w: Whole) =
   let aside = vec3(ahead.z, 0, -ahead.x)
   let goal = flat(v.at) * (1 / Size) + ahead * 2.15 + aside * 0.42
   if c.first or length(goal.x - c.lies.x.x, goal.z - c.lies.z.x) > 12:
-    c.lies = Two(x: swingAt(goal.x), z: swingAt(goal.z))
+    c.lies = Two(x: startAt(goal.x), z: startAt(goal.z))
   elif v.team != Neutral or not c.stands:
-    follow c.lies.x, goal.x, 8, 1, dt
-    follow c.lies.z, goal.z, 8, 1, dt
+    follow c.lies.x, goal.x, 8, dt
+    follow c.lies.z, goal.z, 8, dt
   let (hold, along) = c.line(v)
   let lies = vec3(c.lies.x.x, 0.12, c.lies.z.x)
   var at = mix(lies, hold - along * 0.3, held)
@@ -533,8 +527,8 @@ proc loosens(c: var CrabRig; v: CrabView; w: Whole) =
     let off = flat(lies - v.ring * (1 / Size))
     let way = unit(mix(aside, unit(off), within((length(off) - 2) / 2)))
     c.rope.way = -way
-    let sway = vec3(c.sway.x.follow(0.1 * wave(v.now, 1.7) - 0.25 * c.vx.x, 7, 0.2, dt), 0,
-      c.sway.z.follow(0.1 * wave(v.now, 1.4, 1) - 0.25 * c.vz.x, 7, 0.2, dt))
+    let sway = vec3(c.sway.x.follow(0.1 * wave(v.now, 1.7) - 0.25 * c.vx.x, 7, dt, 0.2), 0,
+      c.sway.z.follow(0.1 * wave(v.now, 1.4, 1) - 0.25 * c.vz.x, 7, dt, 0.2))
     var first = mix(lies + way * 0.55 + aside * 0.3, at + sway * 0.8 + ahead * 0.1, held)
     first.y = mix(0.15, max(0.36'f32, at.y - 0.62), held)
     var last = first + mix(way * 0.5 + aside * 0.05, sway * 1.1, held)
@@ -550,9 +544,9 @@ proc ribbon(c: var CrabRig; v: CrabView; heroes: openArray[CrabHero]; w: Whole) 
     for i in BandBone..<EndBone: c.place[i] = Nothing
   else:
     let flies = if since < Ribboned: 1 - smoother((since - Ribboned + 0.17) / 0.17) else: 0'f32
-    let loose = max(-0.06'f32, c.loose.follow(one(since < 1.15), 34, 0.42, dt))
+    let loose = max(-0.06'f32, c.loose.follow(one(since < 1.15), 34, dt, 0.42))
     let wide = 1 + 0.36 * loose
-    let bow = max(0.02'f32, c.bow.follow((if since < 1.2: 0.25'f32 else: 1), 24, 0.34, dt))
+    let bow = max(0.02'f32, c.bow.follow((if since < 1.2: 0.25'f32 else: 1), 24, dt, 0.34))
     var band = c.place[RockBone] * sizedAt(BandAt, vec3(wide, 1 + 0.15 * loose, wide))
     if flies > 0:
       # it flies over from whoever won it
@@ -582,9 +576,9 @@ proc ribbon(c: var CrabRig; v: CrabView; heroes: openArray[CrabHero]; w: Whole) 
           (0.16 + 0.1 * link) * wave(now, 3.4, n * 1.7 - link * 0.9) - whirl * (link + 1)
         let rise = 0.16 - 0.13 * link + 0.24 * wave(now, 4.7, n * 2.3 - link * 1.2)
         template tail: untyped = c.tails[i][k]
-        if c.first: tail = Two(x: swingAt(yaw), z: swingAt(rise))
-        let turn = tail.x.follow(toward(tail.x.x, yaw), 13 - 1.6 * link, 0.5, dt)
-        let up = tail.z.follow(rise, 13 - 1.4 * link, 0.45, dt)
+        if c.first: tail = Two(x: startAt(yaw), z: startAt(rise))
+        let turn = tail.x.follow(toward(tail.x.x, yaw), 13 - 1.6 * link, dt, 0.5)
+        let up = tail.z.follow(rise, 13 - 1.4 * link, dt, 0.45)
         let way = heading(turn)
         var next = at + (way * cos(up) + vec3(0, sin(up), 0)) * TailLong
         next.y = max(0.12'f32, next.y)
@@ -615,12 +609,12 @@ proc wakes(c: var CrabRig; v: CrabView; stands: bool) =
 proc cares(c: var CrabRig; v: CrabView; busy: bool) =
   ## Its health, and now and then a flower to trim.
   if not v.dug and v.hp > 0.995 and c.worst < 0.6 and c.turned >= Turned:
-    c.glad = swingAt(1)
+    c.glad = startAt(1)
     c.press.v += 2.6
     let shake = (c.chance.roll - 0.5) * 12
     for i in 0..<Flowers: c.bloom[i].z.v += shake
   c.worst = if v.hp > 0.995: 1'f32 else: min(c.worst, v.hp)
-  follow c.glad, 0, 1.6, 1, v.dt
+  follow c.glad, 0, 1.6, v.dt
   let before = c.care
   c.care += v.dt
   if busy: c.trimsAt = v.now + 7
@@ -666,16 +660,16 @@ proc update*(c: var CrabRig; v: CrabView; heroes: openArray[CrabHero];
     if not first:
       c.digging = 0
       if not dug:
-        c.yaw = swingAt(yawOf(v.face))
+        c.yaw = startAt(yawOf(v.face))
         c.woke = 9
     c.wasDug = dug
   c.digging += dt
 
   # how fast it goes, and whether it stands
   if first:
-    c.vx = swingAt(v.v.x / Size)
-    c.vz = swingAt(v.v.z / Size)
-  let speeds = vec3(c.vx.follow(v.v.x / Size, 20, 1, dt), 0, c.vz.follow(v.v.z / Size, 20, 1, dt))
+    c.vx = startAt(v.v.x / Size)
+    c.vz = startAt(v.v.z / Size)
+  let speeds = vec3(c.vx.follow(v.v.x / Size, 20, dt), 0, c.vz.follow(v.v.z / Size, 20, dt))
   let speed = length(speeds)
   let sulk = one(neutral and not v.awake and c.stands and not returns)
   c.still = if speed > 0.2: 0'f32 else: c.still + dt
@@ -683,22 +677,21 @@ proc update*(c: var CrabRig; v: CrabView; heroes: openArray[CrabHero];
   wakes c, v, stands
   let high: float32 = if hauls: 0.88 elif stands: 1 else: 0.22
   if first:
-    c.up = swingAt(high)
-    c.out1 = swingAt(one(not dug))
-    c.sunk = swingAt(one(dug))
+    c.up = startAt(high)
+    c.out1 = startAt(one(not dug))
+    c.sunk = startAt(one(dug))
   let was = c.up.x
-  let up = c.up.follow(high, (if stands: 17'f32 else: 7.5), (if stands: 0.6'f32 else: 1), dt)
-  let out1 = within(c.out1.follow(one(not dug or c.digging <= 0.25), (if dug: 11'f32 else: 15), 1,
-    dt))
-  let buried = smoother(c.sunk.follow(one(dug and c.digging > 0.12), (if dug: 7'f32 else: 11),
-    (if dug: 1'f32 else: 0.62), dt))
+  let up = c.up.follow(high, (if stands: 17'f32 else: 7.5), dt, (if stands: 0.6'f32 else: 1))
+  let out1 = within(c.out1.follow(one(not dug or c.digging <= 0.25), (if dug: 11'f32 else: 15), dt))
+  let buried = smoother(c.sunk.follow(one(dug and c.digging > 0.12), (if dug: 7'f32 else: 11), dt,
+    (if dug: 1'f32 else: 0.62)))
   if not stands and not dug and was > 0.4 and up <= 0.4 and not c.landed:
     c.landed = true
     c.press.v -= 1.6
     for i in 0..<Flowers: c.bloom[i].x.v += 5
   cares c, v, stands or dug or returns
   let weak = c.weak.follow((if not dug and v.hp < 0.35 and not rolls: within((0.4 - v.hp) / 0.2)
-    else: 0'f32), 6, 1, dt)
+    else: 0'f32), 6, dt)
 
   # hauling
   let works = hauls and (not rolls or since >= Digs) and (not returns or c.digging > 0.3)
@@ -706,9 +699,9 @@ proc update*(c: var CrabRig; v: CrabView; heroes: openArray[CrabHero];
   else: c.beat += dt / HeaveTime * (if v.going: 1'f32 else: 0.22)
   let phase = fraction(c.beat)
   let sways = sin(c.beat * Pi)
-  let tired = c.tired.follow(one(v.going and not rolls and int(c.beat) mod 6 == 5), 7, 1, dt)
-  let work = c.work.follow(one(works), (if works: 19'f32 else: 12),
-    (if works: 0.45'f32 else: 1), dt)
+  let tired = c.tired.follow(one(v.going and not rolls and int(c.beat) mod 6 == 5), 7, dt)
+  let work = c.work.follow(one(works), (if works: 19'f32 else: 12), dt,
+    (if works: 0.45'f32 else: 1))
   let heave = within(work) * (1 - tired) *
     (if phase < 0.35: smoother(phase / 0.35) else: 1 - smoother((phase - 0.35) / 0.65))
   let stuck = one(hauls and not returns and v.room < 0.05)
@@ -716,13 +709,13 @@ proc update*(c: var CrabRig; v: CrabView; heroes: openArray[CrabHero];
     abs(wrapAngle(home - c.yaw.x)) > 0.3
   let grips = turns or (hauls and (not rolls or since >= Takes) and
     (not returns or c.digging > 0.16))
-  follow c.grip, one(grips), 26, 1, dt
+  follow c.grip, one(grips), 26, dt
   follow c.pull, (if works and (not rolls or since >= Snaps): 0.88 + 0.12 * heave - 0.16 * tired
-    else: 0'f32), (if works: 38'f32 else: 9), (if works: 0.42'f32 else: 1), dt
+    else: 0'f32), (if works: 38'f32 else: 9), dt, (if works: 0.42'f32 else: 1)
   if first:
-    c.work = swingAt(one(works))
-    c.grip = swingAt(one(hauls))
-    c.pull = swingAt(0.9 * one(works))
+    c.work = startAt(one(works))
+    c.grip = startAt(one(hauls))
+    c.pull = startAt(0.9 * one(works))
     c.snapped = true
   if works and not c.snapped and since >= Snaps:
     c.snapped = true
@@ -731,8 +724,8 @@ proc update*(c: var CrabRig; v: CrabView; heroes: openArray[CrabHero];
     c.rope.swing -= 0.5
 
   # which way it goes: sideways when it runs
-  let run = c.run.follow((if neutral: within((speed - 0.6) / 1.6) else: 0'f32), 24, 1, dt)
-  let hangs = c.hang.follow(sulk, 11, 1, dt)
+  let run = c.run.follow((if neutral: within((speed - 0.6) / 1.6) else: 0'f32), 24, dt)
+  let hangs = c.hang.follow(sulk, 11, dt)
   if run > 0.2:
     let aside = sin(home - yawOf(speeds))
     if abs(aside) > 0.35: c.side = signOf(aside)
@@ -741,30 +734,30 @@ proc update*(c: var CrabRig; v: CrabView; heroes: openArray[CrabHero];
   elif stands or dug:
     goal = (if run > 0 and speed > 0.6: yawOf(speeds) else: yawOf(v.face)) + c.side * 1.18 * run
     if sulk != 0 and speed < 0.3: goal += 2.6 * smoother(c.still / 1.05)
-  if first: c.yaw = swingAt(goal)
+  if first: c.yaw = startAt(goal)
   if not dug:
     follow c.yaw, toward(c.yaw.x, goal), (if c.woke < 0.5: 15'f32 elif not stands: 4
-      elif rolls: 15 else: 9), 0.9, dt
+      elif rolls: 15 else: 9), dt, 0.9
   let turn = c.yaw.x + c.spin.follow((if rolls: Tau * smoother((since - 0.1) / 0.86) else: 0'f32),
-    34, 1, dt) + 0.05 * work * sin(c.beat * Pi + 1)
+    34, dt) + 0.05 * work * sin(c.beat * Pi + 1)
   let way = heading(turn)
   let ahead = dot(speeds, way)
   let aside = speeds.x * way.z - speeds.z * way.x
 
   # the body
   let yawn = if not dug and not stands: 0.8 * bump((c.digging - 0.3) / 0.95) else: 0'f32
-  let flip = c.flip.follow((if rolls: flipGoal(since) else: 0'f32), 42, 1, dt)
+  let flip = c.flip.follow((if rolls: flipGoal(since) else: 0'f32), 42, dt)
   let over = (1 - cos(flip)) / 2
   let leap = if rolls: 0.75 * bump(since / 0.44) + bump((since - Rights + 0.03) / 0.36) else: 0'f32
   let shakes = yawn * 0.018 * wave(now, 58) + stuck * work * 0.006 * wave(now, 49) +
     weak * 0.055 * wave(now, 5.3, c.id) +
     (if dug: 0.17 * wave(now, 38) * bump(c.digging / 0.9) else: 0'f32)
   let breath = 0.012 * wave(now, (if stands: 3.4'f32 else: 1.5), c.id)
-  let tall = max(0.6'f32, 1 + c.press.follow(0, 20, 0.3, dt) + breath)
+  let tall = max(0.6'f32, 1 + c.press.follow(0, 20, dt, 0.3) + breath)
   let pitch = c.pitch.follow(0.03 * ahead + 0.16 * sulk +
-    (1 - over) * work * (0.24 + 0.13 * heave - 0.17 * tired + 0.07 * stuck), 14, 0.45, dt) -
+    (1 - over) * work * (0.24 + 0.13 * heave - 0.17 * tired + 0.07 * stuck), 14, dt, 0.45) -
     0.58 * yawn
-  let roll = c.roll.follow(-0.035 * aside + 0.05 * work * (1 - tired) * sways, 14, 0.45, dt) +
+  let roll = c.roll.follow(-0.035 * aside + 0.05 * work * (1 - tired) * sways, 14, dt, 0.45) +
     run * 0.06 * wave(now, 9.5, c.id) + shakes
   let size = if c.leaving >= 0: 1 - smoother(c.leaving / LeaveTime) else: 1'f32
   let middle = mix(Middle, 0.95, over)
@@ -781,18 +774,18 @@ proc update*(c: var CrabRig; v: CrabView; heroes: openArray[CrabHero];
   c.place[BodyBone] = body
   c.place[HullBone] = body * sizedAt(HullAt, One * out1)
   let rock = body * joint(RockAt,
-    c.rockX.follow(-0.05 * ahead - 0.05 * heave, 19, 0.22, dt) * (1 - buried),
-    c.twist.follow(0.04 * aside + 0.05 * work * sways, 12, 0.3, dt),
-    c.rockZ.follow(0, 19, 0.22, dt) * (1 - buried))
+    c.rockX.follow(-0.05 * ahead - 0.05 * heave, 19, dt, 0.22) * (1 - buried),
+    c.twist.follow(0.04 * aside + 0.05 * work * sways, 12, dt, 0.3),
+    c.rockZ.follow(0, 19, dt, 0.22) * (1 - buried))
   c.place[RockBone] = rock
   let blooms = mix(1, 0.5, buried) * mix(1, 0.6, over)
   for i in 0..<Flowers:
     let offset = float32(i) * 1.7 + c.id
     let pace = 15 + 3 * scatter(float32(i + 1))
-    let nods = c.bloom[i].x.follow(0.1 * wave(now, 1.3, offset) - 0.1 * ahead - pitch * 0.5, pace,
-      0.14, dt)
+    let nods = c.bloom[i].x.follow(0.1 * wave(now, 1.3, offset) - 0.1 * ahead - pitch * 0.5,
+      pace, dt, 0.14)
     let leans = c.bloom[i].z.follow(0.09 * wave(now, 1.1, offset * 2) +
-      0.1 * aside - roll * 0.5, pace, 0.14, dt)
+      0.1 * aside - roll * 0.5, pace, dt, 0.14)
     c.place[FlowerBone + i] = rock * joint(FlowersAt[i], nods, 0, leans,
       vec3(blooms, blooms * mix(1, 0.5, buried), blooms))
   if buried > 0.01:

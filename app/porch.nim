@@ -3,7 +3,7 @@
 ## a match, and the picture draws them like any other.
 
 import std/math
-import kit/types
+import kit/[springs, types]
 import ../core/[points, pools]
 import ../game/[defs, state]
 import ../gfx/camera
@@ -253,9 +253,9 @@ proc showOff*(s: Stand; fx: var Effects) =
 proc look*(s: var Stand; dt: float32; high: float32; isCalm: bool; room: Room): Eye =
   ## `high` is the hero's height; the picture sways a little.
   if not isCalm: s.drift += dt
-  let sway = float32(smoother(min(1.0, float64(s.drift) / 8)))
-  let k = float32(smoother(s.near.follow(if s.isClose: 1.0 else: 0.0, 9, float64(dt))))
-  let tall = float32(s.high.follow(float64(max(2.8'f32, high)), 9, float64(dt)))
+  let sway = smoother(s.drift / 8)
+  let k = smoother(s.near.follow(if s.isClose: 1'f32 else: 0, 9, dt))
+  let tall = s.high.follow(max(2.8'f32, high), 9, dt)
   var at = TitleEye + (CloseEye - TitleEye) * k
   var to = TitleTo + (CloseTo - TitleTo) * k
   let free = room.width - room.left

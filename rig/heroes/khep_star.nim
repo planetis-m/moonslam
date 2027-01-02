@@ -2,7 +2,8 @@
 ## puts it. The simulation only knows a round thing in front of the hero.
 
 import std/math
-import ../[actor, maths, moves, springs]
+import kit/springs
+import ../[actor, maths, moves]
 
 type
   Star* = object
@@ -17,7 +18,7 @@ type
 
   StarState* = object
     star*: Star
-    r, up: Ease
+    r, up: Spring
     known: bool
     id: int
     seen, blow, at, jolt: Seconds

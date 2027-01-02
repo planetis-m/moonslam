@@ -2,8 +2,9 @@
 ## its tail says how it feels.
 
 import std/math
+import kit/springs
 import ../../core/kinds
-import ../[actor, figure, limbs, maths, model, moves, performer, pose, rigging, springs]
+import ../[actor, figure, limbs, maths, model, moves, performer, pose, rigging]
 import laika_figure
 
 export LaikaShape, LaikaTemper
@@ -16,10 +17,10 @@ type
     wag: float32
     thrown, gaze: Vec3
     thrownAt: float32
-    four, long, glad, stiff, sad, fights, lamp, sits, level, gunUp, walks: Ease
-    shake, looks, ball, howls, fog, paceX, paceZ: Ease
-    clear: array[2, array[3, Ease]]
-    lags: array[3, Swing]        ## how far the gun trails its hand
+    four, long, glad, stiff, sad, fights, lamp, sits, level, gunUp, walks: Spring
+    shake, looks, ball, howls, fog, paceX, paceZ: Spring
+    clear: array[2, array[3, Spring]]
+    lags: array[3, Spring]       ## how far the gun trails its hand
     handAt: Vec3                 ## from the unit, a frame ago
 
   Bump = object
@@ -276,8 +277,8 @@ proc lagging(p: Performer; d: var LaikaParts): Vec3 =
     let speed = length(v)
     if speed > 1e-4: goal = v * (-softCap(speed * GunLags, MostLag) / speed)
   d.handAt = at
-  result = vec3(d.lags[0].follow(goal.x, 11, 0.7, e.dt), d.lags[1].follow(goal.y, 11, 0.7, e.dt),
-    d.lags[2].follow(goal.z, 11, 0.7, e.dt))
+  result = vec3(d.lags[0].follow(goal.x, 11, e.dt, 0.7), d.lags[1].follow(goal.y, 11, e.dt, 0.7),
+    d.lags[2].follow(goal.z, 11, e.dt, 0.7))
 
 proc levelsGun(p: var Performer; d: var LaikaParts; shows: Move; four, fights: float32) =
   ## In play the gun stays about level whatever the arm does, as far as the

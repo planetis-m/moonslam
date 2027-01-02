@@ -2,8 +2,9 @@
 ## while it keeps looking at the camera. The model is `render_moon_moon`.
 
 import std/math
+import kit/springs
 import ../core/[chance, kinds]
-import maths, moon_moods, springs
+import maths, moon_moods
 
 export moon_moods
 
@@ -51,7 +52,7 @@ type
 
   MoonFace* = object
     now*: FaceParts
-    springs: array[FacePart, Swing]
+    springs: array[FacePart, Spring]
     time: Seconds
     blink, next: float32       ## seconds since the last blink and to the next
     chance: Chance
@@ -77,7 +78,7 @@ type
     unrest: array[MoonBones, Place]  ## takes each bone from its rest pose to the origin
     time: Seconds
     halo: float32
-    gazeX, gazeY, lit: Ease
+    gazeX, gazeY, lit: Spring
     # for the shader
     at*: Vec4                  ## `uAt`
     turned*: Axes              ## `uTurn`
@@ -88,7 +89,7 @@ type
   MoonRoll* = object
     ## How it is turned.
     q*: Quat
-    twist, turnX, turnY, turnZ: Ease
+    twist, turnX, turnY, turnZ: Spring
     time: Seconds
 
 proc stretched(p: Place; x, y, z: float32): Place =
@@ -134,7 +135,7 @@ proc initMoon*(seed: int): MoonRig =
     for bone in [UpBone, LowBone]: rest bone + i * 2, facePlace(Side.x * side, Side.y)
   for bone in [UpBone + 1, LowBone + 1, TongueBone]: rest bone, facePlace(Middle.x, Middle.y)
   result.face.now = RestFace
-  for part in FacePart: result.face.springs[part] = swingAt(RestFace[part])
+  for part in FacePart: result.face.springs[part] = startAt(RestFace[part])
   result.face.blink = 9
   result.face.next = 2
   result.face.chance.seed = uint32(seed)
@@ -150,8 +151,8 @@ proc kick*(f: var MoonFace; part: FacePart; much: float32) = f.springs[part].v +
 proc go*(f: var MoonFace; mood: MoonMood; more: FaceParts; haste, dt: float32) =
   ## On to `mood`, with `more` added to it.
   for part in FacePart:
-    f.now[part] = f.springs[part].follow(Faces[mood][part] + more[part], Paces[part] * haste,
-      Damps[part], dt)
+    f.now[part] = f.springs[part].follow(Faces[mood][part] + more[part], Paces[part] * haste, dt,
+      Damps[part])
   f.time += dt
   f.blink += dt
   f.next -= dt
