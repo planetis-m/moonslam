@@ -2,8 +2,8 @@
 
 import std/math
 import kit/geometry
-import ../../core/[points, stadium]
-import ../../gfx/[placing, plan, plants]
+import ../../core/[chance, points, stadium]
+import ../../gfx/[placing, plants]
 from vectors import V, Tau, Up, `+`, `*`, cross, mix
 
 type
@@ -17,7 +17,7 @@ type
 
   Garden = object
     leaves: seq[Sprig]
-    dice: Dice
+    chance: Chance
 
 const
   IvyTop = 2.43
@@ -30,7 +30,7 @@ func flat(p: Point): V = [float64(p.x), 0.0, float64(p.z)]
 # Planting. The order matters: every roll of the dice counts
 
 func among(g: var Garden; a, b: float64): float64 =
-  a + (b - a) * g.dice.roll()
+  a + (b - a) * g.chance.roll64()
 
 func put(g: var Garden; kind: LeafKind; at, way, up: V; size: float64) =
   let z = unit(way)
@@ -40,7 +40,7 @@ func put(g: var Garden; kind: LeafKind; at, way, up: V; size: float64) =
 
 func bush(g: var Garden; x, z, r: float64; y: float64 = 0) =
   let count = int(floor(15 + r * r * 26 + 0.5))
-  let start = g.dice.roll() * Tau
+  let start = g.chance.roll64() * Tau
   for i in 0..<count:
     let share = 1 - (float64(i) + 0.5) / float64(count)
     let turn = start + float64(i) * 2.399963
@@ -53,7 +53,7 @@ func bush(g: var Garden; x, z, r: float64; y: float64 = 0) =
       way, up, g.among(0.34, 0.5))
 
 func straps(g: var Garden; x, z, size: float64) =
-  let start = g.dice.roll() * Tau
+  let start = g.chance.roll64() * Tau
   for i in 0..<9:
     let turn = start + float64(i) / 9 * Tau + g.among(-0.2, 0.2)
     let steep = if i mod 3 == 0: 1.7 else: 0.85
@@ -62,7 +62,7 @@ func straps(g: var Garden; x, z, size: float64) =
       [-sin(turn) * steep, 1.0, -cos(turn) * steep], size * g.among(0.8, 1.1))
 
 func flower(g: var Garden; x, y, z, size: float64; star: bool) =
-  let start = g.dice.roll() * Tau
+  let start = g.chance.roll64() * Tau
   let leanX = g.among(-0.3, 0.3)
   let leanZ = g.among(-0.3, 0.3)
   for i in 0..<5:
@@ -74,7 +74,7 @@ func flower(g: var Garden; x, y, z, size: float64; star: bool) =
 func flowers(g: var Garden; x, z: float64; count: int; r: float64;
     high: float64; star = false) =
   for i in 0..<count:
-    let turn = float64(i) * 2.4 + g.dice.roll()
+    let turn = float64(i) * 2.4 + g.chance.roll64()
     let away = sqrt((float64(i) + 0.4) / float64(count)) * r
     let y = high * g.among(0.6, 1.25)
     g.flower(x + sin(turn) * away, y, z + cos(turn) * away,
@@ -131,7 +131,7 @@ func ivyOnEdge(g: var Garden; e: Edge; start, stop: float64; count: int;
   let inside: float64 = if outside: -2 else: 0
   for i in 0..<count:
     let root = besideEdge(e, mix(start, stop,
-      (float64(i) + g.dice.roll()) / float64(count)), inside)
+      (float64(i) + g.chance.roll64()) / float64(count)), inside)
     let along = g.among(0.15, 1)
     g.ivy(root, flat(e.normal) * k, side, along, g.among(1, 2.1), 0.98)
 
@@ -141,7 +141,7 @@ func ivyOnWall(g: var Garden; wall: int; atB: bool; start, stop: float64;
   let tip = flat(if atB: w.b else: w.a)
   let u = flat(if atB: direction(w.a, w.b) else: direction(w.b, w.a))
   for i in 0..<count:
-    let turn = mix(start, stop, (float64(i) + g.dice.roll()) /
+    let turn = mix(start, stop, (float64(i) + g.chance.roll64()) /
       float64(count)) * PI * 0.5
     let way: V = [u[0] * cos(turn) - u[2] * sin(turn), 0.0,
       u[2] * cos(turn) + u[0] * sin(turn)]
@@ -164,7 +164,7 @@ proc plantBeds(): seq[Sprig] =
     (0, 2.0, 0.8, "bf"), (0, 5.8, 0.55, "bs"), (0, 12.4, 0.65, "bt"),
     (0, 16.8, 0.45, "s"), (0, 21.6, 0.75, "bf"), (0, 27.4, 0.6, "b"),
     (0, 31.0, 0.7, "bs"), (0, 36.0, 0.55, "bf")]
-  var g = Garden(leaves: @[], dice: dice(77))
+  var g = Garden(leaves: @[], chance: Chance(seed: 77))
   for b in Beds: g.bed(TheArena.edges[b.edge], b.along, b.r, b.what)
   g.ivyOnEdge(TheArena.edges[5], 14.5, 18.4, 7)
   g.ivyOnEdge(TheArena.edges[6], 0, 3.4, 6)
@@ -198,44 +198,44 @@ proc plantBeds(): seq[Sprig] =
 proc around(x, z, r: float64): Vec4 =
   vec4(float32(x), 0.8, float32(z), float32(r + 2))
 
-proc packed(s: Sprig; d: var Dice): Leaf =
-  result = Leaf(kind: float32(float64(ord(s.kind)) + d.roll() * 0.98))
+proc packed(s: Sprig; d: var Chance): Leaf =
+  result = Leaf(kind: float32(float64(ord(s.kind)) + d.roll64() * 0.98))
   for k in 0..2:
     result.rows[k] = vec4(float32(s.x[k]), float32(s.y[k]), float32(s.z[k]), float32(s.at[k]))
 
-proc plantGrass(at: V; r: float64; d: var Dice): Plants =
+proc plantGrass(at: V; r: float64; d: var Chance): Plants =
   ## A round of tall grass.
   var blades: seq[array[4, float64]] = @[]
   let clumps = int(floor(r * r * PI * 4.5 + 0.5))
-  let start = d.roll() * Tau
+  let start = d.roll64() * Tau
   for o in 0..<clumps:
-    let turn = start + float64(o) * 2.399963 + (d.roll() - 0.5) * 0.5
+    let turn = start + float64(o) * 2.399963 + (d.roll64() - 0.5) * 0.5
     let share = sqrt((float64(o) + 0.5) / float64(clumps))
-    let away = share * (r - 0.2) + (d.roll() - 0.5) * 0.12
+    let away = share * (r - 0.2) + (d.roll64() - 0.5) * 0.12
     let x = at[0] + sin(turn) * away
     let z = at[2] + cos(turn) * away
     let rim = ramp(0.74, 1, share)
-    let high = mix(1.22, 1.62, d.roll()) * (1 - 0.3 * rim)
-    let first = d.roll() * Tau
+    let high = mix(1.22, 1.62, d.roll64()) * (1 - 0.3 * rim)
+    let first = d.roll64() * Tau
     for e in 0..<5:
-      var a = first + (float64(e) + (d.roll() - 0.5) * 0.5) / 5 * Tau
-      let out0 = 0.05 + 0.08 * d.roll()
+      var a = first + (float64(e) + (d.roll64() - 0.5) * 0.5) / 5 * Tau
+      let out0 = 0.05 + 0.08 * d.roll64()
       if rim > 0.2 and cos(a - turn) > 0.35:
         let k: float64 = if sin(a - turn) < 0: -1 else: 1
-        a += k * (1.15 + 0.4 * d.roll()) * rim
-      add blades, [x + sin(a) * out0, high * mix(0.66, 1.04, d.roll()),
+        a += k * (1.15 + 0.4 * d.roll64()) * rim
+      add blades, [x + sin(a) * out0, high * mix(0.66, 1.04, d.roll64()),
         z + cos(a) * out0, a]
   let around = int(floor(Tau * r * 4.2 + 0.5))
   for i in 0..<around:
-    let a = (float64(i) + 0.5 * d.roll()) / float64(around) * Tau
-    let away = r - mix(0.06, 0.34, d.roll())
+    let a = (float64(i) + 0.5 * d.roll64()) / float64(around) * Tau
+    let away = r - mix(0.06, 0.34, d.roll64())
     for e in 0..<3:
-      let high = mix(0.42, 0.86, d.roll())
+      let high = mix(0.42, 0.86, d.roll64())
       let k: float64 = if e mod 2 == 1: 1 else: -1
       add blades, [at[0] + sin(a) * away, high, at[2] + cos(a) * away,
-        a + mix(0.9, 2.2, d.roll()) * k]
+        a + mix(0.9, 2.2, d.roll64()) * k]
   for e in countdown(blades.len - 1, 1):
-    let t = int(floor(d.roll() * float64(e + 1)))
+    let t = int(floor(d.roll64() * float64(e + 1)))
     let kept = blades[e]
     blades[e] = blades[t]
     blades[t] = kept
@@ -249,7 +249,7 @@ proc plantGrass(at: V; r: float64; d: var Dice): Plants =
 proc planted*(): seq[Plants] =
   ## Everything that grows, in groups: the tall grass, then the beds and the ivy
   ## by the square that they are in.
-  var d = dice(11)
+  var d = Chance(seed: 11)
   result = @[]
   for g in TheArena.grass: add result, plantGrass(flat(g.p), float64(g.r), d)
   var squares: seq[(int, int)] = @[]

@@ -152,13 +152,13 @@ func wideAt(wide: Loop; along: float64): float64 =
 # The rock
 
 func rockSides(): seq[Side] =
-  var c = dice(41)
+  var c = Chance(seed: 41)
   result = @[side(unit([0.05, 1.0, 0.1]), 1.25), side([0.0, -1.0, 0.0], 0.1)]
   for (count, up, away, start) in [(6, 2.1, 1.33, 0.3), (6, 0.86, 1.21, 0.9), (7, 0.1, 1.12, 0.0)]:
     for i in 0..<count:
-      let turn = start + (float64(i) + 0.55 * (c.roll() - 0.5)) / float64(count) * Tau
-      let steep = up * (0.85 + 0.3 * c.roll())
-      result.add side(unit([cos(turn), steep, sin(turn)]), away * (0.95 + 0.09 * c.roll()))
+      let turn = start + (float64(i) + 0.55 * (c.roll64() - 0.5)) / float64(count) * Tau
+      let steep = up * (0.85 + 0.3 * c.roll64())
+      result.add side(unit([cos(turn), steep, sin(turn)]), away * (0.95 + 0.09 * c.roll64()))
 
 func skinAt(rock: seq[Side]; way: V): float64 =
   ## How far the skin of the rock is from its middle that way.
@@ -285,16 +285,16 @@ proc rock(m: var Mesh; sides: seq[Side]) =
     let c = Chips[i]
     stone m, crag(c.seed, c.wide, c.high), 0.034,
       on = frame([c.x, 0.52 + float64(i mod 2) * 0.05, c.z], [0.0, c.turn, c.lean])
-  var c = dice(7)
+  var c = Chance(seed: 7)
   for i in 0..<10:
     let isLow = i > 5
     let turn = float64(i) * 2.4 + 0.5
     let away = if isLow: 1.04 else: 0.34 + float64(i mod 2) * 0.12
     let (x, z) = (sin(turn) * away, RockAt[2] + cos(turn) * away)
-    let y = if isLow: 0.86 + 0.1 * c.roll() else: topAt(sides, x, z)
+    let y = if isLow: 0.86 + 0.1 * c.roll64() else: topAt(sides, x, z)
     for blade in 0..<3:
       let to = turn + float64(blade - 1) * 0.8
-      let long = 0.2 + 0.06 * c.roll()
+      let long = 0.2 + 0.06 * c.roll64()
       let (s, k) = (sin(to) * long, cos(to) * long)
       m.look = GrassLook
       m.look.piece += blade

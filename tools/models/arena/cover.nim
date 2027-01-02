@@ -141,11 +141,11 @@ proc basin(m: var Mesh; leaf: Ink) =
 
 proc slabs(m: var Mesh; seed: int) =
   let across = 44
-  var chance = dice(seed)
+  var chance = Chance(seed: uint32(seed))
   var y = 0.0
   for (wide, high, x, z) in Slabs:
     var phases: array[6, float64] = default(array[6, float64])
-    for i in 0..<6: phases[i] = chance.roll() * Tau
+    for i in 0..<6: phases[i] = chance.roll64() * Tau
     let since = mark(m)
     for r in 0..<SlabRim.len:
       for i in 0..across:
@@ -217,17 +217,17 @@ proc crystals(m: var Mesh; seed: int; isWarm: bool) =
     m.look.ink = ord(if number mod 3 == 2: Ice else: Gem)
     stone m, crystal(seed * 9 + number, wide, high, wide * 1.35, 5 + number mod 2), round = 0.012,
       steps = 1, on = frame([x, 0.02, z]) * turnBy(0, turn, 0) * turnX(radians(lean))
-  var chance = dice(seed)
+  var chance = Chance(seed: uint32(seed))
   m.look.ink = ord(if isWarm: RockWarm else: RockCool)
   stone m, crag(seed, 0.86, 0.2), round = 0.03, floor = 0
-  shard m, seed, 0, 0.02, -0.02, 0.25, 0.92, 5, chance.roll() * Tau
-  var turn = chance.roll() * Tau
+  shard m, seed, 0, 0.02, -0.02, 0.25, 0.92, 5, chance.roll64() * Tau
+  var turn = chance.roll64() * Tau
   for i in 1..6:
-    turn += Tau / 6 + (chance.roll() - 0.5) * 0.35
-    let away = 0.4 + chance.roll() * 0.12
-    let wide = 0.14 + chance.roll() * 0.09
-    let high = 0.58 + chance.roll() * 0.24
-    let lean = 30 + chance.roll() * 12
+    turn += Tau / 6 + (chance.roll64() - 0.5) * 0.35
+    let away = 0.4 + chance.roll64() * 0.12
+    let wide = 0.14 + chance.roll64() * 0.09
+    let high = 0.58 + chance.roll64() * 0.24
+    let lean = 30 + chance.roll64() * 12
     shard m, seed, i, sin(turn) * away, cos(turn) * away, wide, high, lean, turn
 
 proc mushroom(m: var Mesh; isWarm: bool) =

@@ -2,7 +2,7 @@
 ## before those of others. Runs on the game's thread and tells the mixer.
 
 import std/math
-import ../core/kinds
+import ../core/[chance, kinds]
 import bank, mixer, names, notes, ramps, specs
 
 export mixer.Bus
@@ -108,7 +108,7 @@ type
     recent: array[SoundName, array[2, Recent]] # by others, by the player
     dealt: array[SoundName, uint16] # takes heard since all were, as bits
     last: array[SoundName, int8]
-    random: Random
+    random: Chance
     din: float64
     seen: int64
     small, big: Thinning
@@ -117,7 +117,7 @@ type
 func decibels(x: float64): float64 = 20 * log10(x + 1e-5)
 
 func newVoices*(mixer: Mixer): Voices =
-  result = Voices(mixer: mixer, me: Nobody, random: initRandom(4711), din: -99,
+  result = Voices(mixer: mixer, me: Nobody, random: Chance(seed: 4711), din: -99,
     small: Thinning(at: -Rate * 9, loud: -99), big: Thinning(at: -Rate * 9, loud: -99))
   const Back: array[Bus, float64] = [0.3, 0.15, 0.12, 0.3, 0.3, 0.3, 0.45]
   for bus in Bus:
@@ -343,11 +343,11 @@ proc start*(v: var Voices; name: SoundName; take: int; vol: float64; at: int64; 
   result = VoiceId()
   if i >= 0:
     let t = v.mixer.bank.takes[take]
-    let drift = if o.exact or spec.tuned: 1.0 else: 1 + (v.random.next() - 0.5) * 0.03
+    let drift = if o.exact or spec.tuned: 1.0 else: 1 + (v.random.roll64() - 0.5) * 0.03
     let rate = float64(o.pitch) * drift
     let whole = t.seconds / rate
     var c = Command(kind: Start, target: i, at: at, take: int32(take), bus: bus,
-      value: float32(vol * (1 + (v.random.next() - 0.5) * 0.2)), pitch: float32(rate),
+      value: float32(vol * (1 + (v.random.roll64() - 0.5) * 0.2)), pitch: float32(rate),
       place: placeOf(h, t.channels > 1,
         float64(o.far) + max(0.0, min(0.5, (spec.level + 9) / 9))))
     var length = whole
@@ -398,7 +398,7 @@ func nextTake(v: var Voices; name: SoundName): int =
       # Not the one that was just heard.
       v.dealt[name] = 1'u16 shl int(v.last[name])
       dec left
-  var pick = min(left - 1, int(v.random.next() * float64(left)))
+  var pick = min(left - 1, int(v.random.roll64() * float64(left)))
   result = 0
   for i in 0 ..< count:
     if (v.dealt[name] and (1'u16 shl i)) == 0:
@@ -428,7 +428,7 @@ proc play*(v: var Voices; name: SoundName; o = PlayOptions()): VoiceId {.discard
       let count = v.recent[name][mine].count
       crowded = count > 3
       if not crowded:
-        at = max(at, v.recent[name][mine].at) + samples(0.012 + v.random.next() * 0.02)
+        at = max(at, v.recent[name][mine].at) + samples(0.012 + v.random.roll64() * 0.02)
         vol *= pow(0.62, float64(count - 1))
         v.recent[name][mine].at = at
     else: v.recent[name][mine] = Recent(at: at, count: 1)
@@ -478,7 +478,7 @@ proc beginLoop(v: var Voices; i: int; vol: float64; h: Hearing) =
       let t = v.mixer.bank.takes[take]
       send v.mixer, Command(kind: Start, target: to, at: v.now, take: int32(take),
         bus: bus, value: float32(vol), pitch: o.pitch, loops: true, fadeIn: Rate div 10,
-        pos: v.random.next() * float64(t.frames - 1), place: placeOf(h, t.channels > 1))
+        pos: v.random.roll64() * float64(t.frames - 1), place: placeOf(h, t.channels > 1))
       v.wishes[i].voice = v.claim(to, name, take, o.by, bus, rank, loud, v.now, Forever)
       v.wishes[i].vol = float32(vol)
       v.wishes[i].pitch = o.pitch

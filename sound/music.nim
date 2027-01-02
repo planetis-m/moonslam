@@ -3,6 +3,7 @@
 ## piece is always waiting on the free one.
 
 import std/[atomics, math]
+import ../core/chance
 import decks, mixer, notes, pieces, ramps
 
 {.feature: "assumeSync".}
@@ -76,9 +77,9 @@ func chordsOf(text: string): Chords {.raises.} =
 
 proc newBand*(mixer: Mixer; style: Style; seed: uint32): Band {.raises.} =
   ## `seed` picks the day pieces' turn.
-  var random = initRandom(seed)
+  var random = Chance(seed: seed)
   result = Band(mixer: mixer, style: style, heard: true, lead: Lead(style: style, deck: -1),
-    busy: [-1'i64, -1], hot: -1, morning: int(random.next() * 12),
+    busy: [-1'i64, -1], hot: -1, morning: int(random.roll64() * 12),
     wall: [72, 76, 79, 84, 88]) # the C major chord
   for s in Style:
     for p in Part: result.chords[s][p] = chordsOf(Pieces[s][p].chords)

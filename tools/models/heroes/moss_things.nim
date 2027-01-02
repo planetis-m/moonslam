@@ -277,8 +277,8 @@ proc shroom(m: var Mesh; at: V; r: float64) =
     [0.001, r * 1.76]], 28, on = on
 
 proc mossHedge*(): Shape =
-  var chance = dice(7)
-  proc stray(chance: var Dice; most: float64): float64 = (chance.roll() - 0.5) * most
+  var chance = Chance(seed: 7)
+  proc stray(chance: var Chance; most: float64): float64 = (chance.roll64() - 0.5) * most
   var m = newMesh()
   var count = 0
   template apart(body: untyped) =
@@ -297,10 +297,10 @@ proc mossHedge*(): Shape =
         let y = row.high + chance.stray(0.08)
         let z = side * (row.out0 + chance.stray(0.05))
         let drift = chance.stray(1.3)
-        let long = row.long * (0.86 + 0.36 * chance.roll())
+        let long = row.long * (0.86 + 0.36 * chance.roll64())
         let lean = radians(row.lean + chance.stray(28))
         let tilt = chance.stray(0.5)
-        discard chance.roll()
+        discard chance.roll64()
         apart: m.leaf Sprout(at: [x, y, z], way: unit([drift, sin(lean), side * cos(lean)]),
           up: unit([tilt, cos(lean), -side * sin(lean)]), long: long)
   for side in [1.0, -1.0]:

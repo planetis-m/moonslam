@@ -84,9 +84,9 @@ proc facet(m: var Mesh; a, b, c: V; r, chance: float64) =
 
 proc island(m: var Mesh; r, deep: float64; seed, across: int): Island =
   ## Rock that hangs down `deep`, with turf on top.
-  var chance = dice(seed)
+  var chance = Chance(seed: uint32(seed))
   result = Island(r: r, phases: [0.0, 0.0, 0.0])
-  for i in 0..<3: result.phases[i] = chance.roll() * 6
+  for i in 0..<3: result.phases[i] = chance.roll64() * 6
   let lip = min(0.9, deep * 0.12)
   let profile: array[6, Spot] = [[0.98, -lip * 0.4], [0.96, -0.17 * deep], [0.8, -0.36 * deep],
     [0.54, -0.6 * deep], [0.27, -0.83 * deep], [0.0, -deep]]
@@ -96,8 +96,9 @@ proc island(m: var Mesh; r, deep: float64; seed, across: int): Island =
     var row: seq[V] = @[]
     for i in 0..<across:
       let turn = (float64(i) + float64(k mod 2) * 0.5) / float64(across) * Tau
-      let far = edge(result, turn) * away * (1 + (if k > 0: 0.26 else: 0.0) * (chance.roll() - 0.5))
-      let high = y * (1 + (if k > 0 and away > 0: 0.24 else: 0.0) * (chance.roll() - 0.5))
+      let far = edge(result, turn) * away *
+        (1 + (if k > 0: 0.26 else: 0.0) * (chance.roll64() - 0.5))
+      let high = y * (1 + (if k > 0 and away > 0: 0.24 else: 0.0) * (chance.roll64() - 0.5))
       row.add [sin(turn) * far, high, cos(turn) * far]
     rows.add row
   m.look = look(Rock, m.look.piece + 1)
@@ -107,11 +108,11 @@ proc island(m: var Mesh; r, deep: float64; seed, across: int): Island =
       let (a, b) = (rows[k][i], rows[k][j])
       let (c, d) = (rows[k + 1][i], rows[k + 1][j])
       if k mod 2 == 1:
-        facet m, a, c, d, r, chance.roll()
-        facet m, d, b, a, r, chance.roll()
+        facet m, a, c, d, r, chance.roll64()
+        facet m, d, b, a, r, chance.roll64()
       else:
-        facet m, a, c, b, r, chance.roll()
-        facet m, d, b, c, r, chance.roll()
+        facet m, a, c, b, r, chance.roll64()
+        facet m, d, b, c, r, chance.roll64()
   func rim(o: Island; i, n: int; share: float64): Spot =
     let turn = float64(i) / float64(n) * Tau
     let far = edge(o, turn) * share
@@ -143,8 +144,8 @@ proc trunk(t: float64; k: Kept): V =
 proc trunkWidth(t: float64; k: Kept): float64 = (0.36 - 0.2 * t) * k.numbers[0]
 
 proc tree(m: var Mesh; x, y, z, size: float64; seed: int) =
-  var chance = dice(seed)
-  let lean = (chance.roll() - 0.5) * 1.6
+  var chance = Chance(seed: uint32(seed))
+  let lean = (chance.roll64() - 0.5) * 1.6
   inc m.look.piece
   m.pipe trail(trunk, @[lean, size], @[[x, y, z]]), curve(trunkWidth, @[size]), 7, 5, ord(Wood)
   for (aside, up, ahead, r) in Crowns:
@@ -241,13 +242,13 @@ func overEdge(o: Island; x, y, z, deep: float64): seq[V] =
 
 proc foam(m: var Mesh; at: V; wide: float64; seed: int) =
   const count = 7
-  var chance = dice(seed)
+  var chance = Chance(seed: uint32(seed))
   m.look.piece = FoamPart
   for i in 0..<count:
-    let r = (0.7 + 0.6 * chance.roll()) * wide
+    let r = (0.7 + 0.6 * chance.roll64()) * wide
     let aside = (float64(i) + 0.5) / float64(count) * 2 - 1
-    let y = (chance.roll() - 0.5) * 1.6 - (1 - aside * aside) * 0.9
-    let z = 0.7 + chance.roll() * 0.9
+    let y = (chance.roll64() - 0.5) * 1.6 - (1 - aside * aside) * 0.9
+    let z = 0.7 + chance.roll64() * 0.9
     m.lump at + [aside * wide, y, z], [r * 0.36, r * 0.32, r * 0.36], 9, 6, ord(Foam)
 
 # The great face
@@ -332,9 +333,9 @@ proc faceIsland(m: var Mesh) =
 proc brokenDome(m: var Mesh; r, y: float64) =
   const across = 34
   const thick = 0.4
-  var chance = dice(5)
+  var chance = Chance(seed: 5)
   var cracks: array[across + 1, float64] = default(array[across + 1, float64])
-  for i in 0..across: cracks[i] = chance.roll()
+  for i in 0..across: cracks[i] = chance.roll64()
   func top(cracks: array[across + 1, float64]; i: int): float64 =
     ## How far down from the top or up from the rim it still stands.
     let ahead = cos(float64(i) / float64(across) * Tau - 0.35)

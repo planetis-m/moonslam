@@ -79,14 +79,14 @@ const
 
 # Glass in facets
 
-proc putFacet(m: var Mesh; chance: var Dice; a, b, c: V; bone: int; gap: float64) =
+proc putFacet(m: var Mesh; chance: var Chance; a, b, c: V; bone: int; gap: float64) =
   ## A triangle that is tilted a little and slopes at its edges.
   let straight = unit(cross(b - a, c - a))
-  let x = chance.roll() * 0.3 - 0.15
-  let y = chance.roll() * 0.3 - 0.15
-  let z = chance.roll() * 0.3 - 0.15
+  let x = chance.roll64() * 0.3 - 0.15
+  let y = chance.roll64() * 0.3 - 0.15
+  let z = chance.roll64() * 0.3 - 0.15
   let n = unit(straight + [x, y, z])
-  let shine = chance.roll() * 0.98 + 0.01
+  let shine = chance.roll64() * 0.98 + 0.01
   let middle = (a + (b + c)) * (1.0 / 3)
   let across = unit(b - a)
   let up = unit(cross(n, across))
@@ -114,7 +114,7 @@ proc facets[S: Surface](m: var Mesh; s: S; bone, around, rows: int; gap: float64
   proc knot(s: S; i, row, around, rows: int): V =
     let turn = (float64(i) + float64(row mod 2) * 0.5) / float64(around)
     s.spot(turn - floor(turn), share(row, rows))
-  var chance = dice(seed)
+  var chance = Chance(seed: uint32(seed))
   m.look = GlassLook
   for row in 0..<rows:
     for i in 0..<around:

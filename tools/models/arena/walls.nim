@@ -179,7 +179,7 @@ func stretch(rim: Rim; start, stop: float64): Rim =
       n: [x / long, y / long], s: s)
   result = @[place(rim, start), place(rim, stop)]
 
-func chipped(a, b: Spot; chance: var Dice; often: float64): Loop =
+func chipped(a, b: Spot; chance: var Chance; often: float64): Loop =
   ## The line from `a` towards `b` with chips off it, without `b`.
   let (x, y) = (b[0] - a[0], b[1] - a[1])
   let long = size(x, y)
@@ -187,18 +187,18 @@ func chipped(a, b: Spot; chance: var Dice; often: float64): Loop =
   func place(a, n: Spot; x, y, long, far, deep: float64): Spot =
     [a[0] + x * far / long - n[0] * deep, a[1] + y * far / long - n[1] * deep]
   result = @[a]
-  var far = 0.22 + chance.roll() * 0.5
+  var far = 0.22 + chance.roll64() * 0.5
   while far < long - 0.42:
-    if chance.roll() < often:
-      let wide = 0.1 + chance.roll() * 0.2
-      let deep = Chip * (0.45 + chance.roll() * 0.55)
+    if chance.roll64() < often:
+      let wide = 0.1 + chance.roll64() * 0.2
+      let deep = Chip * (0.45 + chance.roll64() * 0.55)
       result.add place(a, n, x, y, long, far, 0)
-      result.add place(a, n, x, y, long, far + wide * (0.25 + chance.roll() * 0.3), deep)
-      let next = far + wide * (0.9 + chance.roll() * 0.3)
-      result.add place(a, n, x, y, long, next, deep * (0.35 + chance.roll() * 0.4))
+      result.add place(a, n, x, y, long, far + wide * (0.25 + chance.roll64() * 0.3), deep)
+      let next = far + wide * (0.9 + chance.roll64() * 0.3)
+      result.add place(a, n, x, y, long, next, deep * (0.35 + chance.roll64() * 0.4))
       result.add place(a, n, x, y, long, far + wide * 1.7, 0)
       far += wide * 1.7
-    far += 0.5 + chance.roll() * 1.1
+    far += 0.5 + chance.roll64() * 1.1
 
 func chipped(l: Loop): Rim =
   ## Rounded, without spots on top of each other.
@@ -212,13 +212,13 @@ func addAll(l: var Loop; more: Loop; first = 0) =
   for i in first..<more.len: l.add more[i]
 
 func capOutline(start, stop, half: float64; leanStart, leanStop: float64; isFirst, isLast: bool;
-    chance: var Dice): Rim =
+    chance: var Chance): Rim =
   ## A capstone from `start` to `stop`. The first and the last one are round at the end.
-  func arc(l: var Loop; half, way: float64; chance: var Dice) =
+  func arc(l: var Loop; half, way: float64; chance: var Chance) =
     let steps = 26
     for i in 0..steps:
       let turn = (float64(i) / float64(steps) - 0.5) * PI
-      let dent = if i > 1 and i < steps - 1 and chance.roll() < 0.1: 0.07 else: 0.0
+      let dent = if i > 1 and i < steps - 1 and chance.roll64() < 0.1: 0.07 else: 0.0
       l.add [(half + cos(turn) * (1 - dent)) * way, sin(turn) * (1 - dent) * way]
   let (a0, a1) = (start + Gap - leanStart, start + Gap + leanStart)
   let (b0, b1) = (stop - Gap - leanStop, stop - Gap + leanStop)
@@ -255,7 +255,7 @@ proc wall(m: var Mesh; number: int) =
   let on = site(x, z, alongX * way, alongZ * way)
   let half = long / 2
   let isWarm = z > 0
-  var chance = dice((11 + number div 2) * 77 + number)
+  var chance = Chance(seed: uint32((11 + number div 2) * 77 + number))
   let rim = pill(half, float64(w.r), 24)
   m.look = look((if isWarm: SideWarm else: SideCool), number)
   course m, on, rim, Base, shaded = true, off = float64(number) * 7
@@ -269,17 +269,17 @@ proc wall(m: var Mesh; number: int) =
     course m, on, stretch(rim, s - StudHalf, s + StudHalf), Stud, Capped, soft = true
   let left = half + 1 - MiddleCap
   var cuts = @[-half - 1]
-  if left > 3.2 or chance.roll() < 0.5:
-    cuts.add -MiddleCap - left * (0.36 + chance.roll() * 0.1)
+  if left > 3.2 or chance.roll64() < 0.5:
+    cuts.add -MiddleCap - left * (0.36 + chance.roll64() * 0.1)
   cuts.add -MiddleCap
   cuts.add MiddleCap
-  if left > 3.2 or chance.roll() < 0.5:
-    cuts.add MiddleCap + left * (0.36 + chance.roll() * 0.1)
+  if left > 3.2 or chance.roll64() < 0.5:
+    cuts.add MiddleCap + left * (0.36 + chance.roll64() * 0.1)
   cuts.add half + 1
   var leans: seq[float64] = @[]
   for i in 0..<cuts.len:
     let isStraight = i == 0 or i == cuts.len - 1 or abs(abs(cuts[i]) - MiddleCap) < 0.01
-    leans.add(if isStraight: 0.0 else: (chance.roll() - 0.5) * 0.3)
+    leans.add(if isStraight: 0.0 else: (chance.roll64() - 0.5) * 0.3)
   m.look = look((if isWarm: CapWarm else: CapCool), number)
   for i in 0..<cuts.len - 1:
     let outline = capOutline(cuts[i], cuts[i + 1], half, leans[i], leans[i + 1], i == 0,
@@ -287,9 +287,9 @@ proc wall(m: var Mesh; number: int) =
     var high = Capstone + 0.03
     var lean: Spot = [0.0, 0.0]
     if cuts[i] != -MiddleCap:
-      high = Capstone + (chance.roll() - 0.6) * 0.07
-      lean[0] = (chance.roll() - 0.5) * 0.02
-      lean[1] = (chance.roll() - 0.5) * 0.02
+      high = Capstone + (chance.roll64() - 0.6) * 0.07
+      lean[0] = (chance.roll64() - 0.5) * 0.02
+      lean[1] = (chance.roll64() - 0.5) * 0.02
     capstone m, on, outline, high, i + 1, lean
 
 proc edge(m: var Mesh; number: int; half: Half) =
@@ -300,7 +300,7 @@ proc edge(m: var Mesh; number: int; half: Half) =
   let long = size(bx - ax, bz - az)
   let (alongX, alongZ) = ((bx - ax) / long, (bz - az) / long)
   let (nx, nz) = (-alongZ, alongX)
-  var chance = dice(900 + number * 13)
+  var chance = Chance(seed: uint32(900 + number * 13))
   let count = nearest(long / 3.45)
   let own = long / float64(count) / 2
   let piece = FirstEdge + number
@@ -325,9 +325,9 @@ proc edge(m: var Mesh; number: int; half: Half) =
       l.add [Gap - own - (if i == count - 1: 2 * Slope else: 0.0), -1.0]
       l.add [own - Gap + (if i == 0: 2 * Slope else: 0.0), -1.0]
       m.look = look((if isWarm: CapWarm else: CapCool), piece)
-      let high = EdgeCapstone + (chance.roll() - 0.5) * 0.06
+      let high = EdgeCapstone + (chance.roll64() - 0.5) * 0.06
       capstone m, on, rounded(l, 0.045, false, 1.1), high, i + 1,
-        [(chance.roll() - 0.5) * 0.012, 0.0]
+        [(chance.roll64() - 0.5) * 0.012, 0.0]
 
 proc walls*(m: var Mesh; half: Half) =
   for i in 0..<TheArena.walls.len:

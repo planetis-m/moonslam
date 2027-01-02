@@ -120,16 +120,16 @@ proc newtPellet*(): Shape =
 proc newtSlab*(): Shape =
   ## The paving is on top, the rest is broken out of the ground.
   var sides = @[side(Up, SlabTop), side(unit([0.12, -1.0, 0.08]), 0.17)]
-  var chance = dice(23)
+  var chance = Chance(seed: 23)
   for i in 0..<7:
-    let turn = (float64(i) + 0.6 * chance.roll()) / 7 * Tau
-    let way = unit([cos(turn), mix(-0.42, -0.12, chance.roll()), sin(turn)])
-    sides.add side(way, mix(0.62, 0.86, chance.roll()))
-  chance = dice(7)
+    let turn = (float64(i) + 0.6 * chance.roll64()) / 7 * Tau
+    let way = unit([cos(turn), mix(-0.42, -0.12, chance.roll64()), sin(turn)])
+    sides.add side(way, mix(0.62, 0.86, chance.roll64()))
+  chance = Chance(seed: 7)
   for i in 0..<4:
-    let turn = (float64(i) + 0.7 * chance.roll()) / 4 * Tau
+    let turn = (float64(i) + 0.7 * chance.roll64()) / 4 * Tau
     let way = unit([cos(turn) * 0.7, -1.0, sin(turn) * 0.7])
-    sides.add side(way, mix(0.38, 0.52, chance.roll()))
+    sides.add side(way, mix(0.38, 0.52, chance.roll64()))
   var looks = @[ink(0, 1)]
   for i in 1..<sides.len: looks.add ink(1, 2 + i)
   var m = newMesh()

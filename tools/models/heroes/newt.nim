@@ -555,7 +555,7 @@ proc bush(c: var Clay) =
   for (at, r) in Tufts: c.ball Tree, Crown + at, r, k = 0.08
   let skin = c.skin
   let hang = hang(@[c.at(Tree)])
-  var chance = dice(11)
+  var chance = Chance(seed: 11)
   var m = newMesh()
   let ways = spread(Leaves, -0.86)
   c.part look(Leaf, FirstLeaf)
@@ -563,18 +563,18 @@ proc bush(c: var Clay) =
     let n = ways[i]
     var away = 0.2
     for turn in 0..<14: away -= skin.at(Crown + n * away) * 0.9
-    let aside = (chance.roll() - 0.5) * 1.5
+    let aside = (chance.roll64() - 0.5) * 1.5
     let long0 = size(n[0], n[2])
     let long = if long0 == 0: 1.0 else: long0
     let level: V = [n[0] / long, 0.0, n[2] / long]
     let down = if n[1] > -0.2: unit(square(level, n)) else: unit(square(-Up, n))
     let way = unit(down * cos(aside) + [-level[2], 0.0, level[0]] * sin(aside))
-    let size = 0.255 * (0.85 + 0.4 * chance.roll())
+    let size = 0.255 * (0.85 + 0.4 * chance.roll64())
     func at(n, way: V; high, far: float64): V = Crown + (n * high + way * far)
     m.look.piece = FirstLeaf + i
     lock m, bezier(at(n, way, away - 0.03, 0), at(n, way, away + 0.055, 0.22 * size),
       at(n, way, away + 0.075, 0.66 * size), at(n, way, away - 0.005, 1.06 * size)), size * 0.36,
-      unit(n + unit(cross(way, n)) * ((chance.roll() - 0.5) * 1.3)), leafLike(), thick = 0.12,
+      unit(n + unit(cross(way, n)) * ((chance.roll64() - 0.5) * 1.3)), leafLike(), thick = 0.12,
       nu = 8, nv = 10, root = 0.5, pen = 0.4, slant = 0.7, fold = 0.22, hang = hang
   c.exact m
   m = newMesh()

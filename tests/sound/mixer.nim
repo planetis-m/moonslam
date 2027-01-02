@@ -4,6 +4,7 @@
 import std/[atomics, dirs, files, math, os, paths, strutils, syncio]
 import kit/ffi/[al, sdl_core]
 import ../checks
+import ../../core/chance
 import ../../sound/[bank, decks, filters, limiter, mixer, music, names, notes, pieces,
   ramps, reverb, sounds, specs, voices]
 import ../../tools/bake/[packs, recipes, render, score]
@@ -28,11 +29,11 @@ proc madeUp(): Packs {.raises.} =
   for channels in 1..2:
     # Longer than the end of the last clip of any pack.
     let frames = if channels == 1: 580_000 else: 4_620_000
-    var random = initRandom(uint32(channels))
+    var random = Chance(seed: uint32(channels))
     var data = newSeq[int16](frames * channels)
     var hum = 0.0
     for i in 0 ..< frames:
-      hum = 0.9 * hum + 0.1 * (random.next() * 2 - 1)
+      hum = 0.9 * hum + 0.1 * (random.roll64() * 2 - 1)
       for ch in 0 ..< channels: data[i * channels + ch] = int16(hum * 20000)
     let samples = Samples(data: data, channels: channels, origin: 0)
     for f in files:

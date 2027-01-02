@@ -131,9 +131,9 @@ proc rimStones(m: var Mesh) =
     let start = Claws[i]
     let next = Claws[(i + 1) mod Claws.len]
     let stop = if next < start: next + 360 else: next
-    var chance = dice(i * 7 + 5)
-    let up = (chance.roll() - 0.5) * 0.02
-    let inwards = -0.008 * chance.roll()
+    var chance = Chance(seed: uint32(i * 7 + 5))
+    let up = (chance.roll64() - 0.5) * 0.02
+    let inwards = -0.008 * chance.roll64()
     let steps = nearest((stop - start) / 4)
     var line: seq[V] = @[]
     for k in 0..steps:
@@ -248,14 +248,14 @@ proc tassels(c: var Clay) =
 func roundStone(seed: int; half, wide, chip: float64; taper = 0.0): seq[Side] =
   ## A stone with eight sides and two flat ends, `2 * half` high; `chip` is how much
   ## is off its edges.
-  var c = dice(seed)
+  var c = Chance(seed: uint32(seed))
   result = @[side(Up, half), side(-Up, half)]
   let lean = taper * half
   for i in 0..<8:
     let isCorner = i mod 2 == 1
     let turn = float64(i div 2) / 4 * Tau + (if isCorner: PI / 4 else: 0.0) +
-      (c.roll() - 0.5) * 0.12
-    let away = wide * (if isCorner: 1.16 else: 1.0) * (1 - 0.05 * c.roll())
+      (c.roll64() - 0.5) * 0.12
+    let away = wide * (if isCorner: 1.16 else: 1.0) * (1 - 0.05 * c.roll64())
     let (x, z) = (sin(turn), cos(turn))
     result.add side([x, 0.0, z], away)
     for way in [1.0, -1.0]:

@@ -76,11 +76,11 @@ proc cutGlass*(m: var Mesh; gem: Gem; cut: Cut; on = Here; bone = 0) =
   let all = gem.sides
   let since = mark(m)
   let before = m.look
-  var chance = dice(cut.seed)
+  var chance = Chance(seed: uint32(cut.seed))
   var shine: seq[float64] = @[]
   var (grain, looks): (seq[V], seq[Ink]) = (@[], @[])
   for i in 0..<all.len:
-    shine.add chance.roll() * 0.98 + 0.01
+    shine.add chance.roll64() * 0.98 + 0.01
     let way = unit(all[i].way)
     grain.add cross(way, (if abs(way[1]) > 0.9: [1.0, 0.0, 0.0] else: Up))
     looks.add ink(CrestLook.ink, FirstSide + i)

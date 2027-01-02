@@ -147,12 +147,12 @@ proc heap(m: var Mesh) =
 proc wormWide(t: float64; k: Kept): float64 = 0.036 - 0.004 * t
 
 func clod(seed: int; size: float64; count: int): seq[Side] =
-  var chance = dice(seed)
+  var chance = Chance(seed: uint32(seed))
   result = @[]
   for way in spread(count):
     var off = default(V)
-    for k in 0..<3: off[k] = 0.6 * (chance.roll() - 0.5)
-    result.add side(unit(way + off), size * mix(0.72, 1, chance.roll()))
+    for k in 0..<3: off[k] = 0.6 * (chance.roll64() - 0.5)
+    result.add side(unit(way + off), size * mix(0.72, 1, chance.roll64()))
 
 func cell(i: int): Frame = frame([Cell * float64(i), 0.0, 0.0])
 
@@ -166,14 +166,14 @@ proc digbyMound*(): Shape =
   for i in 0..<Clods:
     m.look = look(if i mod 3 == 1: Loam else: Soil, FirstClod + i)
     stone m, clod(i + 3, ClodSizes[i mod 5], 14), 0.032, on = cell(Loose + i)
-  var chance = dice(5)
+  var chance = Chance(seed: 5)
   for i in 0..<Slabs:
     m.look = look(Slab, FirstSlab + i)
-    let wide = mix(0.17, 0.27, chance.roll())
-    let deep = mix(0.13, 0.2, chance.roll())
+    let wide = mix(0.17, 0.27, chance.roll64())
+    let deep = mix(0.13, 0.2, chance.roll64())
     stone m, boulder([wide, 0.045, deep], i * 3 + 2, 5, 0.12), 0.016, on = cell(Loose + Clods + i)
   for i in 0..<Crumbs:
     m.look = look(if i mod 3 == 0: Slab else: Soil, FirstCrumb + i)
-    stone m, clod(i + 40, 0.062 + 0.03 * chance.roll(), 7), 0.012, 1,
+    stone m, clod(i + 40, 0.062 + 0.03 * chance.roll64(), 7), 0.012, 1,
       on = cell(Loose + Clods + Slabs + i)
   result = m.shape

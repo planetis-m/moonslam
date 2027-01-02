@@ -661,15 +661,15 @@ proc lawn(m: var Mesh) =
 proc pond(m: var Mesh) =
   m.look = WaterLook
   lathe m, @[[0.28, 0.0], [0.156, 5e-4], [0.078, 8e-4], [0.001, 0.001]], 48, on = frame(PondAt)
-  var chance = dice(8)
+  var chance = Chance(seed: 8)
   m.press 0.3:
     m.look = RockLook
     for i in 0..<10:
-      let turn = (float64(i) + (chance.roll() - 0.5) * 0.4) / 10 * Tau
-      let long = 0.8 + 0.55 * chance.roll()
-      let high = 0.05 + 0.012 * chance.roll()
-      let nod = (chance.roll() - 0.5) * 16
-      let tilt = (chance.roll() - 0.5) * 20
+      let turn = (float64(i) + (chance.roll64() - 0.5) * 0.4) / 10 * Tau
+      let long = 0.8 + 0.55 * chance.roll64()
+      let high = 0.05 + 0.012 * chance.roll64()
+      let nod = (chance.roll64() - 0.5) * 16
+      let tilt = (chance.roll64() - 0.5) * 20
       ball m, [0.0, 0.0, 0.0], [0.09 * long, high, 0.062], 17,
         on = frame(PondAt + [sin(turn) * 0.295, 0.004, cos(turn) * 0.295],
           [nod, turn * 180 / PI, tilt])
@@ -925,12 +925,12 @@ proc bud(m: var Mesh) =
       thick = 0.25, nu = 8, nv = 14, pen = 0.32
 
 proc grass(m: var Mesh) =
-  var chance = dice(11)
+  var chance = Chance(seed: 11)
   m.look = GrassLook
   for (x, z, count) in Tufts:
     for i in 0..<count:
-      let turn = chance.roll() * Tau
-      let high = 0.09 + 0.08 * chance.roll()
+      let turn = chance.roll64() * Tau
+      let high = 0.09 + 0.08 * chance.roll64()
       let root = onShell(x + 0.04 * cos(turn), z + 0.04 * sin(turn), 0.12 + pondDip(x, z))
       let (a, b) = (cos(turn) * high * 0.55, sin(turn) * high * 0.55)
       lock m, bezier(root, root + [a * 0.1, high * 0.5, b * 0.1],

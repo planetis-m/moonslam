@@ -4,8 +4,7 @@
 
 import std/[algorithm, math, tables]
 import kit/types
-import ../core/points
-import ../core/stadium
+import ../core/[chance, points, stadium]
 import drawing
 
 type
@@ -33,9 +32,6 @@ type
   Floor = object
     drawings: seq[Drawing]
 
-  Dice* = object
-    state: uint32
-
 const
   Square = 0.5
   SquaresX = 216
@@ -46,15 +42,6 @@ const
   LogoSize = 1.5
   SavedWithin = 18.0              # the moon this near a core: last chance
   StepSize = 23283064e-17
-
-func roll*(d: var Dice): float64 =
-  d.state = d.state + 0x6d2b79f5'u32
-  let e = d.state
-  var t = (e xor (e shr 15)) * (1'u32 or e)
-  t = (t + (t xor (t shr 7)) * (61'u32 or t)) xor t
-  result = float64(t xor (t shr 14)) / 4294967296.0
-
-func dice*(seed: int): Dice = Dice(state: uint32(seed))
 
 func signParts(sign: Sign): seq[Part] =
   case sign
@@ -202,27 +189,27 @@ func putStone(f: var Floor; x, z, w, h, turn: float64; first: string;
   f.put(Worn, moved(lettered(first, size1), 0, y1), x, z, turn)
   f.put(Worn, moved(lettered(second, size2), 0, y2), x, z, turn)
 
-func grow(parts: var seq[Part]; d: var Dice; x, y, turn, length, r: float64;
+func grow(parts: var seq[Part]; d: var Chance; x, y, turn, length, r: float64;
     branches: bool) =
   let count = max(3, int(floor(length / 0.55 + 0.5)))
   var (x, y, a) = (x, y, turn)
   for i in 0..<count:
-    a += (turn - a) * 0.5 + (d.roll() - 0.5) * 1.25
-    let step = length / float64(count) * (0.7 + d.roll() * 0.6)
+    a += (turn - a) * 0.5 + (d.roll64() - 0.5) * 1.25
+    let step = length / float64(count) * (0.7 + d.roll64() * 0.6)
     let (toX, toY) = (x + cos(a) * step, y + sin(a) * step)
     let r0 = r * (1 - float64(i) / float64(count))
     let r1 = r * (1 - float64(i + 1) / float64(count))
     add parts, drop(x, y, toX, toY, r0 + 0.006, r1 + 0.004)
-    if branches and d.roll() < 0.42 and i > 0 and i < count - 1:
-      let side = if d.roll() < 0.5: -1.0 else: 1.0
-      let branch = a + side * (0.7 + d.roll() * 0.6)
-      let reach = length * (0.18 + d.roll() * 0.2)
+    if branches and d.roll64() < 0.42 and i > 0 and i < count - 1:
+      let side = if d.roll64() < 0.5: -1.0 else: 1.0
+      let branch = a + side * (0.7 + d.roll64() * 0.6)
+      let reach = length * (0.18 + d.roll64() * 0.2)
       grow(parts, d, toX, toY, branch, reach, r1 * 0.8, false)
     x = toX
     y = toY
 
 func crack(seed: int; x, z, turn, length, r: float64): seq[Part] =
-  var d = dice(seed)
+  var d = Chance(seed: uint32(seed))
   var parts: seq[Part] = @[]
   grow(parts, d, 0, 0, 0, length, r, true)
   result = placed(parts, x, z, turn)
@@ -293,7 +280,7 @@ func addGround(f: var Floor) =
       for i in 0..<way.len: way[i] = way[i] * (if i mod 2 == 0: sx else: sz)
       f.add(Bare, stroke(0.62, way))
 
-  var d = dice(19)
+  var d = Chance(seed: 19)
   # The sand that the crab sleeps in.
   var heap = ring(0, 0, 2.75, 0.55)
   let turns = [0.4, 1.5, 2.3, 3.6, 4.5, 5.6]
@@ -304,9 +291,9 @@ func addGround(f: var Floor) =
   f.add(Sand, heap)
   var scratches: seq[Part] = @[]
   for n in 0..<34:
-    let i = (float64(n) + 0.6 * d.roll()) / 34 * PI * 2
-    let r = 2.3 + 0.95 * d.roll()
-    let o = i + (d.roll() - 0.5) * 0.9
+    let i = (float64(n) + 0.6 * d.roll64()) / 34 * PI * 2
+    let r = 2.3 + 0.95 * d.roll64()
+    let o = i + (d.roll64() - 0.5) * 0.9
     let (x, z) = (cos(i) * r, sin(i) * r)
     add scratches, drop(x, z, x + cos(o) * 0.24, z + sin(o) * 0.24, 0.05,
       0.016)
@@ -617,28 +604,28 @@ func isBare(f: Floor; x, z: float64): bool =
   result = true
 
 func addRunes(f: var Floor) =
-  var d = dice(77)
+  var d = Chance(seed: 77)
   var (tries, made) = (0, 0)
   while tries < 900 and made < 64:
     inc tries
-    let x = (d.roll() - 0.5) * 106
-    let z = (d.roll() - 0.5) * 58
+    let x = (d.roll64() - 0.5) * 106
+    let z = (d.roll64() - 0.5) * 58
     if not f.isBare(x, z): continue
     inc made
     var rune = drop(0, -0.21, 0, 0.21, 0.022)
     var t = 0
     # The source rolls for the number of strokes again before each.
-    while t < 2 + int(floor(d.roll() * 2)):
-      let ax = floor(d.roll() * 3) * 0.13 - 0.13
-      let ay = floor(d.roll() * 4) * 0.13 - 0.195
-      var bx = floor(d.roll() * 3) * 0.13 - 0.13
-      var by = floor(d.roll() * 4) * 0.13 - 0.195
+    while t < 2 + int(floor(d.roll64() * 2)):
+      let ax = floor(d.roll64() * 3) * 0.13 - 0.13
+      let ay = floor(d.roll64() * 4) * 0.13 - 0.195
+      var bx = floor(d.roll64() * 3) * 0.13 - 0.13
+      var by = floor(d.roll64() * 4) * 0.13 - 0.195
       if ax == bx and ay == by:
         bx = -ax
         by = ay + 0.13
       add rune, drop(ax, ay, bx, by, 0.022, 0.018)
       inc t
-    if d.roll() < 0.3: add rune, ring(0, 0.3, 0.09, 0.018)
+    if d.roll64() < 0.3: add rune, ring(0, 0.3, 0.09, 0.018)
     f.put(Worn, rune, x, z, if x < 0: 0.0 else: 180.0)
 
 # -----------------------------------------------------------------------------

@@ -942,9 +942,9 @@ proc stone*(m: var Mesh; sides: seq[Side]; round = 0.03; steps = 2; grain: seq[V
     let turn = arccos(within(dot(a, b), -1, 1))
     result = if turn < 1e-4: a else: unit(a * sin(turn * (1 - t)) + b * sin(turn * t))
   m.placed on:
-    var chance = dice(own.piece * 7 + 3)
+    var chance = Chance(seed: uint32(own.piece * 7 + 3))
     for i in 0..<facets.len:
-      let turn = chance.roll() * PI
+      let turn = chance.roll64() * PI
       let (n, count) = (facets[i].n, facets[i].corners.len)
       if count >= 3:
         let x = unit(cross(n, (if abs(n[1]) > 0.9: [1.0, 0.0, 0.0] else: Up)))
@@ -1029,47 +1029,47 @@ func side*(way: V; away: float64): Side = Side(way: way, away: away)
 
 func boulder*(half: V; seed: int; chips = 4; chip = -1.0): seq[Side] =
   ## A box with corners and edges broken off.
-  var c = dice(seed)
+  var c = Chance(seed: uint32(seed))
   let most = if chip < 0: min(half[0], min(half[1], half[2])) * 0.35 else: chip
   result = @[side([1.0, 0, 0], half[0]), side([-1.0, 0, 0], half[0]), side([0.0, 1, 0], half[1]),
     side([0.0, -1, 0], half[1]), side([0.0, 0, 1], half[2]), side([0.0, 0, -1], half[2])]
   for i in 0..<chips:
     var way = default(V)
-    for k in 0..<3: way[k] = if c.roll() < 0.5: -1.0 else: 1.0
-    let flat = int(floor(c.roll() * 3))
-    for k in 0..<3: way[k] = way[k] * mix(0.35, 1, c.roll())
+    for k in 0..<3: way[k] = if c.roll64() < 0.5: -1.0 else: 1.0
+    let flat = int(floor(c.roll64() * 3))
+    for k in 0..<3: way[k] = way[k] * mix(0.35, 1, c.roll64())
     way = unit(way)
-    if c.roll() < 0.45:
+    if c.roll64() < 0.45:
       way[flat] = way[flat] * 0.08
       way = unit(way)
     let (x, y, z) = (abs(way[0]), abs(way[1]), abs(way[2]))
     result.add side(way, x * half[0] + y * half[1] + z * half[2] -
-      most * mix(0.3, 1, c.roll()) * (x + y + z) * 0.6)
+      most * mix(0.3, 1, c.roll64()) * (x + y + z) * 0.6)
 
 func crag*(seed: int; wide, high: float64): seq[Side] =
   ## A rock that stands on the ground.
-  var c = dice(seed)
-  let start = c.roll() * 6
-  let x = 0.16 * (c.roll() - 0.5)
-  let z = 0.16 * (c.roll() - 0.5) + 0.08
+  var c = Chance(seed: uint32(seed))
+  let start = c.roll64() * 6
+  let x = 0.16 * (c.roll64() - 0.5)
+  let z = 0.16 * (c.roll64() - 0.5) + 0.08
   result = @[side(unit([x, 1.0, z]), high), side([0.0, -1, 0], 0.1)]
   for i in 0..<5:
-    let turn = start + float64(i) / 5 * Tau + (c.roll() - 0.5) * 0.5
-    let up = 0.1 + 0.35 * c.roll()
-    result.add side(unit([cos(turn), up, sin(turn)]), wide * (0.72 + 0.26 * c.roll()))
+    let turn = start + float64(i) / 5 * Tau + (c.roll64() - 0.5) * 0.5
+    let up = 0.1 + 0.35 * c.roll64()
+    result.add side(unit([cos(turn), up, sin(turn)]), wide * (0.72 + 0.26 * c.roll64()))
   for i in 0..<4:
-    let turn = start + 0.6 + float64(i) / 4 * Tau + (c.roll() - 0.5) * 0.6
-    let up = 0.95 + 0.5 * c.roll()
+    let turn = start + 0.6 + float64(i) / 4 * Tau + (c.roll64() - 0.5) * 0.6
+    let up = 0.95 + 0.5 * c.roll64()
     result.add side(unit([cos(turn), up, sin(turn)]),
-      (wide * 0.42 + high * 0.6) * (0.92 + 0.16 * c.roll()))
+      (wide * 0.42 + high * 0.6) * (0.92 + 0.16 * c.roll64()))
 
 func crystal*(seed: int; wide, high, steep: float64; sides = 6): seq[Side] =
-  var c = dice(seed)
+  var c = Chance(seed: uint32(seed))
   result = @[side([0.0, -1, 0], 0.1)]
   for i in 0..<sides:
-    let turn = (float64(i) + c.roll() * 0.35) / float64(sides) * Tau
-    let away = wide * mix(0.8, 1, c.roll())
-    let lean = steep * mix(0.75, 1.25, c.roll())
+    let turn = (float64(i) + c.roll64() * 0.35) / float64(sides) * Tau
+    let away = wide * mix(0.8, 1, c.roll64())
+    let lean = steep * mix(0.75, 1.25, c.roll64())
     let top = unit([cos(turn) * lean, wide, sin(turn) * lean])
     result.add side([cos(turn), 0.0, sin(turn)], away)
     result.add side(top, top[1] * high)

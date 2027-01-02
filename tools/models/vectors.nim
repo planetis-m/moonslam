@@ -1,9 +1,9 @@
 ## Places, turns and curves for the shapes that code makes, in `float64`.
 
 import std/math
-from ../../gfx/plan import Dice, dice, roll
+import ../../core/chance
 
-export Dice, dice, roll, math
+export Chance, roll64, math
 
 type
   V* = array[3, float64]

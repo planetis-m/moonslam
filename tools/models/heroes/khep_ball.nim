@@ -93,12 +93,12 @@ const
 # The heart, the clods and the rays
 
 func clods(): seq[Clod] =
-  var chance = dice(29)
+  var chance = Chance(seed: 29)
   result = @[]
   for way in spread(ClodCount):
     var at = way
-    for k in 0..<3: at[k] = way[k] + (chance.roll() - 0.5) * 0.42
-    result.add Clod(at: unit(at), big: 0.2 * pow(chance.roll(), 1.7))
+    for k in 0..<3: at[k] = way[k] + (chance.roll64() - 0.5) * 0.42
+    result.add Clod(at: unit(at), big: 0.2 * pow(chance.roll64(), 1.7))
 
 func room(all: seq[Clod]; own: int; p: V): float64 =
   ## How far `p` is from the edge of its clod.

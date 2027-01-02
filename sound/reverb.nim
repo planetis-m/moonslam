@@ -2,6 +2,7 @@
 ## mix by partitioned FFT without added delay.
 
 import std/math
+import ../core/chance
 import notes, ramps
 
 type
@@ -33,7 +34,7 @@ func impulse*(room: Room; channel: int): seq[float32] =
   ## The room's response in one ear, at unit energy.
   let shape = shapeOf(room)
   let count = roundHalfUp(Hz * shape.seconds)
-  var random = initRandom(uint32(91 + channel * 17))
+  var random = Chance(seed: uint32(91 + channel * 17))
   let wait = shape.wait * Hz
   let rise = Hz * 0.02
   result = newSeq[float32](count)
@@ -53,17 +54,17 @@ func impulse*(room: Room; channel: int): seq[float32] =
         if shape.open[0] > 0:
           loud = exp(-6.9 * r / shape.open[0]) + shape.open[1] * loud
         loud *= max(0.0, min(1.0, (float64(i) - wait) / rise))
-    first += open * ((random.next() * 2 - 1) * loud - first)
+    first += open * ((random.roll64() * 2 - 1) * loud - first)
     second += open * (first - second)
     low += 6.283 * shape.bass / Hz * (second - low)
     result[i] = float32(second - low)
   for tap in shape.taps:
-    let at = roundHalfUp((tap[0] + random.next() * 0.006) * Hz)
+    let at = roundHalfUp((tap[0] + random.roll64() * 0.006) * Hz)
     let len = roundHalfUp(Hz * 0.004)
     var c = 0.0
     var i = 0
     while i < len * 5 and at + i < count:
-      c += 0.35 * ((random.next() * 2 - 1) * exp(-float64(i) / float64(len)) - c)
+      c += 0.35 * ((random.roll64() * 2 - 1) * exp(-float64(i) / float64(len)) - c)
       result[at + i] = float32(float64(result[at + i]) + c * tap[1])
       inc i
   var energy = 0.0

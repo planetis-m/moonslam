@@ -1,24 +1,10 @@
-## Notes, chords, and random numbers that are the same for the same seed.
+## Notes and chords.
 
 import std/math
+import ../core/chance
 
-type
-  Random* = object
-    ## Mulberry32.
-    state: uint32
-
-func initRandom*(seed: uint32): Random = Random(state: seed)
-
-func next*(r: var Random): float64 =
-  ## The next number in 0 ..< 1.
-  let t = r.state + 0x6D2B79F5'u32
-  r.state = t
-  var e = (t xor (t shr 15)) * (1'u32 or t)
-  e = (e + (e xor (e shr 7)) * (61'u32 or e)) xor e
-  result = float64(e xor (e shr 14)) / 4294967296.0
-
-func between*(r: var Random; low, high: float64): float64 =
-  low + (high - low) * r.next()
+func between*(r: var Chance; low, high: float64): float64 =
+  low + (high - low) * r.roll64()
 
 func nameSeed*(name: string): uint32 =
   result = 7
@@ -29,9 +15,9 @@ func shuffled*(count: int; seed: string): seq[int] =
   ## The numbers 0 ..< count in an order that depends only on `seed`.
   result = newSeq[int](count)
   for i in 0 ..< count: result[i] = i
-  var r = initRandom(nameSeed(seed))
+  var r = Chance(seed: nameSeed(seed))
   for i in countdown(count - 1, 1):
-    let k = int(floor(r.next() * float64(i + 1)))
+    let k = int(floor(r.roll64() * float64(i + 1)))
     swap(result[i], result[k])
 
 func roundHalfUp*(x: float64): int {.inline.} =

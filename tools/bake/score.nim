@@ -2,6 +2,7 @@
 ## lays them down: resampled, faded, panned.
 
 import std/math
+import ../../core/chance
 import ../../sound/[notes, ramps]
 import packs
 
@@ -29,7 +30,7 @@ type
     wind*: float64              ## the hero's windup before this move, seconds
     take*: int                  ## which version of the sound this is
     span: float64               # length of a loop with its overlap, or 0
-    rnd: Random
+    rnd: Chance
     used: seq[tuple[clip: string, count: int]]
     spins*: seq[Spin]
     ends*: float64              ## seconds until the last recording ends
@@ -39,7 +40,7 @@ type
 func initScore*(catalog: Catalog; name: string; take: int; seed: uint32;
     loop, wind: float64): Score =
   Score(catalog: catalog, name: name, wind: wind, take: take,
-    span: (if loop > 0: loop + LoopOverlap else: 0.0), rnd: initRandom(seed))
+    span: (if loop > 0: loop + LoopOverlap else: 0.0), rnd: Chance(seed: seed))
 
 func random*(s: var Score; low, high: float64): float64 = s.rnd.between(low, high)
 
