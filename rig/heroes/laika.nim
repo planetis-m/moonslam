@@ -75,6 +75,7 @@ proc initLaika*(seed: int): LaikaParts =
   result.hopped = 9
   result.wag = float32(seed)
   result.gaze = vec3(0, 0.4, 1)
+  for i in 0..<3: result.lags[i] = startAt(0) # the first step knows no hand before it
 
 func into(x: float32): float32 =
   ## How deep, starting softly.
